@@ -81,7 +81,21 @@ const idxOf = (state, pid) => state.players.findIndex(p => p.id === pid);
 const err = e => ({ ok: false, error: e });
 
 // Führt eine Aktion aus. Rückgabe: { ok, error?, reveals: [{to, cardId, v, owner}] }
+const isIdx = x => Number.isInteger(x) && x >= 0 && x < 64;
+function validAction(a) {
+  if (!a || typeof a !== 'object' || typeof a.type !== 'string') return false;
+  if ('idx' in a && !(Array.isArray(a.idx) && a.idx.length <= 64 && a.idx.every(isIdx))) return false;
+  if ('i' in a && !isIdx(a.i)) return false;
+  if ('own' in a && !isIdx(a.own)) return false;
+  if ('target' in a && typeof a.target !== 'string') return false;
+  return true;
+}
+
 export function applyAction(state, pid, a) {
+  if (!validAction(a)) return err('Ungültige Aktion');
+  if (['initPeek', 'exchange'].includes(a.type) && !Array.isArray(a.idx)) return err('Ungültige Aktion');
+  if (['peek', 'spy'].includes(a.type) && !isIdx(a.i)) return err('Ungültige Aktion');
+  if (a.type === 'swap' && !(isIdx(a.i) && isIdx(a.own))) return err('Ungültige Aktion');
   const pi = idxOf(state, pid);
   if (pi < 0) return err('Unbekannter Spieler');
   const me = state.players[pi];

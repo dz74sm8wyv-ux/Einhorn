@@ -1,16 +1,18 @@
-// End-to-End-Test: 3 Spieler in Headless-Chrome über lokalen PeerJS-Server.
+// End-to-End-Test: 3 Spieler in Headless-Chrome über lokalen MQTT-Broker.
 import { chromium } from 'playwright';
 const URL = process.env.URL || 'http://127.0.0.1:8080/';
 const SHOTS = process.env.SHOTS || '/tmp';
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const names = ['Anna', 'Ben', 'Cleo'];
 const pages = [];
+let shared = null;
 for (const n of names) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  await ctx.addInitScript(() => { window.TS_PEER = { host: '127.0.0.1', port: 9000, path: '/', secure: false }; });
+  const ctx = n === 'Ben' ? shared : await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  if (n === 'Anna') shared = ctx;
+  if (n !== 'Ben') await ctx.addInitScript(() => { window.TS_BROKERS = window.name === 'one' ? ['ws://127.0.0.1:9009', 'ws://127.0.0.1:9002'] : ['ws://127.0.0.1:9001', 'ws://127.0.0.1:9002']; });
   const p = await ctx.newPage();
   p.on('pageerror', e => console.log(n, 'PAGEERROR', e.message));
-  p.on('console', m => { if (m.type() === 'error') console.log(n, 'console', m.text()); });
+  p.on('console', m => { if (m.type() === 'error' && !m.text().includes('ERR_CONNECTION_REFUSED')) console.log(n, 'console', m.text()); });
   pages.push(p);
 }
 const [h, b, c] = pages;
@@ -88,9 +90,10 @@ while (rounds < 2 && turns < 400) {
   if (turns === 6) await b.screenshot({ path: SHOTS + '/07-table-ben.png' });
 }
 console.log('turns', turns, 'rounds', rounds);
+if (rounds < 2) { for (const [i, p] of pages.entries()) { await p.screenshot({ path: SHOTS + `/stuck-${i}.png` }); console.log(i, (await p.innerText('body')).replace(/\n/g, ' | ').slice(0, 300)); } }
 // Reconnect-Test: Ben lädt neu und tritt wieder bei
-await b.reload(); await b.click('#rejoin'); await b.waitForSelector('.table', { timeout: 15000 });
-console.log('Ben rejoined OK');
+await c.reload(); await c.click('#rejoin'); await c.waitForSelector('.table', { timeout: 15000 });
+console.log('Cleo rejoined OK');
 // Gastgeber lädt neu und setzt fort; Cleo muss automatisch wieder verbunden werden
 await h.reload(); await h.click('#resume'); await h.waitForSelector('.table', { timeout: 20000 });
 await h.waitForFunction(() => document.querySelectorAll('.opp .dot.on').length === 2, null, { timeout: 30000 });

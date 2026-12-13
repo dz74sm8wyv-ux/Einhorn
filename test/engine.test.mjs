@@ -92,4 +92,9 @@ for (let n = 2; n <= 5; n++) for (let rep = 0; rep < 50; rep++) {
   }
   assert.equal(st.phase, 'gameOver');
 }
+// Manipulierte Eingaben
+const m = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'}], rnd);
+for (const bad of [null, 'x', {type:'initPeek', idx:'01'}, {type:'initPeek', idx:[0,'1']}, {type:'initPeek', idx:[0,1.5]}, {type:'spy', i:-1, target:'b'}, {type:'swap', own:'0', i:0, target:'b'}, {type:'exchange'}])
+  assert.equal(E.applyAction(m, 'a', bad).ok, false);
+assert.equal(E.applyAction(m, 'zz', {type:'drawDeck'}).ok, false);
 console.log('ALL OK');

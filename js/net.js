@@ -1,220 +1,370 @@
-// Netzwerk: Gastgeber-autoritativ über WebRTC (PeerJS). Raumcode = Peer-ID des Gastgebers.
+// Netzwerk v2: verschlüsseltes Relais über öffentliche MQTT-Broker (WebSocket).
+// - Funktioniert in jedem Netz (WLAN, Mobilfunk), da keine Direktverbindung nötig ist.
+// - Gastgeber ist autoritativ (Spiellogik läuft nur dort).
+// - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
+//   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
+//   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
 import * as E from './engine.js';
 
-const PREFIX = 'tiefstapler-v1-';
+const BROKERS = window.TS_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const PEER_OPTS = {
-  debug: 1,
-  ...(window.TS_PEER || {}), // nur für lokale Tests
-  config: {
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
-    ],
-  },
-};
+const te = new TextEncoder(), td = new TextDecoder();
+const ECDH = { name: 'ECDH', namedCurve: 'P-256' };
+
+export const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/;
 
 export function newCode() {
   let s = '';
-  const r = crypto.getRandomValues(new Uint8Array(5));
-  for (const b of r) s += ALPHABET[b % ALPHABET.length];
+  for (const b of crypto.getRandomValues(new Uint8Array(5))) s += ALPHABET[b % ALPHABET.length];
   return s;
 }
 
-export function myToken() {
-  let t = localStorage.getItem('ts-token');
-  if (!t) { t = 'p' + crypto.getRandomValues(new Uint32Array(2)).join(''); localStorage.setItem('ts-token', t); }
-  return t;
+const b64 = u8 => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const sha = async s => hex(await crypto.subtle.digest('SHA-256', te.encode(s)));
+
+async function roomInfo(code) {
+  const base = 'tiefstapler/v2/' + (await sha('tiefstapler|' + code)).slice(0, 24);
+  const mat = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: te.encode('tiefstapler-v2'), iterations: 100000, hash: 'SHA-256' },
+    mat, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return { base, key };
+}
+async function enc(key, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+  return b64(out);
+}
+async function dec(key, str) {
+  try {
+    const u = unb64(String(str));
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, key, u.slice(12));
+    return JSON.parse(td.decode(pt));
+  } catch { return null; }
+}
+async function newKeyPair() {
+  const kp = await crypto.subtle.generateKey(ECDH, true, ['deriveKey']);
+  return { priv: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: await crypto.subtle.exportKey('jwk', kp.publicKey) };
+}
+const pubOnly = j => ({ kty: 'EC', crv: 'P-256', x: String(j.x), y: String(j.y) });
+const idOf = pub => sha('id|' + pub.x + '|' + pub.y).then(h => h.slice(0, 16));
+async function shared(privJwk, pubJwk) {
+  const priv = await crypto.subtle.importKey('jwk', privJwk, ECDH, false, ['deriveKey']);
+  const pub = await crypto.subtle.importKey('jwk', pubOnly(pubJwk), ECDH, false, []);
+  return crypto.subtle.deriveKey({ name: 'ECDH', public: pub }, priv, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
-// Gemeinsame Schnittstelle für UI: onStatus, onLobby, onView, onReveal, onError; send(action)
-class Base {
-  constructor(h) { this.h = h; }
-  status(s) { this.h.onStatus?.(s); }
+const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+// Verbindung zu allen Brokern gleichzeitig (Ausfallsicherheit). Doppelte Nachrichten werden über Zähler verworfen.
+class Mesh {
+  constructor({ will, onMessage, onChange, subs }) {
+    this.subs = subs; this.onMessage = onMessage; this.onChange = onChange;
+    this.clients = BROKERS.map(url => {
+      const c = mqtt.connect(url, {
+        clientId: 'ts_' + hex(crypto.getRandomValues(new Uint8Array(8))),
+        keepalive: 30, reconnectPeriod: 2500, connectTimeout: 8000, clean: true, will,
+      });
+      c.on('connect', () => { c.subscribe(this.subs, { qos: 0 }); this.changed(true); });
+      c.on('close', () => this.changed());
+      c.on('offline', () => this.changed());
+      c.on('error', () => {});
+      c.on('message', (t, p) => this.onMessage(t, td.decode(p)));
+      return c;
+    });
+  }
+  get connected() { return this.clients.some(c => c.connected); }
+  // Nur bei echter Änderung melden (nicht bei jedem fehlgeschlagenen Wiederverbindungsversuch)
+  changed(force) {
+    const n = this.clients.filter(c => c.connected).length;
+    if (!force && n === this.lastN) return;
+    this.lastN = n;
+    this.onChange?.();
+  }
+  publish(topic, payload, retain = false) {
+    for (const c of this.clients) if (c.connected) c.publish(topic, payload, { qos: 0, retain });
+  }
+  wake() { for (const c of this.clients) if (!c.connected && !c.disconnecting) c.reconnect(); }
+  end() { for (const c of this.clients) c.end(false); }
 }
 
-export class Host extends Base {
+// Eindeutige Identität pro Raum und Browser-Tab (mehrere Tabs im selben Browser bekommen verschiedene Plätze)
+async function claimIdentity(code) {
+  for (let slot = 0; slot < 6; slot++) {
+    const lockName = `ts-id-${code}-${slot}`;
+    let got = true;
+    if (navigator.locks) {
+      got = await new Promise(res => {
+        navigator.locks.request(lockName, { ifAvailable: true }, lock => {
+          if (!lock) { res(false); return; }
+          res(true);
+          return new Promise(() => {}); // Sperre für die Lebensdauer des Tabs halten
+        }).catch(() => res(slot === 0));
+      });
+    } else if (slot > 0) break;
+    if (!got) continue;
+    let ident = load(lockName);
+    if (!ident || !ident.priv) { ident = { ...(await newKeyPair()), n: 0 }; save(lockName, ident); }
+    return { ident, storeKey: lockName };
+  }
+  return { ident: { ...(await newKeyPair()), n: 0 }, storeKey: null };
+}
+
+// ---------------- Gastgeber ----------------
+export class Host {
   constructor(h, { code, name, resume }) {
-    super(h);
-    this.token = myToken();
-    this.conns = new Map(); // token -> conn
+    this.h = h;
+    this.seats = [];     // {id, name, pub, lastN, key(CryptoKey, wird nicht gespeichert)}
+    this.presence = {};  // id -> bool
+    this.revealN = 0;
+    this.code = resume?.code || code || newCode();
+    this.ready = this.init({ name, resume }).catch(e => h.onError?.('Startfehler: ' + e.message));
+  }
+  async init({ name, resume }) {
     if (resume) {
-      this.code = resume.code;
-      this.seats = resume.seats;
-      this.state = resume.state ? E.deserialize(resume.state) : null;
+      this.hostKey = resume.hostKey; this.state = resume.state ? E.deserialize(resume.state) : null;
+      this.seats = resume.seats; this.revealN = resume.revealN || 0;
     } else {
-      this.code = code || newCode();
-      this.seats = [{ token: this.token, name }];
+      this.hostKey = await newKeyPair();
+      this.seats = [{ id: 'host', name, pub: null, lastN: 0 }];
       this.state = null;
     }
-    this.tries = 0;
-    this.open();
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && this.peer && (this.peer.disconnected || this.peer.destroyed)) this.reopen();
+    for (const s of this.seats) if (s.pub) s.key = await shared(this.hostKey.priv, s.pub);
+    const { base, key } = await roomInfo(this.code);
+    this.base = base; this.roomKey = key;
+    this.mesh = new Mesh({
+      will: { topic: base + '/hp', payload: '0', retain: true, qos: 0 },
+      subs: [base + '/join', base + '/up/+', base + '/pr/+'],
+      onMessage: (t, p) => { this.q = (this.q || Promise.resolve()).then(() => this.onMsg(t, p)).catch(() => {}); },
+      onChange: () => this.onConn(),
     });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.mesh.wake(); });
+    this.push();
   }
-  open() {
-    this.status('Raum wird geöffnet …');
-    this.peer = new Peer(PREFIX + this.code, PEER_OPTS);
-    this.peer.on('open', () => { this.tries = 0; this.status('online'); this.push(); });
-    this.peer.on('connection', c => this.accept(c));
-    this.peer.on('disconnected', () => { this.status('Verbindung zum Vermittler verloren – erneuter Versuch …'); setTimeout(() => { if (!this.peer.destroyed) this.peer.reconnect(); }, 1500); });
-    this.peer.on('error', e => {
-      if (e.type === 'unavailable-id' && this.tries++ < 10) {
-        this.status('Raumcode noch belegt – erneuter Versuch …');
-        this.peer.destroy();
-        setTimeout(() => this.open(), 3000);
-      } else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') {
-        this.status('Netzwerkproblem – erneuter Versuch …');
-        setTimeout(() => this.reopen(), 3000);
-      } else if (e.type !== 'peer-unavailable') {
-        this.h.onError?.('Fehler: ' + e.type);
-      }
-    });
+  onConn() {
+    if (this.mesh.connected) {
+      this.mesh.publish(this.base + '/host', JSON.stringify({ pub: pubOnly(this.hostKey.pub) }), true);
+      this.mesh.publish(this.base + '/hp', '1', true);
+      this.h.onStatus?.('online');
+      this.push();
+    } else this.h.onStatus?.('Keine Verbindung – erneuter Versuch …');
   }
-  reopen() { try { this.peer.destroy(); } catch {} this.open(); }
-  accept(conn) {
-    conn.on('data', msg => this.onMsg(conn, msg));
-    conn.on('close', () => {
-      if (conn.token && this.conns.get(conn.token) === conn) { this.conns.delete(conn.token); this.push(); }
-    });
-  }
-  onMsg(conn, msg) {
-    if (!msg || typeof msg !== 'object') return;
-    if (msg.type === 'join') {
-      const name = String(msg.name || 'Gast').slice(0, 16);
-      const token = String(msg.token || '');
-      let seat = this.seats.find(s => s.token === token);
+  async onMsg(topic, payload) {
+    const rest = topic.slice(this.base.length + 1);
+    if (rest.startsWith('pr/')) {
+      const id = rest.slice(3);
+      const on = payload === '1';
+      if (this.seats.some(s => s.id === id) && this.presence[id] !== on) { this.presence[id] = on; this.push(); }
+      return;
+    }
+    if (rest === 'join') {
+      const m = await dec(this.roomKey, payload);
+      if (!m || !m.pub || typeof m.pub.x !== 'string' || typeof m.pub.y !== 'string') return;
+      let key;
+      try { key = await shared(this.hostKey.priv, m.pub); } catch { return; }
+      const id = await idOf(m.pub);
+      const name = String(m.name || 'Gast').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16) || 'Gast';
+      let seat = this.seats.find(s => s.id === id);
       if (!seat) {
-        if (this.state) return conn.send({ type: 'fatal', error: 'Das Spiel läuft bereits.' });
-        if (this.seats.length >= E.MAX_PLAYERS) return conn.send({ type: 'fatal', error: 'Der Raum ist voll (max. 5).' });
-        seat = { token, name };
+        const deny = this.state ? 'Das Spiel läuft bereits – neue Spieler können erst beim nächsten Spiel dazukommen.'
+          : this.seats.length >= E.MAX_PLAYERS ? 'Der Raum ist voll (max. 5 Spieler).' : null;
+        if (deny) { this.mesh.publish(`${this.base}/dn/${id}/e`, await enc(key, { k: 'fatal', error: deny })); return; }
+        seat = { id, name, pub: pubOnly(m.pub), lastN: 0 };
         this.seats.push(seat);
       } else if (!this.state) seat.name = name;
-      const old = this.conns.get(token);
-      if (old && old !== conn) try { old.close(); } catch {}
-      conn.token = token;
-      this.conns.set(token, conn);
+      seat.key = key;
+      this.presence[id] = true;
       this.push();
       return;
     }
-    if (msg.type === 'action' && conn.token) this.act(conn.token, msg.action);
-    if (msg.type === 'leave' && conn.token && !this.state) {
-      this.seats = this.seats.filter(s => s.token !== conn.token);
-      this.push();
+    if (rest.startsWith('up/')) {
+      const seat = this.seats.find(s => s.id === rest.slice(3));
+      if (!seat || !seat.key) return;
+      const m = await dec(seat.key, payload);
+      if (!m || !Number.isSafeInteger(m.n) || m.n <= seat.lastN) return; // Wiederholung/Duplikat verwerfen
+      seat.lastN = m.n;
+      if (m.type === 'action') this.act(seat.id, m.action);
+      else if (m.type === 'leave' && !this.state) { this.seats = this.seats.filter(s => s !== seat); this.clearSeat(seat); this.push(); }
+      else this.save();
     }
   }
-  // Aktion eines Spielers (auch des Gastgebers selbst)
-  act(token, action) {
-    if (!this.state) return;
-    const r = E.applyAction(this.state, token, action || {});
-    if (!r.ok) return this.toPlayer(token, { type: 'error', error: r.error });
-    for (const rv of r.reveals) this.toPlayer(rv.to, { type: 'reveal', ...rv, ownerName: this.seats.find(s => s.token === rv.owner)?.name });
+  act(id, action) {
+    if (!this.state || !action || typeof action !== 'object') return;
+    if (action.type === 'nextRound' && id !== 'host') return; // nur der Gastgeber startet die nächste Runde
+    const r = E.applyAction(this.state, id, action);
+    if (!r.ok) return this.toSeat(id, { k: 'error', error: r.error });
+    for (const rv of r.reveals) {
+      this.toSeat(rv.to, { k: 'reveal', owner: rv.owner, cardId: rv.cardId, v: rv.v, ownerName: this.seats.find(s => s.id === rv.owner)?.name });
+    }
     this.push();
   }
-  send(action) { this.act(this.token, action); }
+  send(action) { this.act('host', action); }
   start() {
     if (this.seats.length < E.MIN_PLAYERS) return this.h.onError?.('Mindestens 2 Spieler nötig.');
-    this.state = E.createGame(this.seats.map(s => ({ id: s.token, name: s.name })));
+    this.state = E.createGame(this.seats.map(s => ({ id: s.id, name: s.name })));
     this.push();
   }
   newGame() { this.state = null; this.start(); }
-  kick(token) {
-    if (this.state || token === this.token) return;
-    const c = this.conns.get(token);
-    if (c) { c.send({ type: 'fatal', error: 'Du wurdest aus dem Raum entfernt.' }); setTimeout(() => c.close(), 300); }
-    this.seats = this.seats.filter(s => s.token !== token);
+  kick(id) {
+    if (this.state || id === 'host') return;
+    const seat = this.seats.find(s => s.id === id);
+    if (!seat) return;
+    if (seat.key) enc(seat.key, { k: 'fatal', error: 'Du wurdest aus dem Raum entfernt.' }).then(p => this.mesh.publish(`${this.base}/dn/${id}/e`, p));
+    this.seats = this.seats.filter(s => s !== seat);
+    this.clearSeat(seat);
     this.push();
   }
-  toPlayer(token, msg) {
-    if (token === this.token) return this.deliver(msg);
-    const c = this.conns.get(token);
-    if (c && c.open) c.send(msg);
+  clearSeat(seat) { this.mesh?.publish(`${this.base}/dn/${seat.id}/s`, '', true); }
+  online(id) { return id === 'host' || !!this.presence[id]; }
+  lobbyMsg() {
+    return { code: this.code, started: !!this.state, players: this.seats.map(s => ({ name: s.name, online: this.online(s.id), token: s.id })) };
   }
-  deliver(msg) {
-    if (msg.type === 'lobby') this.h.onLobby?.(msg);
-    else if (msg.type === 'view') this.h.onView?.(msg.view);
-    else if (msg.type === 'reveal') this.h.onReveal?.(msg);
-    else if (msg.type === 'error') this.h.onError?.(msg.error);
+  viewOf(id) {
+    return this.state ? { ...E.viewFor(this.state, id), online: this.seats.map(x => this.online(x.id)), isHost: id === 'host', code: this.code } : null;
   }
-  online(token) { return token === this.token || !!this.conns.get(token)?.open; }
+  async toSeat(id, msg) {
+    if (id === 'host') return this.deliverLocal(msg);
+    const seat = this.seats.find(s => s.id === id);
+    if (seat?.key && this.mesh) this.mesh.publish(`${this.base}/dn/${id}/e`, await enc(seat.key, { eid: ++this.revealN, ...msg }));
+  }
+  deliverLocal(msg) {
+    if (msg.k === 'reveal') this.h.onReveal?.(msg);
+    else if (msg.k === 'error') this.h.onError?.(msg.error);
+  }
   push() {
     this.save();
-    const lobby = { type: 'lobby', code: this.code, started: !!this.state, players: this.seats.map(s => ({ name: s.name, online: this.online(s.token), token: s.token === this.token ? 'host' : s.token })) };
+    const lobby = this.lobbyMsg();
+    this.h.onLobby?.(lobby);
+    const hv = this.viewOf('host');
+    if (hv) this.h.onView?.(hv);
+    if (!this.mesh) return;
+    this.pushSeq = (this.pushSeq || 0) + 1;
+    const ps = Date.now() * 1000 + (this.pushSeq % 1000);
     for (const s of this.seats) {
-      this.toPlayer(s.token, lobby);
-      if (this.state) this.toPlayer(s.token, { type: 'view', view: { ...E.viewFor(this.state, s.token), online: this.seats.map(x => this.online(x.token)), isHost: s.token === this.token, code: this.code } });
+      if (s.id === 'host' || !s.key) continue;
+      enc(s.key, { k: 'state', ps, lobby, view: this.viewOf(s.id) }).then(p => this.mesh.publish(`${this.base}/dn/${s.id}/s`, p, true));
     }
   }
   save() {
-    localStorage.setItem('ts-host', JSON.stringify({ code: this.code, seats: this.seats, state: this.state ? E.serialize(this.state) : null, at: Date.now() }));
+    if (this.closed) return;
+    save('ts-host', {
+      code: this.code, hostKey: this.hostKey, revealN: this.revealN, at: Date.now(),
+      seats: this.seats.map(({ key, ...s }) => s), state: this.state ? E.serialize(this.state) : null,
+    });
   }
-  close() {
-    for (const c of this.conns.values()) try { c.send({ type: 'fatal', error: 'Der Gastgeber hat den Raum geschlossen.' }); } catch {}
+  async close() {
+    this.closed = true;
     localStorage.removeItem('ts-host');
-    setTimeout(() => this.peer.destroy(), 300);
+    await this.ready;
+    for (const s of this.seats) if (s.key) {
+      this.mesh.publish(`${this.base}/dn/${s.id}/e`, await enc(s.key, { k: 'fatal', error: 'Der Gastgeber hat den Raum geschlossen.' }));
+      this.clearSeat(s);
+    }
+    this.mesh.publish(this.base + '/host', '', true);
+    this.mesh.publish(this.base + '/hp', '0', true);
+    setTimeout(() => this.mesh.end(), 500);
   }
 }
 
-export class Client extends Base {
+// ---------------- Mitspieler ----------------
+export class Client {
   constructor(h, { code, name }) {
-    super(h);
-    this.code = code.toUpperCase();
-    this.name = name;
-    this.token = myToken();
-    this.closed = false;
-    this.everConnected = false;
-    this.peer = new Peer(PEER_OPTS);
-    this.peer.on('open', () => this.connect());
-    this.peer.on('disconnected', () => { if (!this.closed) setTimeout(() => { if (!this.peer.destroyed) this.peer.reconnect(); }, 1500); });
-    this.peer.on('error', e => {
-      if (e.type === 'peer-unavailable') {
-        if (!this.everConnected) { this.h.onError?.('Raum nicht gefunden. Code prüfen – und ist der Gastgeber online?'); this.status('Raum nicht gefunden'); }
-        else { this.status('Gastgeber nicht erreichbar – erneuter Versuch …'); setTimeout(() => this.connect(), 3000); }
-      } else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') {
-        this.status('Netzwerkproblem – erneuter Versuch …');
-      }
-    });
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && !this.closed && (!this.conn || !this.conn.open)) {
-        if (this.peer.disconnected) this.peer.reconnect(); else this.connect();
-      }
-    });
+    this.h = h; this.code = code.toUpperCase(); this.name = name;
+    this.closed = false; this.lastPs = 0; this.seenReveal = new Set();
+    this.hostOnline = null; this.gotState = false;
+    this.ready = this.init().catch(e => h.onError?.('Startfehler: ' + e.message));
   }
-  connect() {
-    if (this.closed) return;
-    if (this.conn && this.conn.open) return;
+  async init() {
     this.status('Verbinde …');
-    const c = this.peer.connect(PREFIX + this.code, { reliable: true });
-    this.conn = c;
-    c.on('open', () => {
-      this.everConnected = true;
-      this.status('online');
-      c.send({ type: 'join', name: this.name, token: this.token });
+    const { ident, storeKey } = await claimIdentity(this.code);
+    this.ident = ident; this.storeKey = storeKey;
+    this.id = await idOf(ident.pub);
+    const { base, key } = await roomInfo(this.code);
+    this.base = base; this.roomKey = key;
+    if (this.closed) return;
+    this.mesh = new Mesh({
+      will: { topic: `${base}/pr/${this.id}`, payload: '0', retain: true, qos: 0 },
+      subs: [base + '/host', base + '/hp', `${base}/dn/${this.id}/s`, `${base}/dn/${this.id}/e`],
+      onMessage: (t, p) => this.onMsg(t, p),
+      onChange: () => this.onConn(),
     });
-    c.on('data', msg => {
-      if (msg.type === 'fatal') { this.closed = true; this.h.onFatal?.(msg.error); return; }
-      if (msg.type === 'lobby') this.h.onLobby?.(msg);
-      else if (msg.type === 'view') this.h.onView?.(msg.view);
-      else if (msg.type === 'reveal') this.h.onReveal?.(msg);
-      else if (msg.type === 'error') this.h.onError?.(msg.error);
-    });
-    c.on('close', () => {
-      if (this.closed || this.conn !== c) return;
-      this.status('Verbindung verloren – erneuter Versuch …');
-      setTimeout(() => this.connect(), 2000);
-    });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !this.closed) this.mesh.wake(); });
+    // Hinweis, falls kein Gastgeber antwortet
+    setTimeout(() => {
+      if (!this.closed && !this.gotState) {
+        if (!this.mesh.connected) this.status('Keine Verbindung zum Spielserver – erneuter Versuch …');
+        else this.status('Kein Gastgeber gefunden. Stimmt der Code? Ist die App beim Gastgeber geöffnet?');
+      }
+    }, 10000);
+  }
+  status(s) { this.h.onStatus?.(s); }
+  onConn() {
+    if (this.closed) return;
+    if (this.mesh.connected) {
+      this.mesh.publish(`${this.base}/pr/${this.id}`, '1', true);
+      this.status(this.gotState ? 'online' : 'Suche Gastgeber …');
+      this.sendJoin();
+    } else this.status('Keine Verbindung – erneuter Versuch …');
+  }
+  async sendJoin() {
+    if (!this.hostPub || this.closed) return;
+    this.mesh.publish(this.base + '/join', await enc(this.roomKey, { pub: pubOnly(this.ident.pub), name: this.name }));
+  }
+  async onMsg(topic, payload) {
+    if (this.closed) return;
+    const rest = topic.slice(this.base.length + 1);
+    if (rest === 'host') {
+      if (!payload) return;
+      let m; try { m = JSON.parse(payload); } catch { return; }
+      if (!m?.pub?.x) return;
+      if (this.hostPub && this.hostPub.x === m.pub.x && this.hostPub.y === m.pub.y) return;
+      try { this.key = await shared(this.ident.priv, m.pub); } catch { return; }
+      this.hostPub = pubOnly(m.pub);
+      this.sendJoin();
+      return;
+    }
+    if (rest === 'hp') {
+      this.hostOnline = payload === '1';
+      if (this.gotState) this.status(this.hostOnline ? 'online' : 'Gastgeber ist offline – warte …');
+      if (this.hostOnline) this.sendJoin();
+      return;
+    }
+    if (!this.key || !payload) return;
+    const m = await dec(this.key, payload);
+    if (!m) return;
+    if (m.k === 'state') {
+      if (!(m.ps > this.lastPs)) return;
+      this.lastPs = m.ps;
+      if (!this.gotState) { this.gotState = true; this.status('online'); }
+      if (m.lobby) this.h.onLobby?.(m.lobby);
+      if (m.view) this.h.onView?.(m.view);
+      return;
+    }
+    if (m.eid) { if (this.seenReveal.has(m.eid)) return; this.seenReveal.add(m.eid); }
+    if (m.k === 'reveal') this.h.onReveal?.(m);
+    else if (m.k === 'error') this.h.onError?.(m.error);
+    else if (m.k === 'fatal') { this.close(true); this.h.onFatal?.(m.error); }
+  }
+  async up(obj) {
+    if (!this.key) return this.h.onError?.('Noch keine Verbindung zum Gastgeber.');
+    this.ident.n = Math.max(this.ident.n + 1, Date.now()); // streng steigend, auch nach Neuladen
+    if (this.storeKey) save(this.storeKey, this.ident);
+    this.mesh.publish(`${this.base}/up/${this.id}`, await enc(this.key, { ...obj, n: this.ident.n }));
   }
   send(action) {
-    if (this.conn && this.conn.open) this.conn.send({ type: 'action', action });
-    else this.h.onError?.('Keine Verbindung zum Gastgeber.');
+    if (!this.mesh?.connected) return this.h.onError?.('Keine Verbindung – bitte kurz warten.');
+    this.up({ type: 'action', action });
   }
-  close() {
+  async close(silent) {
+    if (this.closed) return;
     this.closed = true;
-    try { this.conn?.send({ type: 'leave' }); } catch {}
-    setTimeout(() => this.peer.destroy(), 300);
+    await this.ready;
+    if (!this.mesh) return;
+    if (!silent) await this.up({ type: 'leave' }).catch(() => {});
+    this.mesh.publish(`${this.base}/pr/${this.id}`, '0', true);
+    setTimeout(() => this.mesh.end(), 400);
   }
 }

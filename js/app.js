@@ -1,4 +1,4 @@
-import { Host, Client } from './net.js';
+import { Host, Client, CODE_RE } from './net.js';
 import { abilityOf } from './engine.js';
 
 const $app = document.getElementById('app');
@@ -58,7 +58,7 @@ function home(prefillCode = '') {
     <div class="panel"><button id="create">Neuen Raum erstellen</button></div>
     <div class="panel"><label class="muted" for="code">Raumcode</label>
       <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(prefillCode)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">Beitreten</button></div></div>
-    ${saved && saved.state ? `<div class="panel"><div class="muted">Du warst Gastgeber von Raum <b>${esc(saved.code)}</b>.</div><button id="resume" class="sec">Spiel als Gastgeber fortsetzen</button></div>` : ''}
+    ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">Du warst Gastgeber von Raum <b>${esc(saved.code)}</b>.</div><button id="resume" class="sec">Spiel als Gastgeber fortsetzen</button></div>` : ''}
     ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">Wieder Raum ${esc(last.code)} beitreten</button></div>` : ''}
     <button id="rules" class="sec">Spielregeln</button>
     <div class="muted" style="text-align:center">Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Tiefstapler zur App.</div>
@@ -72,7 +72,7 @@ function home(prefillCode = '') {
   document.getElementById('join').onclick = () => {
     const n = getName(); if (!n) return;
     const code = document.getElementById('code').value.trim().toUpperCase();
-    if (code.length !== 5) return toast('Der Raumcode hat 5 Zeichen.');
+    if (!CODE_RE.test(code)) return toast('Ungültiger Code: 5 Zeichen, nur Buchstaben und Ziffern 2–9 (ohne I, L, O).');
     startClient(code, n);
   };
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved }));
@@ -380,4 +380,5 @@ function showRules() {
 // ---------- Start ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const params = new URLSearchParams(location.search);
-home((params.get('r') || '').toUpperCase().slice(0, 5));
+const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
+home(CODE_RE.test(pre) ? pre : '');
