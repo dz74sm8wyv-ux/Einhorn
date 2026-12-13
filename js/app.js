@@ -1,0 +1,383 @@
+import { Host, Client } from './net.js';
+import { abilityOf } from './engine.js';
+
+const $app = document.getElementById('app');
+const $modal = document.getElementById('modal');
+const $toast = document.getElementById('toast');
+
+const AB = {
+  peek: { name: 'Blick', icon: '👁', text: 'eigene Karte ansehen' },
+  spy: { name: 'Spion', icon: '🔍', text: 'fremde Karte ansehen' },
+  swap: { name: 'Tausch', icon: '⇄', text: 'blind mit Mitspieler tauschen' },
+};
+
+let net = null;          // Host oder Client
+let isHost = false;
+let lobby = null;
+let view = null;
+let status = '';
+let sel = [];            // ausgewählte eigene Kartenindizes
+let lastSeqModal = -1;   // für Rundenende-Modal
+let revealQueue = [];
+let revealTimer = null;
+let modalKind = null;
+
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+function toast(msg, ms = 2600) {
+  $toast.textContent = msg;
+  $toast.classList.remove('hidden');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $toast.classList.add('hidden'), ms);
+}
+
+function cardHTML(c, { cls = '', attrs = '', label = '' } = {}) {
+  if (!c) return `<div class="card empty ${cls}" ${attrs}></div>`;
+  let inner;
+  if (c.v === undefined) {
+    inner = `<div class="card back ${cls}" ${attrs}></div>`;
+  } else {
+    const ab = abilityOf(c.v);
+    const h = 140 - c.v * 11; // grün (niedrig) → rot (hoch)
+    inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${cls}" style="--h:${h}" ${attrs}>
+      <div class="band"></div><div class="cn">${c.v}</div>${ab ? `<div class="ic">${AB[ab].icon}</div>` : ''}
+      <div class="big">${c.v}</div>${ab ? `<div class="ab">${AB[ab].name}</div>` : ''}</div>`;
+  }
+  return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
+}
+
+// ---------- Startseite ----------
+function home(prefillCode = '') {
+  view = null; lobby = null; net = null; isHost = false; closeModal();
+  const name = localStorage.getItem('ts-name') || '';
+  const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
+  const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
+  $app.innerHTML = `<div class="home">
+    <div class="logo"><img src="icons/icon-192.png" alt=""><div><h1>Tiefstapler</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="panel"><label class="muted" for="nm">Dein Name</label><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
+    <div class="panel"><button id="create">Neuen Raum erstellen</button></div>
+    <div class="panel"><label class="muted" for="code">Raumcode</label>
+      <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(prefillCode)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">Beitreten</button></div></div>
+    ${saved && saved.state ? `<div class="panel"><div class="muted">Du warst Gastgeber von Raum <b>${esc(saved.code)}</b>.</div><button id="resume" class="sec">Spiel als Gastgeber fortsetzen</button></div>` : ''}
+    ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">Wieder Raum ${esc(last.code)} beitreten</button></div>` : ''}
+    <button id="rules" class="sec">Spielregeln</button>
+    <div class="muted" style="text-align:center">Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Tiefstapler zur App.</div>
+  </div>`;
+  const getName = () => {
+    const n = document.getElementById('nm').value.trim();
+    if (!n) { toast('Bitte gib deinen Namen ein.'); return null; }
+    localStorage.setItem('ts-name', n); return n;
+  };
+  document.getElementById('create').onclick = () => { const n = getName(); if (n) startHost({ name: n }); };
+  document.getElementById('join').onclick = () => {
+    const n = getName(); if (!n) return;
+    const code = document.getElementById('code').value.trim().toUpperCase();
+    if (code.length !== 5) return toast('Der Raumcode hat 5 Zeichen.');
+    startClient(code, n);
+  };
+  document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved }));
+  document.getElementById('rejoin')?.addEventListener('click', () => { const n = getName(); if (n) startClient(last.code, n); });
+  document.getElementById('rules').onclick = showRules;
+}
+
+const handlers = {
+  onStatus: s => { status = s; renderStatus(); },
+  onLobby: l => { lobby = l; if (!l.started) renderLobby(); },
+  onView: v => { view = v; render(); },
+  onReveal: r => { revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
+  onError: e => toast(e),
+  onFatal: e => { toast(e, 4000); localStorage.removeItem('ts-last'); home(); },
+};
+
+function startHost(opts) {
+  isHost = true;
+  net = new Host(handlers, opts);
+  history.replaceState(null, '', location.pathname);
+  renderLobby();
+}
+function startClient(code, name) {
+  isHost = false;
+  localStorage.setItem('ts-last', JSON.stringify({ code }));
+  net = new Client(handlers, { code, name });
+  history.replaceState(null, '', location.pathname);
+  $app.innerHTML = `<div class="home"><h2>Raum ${esc(code)}</h2><div class="statusline" id="st">Verbinde …</div><button class="sec" id="back">Zurück</button></div>`;
+  document.getElementById('back').onclick = leave;
+}
+
+function leave() {
+  const go = () => { if (isHost) net?.close(); else { net?.close(); localStorage.removeItem('ts-last'); } home(); };
+  if (isHost && view && view.phase !== 'gameOver') return confirmModal('Raum schließen?', 'Das Spiel endet für alle Mitspieler.', 'Schließen', go);
+  go();
+}
+
+function renderStatus() {
+  const el = document.getElementById('st');
+  if (el) { el.textContent = status === 'online' ? 'verbunden' : status; el.classList.toggle('bad', status !== 'online'); }
+}
+
+// ---------- Lobby ----------
+function renderLobby() {
+  if (view) return;
+  const code = lobby?.code || net?.code || '…';
+  const players = lobby?.players || [];
+  const link = `${location.origin}${location.pathname}?r=${code}`;
+  $app.innerHTML = `<div class="home">
+    <h2>Raum</h2>
+    <div class="panel"><div class="code">${esc(code)}</div>
+      <div class="muted" style="text-align:center">Code an deine Freunde schicken – oder den Link teilen.</div>
+      <button id="share" class="sec">Einladungslink teilen</button></div>
+    <div class="panel"><div class="muted">Spieler (${players.length}/5)</div>
+      <ul class="plist">${players.map(p => `<li><span><span class="dot ${p.online ? 'on' : ''}"></span>${esc(p.name)}${p.token === 'host' ? ' <span class="muted">(Gastgeber)</span>' : ''}</span>
+      ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
+    ${isHost ? `<button id="start" ${players.length < 2 ? 'disabled' : ''}>Spiel starten</button>` : `<div class="muted" style="text-align:center">Warte, bis der Gastgeber startet …</div>`}
+    <div class="statusline" id="st"></div>
+    <button class="sec" id="back">${isHost ? 'Raum schließen' : 'Raum verlassen'}</button>
+  </div>`;
+  renderStatus();
+  document.getElementById('share').onclick = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: 'Tiefstapler', text: `Spiel mit! Raumcode: ${code}`, url: link });
+      else { await navigator.clipboard.writeText(link); toast('Link kopiert'); }
+    } catch {}
+  };
+  document.getElementById('start')?.addEventListener('click', () => net.start());
+  document.getElementById('back').onclick = leave;
+  $app.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => net.kick(b.dataset.kick));
+}
+
+// ---------- Spieltisch ----------
+function send(action) { sel = []; net.send(action); }
+
+function render() {
+  const v = view;
+  if (!v) return;
+  const me = v.players[v.me];
+  const myTurn = v.turn === v.me;
+  const n = v.players.length;
+  // Sel bereinigen
+  sel = sel.filter(i => i < me.cards.length);
+  if (!['peek', 'drawn', 'ability'].includes(v.phase) || (v.phase !== 'peek' && !myTurn)) sel = [];
+
+  let prompt = '', buttons = '';
+  let pickOwn = () => false, pickOpp = () => false;
+  const turnName = v.players[v.turn].name;
+
+  if (v.phase === 'peek') {
+    if (!me.peeked) {
+      prompt = 'Wähle 2 deiner Karten und sieh sie dir an. Merk sie dir gut!';
+      pickOwn = () => true;
+      buttons = `<button data-act="initPeek" ${sel.length === 2 ? '' : 'disabled'}>Ansehen (${sel.length}/2)</button>`;
+    } else prompt = 'Warte, bis alle ihre Karten angesehen haben …';
+  } else if (v.phase === 'turn') {
+    if (myTurn) {
+      prompt = v.caller !== null ? 'Dein letzter Zug! Ziehe oder nimm die Ablage.' : 'Du bist dran: Stapel ziehen, Ablage nehmen oder STOPP rufen.';
+      buttons = `<button data-act="drawDeck">Stapel ziehen</button>
+        <button class="sec" data-act="takeDiscard" ${v.discardTop === null ? 'disabled' : ''}>Ablage nehmen</button>
+        ${v.caller === null ? `<button class="danger" data-act="call">STOPP!</button>` : ''}`;
+    } else prompt = `${esc(turnName)} ist am Zug${v.caller !== null && v.caller === v.turn ? '' : ''} …`;
+  } else if (v.phase === 'drawn') {
+    if (myTurn) {
+      const fromDeck = v.drawn.from === 'deck';
+      const ab = fromDeck ? abilityOf(v.drawn.v) : null;
+      prompt = fromDeck ? 'Tippe eigene Karte(n) zum Tauschen an – mehrere nur bei gleichem Wert. Oder wirf ab.' : 'Tausche die Ablagekarte gegen eigene Karte(n).';
+      pickOwn = () => true;
+      buttons = `<button data-act="exchange" ${sel.length ? '' : 'disabled'}>Tauschen${sel.length > 1 ? ` (${sel.length} Karten)` : ''}</button>
+        ${fromDeck ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].name}` : ''}</button>` : ''}`;
+    } else prompt = `${esc(turnName)} hat ${v.drawn.from === 'deck' ? 'vom Stapel gezogen' : 'die Ablage genommen'} …`;
+  } else if (v.phase === 'ability') {
+    if (myTurn) {
+      if (v.ability === 'peek') { prompt = '👁 Blick: Tippe eine deiner verdeckten Karten an.'; pickOwn = (c) => !c.up; }
+      if (v.ability === 'spy') { prompt = '🔍 Spion: Tippe eine verdeckte Karte eines Mitspielers an.'; pickOpp = (c) => !c.up; }
+      if (v.ability === 'swap') {
+        if (sel.length !== 1) { prompt = '⇄ Tausch: Wähle zuerst eine deiner Karten …'; pickOwn = () => true; }
+        else { prompt = '⇄ … dann die Karte eines Mitspielers. (Blind, ohne Ansehen)'; pickOwn = () => true; pickOpp = () => true; }
+      }
+      buttons = `<button class="sec" data-act="skipAbility">Fähigkeit auslassen</button>`;
+    } else prompt = `${esc(turnName)} nutzt die Fähigkeit ${AB[v.ability].icon} ${AB[v.ability].name} …`;
+  } else if (v.phase === 'roundOver') {
+    prompt = 'Runde vorbei – alle Karten aufgedeckt.';
+    buttons = `<button class="sec" data-act="showRound">Wertung</button>` + (v.isHost ? `<button data-act="nextRound">Nächste Runde</button>` : '');
+  } else if (v.phase === 'gameOver') {
+    prompt = `Spielende – ${esc(v.gameResult.ranking[0].name)} gewinnt!`;
+    buttons = `<button class="sec" data-act="showRound">Ergebnis</button>` + (v.isHost ? `<button data-act="newGame">Neues Spiel</button>` : '');
+  }
+
+  // Gegner im Uhrzeigersinn nach mir
+  const opps = [];
+  for (let k = 1; k < n; k++) opps.push((v.me + k) % n);
+  const oppHTML = opps.map(pi => {
+    const p = v.players[pi];
+    const cards = p.cards.map((c, ci) => {
+      const can = myTurn && pickOpp(c);
+      return cardHTML(c, { cls: can ? 'pick' : '', attrs: can ? `data-opp="${pi}" data-i="${ci}"` : '' });
+    }).join('');
+    return `<div class="opp ${v.turn === pi && !['roundOver', 'gameOver'].includes(v.phase) ? 'turn' : ''}">
+      <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${esc(p.name)} ${v.caller === pi ? '<span class="badge">STOPP</span>' : ''}</span><span>${p.total} P</span></div>
+      <div class="hand">${cards}</div></div>`;
+  }).join('');
+
+  const myCards = me.cards.map((c, i) => {
+    const can = pickOwn(c);
+    const cls = (sel.includes(i) ? 'sel ' : '') + (can ? 'pick' : '');
+    return cardHTML(c, { cls, attrs: can ? `data-own="${i}"` : '', label: String(i + 1) });
+  }).join('');
+
+  const deckCard = v.deckCount ? cardHTML({}, { cls: myTurn && v.phase === 'turn' ? 'pick' : '', attrs: myTurn && v.phase === 'turn' ? 'data-act="drawDeck"' : '' }) : cardHTML(null);
+  const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, up: false }, { cls: myTurn && v.phase === 'turn' ? 'pick' : '', attrs: myTurn && v.phase === 'turn' ? 'data-act="takeDiscard"' : '' }) : cardHTML(null);
+  const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, up: false } : {})}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
+
+  $app.innerHTML = `<div class="table">
+    <div class="topbar"><button class="sec" data-act="menu">☰</button><span>Raum ${esc(v.code || net.code)} · Runde ${v.round}</span><span id="st" class="statusline"></span></div>
+    <div class="opps">${oppHTML}</div>
+    <div class="center">
+      <div class="pile">${deckCard}<span>Stapel (${v.deckCount})</span></div>
+      <div class="pile">${discCard}<span>Ablage</span></div>
+      ${drawn}
+    </div>
+    <div class="log">${v.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
+    <div class="prompt">${prompt}</div>
+    <div class="mine ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'turn' : ''}">
+      <div class="nm"><span>${esc(me.name)} (du) ${v.caller === v.me ? '<span class="badge">STOPP</span>' : ''}</span><span>${me.total} Punkte</span></div>
+      <div class="hand">${myCards}</div>
+    </div>
+    <div class="actions">${buttons}</div>
+  </div>`;
+  renderStatus();
+
+  if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== v.seq) { lastSeqModal = v.seq; showRound(); }
+  if (v.phase !== 'roundOver' && v.phase !== 'gameOver' && modalKind === 'round') closeModal();
+}
+
+$app.addEventListener('click', e => {
+  const t = e.target.closest('[data-act],[data-own],[data-opp]');
+  if (!t || !view) return;
+  const v = view;
+  if (t.dataset.own !== undefined) {
+    const i = +t.dataset.own;
+    if (v.phase === 'ability' && v.ability === 'peek') return send({ type: 'peek', i });
+    if (v.phase === 'ability' && v.ability === 'swap') { sel = sel[0] === i ? [] : [i]; return render(); }
+    if (v.phase === 'peek') {
+      if (sel.includes(i)) sel = sel.filter(x => x !== i);
+      else if (sel.length < 2) sel.push(i);
+      return render();
+    }
+    sel = sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i];
+    return render();
+  }
+  if (t.dataset.opp !== undefined) {
+    const pi = +t.dataset.opp, i = +t.dataset.i;
+    const target = v.players[pi].id;
+    if (v.ability === 'spy') return send({ type: 'spy', target, i });
+    if (v.ability === 'swap' && sel.length === 1) return send({ type: 'swap', own: sel[0], target, i });
+    return;
+  }
+  const act = t.dataset.act;
+  switch (act) {
+    case 'initPeek': return send({ type: 'initPeek', idx: sel });
+    case 'exchange': return send({ type: 'exchange', idx: sel });
+    case 'call':
+      return confirmModal('STOPP rufen?', 'Dein Zug endet sofort. Alle anderen haben noch genau einen Zug.', 'STOPP!', () => send({ type: 'call' }));
+    case 'nextRound': closeModal(); return send({ type: 'nextRound' });
+    case 'newGame': closeModal(); sel = []; lastSeqModal = -1; return net.newGame();
+    case 'showRound': return showRound();
+    case 'menu': return showMenu();
+    default: return send({ type: act });
+  }
+});
+
+// ---------- Modals ----------
+function openModal(html, kind = 'x') {
+  modalKind = kind;
+  $modal.innerHTML = `<div class="mbox">${html}</div>`;
+  $modal.classList.remove('hidden');
+}
+function closeModal() { modalKind = null; $modal.classList.add('hidden'); $modal.innerHTML = ''; }
+$modal.addEventListener('click', e => {
+  if (e.target === $modal && modalKind !== 'reveal') closeModal();
+  const b = e.target.closest('[data-m]');
+  if (b) b.dataset.m === 'close' && closeModal();
+});
+
+function confirmModal(title, text, ok, fn) {
+  openModal(`<h2>${title}</h2><div>${text}</div><div class="row"><button class="sec" data-m="close">Abbrechen</button><button id="mok" class="danger">${ok}</button></div>`);
+  document.getElementById('mok').onclick = () => { closeModal(); fn(); };
+}
+
+function showReveals() {
+  const rs = revealQueue; revealQueue = [];
+  if (!rs.length || !view) return;
+  const items = rs.map(r => {
+    const owner = view.players.find(p => p.id === r.owner);
+    const idx = owner ? owner.cards.findIndex(c => c.id === r.cardId) : -1;
+    const mine = owner && view.players[view.me].id === owner.id;
+    const lbl = mine ? `Deine Karte ${idx + 1}` : `${esc(r.ownerName || owner?.name)}: Karte ${idx + 1}`;
+    return `<div class="slot bigcard">${cardHTML({ v: r.v, up: false })}<span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
+  }).join('');
+  openModal(`<h2>Merk dir:</h2><div class="cards">${items}</div><div class="muted">Danach wird die Karte wieder verdeckt – nur du hast sie gesehen.</div><button data-m="close">Gemerkt</button>`, 'reveal');
+}
+
+function showRound() {
+  const v = view; if (!v || !v.roundResult) return;
+  const rr = v.roundResult;
+  const rows = rr.rows.map((r, i) => `<tr><td>${esc(r.name)}${rr.caller === i ? ' <span class="badge">STOPP</span>' : ''}${r.notes.length ? `<div class="muted">${r.notes.map(esc).join(', ')}</div>` : ''}</td><td>${r.sum}</td><td><b>${r.score}</b></td><td>${r.total}</td></tr>`).join('');
+  const go = v.gameResult;
+  openModal(`<h2>${go ? '🏆 Spielende' : `Runde ${v.round} – Wertung`}</h2>
+    ${go ? `<div><b>${esc(go.ranking[0].name)}</b> gewinnt mit ${go.ranking[0].total} Punkten.</div>` : ''}
+    <table class="score"><tr><th>Spieler</th><th>Summe</th><th>Punkte</th><th>Gesamt</th></tr>${rows}</table>
+    ${go ? `<ol>${go.ranking.map(r => `<li>${esc(r.name)} – ${r.total}</li>`).join('')}</ol>` : `<div class="muted">Startspieler nächste Runde: ${esc(v.players[rr.nextStart].name)}</div>`}
+    <div class="row"><button class="sec" data-m="close">Tisch ansehen</button>${v.isHost ? (go ? `<button data-act2="newGame">Neues Spiel</button>` : `<button data-act2="nextRound">Nächste Runde</button>`) : ''}</div>`, 'round');
+  $modal.querySelector('[data-act2]')?.addEventListener('click', ev => {
+    const a = ev.target.dataset.act2; closeModal();
+    if (a === 'newGame') { lastSeqModal = -1; net.newGame(); } else send({ type: 'nextRound' });
+  });
+}
+
+function showScores() {
+  const v = view; if (!v) return;
+  const rounds = Math.max(0, ...v.players.map(p => p.history.length));
+  const head = v.players.map(p => `<th>${esc(p.name)}</th>`).join('');
+  let body = '';
+  for (let r = 0; r < rounds; r++) body += `<tr><td>R${r + 1}</td>${v.players.map(p => `<td>${p.history[r] ?? ''}</td>`).join('')}</tr>`;
+  body += `<tr><td><b>Σ</b></td>${v.players.map(p => `<td><b>${p.total}</b>${p.resetUsed ? '*' : ''}</td>`).join('')}</tr>`;
+  openModal(`<h2>Punkte</h2><table class="score"><tr><th></th>${head}</tr>${body}</table><div class="muted">* Rücksetzung von 100 auf 50 schon verbraucht.</div><button data-m="close">OK</button>`);
+}
+
+function showMenu() {
+  openModal(`<h2>Menü</h2><button class="sec" id="m-sc">Punkteliste</button><button class="sec" id="m-ru">Spielregeln</button>
+    <button class="sec" id="m-sh">Einladungslink teilen</button>
+    <button class="danger" id="m-lv">${isHost ? 'Raum schließen' : 'Spiel verlassen'}</button><button data-m="close">Zurück</button>`);
+  document.getElementById('m-sc').onclick = showScores;
+  document.getElementById('m-ru').onclick = showRules;
+  document.getElementById('m-sh').onclick = async () => {
+    const link = `${location.origin}${location.pathname}?r=${net.code}`;
+    try { if (navigator.share) await navigator.share({ title: 'Tiefstapler', url: link }); else { await navigator.clipboard.writeText(link); toast('Link kopiert'); } } catch {}
+  };
+  document.getElementById('m-lv').onclick = () => { closeModal(); leave(); };
+}
+
+function showRules() {
+  openModal(`<div class="rules"><h2>Spielregeln</h2>
+  <p><b>Ziel:</b> Am Ende jeder Runde eine möglichst niedrige Kartensumme haben. Wer im Gesamtstand über 100 Punkte kommt, beendet das Spiel – der niedrigste Gesamtstand gewinnt.</p>
+  <h3>Karten</h3><ul><li>52 Karten: je zwei 0 und 13, je vier 1–12.</li>
+  <li>7–8 <b>👁 Blick</b>: eine eigene verdeckte Karte ansehen.</li><li>9–10 <b>🔍 Spion</b>: eine verdeckte Karte eines Mitspielers ansehen.</li>
+  <li>11–12 <b>⇄ Tausch</b>: eine eigene Karte blind mit einer Karte eines Mitspielers tauschen (Ausrichtung bleibt).</li></ul>
+  <h3>Start</h3><ul><li>Jeder bekommt 4 verdeckte Karten und sieht sich 2 davon an. Danach darfst du deine Karten nur noch durch Fähigkeiten ansehen – merken!</li>
+  <li>Die erste Ablagekarte hat keine Fähigkeit.</li></ul>
+  <h3>Dein Zug – eine Möglichkeit</h3><ul>
+  <li><b>Stapel ziehen:</b> Karte ansehen, dann gegen eine eigene Karte tauschen (neue Karte liegt verdeckt) <i>oder</i> abwerfen und ggf. ihre Fähigkeit nutzen.</li>
+  <li><b>Ablage nehmen:</b> muss gegen eigene Karte(n) getauscht werden und bleibt offen liegen.</li>
+  <li><b>STOPP rufen:</b> Dein Zug endet; alle anderen haben noch genau einen Zug.</li></ul>
+  <h3>Mehrfachtausch</h3><ul><li>Du kannst die neue Karte gegen 2 oder mehr eigene Karten tauschen, wenn alle denselben Wert haben – sie werden aufgedeckt und abgeworfen, du hast danach weniger Karten.</li>
+  <li>Passen sie nicht: Sie bleiben offen liegen und die neue Karte kommt zusätzlich dazu. Bei 3+ falschen Karten gibt es außerdem eine verdeckte Strafkarte vom Stapel.</li></ul>
+  <h3>Rundenende & Wertung</h3><ul><li>Die Runde endet nach dem STOPP-Ruf (alle anderen einmal dran) oder wenn der Stapel leer ist.</li>
+  <li>Jeder bekommt seine Kartensumme. Wer STOPP gerufen hat und die niedrigste Summe hat (auch bei Gleichstand), bekommt 0, sonst Summe + 10.</li>
+  <li><b>Kamikaze:</b> genau zwei 12er und zwei 13er (und sonst nichts) = 0 Punkte für dich, 50 für alle anderen.</li>
+  <li>Genau 100 Punkte → zurück auf 50 (einmal pro Spieler und Spiel).</li>
+  <li>Startspieler der nächsten Runde ist, wer die wenigsten Rundenpunkte hatte.</li></ul></div>
+  <button data-m="close">Schließen</button>`);
+}
+
+// ---------- Start ----------
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const params = new URLSearchParams(location.search);
+home((params.get('r') || '').toUpperCase().slice(0, 5));

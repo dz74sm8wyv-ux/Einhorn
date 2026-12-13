@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import * as E from '../js/engine.js';
+let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// Deck
+const d = E.buildDeck(); assert.equal(d.length, 52);
+const cnt = v => d.filter(c => c.v === v).length;
+assert.equal(cnt(0), 2); assert.equal(cnt(13), 2); for (let v = 1; v <= 12; v++) assert.equal(cnt(v), 4);
+
+// Scoring
+const P = arr => ({ cards: arr.map(v => ({ v })) });
+let r = E.scoreRound([P([1,2]), P([0,3])], 0); assert.deepEqual(r.scores, [0, 3]); // tie -> caller 0
+r = E.scoreRound([P([5]), P([1])], 0); assert.deepEqual(r.scores, [15, 1]);
+r = E.scoreRound([P([12,12,13,13]), P([1]), P([2])], null); assert.deepEqual(r.scores, [0, 50, 50]);
+r = E.scoreRound([P([12,12,13,13]), P([1]), P([2])], 1); assert.deepEqual(r.scores, [0, 60, 50]);
+r = E.scoreRound([P([12,12,13,13]), P([1])], 0); assert.deepEqual(r.scores, [0, 50]);
+
+// Full flow
+const s = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}], rnd);
+assert.equal(s.phase, 'peek'); assert.equal(s.deck.length, 52 - 12 - 1);
+assert.equal(E.applyAction(s, 'a', {type:'initPeek', idx:[0,0]}).ok, false);
+let res = E.applyAction(s, 'a', {type:'initPeek', idx:[0,1]}); assert.equal(res.reveals.length, 2);
+E.applyAction(s, 'b', {type:'initPeek', idx:[2,3]}); E.applyAction(s, 'c', {type:'initPeek', idx:[0,3]});
+assert.equal(s.phase, 'turn');
+const cur = () => s.players[s.turn].id;
+// view hides cards
+const v = E.viewFor(s, 'a'); assert.ok(v.players.every(p => p.cards.every(c => c.v === undefined)));
+// draw + single exchange
+let t = cur(); E.applyAction(s, t, {type:'drawDeck'});
+assert.equal(E.viewFor(s, t === 'a' ? 'b' : 'a').drawn.v, undefined);
+const drawnId = s.drawn.card.id; const old = s.players[s.turn].cards[0];
+E.applyAction(s, t, {type:'exchange', idx:[0]});
+const tp = s.players.find(p => p.id === t);
+assert.equal(tp.cards[0].id, drawnId); assert.equal(tp.cards[0].up, false); assert.equal(s.discard.at(-1), old);
+// take discard must exchange, stays face up
+t = cur(); E.applyAction(s, t, {type:'takeDiscard'});
+assert.equal(E.applyAction(s, t, {type:'discardDrawn'}).ok, false);
+E.applyAction(s, t, {type:'exchange', idx:[1]});
+assert.equal(s.players.find(p=>p.id===t).cards[1].up, true);
+// forced multi exchange success
+t = cur(); let pl = s.players[s.turn];
+pl.cards[0].v = 5; pl.cards[2].v = 5; E.applyAction(s, t, {type:'drawDeck'});
+E.applyAction(s, t, {type:'exchange', idx:[0,2]}); assert.equal(pl.cards.length, 3); assert.equal(s.discard.at(-1).v, 5);
+// failed triple
+t = cur(); pl = s.players[s.turn]; pl.cards[0].v=1; pl.cards[1].v=2; pl.cards[2].v=3;
+E.applyAction(s, t, {type:'drawDeck'}); E.applyAction(s, t, {type:'exchange', idx:[0,1,2]});
+assert.equal(pl.cards.length, 6); assert.ok(pl.cards[0].up && pl.cards[1].up && pl.cards[2].up); assert.equal(pl.cards[5].up, false);
+// ability: force a 9 on top of deck
+t = cur(); s.deck[0].v = 9; E.applyAction(s, t, {type:'drawDeck'}); E.applyAction(s, t, {type:'discardDrawn'});
+assert.equal(s.phase, 'ability');
+const other = s.players.find(p => p.id !== t);
+const fi = other.cards.findIndex(c => !c.up);
+res = E.applyAction(s, t, {type:'spy', target: other.id, i: fi}); assert.equal(res.reveals[0].to, t);
+// swap
+t = cur(); s.deck[0].v = 11; E.applyAction(s, t, {type:'drawDeck'}); E.applyAction(s, t, {type:'discardDrawn'});
+pl = s.players[s.turn]; const o2 = s.players[(s.turn+1)%3]; const a1 = pl.cards[0], b1 = o2.cards[1];
+E.applyAction(s, t, {type:'swap', own:0, target:o2.id, i:1}); assert.equal(pl.cards[0], b1); assert.equal(o2.cards[1], a1);
+// call
+const callerIdx = s.turn; t = cur(); E.applyAction(s, t, {type:'call'}); assert.equal(s.caller, callerIdx);
+assert.equal(E.applyAction(s, cur(), {type:'call'}).ok, false);
+for (let k = 0; k < 2; k++) { const u = cur(); E.applyAction(s, u, {type:'drawDeck'}); E.applyAction(s, u, {type:'exchange', idx:[0]}); }
+assert.equal(s.phase, 'roundOver'); console.log(s.roundResult.rows);
+const nx = s.roundResult.nextStart; E.applyAction(s, 'a', {type:'nextRound'}); assert.equal(s.round, 2); assert.equal(s.turn, nx);
+
+// reset to 50 and game end
+const g = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'}], rnd);
+g.players[0].total = 90; g.players[1].total = 95; g.players.forEach(p=>p.peeked=true); g.phase='turn';
+g.players[0].cards = [10,0,0,0].map((v,i)=>({id:'x'+i,v,up:false})); g.players[1].cards=[6,0,0,0].map((v,i)=>({id:'y'+i,v,up:false}));
+g.deck = g.deck.slice(0,1); g.turn = 0;
+E.applyAction(g, 'a', {type:'drawDeck'}); g.drawn.card.v = 0; E.applyAction(g, 'a', {type:'discardDrawn'});
+assert.equal(g.players[0].total, 50); assert.equal(g.players[0].resetUsed, true);
+assert.equal(g.players[1].total, 101); assert.equal(g.phase, 'gameOver'); assert.equal(g.gameResult.ranking[0].name, 'A');
+// serialize roundtrip
+const g2 = E.deserialize(E.serialize(g)); assert.equal(g2.players[0].total, 50);
+
+// random fuzz: many games complete
+for (let n = 2; n <= 5; n++) for (let rep = 0; rep < 50; rep++) {
+  const ids = [...Array(n)].map((_, i) => ({ id: 'p'+i, name: 'P'+i }));
+  const st = E.createGame(ids, rnd); let steps = 0;
+  while (st.phase !== 'gameOver' && steps++ < 200000) {
+    if (st.phase === 'peek') { st.players.forEach(p => E.applyAction(st, p.id, {type:'initPeek', idx:[0,1]})); continue; }
+    if (st.phase === 'roundOver') { E.applyAction(st, 'p0', {type:'nextRound'}); continue; }
+    const id = st.players[st.turn].id, me = st.players[st.turn]; const x = rnd();
+    let ok;
+    if (st.phase === 'turn') ok = E.applyAction(st, id, x < 0.05 ? {type:'call'} : x < 0.3 ? {type:'takeDiscard'} : {type:'drawDeck'});
+    else if (st.phase === 'drawn') ok = (st.drawn.from === 'deck' && x < 0.4) ? E.applyAction(st, id, {type:'discardDrawn'})
+      : E.applyAction(st, id, {type:'exchange', idx: x < 0.8 ? [Math.floor(rnd()*me.cards.length)] : [0, me.cards.length-1]});
+    else if (st.phase === 'ability') ok = E.applyAction(st, id, {type:'skipAbility'});
+    if (!ok.ok && !['Es wurde schon „Stopp“ gerufen','Ablage leer'].includes(ok.error)) throw new Error(ok.error + ' ' + st.phase);
+    const total = st.deck.length + st.discard.length + st.players.reduce((s,p)=>s+p.cards.length,0) + (st.drawn?1:0);
+    if (st.phase !== 'roundOver' && st.phase !== 'gameOver') assert.equal(total, 52);
+  }
+  assert.equal(st.phase, 'gameOver');
+}
+console.log('ALL OK');

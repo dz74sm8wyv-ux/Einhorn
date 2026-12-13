@@ -1,0 +1,101 @@
+// End-to-End-Test: 3 Spieler in Headless-Chrome über lokalen PeerJS-Server.
+import { chromium } from 'playwright';
+const URL = process.env.URL || 'http://127.0.0.1:8080/';
+const SHOTS = process.env.SHOTS || '/tmp';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const names = ['Anna', 'Ben', 'Cleo'];
+const pages = [];
+for (const n of names) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => { window.TS_PEER = { host: '127.0.0.1', port: 9000, path: '/', secure: false }; });
+  const p = await ctx.newPage();
+  p.on('pageerror', e => console.log(n, 'PAGEERROR', e.message));
+  p.on('console', m => { if (m.type() === 'error') console.log(n, 'console', m.text()); });
+  pages.push(p);
+}
+const [h, b, c] = pages;
+await h.goto(URL); await h.screenshot({ path: SHOTS + '/01-home.png' });
+await h.fill('#nm', 'Anna'); await h.click('#create');
+await h.waitForFunction(() => /^[A-Z0-9]{5}$/.test(document.querySelector('.code')?.textContent || ''));
+await h.waitForFunction(() => document.getElementById('st')?.textContent === 'verbunden');
+const code = await h.textContent('.code');
+console.log('code', code);
+for (const [p, n] of [[b, 'Ben'], [c, 'Cleo']]) {
+  await p.goto(URL + '?r=' + code); await p.fill('#nm', n); await p.click('#join');
+}
+await h.waitForFunction(() => document.querySelectorAll('.plist li').length === 3, null, { timeout: 20000 });
+await h.waitForFunction(() => document.querySelectorAll('.plist .dot.on').length === 3, null, { timeout: 20000 });
+await h.screenshot({ path: SHOTS + '/02-lobby.png' });
+await h.click('#start');
+for (const p of pages) {
+  await p.waitForSelector('[data-own="0"]');
+  await p.click('[data-own="0"]'); await p.click('[data-own="2"]'); await p.click('[data-act="initPeek"]');
+  await p.waitForSelector('.mbox h2:has-text("Merk dir")');
+  if (p === h) await p.screenshot({ path: SHOTS + '/03-peek.png' });
+  await p.click('[data-m="close"]');
+}
+let turns = 0, shot = 0, called = false, rounds = 0;
+const seen = new Set();
+while (rounds < 2 && turns < 400) {
+  let acted = false;
+  for (const p of pages) {
+    if (await p.$('.mbox h2:has-text("Merk dir")')) { await p.click('[data-m="close"]'); }
+    const over = await p.$('.mbox h2:has-text("Wertung"), .mbox h2:has-text("Spielende")');
+    if (over && p === h) {
+      await p.screenshot({ path: SHOTS + `/09-round${rounds + 1}.png` });
+      rounds++; called = false;
+      if (await p.$('[data-act2="nextRound"]')) { await p.click('[data-act2="nextRound"]'); }
+      for (const q of pages) {
+        await q.waitForSelector('[data-act="initPeek"]', { timeout: 10000 }).catch(() => {});
+        if (await q.$('.mbox')) await q.click('[data-m="close"]').catch(() => {});
+        await q.click('[data-own="1"]'); await q.click('[data-own="3"]'); await q.click('[data-act="initPeek"]');
+        await q.waitForSelector('.mbox h2:has-text("Merk dir")'); await q.click('[data-m="close"]');
+      }
+      acted = true; break;
+    }
+    if (!(await p.$('.mine.turn'))) continue;
+    acted = true; turns++;
+    const has = async s => !!(await p.$(s));
+    if (await has('[data-act="drawDeck"].pick, button[data-act="drawDeck"]')) {
+      if (!called && turns > 14 && await has('button[data-act="call"]')) {
+        await p.click('button[data-act="call"]'); await p.click('#mok'); called = true;
+      } else if (turns % 5 === 0 && await has('button[data-act="takeDiscard"]:not([disabled])')) await p.click('button[data-act="takeDiscard"]');
+      else await p.click('button[data-act="drawDeck"]');
+      await p.waitForTimeout(150);
+      continue;
+    }
+    if (await has('button[data-act="exchange"]')) {
+      if (shot++ === 2) await p.screenshot({ path: SHOTS + '/04-drawn.png' });
+      if (await has('button[data-act="discardDrawn"]') && turns % 2 === 0) await p.click('button[data-act="discardDrawn"]');
+      else { await p.click('[data-own="0"]'); if (turns % 7 === 0) await p.click('[data-own="1"]'); await p.click('button[data-act="exchange"]'); }
+      await p.waitForTimeout(150);
+      continue;
+    }
+    if (await has('button[data-act="skipAbility"]')) {
+      const pr = await p.textContent('.prompt');
+      if (!seen.has(pr.slice(0, 4))) { seen.add(pr.slice(0, 4)); await p.screenshot({ path: SHOTS + `/05-ability-${seen.size}.png` }); }
+      if (pr.includes('Tausch') && await has('[data-own="0"]')) {
+        await p.click('[data-own="0"]'); await p.click('[data-opp].pick');
+      } else if (await has('[data-own].pick')) await p.click('[data-own].pick');
+      else if (await has('[data-opp].pick')) await p.click('[data-opp].pick');
+      else await p.click('button[data-act="skipAbility"]');
+      await p.waitForTimeout(200);
+      if (await p.$('.mbox h2:has-text("Merk dir")')) { if (!seen.has('rev')) { seen.add('rev'); await p.screenshot({ path: SHOTS + '/06-reveal.png' }); } await p.click('[data-m="close"]'); }
+      continue;
+    }
+  }
+  if (!acted) await h.waitForTimeout(200);
+  if (turns === 6) await b.screenshot({ path: SHOTS + '/07-table-ben.png' });
+}
+console.log('turns', turns, 'rounds', rounds);
+// Reconnect-Test: Ben lädt neu und tritt wieder bei
+await b.reload(); await b.click('#rejoin'); await b.waitForSelector('.table', { timeout: 15000 });
+console.log('Ben rejoined OK');
+// Gastgeber lädt neu und setzt fort; Cleo muss automatisch wieder verbunden werden
+await h.reload(); await h.click('#resume'); await h.waitForSelector('.table', { timeout: 20000 });
+await h.waitForFunction(() => document.querySelectorAll('.opp .dot.on').length === 2, null, { timeout: 30000 });
+console.log('Host resumed, all reconnected');
+await h.screenshot({ path: SHOTS + '/10-final.png' });
+await browser.close();
+if (rounds < 2) { console.log('FAIL'); process.exit(1); }
+console.log('E2E OK');
