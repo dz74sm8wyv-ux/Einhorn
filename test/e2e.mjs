@@ -77,9 +77,9 @@ while (rounds < 2 && turns < 400) {
       const pr = await p.textContent('.prompt');
       if (!seen.has(pr.slice(0, 4))) { seen.add(pr.slice(0, 4)); await p.screenshot({ path: SHOTS + `/05-ability-${seen.size}.png` }); }
       if (pr.includes('Swap') && await has('[data-own="0"]')) {
-        await p.click('[data-own="0"]'); await p.click('[data-opp].pick');
+        await p.click('[data-own="0"]'); await p.locator('[data-opp].pick:visible').first().click();
       } else if (await has('[data-own].pick')) await p.click('[data-own].pick');
-      else if (await has('[data-opp].pick')) await p.click('[data-opp].pick');
+      else if (await p.locator('[data-opp].pick:visible').count()) await p.locator('[data-opp].pick:visible').first().click();
       else await p.click('button[data-act="skipAbility"]');
       await p.waitForTimeout(200);
       if (await p.$('.mbox h2:has-text("Merk dir")')) { if (!seen.has('rev')) { seen.add('rev'); await p.screenshot({ path: SHOTS + '/06-reveal.png' }); } await p.click('.mbox'); }

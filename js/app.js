@@ -1,6 +1,6 @@
-import { Host, Client, CODE_RE } from './net.js?v=15';
-import { abilityOf, EMOTES } from './engine.js?v=15';
-import { cardSVG, cardBackSVG } from './cards.js?v=15';
+import { Host, Client, CODE_RE } from './net.js?v=16';
+import { abilityOf, EMOTES } from './engine.js?v=16';
+import { cardSVG, cardBackSVG } from './cards.js?v=16';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -23,7 +23,19 @@ let revealQueue = [];
 let revealTimer = null;
 let modalKind = null;
 let prev = null;         // vorherige Sicht (für Animationen)
-let lastFx = null, lastEmote = null, emoOpen = false;
+let lastFx = null, lastEmote = null, emoOpen = false, prevAim = false;
+// Kurzes Vibrieren (Android per Vibration-API; iPhone ab iOS 18 über den Schalter-Trick, sonst stumm)
+let hapticEl = null;
+function buzz(ms = 40) {
+  try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch {}
+  try {
+    if (!hapticEl) {
+      hapticEl = document.createElement('label'); hapticEl.style.cssText = 'position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none';
+      hapticEl.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(hapticEl);
+    }
+    hapticEl.click();
+  } catch {}
+}
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const $fx = document.getElementById('fx');
 
@@ -93,7 +105,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=15" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=16" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Name</label><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
     <div class="panel"><button id="create">Neuen Raum erstellen</button></div>
     <div class="panel"><label class="muted" for="code">Raumcode</label>
@@ -273,6 +285,16 @@ function showEmote(em, v) {
   document.body.appendChild(b); setTimeout(() => b.remove(), 2600);
 }
 
+// Tab-Titel blinkt, wenn man dran ist und die App im Hintergrund liegt
+function flashTitle() {
+  if (!document.hidden) return;
+  const base = 'Einhorn'; let on = false;
+  clearInterval(flashTitle.t);
+  flashTitle.t = setInterval(() => { document.title = (on = !on) ? '🦄 Du bist dran!' : base; }, 900);
+  const stop = () => { if (!document.hidden) { clearInterval(flashTitle.t); document.title = base; document.removeEventListener('visibilitychange', stop); } };
+  document.addEventListener('visibilitychange', stop);
+}
+
 function render() {
   const v = view;
   if (!v) return;
@@ -375,11 +397,18 @@ function render() {
   const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, k: v.discardTopK, up: false }, { cls: (myTurn && v.phase === 'turn' ? 'pick ' : '') + discAnim, attrs: canTurn ? 'data-act="takeDiscard" data-drag="discard"' : (myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '') }) : cardHTML(null, { attrs: myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '' });
   const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, k: v.drawn.k, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '' })}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
 
-  $app.innerHTML = `<div class="table opp${opps.length}">
+  // Spy/Swap: Karten der Mitspieler groß in der Mitte zur Auswahl
+  const aiming = myTurn && v.phase === 'ability' && (v.ability === 'spy' || (v.ability === 'swap' && sel.length === 1));
+  const aimHTML = aiming ? `<div class="aim glass n${opps.length}"><div class="aimt">${v.ability === 'spy' ? '🔍 Welche Karte willst du ansehen?' : `⇄ Mit welcher Karte tauschst du deine Karte ${sel[0] + 1}?`}</div>${opps.map(pi => `<div class="aimrow"><span>${esc(v.players[pi].name)}</span><div class="hand">${v.players[pi].cards.map((c, ci) => cardHTML(c, { cls: 'pick', attrs: `data-opp="${pi}" data-i="${ci}"` + (v.ability === 'swap' ? ` data-drop="opp" data-pi="${pi}"` : '') })).join('')}</div></div>`).join('')}</div>` : '';
+  if (aiming && !(pv && pv.phase === 'ability' && (pv.ability === 'spy' || prevAim))) buzz(15);
+  prevAim = aiming;
+
+  $app.innerHTML = `<div class="table opp${opps.length}${aiming ? ' aiming' : ''}">
     <header class="topbar glass"><button class="sec" data-act="menu" aria-label="Menü">☰</button><span>Raum ${esc(v.code || net.code)} · Runde ${v.round}</span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="Reaktion senden">😀</button></span></header>
     <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${EMOTES.map((e, i) => `<button data-act="emote" data-e="${i}" aria-label="${e}">${e}</button>`).join('')}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
+      ${aimHTML}
       <div class="piles">
         <div class="pile deck">${deckCard}<span>Stapel (${v.deckCount})</span></div>
         <div class="pile disc">${discCard}<span>Ablage</span></div>
@@ -399,7 +428,7 @@ function render() {
   // ---- Ereignis-Effekte ----
   if (pv && !newRound) {
     if (pv.caller === null && v.caller !== null) { fxBurst(); fxBanner(`🦄 ${v.players[v.caller].name}: Einhorn!`, 'big'); }
-    else if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) fxBanner(v.caller !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨');
+    else if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) { fxBanner(v.caller !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'); buzz([60, 60, 60]); flashTitle(); }
     if (v.phase === 'ability' && pv.phase !== 'ability') fxBanner(`${AB[v.ability].icon} ${AB[v.ability].name}${myTurn ? '' : ' – ' + turnName}`, myTurn ? '' : 'soft');
     if (pv.phase === 'drawn' && v.phase !== 'drawn' && v.log.at(-1)?.includes('keine Zwillinge')) { document.querySelector('.mine')?.classList.add('shake'); }
   }

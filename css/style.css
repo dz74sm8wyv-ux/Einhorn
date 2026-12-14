@@ -246,3 +246,22 @@ table.score tr.win td { background: linear-gradient(90deg, rgba(255,240,168,.8),
 .emote small { font-weight: 800; font-size: .75rem; color: var(--ink); background: rgba(255,255,255,.75); border-radius: 8px; padding: 0 6px; margin-top: 2px; }
 @keyframes emote { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.3); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); } 30% { transform: translate(-50%, -50%) scale(1); }
   80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -110%) scale(.9); } }
+
+/* ---------- Zielauswahl für Spy/Swap (Karten der Mitspieler groß in der Mitte) ---------- */
+.table.aiming .piles, .table.aiming .log, .table.aiming .opps { display: none; }
+.table.aiming .center { grid-column: 1 / -1; }
+.aim { border-radius: 22px; padding: 8px 12px; display: grid; gap: 8px 16px; justify-items: center; align-content: center; animation: aimin .35s cubic-bezier(.3,1.5,.5,1); max-width: 100%; }
+.aimt { grid-column: 1 / -1; font-weight: 900; color: var(--ink); font-size: .95rem; text-align: center; }
+.aimrow { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.aimrow > span { font-weight: 800; font-size: .8rem; color: var(--ink); background: rgba(255,255,255,.6); border-radius: 8px; padding: 0 8px; }
+.aimrow .hand { gap: 6px; }
+.aim .card.pick { animation: pulse 1.4s infinite, aimcard .45s cubic-bezier(.3,1.6,.5,1) backwards; }
+.aim.n1 { --card-w: min(20vw, 28dvh, 110px); } .aim.n2 { --card-w: min(19vw, calc(18dvh - 18px), 100px); }
+.aim.n3 { --card-w: min(19vw, calc(12.5dvh - 18px), 90px); } .aim.n4 { --card-w: min(19vw, calc(9.4dvh - 18px), 80px); }
+@media (orientation: landscape) {
+  .aim.n2 { grid-template-columns: repeat(2, auto); } .aim.n3 { grid-template-columns: repeat(3, auto); } .aim.n4 { grid-template-columns: repeat(4, auto); }
+  .aim.n1 { --card-w: min(14vw, 26dvh, 120px); } .aim.n2 { --card-w: min(9vw, 26dvh, 100px); }
+  .aim.n3 { --card-w: min(6vw, 26dvh, 90px); } .aim.n4 { --card-w: min(4.4vw, 26dvh, 80px); }
+}
+@keyframes aimin { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes aimcard { from { transform: scale(.4); opacity: 0; } }
