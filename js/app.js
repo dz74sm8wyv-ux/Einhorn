@@ -1,6 +1,6 @@
-import { Host, Client, CODE_RE } from './net.js?v=13';
-import { abilityOf, EMOTES } from './engine.js?v=13';
-import { cardSVG, cardBackSVG } from './cards.js?v=13';
+import { Host, Client, CODE_RE } from './net.js?v=14';
+import { abilityOf, EMOTES } from './engine.js?v=14';
+import { cardSVG, cardBackSVG } from './cards.js?v=14';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -93,7 +93,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=13" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=14" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Name</label><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
     <div class="panel"><button id="create">Neuen Raum erstellen</button></div>
     <div class="panel"><label class="muted" for="code">Raumcode</label>
@@ -228,19 +228,28 @@ function playFx(f, v) {
   const mine = f.p === v.me;
   const deck = document.querySelector('.pile.deck .card'), disc = document.querySelector('.pile.disc .card');
   const seat = $seat(f.p);
+  const drawnEl = document.querySelector('.drawnbox .card');
   if (f.kind === 'draw') {
-    if (!mine) fly(f.from === 'deck' ? deck : disc, document.querySelector('.drawnbox .card') || seat, backImg());
+    fly(f.from === 'deck' ? deck : disc, drawnEl || seat, backImg());
     glitter(f.from === 'deck' ? deck : disc, 8);
   } else if (f.kind === 'discard') {
-    if (!mine) fly(seat, disc, backImg());
+    fly(mine ? document.querySelector('.piles') : seat, disc, backImg());
   } else if (f.kind === 'exchange') {
     const tgt = $card(f.p, f.idx[0]);
-    if (!mine) fly(disc, tgt, backImg());
-    setTimeout(() => {
-      (f.set && f.ok ? f.idx.map(i => $card(f.p, i)).filter(Boolean) : [tgt]).forEach(el => glitter(el, f.set ? 18 : 10, f.set && f.ok ? '👯' : ''));
-      if (f.set && f.ok) fxBanner(`👯 Zwillinge! ${v.players[f.p].name} hat nur noch ${v.players[f.p].cards.length} Karten`, mine ? '' : 'soft');
-      if (f.set && !f.ok) { seat?.classList.add('shake'); fxBanner(`❌ Keine Zwillinge – ${v.players[f.p].name} verliert den Zug`, 'soft'); }
-    }, mine ? 0 : 450);
+    const src = f.from === 'deck' ? deck : disc;
+    if (f.set && !f.ok) {
+      f.idx.forEach(i => glitter($card(f.p, i), 6));
+      fly(src, disc, backImg());
+      seat?.classList.add('shake'); fxBanner(`❌ Keine Zwillinge – ${v.players[f.p].name} verliert den Zug`, 'soft');
+    } else {
+      // alte Karte(n) fliegen auf die Ablage, die neue Karte fliegt an ihren Platz
+      (f.set ? f.idx : [f.idx[0]]).forEach((i, k) => setTimeout(() => fly($card(f.p, Math.min(i, v.players[f.p].cards.length - 1)) || tgt, disc, backImg(), 600), k * 120));
+      setTimeout(() => { fly(src, tgt, backImg(), 600); }, 350);
+      setTimeout(() => {
+        glitter(tgt, f.set ? 18 : 10, f.set ? '👯' : '');
+        if (f.set) fxBanner(`👯 Zwillinge! ${v.players[f.p].name} hat nur noch ${v.players[f.p].cards.length} Karten`, mine ? '' : 'soft');
+      }, 950);
+    }
   } else if (f.kind === 'peek') {
     glitter($card(f.p, f.i), 12, '👁');
   } else if (f.kind === 'spy') {
@@ -592,16 +601,16 @@ function showRules() {
   openModal(`<div class="rules"><h2>Spielregeln 🦄</h2>
   <p><b>Ziel:</b> Am Ende jeder Runde möglichst wenige Punkte in der eigenen Auslage haben. Erreicht jemand 101 oder mehr Punkte, endet das Spiel – die kleinste Gesamtpunktzahl gewinnt (bei Gleichstand alle daran Beteiligten).</p>
   <h3>Karten</h3><ul><li>52 Karten: je zwei 0 und 13, je vier 1–12. Die Zahl ist der Punktwert.</li>
-  <li>7–8 <b>👁 Blick</b>: eine eigene Karte geheim ansehen.</li><li>9–10 <b>🔍 Spion</b>: eine Karte eines Mitspielers geheim ansehen.</li>
-  <li>11–12 <b>⇄ Tausch</b>: eine eigene Karte mit einer Karte eines Mitspielers vertauschen (ohne anzusehen).</li>
+  <li>7–8 <b>👁 Peek</b>: eine eigene Karte geheim ansehen.</li><li>9–10 <b>🔍 Spy</b>: eine Karte eines Mitspielers geheim ansehen.</li>
+  <li>11–12 <b>⇄ Swap</b>: eine eigene Karte mit einer Karte eines Mitspielers vertauschen (ohne anzusehen).</li>
   <li>Aktionen gelten nur für Karten vom Nachziehstapel und sind freiwillig.</li></ul>
   <h3>Rundenbeginn</h3><ul><li>Jeder bekommt 4 verdeckte Karten und sieht sich 2 davon an – merken! Danach nur noch per Aktion ansehen; die Reihenfolge bleibt.</li>
   <li>Runde 1 beginnt ein zufälliger Spieler, danach der Gewinner der letzten Runde (bei mehreren: kleinster Gesamtstand, sonst Zufall).</li></ul>
   <h3>Dein Zug – eine von drei Möglichkeiten</h3><ul>
-  <li><b>Ablage nehmen:</b> gegen eine eigene Karte (oder einen Satz) tauschen; die neue Karte liegt verdeckt, die alte kommt offen auf die Ablage. Keine Aktion.</li>
-  <li><b>Stapel ziehen:</b> ansehen, dann behalten (gegen Karte/Satz tauschen, neue Karte verdeckt), abwerfen <i>oder</i> abwerfen und die Aktion nutzen.</li>
+  <li><b>Ablage nehmen:</b> gegen eine eigene Karte (oder Zwillinge) tauschen; die neue Karte liegt verdeckt, die alte kommt offen auf die Ablage. Keine Aktion.</li>
+  <li><b>Stapel ziehen:</b> ansehen, dann behalten (gegen Karte/Zwillinge tauschen, neue Karte verdeckt), abwerfen <i>oder</i> abwerfen und die Aktion nutzen.</li>
   <li><b>„Einhorn!“ rufen:</b> Jeder andere ist noch genau einmal dran, dann wird gewertet. Nur einmal pro Runde.</li></ul>
-  <h3>Satz gleicher Karten</h3><ul><li>2, 3 oder 4 Karten gleichen Werts können gegen eine einzelne Karte getauscht werden – du hast danach weniger Karten.</li>
+  <h3>👯 Zwillinge (Satz gleicher Karten)</h3><ul><li>2, 3 oder 4 Karten gleichen Werts können gegen eine einzelne Karte getauscht werden – du hast danach weniger Karten. So geht es: Karte ziehen (Stapel oder Ablage), alle gleichen eigenen Karten antippen, dann die Karte darauf ziehen oder „Zwillinge tauschen“ tippen.</li>
   <li>Ist es kein Satz, verlierst du deinen Zug: Die Karten werden wieder verdeckt, die gezogene Karte kommt auf die Ablage.</li></ul>
   <h3>Wertung</h3><ul><li>Wer die kleinste Summe hat, gewinnt die Runde und bekommt 0 Punkte. Alle anderen bekommen ihre Summe.</li>
   <li>Hat der Einhorn-Rufer nicht die kleinste Summe: Summe + 5. Gleichstand mit dem Einhorn-Rufer: nur er bekommt 0. Gleichstand ohne ihn: alle Beteiligten 0.</li>
