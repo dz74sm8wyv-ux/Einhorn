@@ -1,4 +1,4 @@
-# Tiefstapler
+# Einhorn
 
 Privates Online-Kartenspiel für 2–5 Freunde als installierbare Web-App (PWA).
 Reine statische Seite – kein eigener Server: Wer einen Raum erstellt, ist Gastgeber;

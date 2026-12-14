@@ -1,5 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#14232b"/>
-<g transform="rotate(-10 256 256)"><rect x="150" y="96" width="200" height="290" rx="24" fill="#f3ead8"/><rect x="164" y="110" width="172" height="262" rx="16" fill="#1d5b66"/></g>
-<g transform="rotate(8 256 256)"><rect x="170" y="120" width="200" height="290" rx="24" fill="#f7f0e1" stroke="#3aa36a" stroke-width="10"/>
-<rect x="175" y="125" width="190" height="80" rx="18" fill="#3aa36a"/><text x="270" y="345" font-family="Georgia,serif" font-weight="900" font-size="170" text-anchor="middle" fill="#1b1b1b">0</text></g>
-<path d="M256 446 l-26 -26 h52z" fill="#f2b544"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9b8ff"/><stop offset=".55" stop-color="#ffc2e0"/><stop offset="1" stop-color="#ffe0c2"/></linearGradient>
+  <radialGradient id="gl" cx=".7" cy=".3" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><rect width="512" height="512" rx="112" fill="url(#gl)"/><g transform="translate(256 262) scale(0.92) translate(-256 -262)">
+  <g fill="none" stroke-width="22" stroke-linecap="round" opacity=".95">
+    <path d="M70 420 A190 190 0 0 1 442 420" stroke="#ffb3c7"/><path d="M92 420 A168 168 0 0 1 420 420" stroke="#ffd2a6"/>
+    <path d="M114 420 A146 146 0 0 1 398 420" stroke="#fff0a0"/><path d="M136 420 A124 124 0 0 1 376 420" stroke="#bff0c0"/>
+    <path d="M158 420 A102 102 0 0 1 354 420" stroke="#b3e2ff"/><path d="M180 420 A80 80 0 0 1 332 420" stroke="#cdb8ff"/></g>
+  <!-- Hals und Kopf -->
+  <path d="M170 470 C160 400 168 330 205 282 C232 246 262 222 300 214 C330 208 356 220 372 244 L410 300 C424 322 414 346 390 348 L350 350 C338 352 330 362 332 376 C336 410 350 440 362 470Z" fill="#fffaff" stroke="#e9d9ff" stroke-width="5"/>
+  <ellipse cx="392" cy="318" rx="34" ry="26" fill="#ffe1ee"/>
+  <circle cx="400" cy="314" r="5" fill="#c07ba8"/>
+  <!-- Ohr -->
+  <path d="M290 222 L296 168 L326 214Z" fill="#fffaff" stroke="#e9d9ff" stroke-width="5"/><path d="M298 214 L300 186 L316 210Z" fill="#ffc6de"/>
+  <!-- Horn -->
+  <defs><linearGradient id="hg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffcf6b"/><stop offset=".5" stop-color="#fff3b8"/><stop offset="1" stop-color="#ffb84f"/></linearGradient>
+  <linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fc4"/><stop offset=".25" stop-color="#ffb36b"/><stop offset=".5" stop-color="#ffe066"/><stop offset=".75" stop-color="#7fe0b8"/><stop offset="1" stop-color="#8fa8ff"/></linearGradient></defs>
+  <path d="M322 226 L392 92 L350 240Z" fill="url(#hg)" stroke="#e9a43c" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M332 214 L348 222 M342 186 L358 194 M352 158 L368 166 M362 132 L376 138" stroke="#e9a43c" stroke-width="5" stroke-linecap="round"/>
+  <!-- Mähne -->
+  <path d="M290 216 C240 210 196 238 176 286 C158 330 160 380 150 420 C142 448 128 462 112 472 C160 476 196 452 206 410 C214 372 212 340 230 306 C246 276 270 256 300 248Z" fill="url(#mg)"/>
+  <path d="M300 214 C282 190 250 186 226 200 C246 204 262 214 270 230Z" fill="#ff8fc4"/>
+  <path d="M262 236 C226 250 206 290 200 330 C196 360 192 390 178 420" stroke="#fff" stroke-opacity=".45" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <!-- Auge, Wange -->
+  <path d="M318 272 Q334 288 352 274" stroke="#4b3a78" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M322 270 l-6 -8 M334 276 l-2 -10 M346 274 l2 -9" stroke="#4b3a78" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="346" cy="304" rx="17" ry="10" fill="#ffb3cf" opacity=".9"/>
+  <!-- Funkeln -->
+  <g fill="#fff"><path d="M110 128 Q113.96 146.04 132 150 Q113.96 153.96 110 172 Q106.04 153.96 88 150 Q106.04 146.04 110 128Z"/><path d="M430 174 Q432.88 187.12 446 190 Q432.88 192.88 430 206 Q427.12 192.88 414 190 Q427.12 187.12 430 174Z"/><path d="M140 238 Q142.16 247.84 152 250 Q142.16 252.16 140 262 Q137.84 252.16 128 250 Q137.84 247.84 140 238Z"/><path d="M455 100 Q456.8 108.2 465 110 Q456.8 111.8 455 120 Q453.2 111.8 445 110 Q453.2 108.2 455 100Z"/></g>
+</g></svg>

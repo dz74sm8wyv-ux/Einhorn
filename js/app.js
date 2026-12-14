@@ -92,7 +92,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png" alt=""><div><h1>Tiefstapler</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Name</label><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
     <div class="panel"><button id="create">Neuen Raum erstellen</button></div>
     <div class="panel"><label class="muted" for="code">Raumcode</label>
@@ -100,7 +100,7 @@ function home(prefillCode = '') {
     ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">Du warst Gastgeber von Raum <b>${esc(saved.code)}</b>.</div><button id="resume" class="sec">Spiel als Gastgeber fortsetzen</button></div>` : ''}
     ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">Wieder Raum ${esc(last.code)} beitreten</button></div>` : ''}
     <button id="rules" class="sec">Spielregeln</button>
-    <div class="muted" style="text-align:center">Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Tiefstapler zur App.</div>
+    <div class="muted" style="text-align:center">Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Einhorn zur App.</div>
   </div>`;
   const getName = () => {
     const n = document.getElementById('nm').value.trim();
@@ -175,7 +175,7 @@ function renderLobby() {
   renderStatus();
   document.getElementById('share').onclick = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: 'Tiefstapler', text: `Spiel mit! Raumcode: ${code}`, url: link });
+      if (navigator.share) await navigator.share({ title: 'Einhorn', text: `Spiel mit! Raumcode: ${code}`, url: link });
       else { await navigator.clipboard.writeText(link); toast('Link kopiert'); }
     } catch {}
   };
@@ -500,7 +500,7 @@ function showMenu() {
   document.getElementById('m-ru').onclick = showRules;
   document.getElementById('m-sh').onclick = async () => {
     const link = `${location.origin}${location.pathname}?r=${net.code}`;
-    try { if (navigator.share) await navigator.share({ title: 'Tiefstapler', url: link }); else { await navigator.clipboard.writeText(link); toast('Link kopiert'); } } catch {}
+    try { if (navigator.share) await navigator.share({ title: 'Einhorn', url: link }); else { await navigator.clipboard.writeText(link); toast('Link kopiert'); } } catch {}
   };
   document.getElementById('m-lv').onclick = () => { closeModal(); leave(); };
 }

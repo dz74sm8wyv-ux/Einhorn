@@ -9,7 +9,7 @@ h1{text-align:center;margin:16px 0 2px;font-size:28px}.sub{text-align:center;mar
 <script type="module">
 import { cardSVG, CARD_INFO, COPIES, SCENE_NAMES } from '../js/cards.js';
 const q = new URLSearchParams(location.search); const from = +(q.get('from')||0), to = +(q.get('to')||13);
-document.getElementById('t').textContent = 'Tiefstapler – neues Deck ' + (q.get('part')||'');
+document.getElementById('t').textContent = 'Einhorn – neues Deck ' + (q.get('part')||'');
 let h = '<div></div>' + SCENE_NAMES.map((s,i)=>`<div class="h">${'ABCD'[i]} · ${s}</div>`).join('');
 for (let v = from; v <= to; v++) { h += `<div class="v">${v}<small>${CARD_INFO[v].name}</small></div>`; for (let k = 0; k < 4; k++) h += k < COPIES(v) ? `<div class="c">${cardSVG(v, k)}<span>${v}${'ABCD'[k]}</span></div>` : '<div></div>'; }
 document.getElementById('g').innerHTML = h;
