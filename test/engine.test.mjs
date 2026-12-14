@@ -43,10 +43,10 @@ assert.equal(s.players.find(p=>p.id===t).cards[1].up, false);
 t = cur(); let pl = s.players[s.turn];
 pl.cards[0].v = 5; pl.cards[2].v = 5; E.applyAction(s, t, {type:'drawDeck'});
 E.applyAction(s, t, {type:'exchange', idx:[0,2]}); assert.equal(pl.cards.length, 3); assert.equal(s.discard.at(-1).v, 5);
-// kein Satz: Karten wieder verdeckt, gezogene Karte auf Ablage, keine Strafkarte
+// keine Zwillinge: Karten wieder verdeckt, gezogene Karte kommt zusätzlich verdeckt auf die Hand
 t = cur(); pl = s.players[s.turn]; pl.cards[0].v=1; pl.cards[1].v=2; pl.cards[2].v=3;
 E.applyAction(s, t, {type:'drawDeck'}); const dId = s.drawn.card.id; E.applyAction(s, t, {type:'exchange', idx:[0,1,2]});
-assert.equal(pl.cards.length, 4); assert.ok(pl.cards.every(c => !c.up)); assert.equal(s.discard.at(-1).id, dId);
+assert.equal(pl.cards.length, 5); assert.ok(pl.cards.every(c => !c.up)); assert.equal(pl.cards.at(-1).id, dId); assert.notEqual(s.discard.at(-1)?.id, dId);
 // ability: force a 9 on top of deck
 t = cur(); s.deck[0].v = 9; E.applyAction(s, t, {type:'drawDeck'}); E.applyAction(s, t, {type:'discardDrawn'});
 assert.equal(s.phase, 'ability');

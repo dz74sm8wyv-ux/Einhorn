@@ -38,6 +38,8 @@ await p.click('[data-own="0"]'); await p.click('[data-own="2"]');
 console.log('Zwillinge-Button:', await p.textContent('button[data-act="exchange"]'));
 await p.click('button[data-act="exchange"]'); await p.waitForTimeout(1200);
 console.log('Log:', (await p.textContent('.log')).trim());
+console.log('Karten auf der Hand:', await p.$$eval('.mine .card', x => x.length), 'Scroll:', await p.evaluate(() => [document.documentElement.scrollWidth > innerWidth, document.documentElement.scrollHeight > innerHeight]));
+await p.screenshot({ path: '/tmp/fx-5karten.png' });
 // Emoji von Spieler 2
 await pages[1].click('button[data-act="emo"]'); await pages[1].click('button[data-act="emote"][data-e="1"]');
 await h.waitForSelector('.emote', { timeout: 5000 }); await pages[2].waitForSelector('.emote', { timeout: 5000 });
