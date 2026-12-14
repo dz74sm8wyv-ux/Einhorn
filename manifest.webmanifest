@@ -1,6 +1,6 @@
 {
-  "name": "Tiefstapler – Kartenspiel",
-  "short_name": "Tiefstapler",
+  "name": "Einhorn – Kartenspiel",
+  "short_name": "Einhorn",
   "description": "Privates Kartenspiel für 2–5 Freunde.",
   "start_url": "./",
   "scope": "./",
