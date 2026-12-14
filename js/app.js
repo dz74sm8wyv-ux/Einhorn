@@ -1,6 +1,6 @@
-import { Host, Client, CODE_RE } from './net.js';
-import { abilityOf } from './engine.js';
-import { cardSVG, cardBackSVG } from './cards.js';
+import { Host, Client, CODE_RE } from './net.js?v=11';
+import { abilityOf } from './engine.js?v=11';
+import { cardSVG, cardBackSVG } from './cards.js?v=11';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -92,7 +92,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=11" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Name</label><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
     <div class="panel"><button id="create">Neuen Raum erstellen</button></div>
     <div class="panel"><label class="muted" for="code">Raumcode</label>
