@@ -4,12 +4,21 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=15';
+import * as E from './engine.js?v=18';
 
 const BROKERS = window.TS_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const te = new TextEncoder(), td = new TextDecoder();
 const ECDH = { name: 'ECDH', namedCurve: 'P-256' };
+// Profil (lokal gespeichert, beim Beitreten mitgeschickt): Avatar-Index, Siege, Spiele, zufällige Profil-ID
+export const AVATARS = ['🦄', '🐉', '🦊', '🐼', '🐸', '🐙', '🦉', '🐯', '🐨', '🦋', '🐳', '🌈', '⭐', '🍄', '👑', '🔥'];
+const int = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
+export function sanProf(p) {
+  if (!p || typeof p !== 'object') return null;
+  const pid = typeof p.pid === 'string' && /^[a-z0-9-]{8,40}$/.test(p.pid) ? p.pid : null;
+  return { pid, av: int(p.av, AVATARS.length - 1), wins: int(p.wins, 99999), games: int(p.games, 99999) };
+}
+const pubProf = p => p ? { av: p.av, wins: p.wins, games: p.games } : null;
 
 export const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/;
 
@@ -115,8 +124,8 @@ async function claimIdentity(code) {
 
 // ---------------- Gastgeber ----------------
 export class Host {
-  constructor(h, { code, name, resume }) {
-    this.h = h;
+  constructor(h, { code, name, prof, resume }) {
+    this.h = h; this.prof = sanProf(prof);
     this.seats = [];     // {id, name, pub, lastN, key(CryptoKey, wird nicht gespeichert)}
     this.presence = {};  // id -> bool
     this.revealN = 0;
@@ -126,10 +135,11 @@ export class Host {
   async init({ name, resume }) {
     if (resume) {
       this.hostKey = resume.hostKey; this.state = resume.state ? E.deserialize(resume.state) : null;
-      this.seats = resume.seats; this.revealN = resume.revealN || 0;
+      this.seats = resume.seats; this.revealN = resume.revealN || 0; this.series = resume.series || null;
+      const hs = this.seats.find(s => s.id === 'host'); if (hs && this.prof) hs.prof = this.prof;
     } else {
       this.hostKey = await newKeyPair();
-      this.seats = [{ id: 'host', name, pub: null, lastN: 0 }];
+      this.seats = [{ id: 'host', name, pub: null, lastN: 0, prof: this.prof }];
       this.state = null;
     }
     for (const s of this.seats) if (s.pub) s.key = await shared(this.hostKey.priv, s.pub);
@@ -174,9 +184,9 @@ export class Host {
         const deny = this.state ? 'Das Spiel läuft bereits – neue Spieler können erst beim nächsten Spiel dazukommen.'
           : this.seats.length >= E.MAX_PLAYERS ? 'Der Raum ist voll (max. 5 Spieler).' : null;
         if (deny) { this.mesh.publish(`${this.base}/dn/${id}/e`, await enc(key, { k: 'fatal', error: deny })); return; }
-        seat = { id, name, pub: pubOnly(m.pub), lastN: 0 };
+        seat = { id, name, pub: pubOnly(m.pub), lastN: 0, prof: sanProf(m.prof) };
         this.seats.push(seat);
-      } else if (!this.state) seat.name = name;
+      } else { if (!this.state) seat.name = name; if (m.prof) seat.prof = sanProf(m.prof); }
       seat.key = key;
       this.presence[id] = true;
       this.push();
@@ -210,6 +220,23 @@ export class Host {
     this.push();
   }
   newGame() { this.state = null; this.start(); }
+  updateProf(p) { this.prof = sanProf(p); const hs = this.seats.find(s => s.id === 'host'); if (hs) hs.prof = this.prof; this.push(); }
+  // Serie: Ergebnisse aufeinanderfolgender Spiele mit genau denselben Mitspielern
+  seriesKey() { return this.seats.map(s => s.prof?.pid || s.id).sort().join('|'); }
+  record() {
+    const st = this.state; if (!st || st.phase !== 'gameOver' || !st.gameResult) return;
+    const key = this.seriesKey();
+    if (!this.series || this.series.key !== key) this.series = { key, games: [] };
+    if (this.series.games.some(g => g.gid === st.gid)) return;
+    const pk = this.seats.map(s => s.prof?.pid || s.id);
+    this.series.games.push({ gid: st.gid, rounds: st.round, res: st.players.map((p, i) => ({ k: pk[i], name: p.name, total: p.total, win: !!st.gameResult.ranking.find(r => r.i === i)?.winner, lose: !!st.gameResult.ranking.find(r => r.i === i)?.loser })) });
+    if (this.series.games.length > 30) this.series.games.shift();
+  }
+  seriesFor() {
+    if (!this.series || this.series.key !== this.seriesKey()) return null;
+    const pk = this.seats.map(s => s.prof?.pid || s.id);
+    return { games: this.series.games.map(g => ({ rounds: g.rounds, res: pk.map(k => g.res.find(r => r.k === k) || null) })) };
+  }
   kick(id) {
     if (this.state || id === 'host') return;
     const seat = this.seats.find(s => s.id === id);
@@ -222,10 +249,10 @@ export class Host {
   clearSeat(seat) { this.mesh?.publish(`${this.base}/dn/${seat.id}/s`, '', true); }
   online(id) { return id === 'host' || !!this.presence[id]; }
   lobbyMsg() {
-    return { code: this.code, started: !!this.state, players: this.seats.map(s => ({ name: s.name, online: this.online(s.id), token: s.id })) };
+    return { code: this.code, started: !!this.state, players: this.seats.map(s => ({ name: s.name, online: this.online(s.id), token: s.id, prof: pubProf(s.prof) })) };
   }
   viewOf(id) {
-    return this.state ? { ...E.viewFor(this.state, id), online: this.seats.map(x => this.online(x.id)), isHost: id === 'host', code: this.code } : null;
+    return this.state ? { ...E.viewFor(this.state, id), online: this.seats.map(x => this.online(x.id)), profs: this.seats.map(x => pubProf(x.prof)), series: this.seriesFor(), isHost: id === 'host', code: this.code } : null;
   }
   async toSeat(id, msg) {
     if (id === 'host') return this.deliverLocal(msg);
@@ -238,6 +265,7 @@ export class Host {
   }
   push() {
     if (this.closed) return;
+    this.record();
     this.save();
     const lobby = this.lobbyMsg();
     this.h.onLobby?.(lobby);
@@ -255,7 +283,7 @@ export class Host {
     if (this.closed) return;
     save('ts-host', {
       code: this.code, hostKey: this.hostKey, revealN: this.revealN, at: Date.now(),
-      seats: this.seats.map(({ key, ...s }) => s), state: this.state ? E.serialize(this.state) : null,
+      seats: this.seats.map(({ key, ...s }) => s), state: this.state ? E.serialize(this.state) : null, series: this.series || null,
     });
   }
   async close() {
@@ -274,8 +302,8 @@ export class Host {
 
 // ---------------- Mitspieler ----------------
 export class Client {
-  constructor(h, { code, name }) {
-    this.h = h; this.code = code.toUpperCase(); this.name = name;
+  constructor(h, { code, name, prof }) {
+    this.h = h; this.code = code.toUpperCase(); this.name = name; this.prof = sanProf(prof);
     this.closed = false; this.lastPs = 0; this.seenReveal = new Set();
     this.hostOnline = null; this.gotState = false;
     this.ready = this.init().catch(e => h.onError?.('Startfehler: ' + e.message));
@@ -312,9 +340,10 @@ export class Client {
       this.sendJoin();
     } else this.status('Keine Verbindung – erneuter Versuch …');
   }
+  updateProf(p) { this.prof = sanProf(p); this.sendJoin(); }
   async sendJoin() {
     if (!this.hostPub || this.closed) return;
-    this.mesh.publish(this.base + '/join', await enc(this.roomKey, { pub: pubOnly(this.ident.pub), name: this.name }));
+    this.mesh.publish(this.base + '/join', await enc(this.roomKey, { pub: pubOnly(this.ident.pub), name: this.name, prof: this.prof }));
   }
   async onMsg(topic, payload) {
     if (this.closed) return;

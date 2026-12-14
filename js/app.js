@@ -1,6 +1,10 @@
-import { Host, Client, CODE_RE } from './net.js?v=15';
-import { abilityOf, EMOTES } from './engine.js?v=15';
-import { cardSVG, cardBackSVG } from './cards.js?v=15';
+import { Host, Client, CODE_RE, AVATARS } from './net.js?v=18';
+import { abilityOf, EMOTES } from './engine.js?v=18';
+
+// In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
+const NATIVE = document.documentElement.dataset.native === '1';
+const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
+import { cardSVG, cardBackSVG } from './cards.js?v=18';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -23,7 +27,32 @@ let revealQueue = [];
 let revealTimer = null;
 let modalKind = null;
 let prev = null;         // vorherige Sicht (für Animationen)
-let lastFx = null, lastEmote = null, emoOpen = false;
+let lastFx = null, lastEmote = null, emoOpen = false, prevAim = false;
+// ---------- Profil (bleibt auf dem Gerät) ----------
+function getProf() {
+  let p = null; try { p = JSON.parse(localStorage.getItem('ein-profile') || 'null'); } catch {}
+  if (!p || typeof p.pid !== 'string') {
+    p = { pid: (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).toLowerCase(), av: Math.floor(Math.random() * AVATARS.length), wins: 0, games: 0, lastGid: null };
+    localStorage.setItem('ein-profile', JSON.stringify(p));
+  }
+  return p;
+}
+const saveProf = p => localStorage.setItem('ein-profile', JSON.stringify(p));
+const avOf = pr => AVATARS[pr?.av ?? 0] || '🦄';
+const winsBadge = pr => pr && pr.wins ? ` <span class="wins" title="${pr.wins} Siege">🏆${pr.wins}</span>` : '';
+const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}`;
+// Kurzes Vibrieren (Android per Vibration-API; iPhone ab iOS 18 über den Schalter-Trick, sonst stumm)
+let hapticEl = null;
+function buzz(ms = 40) {
+  try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch {}
+  try {
+    if (!hapticEl) {
+      hapticEl = document.createElement('label'); hapticEl.style.cssText = 'position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none';
+      hapticEl.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(hapticEl);
+    }
+    hapticEl.click();
+  } catch {}
+}
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const $fx = document.getElementById('fx');
 
@@ -90,11 +119,14 @@ function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
 function home(prefillCode = '') {
   view = null; lobby = null; net = null; isHost = false; closeModal();
   const name = localStorage.getItem('ts-name') || '';
+  const prof = getProf();
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=15" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
-    <div class="panel"><label class="muted" for="nm">Dein Name</label><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
+    <div class="logo"><img src="icons/icon-192.png?v=18" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="panel"><label class="muted" for="nm">Dein Profil</label>
+      <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
+      <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}</div></div>
     <div class="panel"><button id="create">Neuen Raum erstellen</button></div>
     <div class="panel"><label class="muted" for="code">Raumcode</label>
       <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(prefillCode)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">Beitreten</button></div></div>
@@ -108,14 +140,18 @@ function home(prefillCode = '') {
     if (!n) { toast('Bitte gib deinen Namen ein.'); return null; }
     localStorage.setItem('ts-name', n); return n;
   };
-  document.getElementById('create').onclick = () => { const n = getName(); if (n) startHost({ name: n }); };
+  document.getElementById('av').onclick = () => {
+    openModal(`<h2>Avatar wählen</h2><div class="avgrid">${AVATARS.map((a, i) => `<button class="sec ${i === prof.av ? 'on' : ''}" data-av="${i}">${a}</button>`).join('')}</div><button data-m="close">Fertig</button>`);
+    $modal.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { const p = getProf(); p.av = +b.dataset.av; saveProf(p); closeModal(); const n = document.getElementById('nm')?.value; home(prefillCode); if (n !== undefined) document.getElementById('nm').value = n; });
+  };
+  document.getElementById('create').onclick = () => { const n = getName(); if (n) startHost({ name: n, prof: getProf() }); };
   document.getElementById('join').onclick = () => {
     const n = getName(); if (!n) return;
     const code = document.getElementById('code').value.trim().toUpperCase();
     if (!CODE_RE.test(code)) return toast('Ungültiger Code: 5 Zeichen, nur Buchstaben und Ziffern 2–9 (ohne I, L, O).');
     startClient(code, n);
   };
-  document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved }));
+  document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: getProf() }));
   document.getElementById('rejoin')?.addEventListener('click', () => { const n = getName(); if (n) startClient(last.code, n); });
   document.getElementById('rules').onclick = showRules;
 }
@@ -138,7 +174,7 @@ function startHost(opts) {
 function startClient(code, name) {
   isHost = false;
   localStorage.setItem('ts-last', JSON.stringify({ code }));
-  net = new Client(handlers, { code, name });
+  net = new Client(handlers, { code, name, prof: getProf() });
   history.replaceState(null, '', location.pathname);
   $app.innerHTML = `<div class="home"><h2>Raum ${esc(code)}</h2><div class="statusline" id="st">Verbinde …</div><button class="sec" id="back">Zurück</button></div>`;
   document.getElementById('back').onclick = leave;
@@ -160,14 +196,14 @@ function renderLobby() {
   if (view) return;
   const code = lobby?.code || net?.code || '…';
   const players = lobby?.players || [];
-  const link = `${location.origin}${location.pathname}?r=${code}`;
+  const link = `${BASE_URL}?r=${code}`;
   $app.innerHTML = `<div class="home">
     <h2>Raum</h2>
     <div class="panel"><div class="code">${esc(code)}</div>
       <div class="muted" style="text-align:center">Code an deine Freunde schicken – oder den Link teilen.</div>
       <button id="share" class="sec">Einladungslink teilen</button></div>
     <div class="panel"><div class="muted">Spieler (${players.length}/5)</div>
-      <ul class="plist">${players.map(p => `<li><span><span class="dot ${p.online ? 'on' : ''}"></span>${esc(p.name)}${p.token === 'host' ? ' <span class="muted">(Gastgeber)</span>' : ''}</span>
+      <ul class="plist">${players.map(p => `<li><span><span class="dot ${p.online ? 'on' : ''}"></span><span class="av">${avOf(p.prof)}</span>${esc(p.name)}${winsBadge(p.prof)}${p.token === 'host' ? ' <span class="muted">(Gastgeber)</span>' : ''}</span>
       ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
     ${isHost ? `<button id="start" ${players.length < 2 ? 'disabled' : ''}>Spiel starten</button>` : `<div class="muted" style="text-align:center">Warte, bis der Gastgeber startet …</div>`}
     <div class="statusline" id="st"></div>
@@ -273,6 +309,16 @@ function showEmote(em, v) {
   document.body.appendChild(b); setTimeout(() => b.remove(), 2600);
 }
 
+// Tab-Titel blinkt, wenn man dran ist und die App im Hintergrund liegt
+function flashTitle() {
+  if (!document.hidden) return;
+  const base = 'Einhorn'; let on = false;
+  clearInterval(flashTitle.t);
+  flashTitle.t = setInterval(() => { document.title = (on = !on) ? '🦄 Du bist dran!' : base; }, 900);
+  const stop = () => { if (!document.hidden) { clearInterval(flashTitle.t); document.title = base; document.removeEventListener('visibilitychange', stop); } };
+  document.addEventListener('visibilitychange', stop);
+}
+
 function render() {
   const v = view;
   if (!v) return;
@@ -357,7 +403,7 @@ function render() {
       return cardHTML(c, { cls: (can ? 'pick ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: (can ? `data-opp="${pi}" data-i="${ci}"` : '') + drop + ` data-p="${pi}" data-c="${ci}"` });
     }).join('');
     return `<div data-p="${pi}" class="opp ${v.turn === pi && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}">
-      <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${esc(p.name)} ${v.caller === pi ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${p.total} P</span></div>
+      <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${who(v, pi)} ${v.caller === pi ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${p.total} P</span></div>
       <div class="hand"${p.cards.length > 4 ? ` style="--card-w: calc(var(--ow) * ${(4 / p.cards.length).toFixed(3)})"` : ''}>${cards}</div></div>`;
   }).join('');
 
@@ -375,11 +421,18 @@ function render() {
   const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, k: v.discardTopK, up: false }, { cls: (myTurn && v.phase === 'turn' ? 'pick ' : '') + discAnim, attrs: canTurn ? 'data-act="takeDiscard" data-drag="discard"' : (myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '') }) : cardHTML(null, { attrs: myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '' });
   const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, k: v.drawn.k, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '' })}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
 
-  $app.innerHTML = `<div class="table opp${opps.length}">
+  // Spy/Swap: Karten der Mitspieler groß in der Mitte zur Auswahl
+  const aiming = myTurn && v.phase === 'ability' && (v.ability === 'spy' || (v.ability === 'swap' && sel.length === 1));
+  const aimHTML = aiming ? `<div class="aim glass n${opps.length}"><div class="aimt">${v.ability === 'spy' ? '🔍 Welche Karte willst du ansehen?' : `⇄ Mit welcher Karte tauschst du deine Karte ${sel[0] + 1}?`}</div>${opps.map(pi => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${v.players[pi].cards.map((c, ci) => cardHTML(c, { cls: 'pick', attrs: `data-opp="${pi}" data-i="${ci}"` + (v.ability === 'swap' ? ` data-drop="opp" data-pi="${pi}"` : '') })).join('')}</div></div>`).join('')}</div>` : '';
+  if (aiming && !(pv && pv.phase === 'ability' && (pv.ability === 'spy' || prevAim))) buzz(15);
+  prevAim = aiming;
+
+  $app.innerHTML = `<div class="table opp${opps.length}${aiming ? ' aiming' : ''}">
     <header class="topbar glass"><button class="sec" data-act="menu" aria-label="Menü">☰</button><span>Raum ${esc(v.code || net.code)} · Runde ${v.round}</span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="Reaktion senden">😀</button></span></header>
     <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${EMOTES.map((e, i) => `<button data-act="emote" data-e="${i}" aria-label="${e}">${e}</button>`).join('')}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
+      ${aimHTML}
       <div class="piles">
         <div class="pile deck">${deckCard}<span>Stapel (${v.deckCount})</span></div>
         <div class="pile disc">${discCard}<span>Ablage</span></div>
@@ -389,7 +442,7 @@ function render() {
       <div class="prompt glass ${promptNew ? 'new' : ''}">${prompt}</div>
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
-      <div class="nm"><span>${esc(me.name)} (du) ${v.caller === v.me ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${me.total} Punkte</span></div>
+      <div class="nm"><span>${who(v, v.me)} (du) ${v.caller === v.me ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${me.total} Punkte</span></div>
       <div class="hand"${me.cards.length > 4 ? ` style="--card-w: calc(var(--mw) * ${(4 / me.cards.length).toFixed(3)})"` : ''}>${myCards}</div>
     </section>
     <div class="actions">${buttons}</div>
@@ -399,11 +452,19 @@ function render() {
   // ---- Ereignis-Effekte ----
   if (pv && !newRound) {
     if (pv.caller === null && v.caller !== null) { fxBurst(); fxBanner(`🦄 ${v.players[v.caller].name}: Einhorn!`, 'big'); }
-    else if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) fxBanner(v.caller !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨');
+    else if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) { fxBanner(v.caller !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'); buzz([60, 60, 60]); flashTitle(); }
     if (v.phase === 'ability' && pv.phase !== 'ability') fxBanner(`${AB[v.ability].icon} ${AB[v.ability].name}${myTurn ? '' : ' – ' + turnName}`, myTurn ? '' : 'soft');
     if (pv.phase === 'drawn' && v.phase !== 'drawn' && v.log.at(-1)?.includes('keine Zwillinge')) { document.querySelector('.mine')?.classList.add('shake'); }
   }
   if (pv && newRound && v.phase === 'peek' && pv.round !== v.round) fxBanner(`Runde ${v.round} 🌈`);
+  if (v.phase === 'gameOver' && v.gameResult && v.gid) {
+    const pr = getProf();
+    if (pr.lastGid !== v.gid) {
+      pr.lastGid = v.gid; pr.games++;
+      if (v.gameResult.ranking.find(r => r.i === v.me)?.winner) pr.wins++;
+      saveProf(pr); net?.updateProf?.(pr);
+    }
+  }
   if (reveal) {
     const rr = v.roundResult;
     const kami = rr?.rows.some(r => r.notes.some(x => x.startsWith('Kamikaze')));
@@ -419,8 +480,8 @@ function render() {
   else if (v.emote && v.emote.n !== lastEmote) { lastEmote = v.emote.n; showEmote(v.emote, v); }
   prev = v;
 
-  if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== v.seq) {
-    lastSeqModal = v.seq;
+  if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== v.gid + ':' + v.seq) {
+    lastSeqModal = v.gid + ':' + v.seq;
     setTimeout(() => { if (view === v || (view && view.seq === v.seq)) showRound(); }, reveal && !reduced.matches ? 3000 : 0);
   }
   if (v.phase !== 'roundOver' && v.phase !== 'gameOver' && modalKind === 'round') closeModal();
@@ -560,16 +621,49 @@ function showReveals() {
   clearTimeout(showReveals.t); showReveals.t = setTimeout(() => { if (modalKind === 'reveal') closeModal(); }, 4500);
 }
 
+function roundTable(v) {
+  const rounds = Math.max(0, ...v.players.map(p => p.history.length));
+  let body = '';
+  const run = v.players.map(() => 0);
+  for (let r = 0; r < rounds; r++) {
+    body += `<tr><td>R${r + 1}</td>${v.players.map((p, i) => { const sc = p.history[r]; run[i] += sc ?? 0; return `<td>${sc === 0 ? '<b class="zero">0</b>' : sc ?? ''}</td>`; }).join('')}</tr>`;
+  }
+  return `<table class="score sheet"><tr><th></th>${v.players.map((p, i) => `<th>${avOf(v.profs?.[i])}<br>${esc(p.name)}</th>`).join('')}</tr>${body}<tr class="sum"><td>Σ</td>${v.players.map(p => `<td><b>${p.total}</b></td>`).join('')}</tr></table>`;
+}
+function seriesTable(v) {
+  const se = v.series; if (!se || se.games.length < 2) return '';
+  const wins = v.players.map((p, i) => se.games.filter(g => g.res[i]?.win).length);
+  const losses = v.players.map((p, i) => se.games.filter(g => g.res[i]?.lose).length);
+  const rows = se.games.map((g, n) => `<tr><td>Spiel ${n + 1}</td>${v.players.map((p, i) => { const r = g.res[i]; return `<td>${r ? (r.win ? '👑 ' : r.lose ? '🐌 ' : '') + r.total : '–'}</td>`; }).join('')}</tr>`).join('');
+  return `<h3>🌈 Eure Serie (gleiche Runde)</h3><table class="score sheet"><tr><th></th>${v.players.map((p, i) => `<th>${avOf(v.profs?.[i])}<br>${esc(p.name)}</th>`).join('')}</tr>${rows}
+    <tr class="sum"><td>Siege</td>${wins.map(w => `<td><b>${w}</b></td>`).join('')}</tr><tr><td>Letzte</td>${losses.map(w => `<td>${w}</td>`).join('')}</tr></table>`;
+}
 function showRound() {
   const v = view; if (!v || !v.roundResult) return;
   const rr = v.roundResult;
-  const rows = rr.rows.map((r, i) => `<tr class="${r.winner ? 'win' : ''}"><td>${r.winner ? '<span class="crown">👑</span> ' : ''}${esc(r.name)}${rr.caller === i ? ' <span class="badge">🦄 Einhorn</span>' : ''}${r.notes.length ? `<div class="muted">${r.notes.map(esc).join(', ')}</div>` : ''}</td><td>${r.sum}</td><td><b>${r.score}</b></td><td>${r.total}</td></tr>`).join('');
   const go = v.gameResult;
-  openModal(`<h2>${go ? '🏆 Spielende' : `Runde ${v.round} – Wertung`}</h2>
-    ${go ? `<div><b>${esc(go.ranking.filter(r => r.winner !== false).map(r => r.name).join(' & '))}</b> ${go.ranking.filter(r => r.winner !== false).length > 1 ? 'gewinnen' : 'gewinnt'} mit ${go.ranking[0].total} Punkten. 🦄🌈</div>` : ''}
-    <table class="score"><tr><th>Spieler</th><th>Summe</th><th>Punkte</th><th>Gesamt</th></tr>${rows}</table>
-    ${go ? `<ol>${go.ranking.map(r => `<li>${esc(r.name)} – ${r.total}</li>`).join('')}</ol>` : `<div class="muted">Startspieler nächste Runde: ${esc(v.players[rr.nextStart].name)}</div>`}
-    <div class="row"><button class="sec" data-m="close">Tisch ansehen</button>${v.isHost ? (go ? `<button data-act2="newGame">Neues Spiel</button>` : `<button data-act2="nextRound">Nächste Runde</button>`) : ''}</div>`, 'round');
+  const actions = `<div class="row"><button class="sec" data-m="close">Tisch ansehen</button>${v.isHost ? (go ? `<button data-act2="newGame">Neues Spiel</button>` : `<button data-act2="nextRound">Nächste Runde</button>`) : ''}</div>`;
+  if (go) {
+    const winners = go.ranking.filter(r => r.winner), losers = go.ranking.filter(r => r.loser);
+    const medal = k => ['🥇', '🥈', '🥉'][k] || `${k + 1}.`;
+    let place = 0, lastT = null;
+    const list = go.ranking.map((r, k) => { if (r.total !== lastT) { place = k; lastT = r.total; } return `<li class="${r.winner ? 'w' : r.loser ? 'l' : ''}" style="animation-delay:${.25 + k * .18}s"><span class="md">${r.loser ? '🐌' : medal(place)}</span><span class="av">${avOf(v.profs?.[r.i])}</span><span class="nmx">${esc(r.name)}</span><b>${r.total}</b></li>`; }).join('');
+    openModal(`<div class="final">
+      <div class="crownbig">👑</div>
+      <h2>${winners.map(r => `${avOf(v.profs?.[r.i])} ${esc(r.name)}`).join(' & ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}!</h2>
+      <div class="muted">mit nur ${winners[0].total} Punkten nach ${Math.max(v.round, ...v.players.map(p => p.history.length))} Runden</div>
+      <ol class="podium">${list}</ol>
+      ${losers.length ? `<div class="loser">🐌 ${losers.map(r => esc(r.name)).join(' & ')} ${losers.length > 1 ? 'haben' : 'hat'} mit ${losers[0].total} Punkten die meisten und ${losers.length > 1 ? 'verlieren' : 'verliert'}.</div>` : ''}
+      <details open><summary>Alle Runden</summary>${roundTable(v)}</details>
+      ${seriesTable(v)}
+      ${actions}</div>`, 'round');
+  } else {
+    const rows = rr.rows.map((r, i) => `<tr class="${r.winner ? 'win' : ''}"><td>${r.winner ? '<span class="crown">👑</span> ' : ''}${avOf(v.profs?.[i])} ${esc(r.name)}${rr.caller === i ? ' <span class="badge">🦄 Einhorn</span>' : ''}${r.notes.length ? `<div class="muted">${r.notes.map(esc).join(', ')}</div>` : ''}</td><td>${r.sum}</td><td><b>${r.score}</b></td><td>${r.total}</td></tr>`).join('');
+    openModal(`<h2>Runde ${v.round} – Wertung</h2>
+      <table class="score"><tr><th>Spieler</th><th>Summe</th><th>Punkte</th><th>Gesamt</th></tr>${rows}</table>
+      <div class="muted">Startspieler nächste Runde: ${esc(v.players[rr.nextStart].name)}</div>
+      ${actions}`, 'round');
+  }
   $modal.querySelector('[data-act2]')?.addEventListener('click', ev => {
     const a = ev.target.dataset.act2; closeModal();
     if (a === 'newGame') { lastSeqModal = -1; net.newGame(); } else send({ type: 'nextRound' });
@@ -578,12 +672,7 @@ function showRound() {
 
 function showScores() {
   const v = view; if (!v) return;
-  const rounds = Math.max(0, ...v.players.map(p => p.history.length));
-  const head = v.players.map(p => `<th>${esc(p.name)}</th>`).join('');
-  let body = '';
-  for (let r = 0; r < rounds; r++) body += `<tr><td>R${r + 1}</td>${v.players.map(p => `<td>${p.history[r] ?? ''}</td>`).join('')}</tr>`;
-  body += `<tr><td><b>Σ</b></td>${v.players.map(p => `<td><b>${p.total}</b></td>`).join('')}</tr>`;
-  openModal(`<h2>Punkte</h2><table class="score"><tr><th></th>${head}</tr>${body}</table><button data-m="close">OK</button>`);
+  openModal(`<h2>Punkte</h2>${roundTable(v)}${seriesTable(v)}<button data-m="close">OK</button>`);
 }
 
 function showMenu() {
@@ -593,7 +682,7 @@ function showMenu() {
   document.getElementById('m-sc').onclick = showScores;
   document.getElementById('m-ru').onclick = showRules;
   document.getElementById('m-sh').onclick = async () => {
-    const link = `${location.origin}${location.pathname}?r=${net.code}`;
+    const link = `${BASE_URL}?r=${net.code}`;
     try { if (navigator.share) await navigator.share({ title: 'Einhorn', url: link }); else { await navigator.clipboard.writeText(link); toast('Link kopiert'); } } catch {}
   };
   document.getElementById('m-lv').onclick = () => { closeModal(); leave(); };
@@ -623,7 +712,7 @@ function showRules() {
 }
 
 // ---------- Start ----------
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const params = new URLSearchParams(location.search);
 const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
 home(CODE_RE.test(pre) ? pre : '');
