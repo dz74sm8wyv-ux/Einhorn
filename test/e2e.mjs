@@ -55,7 +55,7 @@ while (rounds < 2 && turns < 400) {
       }
       acted = true; break;
     }
-    if (!(await p.$('.mine.turn'))) continue;
+    if (!(await p.$('.mine.isturn'))) continue;
     acted = true; turns++;
     const has = async s => !!(await p.$(s));
     if (await has('[data-act="drawDeck"].pick, button[data-act="drawDeck"]')) {

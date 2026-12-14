@@ -9,11 +9,13 @@ assert.equal(cnt(0), 2); assert.equal(cnt(13), 2); for (let v = 1; v <= 12; v++)
 
 // Scoring
 const P = arr => ({ cards: arr.map(v => ({ v })) });
-let r = E.scoreRound([P([1,2]), P([0,3])], 0); assert.deepEqual(r.scores, [0, 3]); // tie -> caller 0
-r = E.scoreRound([P([5]), P([1])], 0); assert.deepEqual(r.scores, [15, 1]);
+// Anleitung: kleinste Summe -> 0; Ansager nicht kleinste -> Summe + 5
+let r = E.scoreRound([P([1,2]), P([0,3]), P([5])], 0); assert.deepEqual(r.scores, [0, 3, 5]); // Gleichstand mit Ansager -> nur Ansager 0
+r = E.scoreRound([P([5]), P([1])], 0); assert.deepEqual(r.scores, [10, 0]);
+r = E.scoreRound([P([9]), P([2]), P([2])], 0); assert.deepEqual(r.scores, [14, 0, 0]); // Gleichstand ohne Ansager -> alle 0
 r = E.scoreRound([P([12,12,13,13]), P([1]), P([2])], null); assert.deepEqual(r.scores, [0, 50, 50]);
-r = E.scoreRound([P([12,12,13,13]), P([1]), P([2])], 1); assert.deepEqual(r.scores, [0, 60, 50]);
-r = E.scoreRound([P([12,12,13,13]), P([1])], 0); assert.deepEqual(r.scores, [0, 50]);
+r = E.scoreRound([P([12,12,13,13]), P([1]), P([2])], 1); assert.deepEqual(r.scores, [0, 50, 50]); // unabhängig vom Ansager
+r = E.scoreRound([P([3]), P([4])], null); assert.deepEqual(r.scores, [0, 4]);
 
 // Full flow
 const s = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}], rnd);
@@ -32,19 +34,19 @@ const drawnId = s.drawn.card.id; const old = s.players[s.turn].cards[0];
 E.applyAction(s, t, {type:'exchange', idx:[0]});
 const tp = s.players.find(p => p.id === t);
 assert.equal(tp.cards[0].id, drawnId); assert.equal(tp.cards[0].up, false); assert.equal(s.discard.at(-1), old);
-// take discard must exchange, stays face up
+// Ablage nehmen: muss getauscht werden, liegt dann verdeckt
 t = cur(); E.applyAction(s, t, {type:'takeDiscard'});
 assert.equal(E.applyAction(s, t, {type:'discardDrawn'}).ok, false);
 E.applyAction(s, t, {type:'exchange', idx:[1]});
-assert.equal(s.players.find(p=>p.id===t).cards[1].up, true);
+assert.equal(s.players.find(p=>p.id===t).cards[1].up, false);
 // forced multi exchange success
 t = cur(); let pl = s.players[s.turn];
 pl.cards[0].v = 5; pl.cards[2].v = 5; E.applyAction(s, t, {type:'drawDeck'});
 E.applyAction(s, t, {type:'exchange', idx:[0,2]}); assert.equal(pl.cards.length, 3); assert.equal(s.discard.at(-1).v, 5);
-// failed triple
+// kein Satz: Karten wieder verdeckt, gezogene Karte auf Ablage, keine Strafkarte
 t = cur(); pl = s.players[s.turn]; pl.cards[0].v=1; pl.cards[1].v=2; pl.cards[2].v=3;
-E.applyAction(s, t, {type:'drawDeck'}); E.applyAction(s, t, {type:'exchange', idx:[0,1,2]});
-assert.equal(pl.cards.length, 6); assert.ok(pl.cards[0].up && pl.cards[1].up && pl.cards[2].up); assert.equal(pl.cards[5].up, false);
+E.applyAction(s, t, {type:'drawDeck'}); const dId = s.drawn.card.id; E.applyAction(s, t, {type:'exchange', idx:[0,1,2]});
+assert.equal(pl.cards.length, 4); assert.ok(pl.cards.every(c => !c.up)); assert.equal(s.discard.at(-1).id, dId);
 // ability: force a 9 on top of deck
 t = cur(); s.deck[0].v = 9; E.applyAction(s, t, {type:'drawDeck'}); E.applyAction(s, t, {type:'discardDrawn'});
 assert.equal(s.phase, 'ability');
@@ -62,16 +64,23 @@ for (let k = 0; k < 2; k++) { const u = cur(); E.applyAction(s, u, {type:'drawDe
 assert.equal(s.phase, 'roundOver'); console.log(s.roundResult.rows);
 const nx = s.roundResult.nextStart; E.applyAction(s, 'a', {type:'nextRound'}); assert.equal(s.round, 2); assert.equal(s.turn, nx);
 
-// reset to 50 and game end
-const g = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'}], rnd);
-g.players[0].total = 90; g.players[1].total = 95; g.players.forEach(p=>p.peeked=true); g.phase='turn';
-g.players[0].cards = [10,0,0,0].map((v,i)=>({id:'x'+i,v,up:false})); g.players[1].cards=[6,0,0,0].map((v,i)=>({id:'y'+i,v,up:false}));
-g.deck = g.deck.slice(0,1); g.turn = 0;
-E.applyAction(g, 'a', {type:'drawDeck'}); g.drawn.card.v = 0; E.applyAction(g, 'a', {type:'discardDrawn'});
-assert.equal(g.players[0].total, 50); assert.equal(g.players[0].resetUsed, true);
-assert.equal(g.players[1].total, 101); assert.equal(g.phase, 'gameOver'); assert.equal(g.gameResult.ranking[0].name, 'A');
+// Stapel leer -> Ablage wird neu gemischt
+const k = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'}], rnd); k.players.forEach(p=>p.peeked=true); k.phase='turn'; k.turn=0;
+k.discard.push(...k.deck.splice(0)); const top = k.discard.at(-1);
+assert.equal(E.applyAction(k, 'a', {type:'drawDeck'}).ok, true); assert.equal(k.discard.length, 1); assert.equal(k.discard[0], top); assert.ok(k.deck.length > 0);
+// genau 100 -> 50 (jedes Mal), Spielende ab 101, Gleichstand: alle gewinnen
+const g = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}], rnd);
+g.players[0].total = 90; g.players[1].total = 95; g.players[2].total = 40; g.players.forEach(p=>p.peeked=true); g.phase='turn';
+g.players[0].cards = [10,0,0,0].map((v,i)=>({id:'x'+i,v,up:false})); g.players[1].cards=[6,0,0,0].map((v,i)=>({id:'y'+i,v,up:false})); g.players[2].cards=[5,5,0,0].map((v,i)=>({id:'z'+i,v,up:false}));
+g.turn = 0; E.applyAction(g, 'a', {type:'call'});
+for (const id of ['b','c']) { E.applyAction(g, id, {type:'drawDeck'}); g.drawn.card.v = 13; E.applyAction(g, id, {type:'discardDrawn'}); if (g.phase==='ability') E.applyAction(g, id, {type:'skipAbility'}); }
+// Summen: A 10, B 6, C 10 -> B gewinnt (0); A Ansager +5 = 15 -> 105; C 10 -> 50
+assert.deepEqual(g.roundResult.rows.map(r=>r.score), [15, 0, 10]);
+assert.equal(g.players[2].total, 50); assert.equal(g.phase, 'gameOver');
+assert.equal(g.roundResult.nextStart, 1);
+assert.deepEqual(g.gameResult.ranking.filter(r=>r.winner).map(r=>r.name).sort(), ['C']);
 // serialize roundtrip
-const g2 = E.deserialize(E.serialize(g)); assert.equal(g2.players[0].total, 50);
+const g2 = E.deserialize(E.serialize(g)); assert.equal(g2.players[2].total, 50);
 
 // random fuzz: many games complete
 for (let n = 2; n <= 5; n++) for (let rep = 0; rep < 50; rep++) {

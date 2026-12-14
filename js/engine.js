@@ -1,5 +1,5 @@
 // Spiel-Engine: reine Logik, läuft nur beim Gastgeber (autoritativ).
-// Regeln nach offizieller 2. Edition + Verlags-FAQ.
+// Regeln nach der offiziellen deutschen Spielanleitung (Smiling Monster Games, 2016).
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 5;
@@ -127,6 +127,8 @@ export function applyAction(state, pid, a) {
   switch (a.type) {
     case 'drawDeck': {
       if (state.phase !== 'turn') return err('Nicht jetzt');
+      if (!state.deck.length) reshuffle(state);
+      if (!state.deck.length) return err('Keine Karten mehr im Stapel');
       const c = state.deck.shift();
       state.drawn = { card: c, from: 'deck' };
       state.phase = 'drawn';
@@ -145,7 +147,6 @@ export function applyAction(state, pid, a) {
     case 'call': {
       if (state.phase !== 'turn') return err('Nicht jetzt');
       if (state.caller !== null) return err('Es wurde schon „Stopp“ gerufen');
-      if (!state.deck.length) return err('Stapel leer');
       state.caller = pi;
       state.finalTurnsLeft = state.players.length - 1;
       log(state, `${name} ruft STOPP! Alle anderen haben noch einen Zug.`);
@@ -170,7 +171,7 @@ export function applyAction(state, pid, a) {
       const idx = [...new Set(a.idx)].sort((x, y) => x - y);
       if (!idx.length || idx.some(i => !me.cards[i])) return err('Wähle eigene Karten');
       const nc = state.drawn.card;
-      nc.up = state.drawn.from === 'discard';
+      nc.up = false; // neue Karte liegt immer verdeckt in der Auslage (auch von der Ablage)
       state.drawn = null;
       if (idx.length === 1) {
         const old = me.cards[idx[0]];
@@ -186,18 +187,13 @@ export function applyAction(state, pid, a) {
           const keep = me.cards.filter((c, i) => !idx.includes(i) || i === idx[0]);
           keep[keep.indexOf(me.cards[idx[0]])] = nc;
           me.cards = keep;
-          log(state, `${name} tauscht ${sel.length}× die ${sel[0].v} gegen 1 Karte.`);
+          log(state, `${name} legt einen Satz ${sel.length}× ${sel[0].v} ab und hat jetzt ${me.cards.length} Karten.`);
         } else {
-          for (const c of sel) c.up = true;
-          me.cards.push(nc);
-          let extra = '';
-          if (idx.length >= 3 && state.deck.length) {
-            const pen = state.deck.shift();
-            pen.up = false;
-            me.cards.push(pen);
-            extra = ' und eine Strafkarte';
-          }
-          log(state, `${name}: Mehrfachtausch fehlgeschlagen (${sel.map(c => c.v).join(', ')}). Bekommt die Karte dazu${extra}.`);
+          // Kein Satz: aufgedeckte Karten wieder verdecken, gezogene Karte auf die Ablage, Zug verloren
+          for (const c of sel) c.up = false;
+          nc.up = true;
+          state.discard.push(nc);
+          log(state, `${name}: kein Satz (${sel.map(c => c.v).join(', ')}) – Karten wieder verdeckt, die ${nc.v} kommt auf die Ablage.`);
         }
       }
       endTurn(state);
@@ -206,7 +202,7 @@ export function applyAction(state, pid, a) {
     case 'peek': {
       if (state.phase !== 'ability' || state.ability !== 'peek') return err('Nicht jetzt');
       const c = me.cards[a.i];
-      if (!c || c.up) return err('Wähle eine eigene verdeckte Karte');
+      if (!c) return err('Wähle eine eigene Karte');
       reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v });
       log(state, `${name} sieht sich die eigene Karte ${a.i + 1} an.`);
       endTurn(state);
@@ -217,7 +213,7 @@ export function applyAction(state, pid, a) {
       const ti = idxOf(state, a.target);
       if (ti < 0 || ti === pi) return err('Wähle einen Mitspieler');
       const c = state.players[ti].cards[a.i];
-      if (!c || c.up) return err('Wähle eine verdeckte Karte');
+      if (!c) return err('Wähle eine Karte');
       reveals.push({ to: pid, owner: a.target, cardId: c.id, v: c.v });
       log(state, `${name} späht bei ${state.players[ti].name} (Karte ${a.i + 1}).`);
       endTurn(state);
@@ -249,13 +245,18 @@ function done(state, reveals) {
   return { ok: true, reveals };
 }
 
+// Nachziehstapel leer: oberste Ablagekarte bleibt liegen, der Rest wird gemischt und wird neuer Stapel
+function reshuffle(state) {
+  if (state.discard.length < 2) return;
+  const top = state.discard.pop();
+  state.deck = shuffle(state.discard.map(c => { c.up = false; return c; }), state.rnd);
+  state.discard = [top];
+  log(state, 'Stapel leer – die Ablage wurde neu gemischt.');
+}
+
 function endTurn(state) {
   state.ability = null;
   const n = state.players.length;
-  if (state.deck.length === 0) {
-    log(state, 'Der Stapel ist leer – die Runde endet.');
-    return endRound(state);
-  }
   if (state.caller !== null) {
     state.finalTurnsLeft--;
     if (state.finalTurnsLeft <= 0) return endRound(state);
@@ -269,46 +270,47 @@ export function scoreRound(players, caller) {
   const kami = players.findIndex(p => isKamikaze(p.cards));
   const scores = sums.slice();
   const notes = players.map(() => []);
+  let winners;
   if (kami >= 0) {
+    // Kamikaze: 0 Punkte für ihn, 50 für alle anderen – unabhängig davon, wer angesagt hat
     for (let i = 0; i < players.length; i++) scores[i] = i === kami ? 0 : 50;
-    notes[kami].push('Kamikaze');
-    if (caller !== null && caller !== kami) { scores[caller] += 10; notes[caller].push('Stopp ohne Tiefstwert +10'); }
-  } else if (caller !== null) {
-    const minOthers = Math.min(...sums.filter((_, i) => i !== caller));
-    if (sums[caller] <= minOthers) { scores[caller] = 0; notes[caller].push('Stopp mit Tiefstwert → 0'); }
-    else { scores[caller] = sums[caller] + 10; notes[caller].push('Stopp ohne Tiefstwert +10'); }
+    notes[kami].push('Kamikaze! Alle anderen 50');
+    winners = [kami];
+  } else {
+    const min = Math.min(...sums);
+    const tied = sums.map((v, i) => i).filter(i => sums[i] === min);
+    if (caller !== null && tied.includes(caller)) winners = [caller]; // Ansager im Gleichstand gewinnt allein
+    else winners = tied;
+    for (const i of winners) { scores[i] = 0; notes[i].push('Kleinste Summe → 0'); }
+    if (caller !== null && !winners.includes(caller)) { scores[caller] = sums[caller] + 5; notes[caller].push('Stopp ohne kleinste Summe +5'); }
   }
-  return { sums, scores, notes, kami };
+  return { sums, scores, notes, kami, winners };
 }
 
 function endRound(state) {
-  const n = state.players.length;
   for (const p of state.players) for (const c of p.cards) c.up = true;
-  const { sums, scores, notes } = scoreRound(state.players, state.caller);
+  const { sums, scores, notes, winners } = scoreRound(state.players, state.caller);
   const rows = state.players.map((p, i) => {
-    const before = p.total;
-    let after = before + scores[i];
-    if (after === GAME_LIMIT && !p.resetUsed) { after = 50; p.resetUsed = true; notes[i].push('Genau 100 → 50'); }
+    let after = p.total + scores[i];
+    if (after === GAME_LIMIT) { after = 50; notes[i].push('Genau 100 → 50'); }
     p.total = after;
     p.history.push(scores[i]);
-    return { name: p.name, sum: sums[i], score: scores[i], total: after, notes: notes[i] };
+    return { name: p.name, sum: sums[i], score: scores[i], total: after, notes: notes[i], winner: winners.includes(i) };
   });
-  // Nächster Startspieler: niedrigste Rundenwertung; Gleichstand -> nächster ab bisherigem Startspieler im Uhrzeigersinn
-  const minScore = Math.min(...scores);
-  let nextStart = state.startIdx;
-  for (let k = 0; k < n; k++) {
-    const i = (state.startIdx + k) % n;
-    if (scores[i] === minScore) { nextStart = i; break; }
-  }
+  // Nächster Startspieler: Rundengewinner; bei mehreren der mit dem kleinsten Gesamtstand; dann Zufall
+  const minTotal = Math.min(...winners.map(i => state.players[i].total));
+  const cand = winners.filter(i => state.players[i].total === minTotal);
+  const nextStart = cand[Math.floor(state.rnd() * cand.length)];
   state.roundResult = { rows, caller: state.caller, nextStart };
   state.phase = 'roundOver';
   log(state, 'Runde beendet – Karten werden aufgedeckt.');
   if (state.players.some(p => p.total > GAME_LIMIT)) {
-    const order = state.players.map((p, i) => i).sort((a, b) =>
-      state.players[a].total - state.players[b].total || scores[a] - scores[b]);
-    state.gameResult = { ranking: order.map(i => ({ name: state.players[i].name, total: state.players[i].total })) };
+    const order = state.players.map((p, i) => i).sort((a, b) => state.players[a].total - state.players[b].total);
+    const best = state.players[order[0]].total;
+    state.gameResult = { ranking: order.map(i => ({ name: state.players[i].name, total: state.players[i].total, winner: state.players[i].total === best })) };
     state.phase = 'gameOver';
-    log(state, `Spielende! ${state.players[order[0]].name} gewinnt.`);
+    const names = state.gameResult.ranking.filter(r => r.winner).map(r => r.name).join(' & ');
+    log(state, `Spielende! ${names} ${state.gameResult.ranking.filter(r => r.winner).length > 1 ? 'gewinnen' : 'gewinnt'}.`);
   }
 }
 

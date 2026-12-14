@@ -21,6 +21,40 @@ let lastSeqModal = -1;   // für Rundenende-Modal
 let revealQueue = [];
 let revealTimer = null;
 let modalKind = null;
+let prev = null;         // vorherige Sicht (für Animationen)
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const $fx = document.getElementById('fx');
+
+// ---------- Effekte ----------
+function fxBanner(text, kind = '') {
+  if (reduced.matches) return;
+  const b = document.createElement('div');
+  b.className = 'banner ' + kind; b.textContent = text;
+  $fx.appendChild(b); setTimeout(() => b.remove(), 2000);
+}
+function fxBurst() {
+  if (reduced.matches) return;
+  const b = document.createElement('div'); b.className = 'burst';
+  $fx.appendChild(b); setTimeout(() => b.remove(), 1200);
+}
+const PASTEL = ['#ffb3c7', '#ffcfa8', '#fff0a8', '#c4f0b8', '#b3e4f7', '#c3c3ff', '#e3c2ff', '#ff9ecf'];
+function fxConfetti(n = 70) {
+  if (reduced.matches) return;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div');
+    const star = i % 7 === 0;
+    c.className = 'confetti' + (star ? ' star' : '');
+    if (star) c.textContent = ['✨', '⭐', '🌈', '🦄', '💖'][i % 5];
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = PASTEL[i % PASTEL.length];
+    c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+    c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+    c.style.animationDuration = (2.2 + Math.random() * 2) + 's';
+    c.style.animationDelay = Math.random() * .6 + 's';
+    $fx.appendChild(c); setTimeout(() => c.remove(), 5000);
+  }
+  document.body.classList.add('party'); setTimeout(() => document.body.classList.remove('party'), 2600);
+}
 
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
@@ -31,7 +65,8 @@ function toast(msg, ms = 2600) {
   toast.t = setTimeout(() => $toast.classList.add('hidden'), ms);
 }
 
-function cardHTML(c, { cls = '', attrs = '', label = '' } = {}) {
+function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
+  if (delay) attrs += ` style="animation-delay:${delay}ms"`;
   if (!c) return `<div class="card empty ${cls}" ${attrs}></div>`;
   let inner;
   if (c.v === undefined) {
@@ -39,7 +74,7 @@ function cardHTML(c, { cls = '', attrs = '', label = '' } = {}) {
   } else {
     const ab = abilityOf(c.v);
     const h = 140 - c.v * 11; // grün (niedrig) → rot (hoch)
-    inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${cls}" style="--h:${h}" ${attrs}>
+    inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${cls}" style="--h:${h};${delay ? `animation-delay:${delay}ms` : ''}" ${attrs.replace(/ style="[^"]*"/, '')}>
       <div class="band"></div><div class="cn">${c.v}</div>${ab ? `<div class="ic">${AB[ab].icon}</div>` : ''}
       <div class="big">${c.v}</div>${ab ? `<div class="ab">${AB[ab].name}</div>` : ''}</div>`;
   }
@@ -179,15 +214,15 @@ function render() {
     if (myTurn) {
       const fromDeck = v.drawn.from === 'deck';
       const ab = fromDeck ? abilityOf(v.drawn.v) : null;
-      prompt = fromDeck ? 'Tippe eigene Karte(n) zum Tauschen an – mehrere nur bei gleichem Wert. Oder wirf ab.' : 'Tausche die Ablagekarte gegen eigene Karte(n).';
+      prompt = fromDeck ? 'Tippe eigene Karte(n) zum Tauschen an – mehrere nur als Satz gleicher Werte. Oder wirf ab.' : 'Tausche die Ablagekarte gegen eigene Karte(n) – sie liegt danach verdeckt.';
       pickOwn = () => true;
       buttons = `<button data-act="exchange" ${sel.length ? '' : 'disabled'}>Tauschen${sel.length > 1 ? ` (${sel.length} Karten)` : ''}</button>
         ${fromDeck ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].name}` : ''}</button>` : ''}`;
     } else prompt = `${esc(turnName)} hat ${v.drawn.from === 'deck' ? 'vom Stapel gezogen' : 'die Ablage genommen'} …`;
   } else if (v.phase === 'ability') {
     if (myTurn) {
-      if (v.ability === 'peek') { prompt = '👁 Blick: Tippe eine deiner verdeckten Karten an.'; pickOwn = (c) => !c.up; }
-      if (v.ability === 'spy') { prompt = '🔍 Spion: Tippe eine verdeckte Karte eines Mitspielers an.'; pickOpp = (c) => !c.up; }
+      if (v.ability === 'peek') { prompt = '👁 Blick: Tippe eine deiner Karten an.'; pickOwn = () => true; }
+      if (v.ability === 'spy') { prompt = '🔍 Spion: Tippe eine Karte eines Mitspielers an.'; pickOpp = () => true; }
       if (v.ability === 'swap') {
         if (sel.length !== 1) { prompt = '⇄ Tausch: Wähle zuerst eine deiner Karten …'; pickOwn = () => true; }
         else { prompt = '⇄ … dann die Karte eines Mitspielers. (Blind, ohne Ansehen)'; pickOwn = () => true; pickOpp = () => true; }
@@ -198,9 +233,27 @@ function render() {
     prompt = 'Runde vorbei – alle Karten aufgedeckt.';
     buttons = `<button class="sec" data-act="showRound">Wertung</button>` + (v.isHost ? `<button data-act="nextRound">Nächste Runde</button>` : '');
   } else if (v.phase === 'gameOver') {
-    prompt = `Spielende – ${esc(v.gameResult.ranking[0].name)} gewinnt!`;
+    const ws = v.gameResult.ranking.filter(r => r.winner !== false).map(r => r.name);
+    prompt = `🏆 Spielende – ${esc(ws.join(' & '))} ${ws.length > 1 ? 'gewinnen' : 'gewinnt'}!`;
     buttons = `<button class="sec" data-act="showRound">Ergebnis</button>` + (v.isHost ? `<button data-act="newGame">Neues Spiel</button>` : '');
   }
+
+  // ---- Animationen bestimmen (nur Änderungen seit der letzten Sicht) ----
+  const pv = prev && prev.code === v.code ? prev : null;
+  const newRound = !pv || pv.round !== v.round || (['roundOver', 'gameOver'].includes(pv.phase) && v.phase === 'peek');
+  const reveal = pv && !['roundOver', 'gameOver'].includes(pv.phase) && ['roundOver', 'gameOver'].includes(v.phase);
+  const oldPos = new Map();
+  if (pv) pv.players.forEach((p, pi) => p.cards.forEach((c, ci) => oldPos.set(c.id, pi + ':' + ci)));
+  const animCls = (c, pi, ci) => {
+    if (newRound) return 'deal';
+    if (reveal) return 'revealflip';
+    if (pv && oldPos.get(c.id) !== pi + ':' + ci && !(oldPos.get(c.id) || '').startsWith(pi + ':')) return 'pop';
+    return '';
+  };
+  const animDelay = (pi, ci) => newRound ? (ci * n + ((pi - v.turn + n) % n)) * 70 : reveal ? (pi * 4 + ci) * 90 : 0;
+  const discAnim = pv && !newRound && (pv.discardCount !== v.discardCount || pv.discardTop !== v.discardTop) ? 'drop' : '';
+  const drawnAnim = v.drawn && (!pv || !pv.drawn) ? 'flipin' : '';
+  const promptNew = !pv || pv.phase !== v.phase || pv.turn !== v.turn || pv.ability !== v.ability;
 
   // Gegner im Uhrzeigersinn nach mir
   const opps = [];
@@ -209,34 +262,34 @@ function render() {
     const p = v.players[pi];
     const cards = p.cards.map((c, ci) => {
       const can = myTurn && pickOpp(c);
-      return cardHTML(c, { cls: can ? 'pick' : '', attrs: can ? `data-opp="${pi}" data-i="${ci}"` : '' });
+      return cardHTML(c, { cls: (can ? 'pick ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: can ? `data-opp="${pi}" data-i="${ci}"` : '' });
     }).join('');
-    return `<div class="opp ${v.turn === pi && !['roundOver', 'gameOver'].includes(v.phase) ? 'turn' : ''}">
+    return `<div class="opp ${v.turn === pi && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}">
       <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${esc(p.name)} ${v.caller === pi ? '<span class="badge">STOPP</span>' : ''}</span><span>${p.total} P</span></div>
       <div class="hand">${cards}</div></div>`;
   }).join('');
 
   const myCards = me.cards.map((c, i) => {
     const can = pickOwn(c);
-    const cls = (sel.includes(i) ? 'sel ' : '') + (can ? 'pick' : '');
-    return cardHTML(c, { cls, attrs: can ? `data-own="${i}"` : '', label: String(i + 1) });
+    const cls = (sel.includes(i) ? 'sel ' : '') + (can ? 'pick ' : '') + (sel.includes(i) ? '' : animCls(c, v.me, i));
+    return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: can ? `data-own="${i}"` : '', label: String(i + 1) });
   }).join('');
 
-  const deckCard = v.deckCount ? cardHTML({}, { cls: myTurn && v.phase === 'turn' ? 'pick' : '', attrs: myTurn && v.phase === 'turn' ? 'data-act="drawDeck"' : '' }) : cardHTML(null);
-  const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, up: false }, { cls: myTurn && v.phase === 'turn' ? 'pick' : '', attrs: myTurn && v.phase === 'turn' ? 'data-act="takeDiscard"' : '' }) : cardHTML(null);
-  const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, up: false } : {})}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
+  const deckCard = (v.deckCount || v.discardCount > 1) ? cardHTML({}, { cls: myTurn && v.phase === 'turn' ? 'pick' : '', attrs: myTurn && v.phase === 'turn' ? 'data-act="drawDeck"' : '' }) : cardHTML(null);
+  const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, up: false }, { cls: (myTurn && v.phase === 'turn' ? 'pick ' : '') + discAnim, attrs: myTurn && v.phase === 'turn' ? 'data-act="takeDiscard"' : '' }) : cardHTML(null);
+  const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, up: false } : {}, { cls: drawnAnim })}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
 
   $app.innerHTML = `<div class="table">
     <div class="topbar"><button class="sec" data-act="menu">☰</button><span>Raum ${esc(v.code || net.code)} · Runde ${v.round}</span><span id="st" class="statusline"></span></div>
     <div class="opps">${oppHTML}</div>
     <div class="center">
-      <div class="pile">${deckCard}<span>Stapel (${v.deckCount})</span></div>
+      <div class="pile deck">${deckCard}<span>Stapel (${v.deckCount})</span></div>
       <div class="pile">${discCard}<span>Ablage</span></div>
       ${drawn}
     </div>
     <div class="log">${v.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
-    <div class="prompt">${prompt}</div>
-    <div class="mine ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'turn' : ''}">
+    <div class="prompt ${promptNew ? 'new' : ''}">${prompt}</div>
+    <div class="mine ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}">
       <div class="nm"><span>${esc(me.name)} (du) ${v.caller === v.me ? '<span class="badge">STOPP</span>' : ''}</span><span>${me.total} Punkte</span></div>
       <div class="hand">${myCards}</div>
     </div>
@@ -244,7 +297,29 @@ function render() {
   </div>`;
   renderStatus();
 
-  if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== v.seq) { lastSeqModal = v.seq; showRound(); }
+  // ---- Ereignis-Effekte ----
+  if (pv && !newRound) {
+    if (pv.caller === null && v.caller !== null) { fxBurst(); fxBanner(`${v.players[v.caller].name}: STOPP!`, 'big'); }
+    else if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) fxBanner(v.caller !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨');
+    if (v.phase === 'ability' && pv.phase !== 'ability') fxBanner(`${AB[v.ability].icon} ${AB[v.ability].name}${myTurn ? '' : ' – ' + turnName}`, myTurn ? '' : 'soft');
+    if (pv.phase === 'drawn' && v.phase !== 'drawn' && v.log.at(-1)?.includes('kein Satz')) { document.querySelector('.mine')?.classList.add('shake'); }
+  }
+  if (pv && newRound && v.phase === 'peek' && pv.round !== v.round) fxBanner(`Runde ${v.round} 🌈`);
+  if (reveal) {
+    const rr = v.roundResult;
+    const kami = rr?.rows.some(r => r.notes.some(x => x.startsWith('Kamikaze')));
+    setTimeout(() => {
+      if (kami) { fxBurst(); fxBanner('💥 KAMIKAZE!', 'big'); }
+      if (v.phase === 'gameOver') { fxConfetti(110); fxBanner('🏆 Spielende!', 'big'); }
+      else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner('Rundensieg! 🦄'); }
+    }, 900);
+  }
+  prev = v;
+
+  if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== v.seq) {
+    lastSeqModal = v.seq;
+    setTimeout(() => { if (view === v || (view && view.seq === v.seq)) showRound(); }, reveal && !reduced.matches ? 3000 : 0);
+  }
   if (v.phase !== 'roundOver' && v.phase !== 'gameOver' && modalKind === 'round') closeModal();
 }
 
@@ -319,10 +394,10 @@ function showReveals() {
 function showRound() {
   const v = view; if (!v || !v.roundResult) return;
   const rr = v.roundResult;
-  const rows = rr.rows.map((r, i) => `<tr><td>${esc(r.name)}${rr.caller === i ? ' <span class="badge">STOPP</span>' : ''}${r.notes.length ? `<div class="muted">${r.notes.map(esc).join(', ')}</div>` : ''}</td><td>${r.sum}</td><td><b>${r.score}</b></td><td>${r.total}</td></tr>`).join('');
+  const rows = rr.rows.map((r, i) => `<tr class="${r.winner ? 'win' : ''}"><td>${r.winner ? '<span class="crown">👑</span> ' : ''}${esc(r.name)}${rr.caller === i ? ' <span class="badge">STOPP</span>' : ''}${r.notes.length ? `<div class="muted">${r.notes.map(esc).join(', ')}</div>` : ''}</td><td>${r.sum}</td><td><b>${r.score}</b></td><td>${r.total}</td></tr>`).join('');
   const go = v.gameResult;
   openModal(`<h2>${go ? '🏆 Spielende' : `Runde ${v.round} – Wertung`}</h2>
-    ${go ? `<div><b>${esc(go.ranking[0].name)}</b> gewinnt mit ${go.ranking[0].total} Punkten.</div>` : ''}
+    ${go ? `<div><b>${esc(go.ranking.filter(r => r.winner !== false).map(r => r.name).join(' & '))}</b> ${go.ranking.filter(r => r.winner !== false).length > 1 ? 'gewinnen' : 'gewinnt'} mit ${go.ranking[0].total} Punkten. 🦄🌈</div>` : ''}
     <table class="score"><tr><th>Spieler</th><th>Summe</th><th>Punkte</th><th>Gesamt</th></tr>${rows}</table>
     ${go ? `<ol>${go.ranking.map(r => `<li>${esc(r.name)} – ${r.total}</li>`).join('')}</ol>` : `<div class="muted">Startspieler nächste Runde: ${esc(v.players[rr.nextStart].name)}</div>`}
     <div class="row"><button class="sec" data-m="close">Tisch ansehen</button>${v.isHost ? (go ? `<button data-act2="newGame">Neues Spiel</button>` : `<button data-act2="nextRound">Nächste Runde</button>`) : ''}</div>`, 'round');
@@ -338,8 +413,8 @@ function showScores() {
   const head = v.players.map(p => `<th>${esc(p.name)}</th>`).join('');
   let body = '';
   for (let r = 0; r < rounds; r++) body += `<tr><td>R${r + 1}</td>${v.players.map(p => `<td>${p.history[r] ?? ''}</td>`).join('')}</tr>`;
-  body += `<tr><td><b>Σ</b></td>${v.players.map(p => `<td><b>${p.total}</b>${p.resetUsed ? '*' : ''}</td>`).join('')}</tr>`;
-  openModal(`<h2>Punkte</h2><table class="score"><tr><th></th>${head}</tr>${body}</table><div class="muted">* Rücksetzung von 100 auf 50 schon verbraucht.</div><button data-m="close">OK</button>`);
+  body += `<tr><td><b>Σ</b></td>${v.players.map(p => `<td><b>${p.total}</b></td>`).join('')}</tr>`;
+  openModal(`<h2>Punkte</h2><table class="score"><tr><th></th>${head}</tr>${body}</table><button data-m="close">OK</button>`);
 }
 
 function showMenu() {
@@ -356,24 +431,25 @@ function showMenu() {
 }
 
 function showRules() {
-  openModal(`<div class="rules"><h2>Spielregeln</h2>
-  <p><b>Ziel:</b> Am Ende jeder Runde eine möglichst niedrige Kartensumme haben. Wer im Gesamtstand über 100 Punkte kommt, beendet das Spiel – der niedrigste Gesamtstand gewinnt.</p>
-  <h3>Karten</h3><ul><li>52 Karten: je zwei 0 und 13, je vier 1–12.</li>
-  <li>7–8 <b>👁 Blick</b>: eine eigene verdeckte Karte ansehen.</li><li>9–10 <b>🔍 Spion</b>: eine verdeckte Karte eines Mitspielers ansehen.</li>
-  <li>11–12 <b>⇄ Tausch</b>: eine eigene Karte blind mit einer Karte eines Mitspielers tauschen (Ausrichtung bleibt).</li></ul>
-  <h3>Start</h3><ul><li>Jeder bekommt 4 verdeckte Karten und sieht sich 2 davon an. Danach darfst du deine Karten nur noch durch Fähigkeiten ansehen – merken!</li>
-  <li>Die erste Ablagekarte hat keine Fähigkeit.</li></ul>
-  <h3>Dein Zug – eine Möglichkeit</h3><ul>
-  <li><b>Stapel ziehen:</b> Karte ansehen, dann gegen eine eigene Karte tauschen (neue Karte liegt verdeckt) <i>oder</i> abwerfen und ggf. ihre Fähigkeit nutzen.</li>
-  <li><b>Ablage nehmen:</b> muss gegen eigene Karte(n) getauscht werden und bleibt offen liegen.</li>
-  <li><b>STOPP rufen:</b> Dein Zug endet; alle anderen haben noch genau einen Zug.</li></ul>
-  <h3>Mehrfachtausch</h3><ul><li>Du kannst die neue Karte gegen 2 oder mehr eigene Karten tauschen, wenn alle denselben Wert haben – sie werden aufgedeckt und abgeworfen, du hast danach weniger Karten.</li>
-  <li>Passen sie nicht: Sie bleiben offen liegen und die neue Karte kommt zusätzlich dazu. Bei 3+ falschen Karten gibt es außerdem eine verdeckte Strafkarte vom Stapel.</li></ul>
-  <h3>Rundenende & Wertung</h3><ul><li>Die Runde endet nach dem STOPP-Ruf (alle anderen einmal dran) oder wenn der Stapel leer ist.</li>
-  <li>Jeder bekommt seine Kartensumme. Wer STOPP gerufen hat und die niedrigste Summe hat (auch bei Gleichstand), bekommt 0, sonst Summe + 10.</li>
-  <li><b>Kamikaze:</b> genau zwei 12er und zwei 13er (und sonst nichts) = 0 Punkte für dich, 50 für alle anderen.</li>
-  <li>Genau 100 Punkte → zurück auf 50 (einmal pro Spieler und Spiel).</li>
-  <li>Startspieler der nächsten Runde ist, wer die wenigsten Rundenpunkte hatte.</li></ul></div>
+  openModal(`<div class="rules"><h2>Spielregeln 🦄</h2>
+  <p><b>Ziel:</b> Am Ende jeder Runde möglichst wenige Punkte in der eigenen Auslage haben. Erreicht jemand 101 oder mehr Punkte, endet das Spiel – die kleinste Gesamtpunktzahl gewinnt (bei Gleichstand alle daran Beteiligten).</p>
+  <h3>Karten</h3><ul><li>52 Karten: je zwei 0 und 13, je vier 1–12. Die Zahl ist der Punktwert.</li>
+  <li>7–8 <b>👁 Blick</b>: eine eigene Karte geheim ansehen.</li><li>9–10 <b>🔍 Spion</b>: eine Karte eines Mitspielers geheim ansehen.</li>
+  <li>11–12 <b>⇄ Tausch</b>: eine eigene Karte mit einer Karte eines Mitspielers vertauschen (ohne anzusehen).</li>
+  <li>Aktionen gelten nur für Karten vom Nachziehstapel und sind freiwillig.</li></ul>
+  <h3>Rundenbeginn</h3><ul><li>Jeder bekommt 4 verdeckte Karten und sieht sich 2 davon an – merken! Danach nur noch per Aktion ansehen; die Reihenfolge bleibt.</li>
+  <li>Runde 1 beginnt ein zufälliger Spieler, danach der Gewinner der letzten Runde (bei mehreren: kleinster Gesamtstand, sonst Zufall).</li></ul>
+  <h3>Dein Zug – eine von drei Möglichkeiten</h3><ul>
+  <li><b>Ablage nehmen:</b> gegen eine eigene Karte (oder einen Satz) tauschen; die neue Karte liegt verdeckt, die alte kommt offen auf die Ablage. Keine Aktion.</li>
+  <li><b>Stapel ziehen:</b> ansehen, dann behalten (gegen Karte/Satz tauschen, neue Karte verdeckt), abwerfen <i>oder</i> abwerfen und die Aktion nutzen.</li>
+  <li><b>STOPP rufen:</b> Jeder andere ist noch genau einmal dran, dann wird gewertet. Nur einmal pro Runde.</li></ul>
+  <h3>Satz gleicher Karten</h3><ul><li>2, 3 oder 4 Karten gleichen Werts können gegen eine einzelne Karte getauscht werden – du hast danach weniger Karten.</li>
+  <li>Ist es kein Satz, verlierst du deinen Zug: Die Karten werden wieder verdeckt, die gezogene Karte kommt auf die Ablage.</li></ul>
+  <h3>Wertung</h3><ul><li>Wer die kleinste Summe hat, gewinnt die Runde und bekommt 0 Punkte. Alle anderen bekommen ihre Summe.</li>
+  <li>Hat der STOPP-Rufer nicht die kleinste Summe: Summe + 5. Gleichstand mit dem STOPP-Rufer: nur er bekommt 0. Gleichstand ohne ihn: alle Beteiligten 0.</li>
+  <li><b>Kamikaze:</b> zwei 12er und beide 13er in der Auslage = 0 Punkte für dich, 50 für alle anderen.</li>
+  <li>Genau 100 Punkte → zurück auf 50.</li>
+  <li>Ist der Nachziehstapel leer, wird die Ablage (bis auf die oberste Karte) neu gemischt.</li></ul></div>
   <button data-m="close">Schließen</button>`);
 }
 
