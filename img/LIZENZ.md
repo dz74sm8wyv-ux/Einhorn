@@ -1,5 +1,5 @@
 # Bildnachweis
 
-`bg.jpg` und `bg-s.jpg` sind eigene, prozedural gerenderte Traumlandschaften (Höhenfeld-Rendering mit Licht, Nebel und Seespiegelung), erzeugt speziell für Tiefstapler. Es wurden keine Fotos oder Bilder Dritter verwendet. Frei verwendbar unter CC0 1.0.
+`bg.jpg` und `bg-s.jpg` sind eigene, prozedural gerenderte Berglandschaften (Höhenfeld-Rendering mit Gegenlicht, Talnebel und Blumenbändern), speziell für Tiefstapler erzeugt. Es wurden keine Fotos oder Bilder Dritter verwendet. Frei verwendbar unter CC0 1.0.
 
-Alle Kartenmotive (`js/cards.js`) sind ebenfalls eigene SVG-Zeichnungen.
+Alle Kartenmotive und Rückseiten (`js/cards.js`) sind ebenfalls eigene SVG-Zeichnungen.
