@@ -22,7 +22,7 @@ const others = me => pages.filter(p => p !== me);
 // Spuren von Effekten bei den anderen mitschneiden
 for (const p of pages) await p.evaluate(() => { window.seen = new Set(); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.className && window.seen.add(String(n.className).split(' ')[0])))).observe(document.body, { childList: true, subtree: true }); });
 let p = await cur();
-const o0 = others(p)[1];
+const o0 = p;
 await p.click('button[data-act="drawDeck"]');
 for (let t = 0; t < 8; t++) { console.log(t, await o0.evaluate(() => [...document.getElementById('fx').children].map(c => c.className).join(' ') + ' | ' + matchMedia('(prefers-reduced-motion: reduce)').matches)); if (t === 3) await o0.screenshot({ path: '/tmp/fx-fly.png' }); await o0.waitForTimeout(100); }
 const o = others(p)[1];
@@ -30,6 +30,14 @@ console.log('Ziehen sichtbar bei Mitspieler:', await o.evaluate(() => [...window
 await o.screenshot({ path: '/tmp/fx-draw.png' });
 await p.click('[data-own="1"]'); await p.click('button[data-act="exchange"]'); await p.waitForTimeout(400);
 await o.screenshot({ path: '/tmp/fx-exchange.png' });
+// Zwillinge-Versuch im Browser: nächster Spieler zieht und wählt 2 Karten
+await h.waitForTimeout(1500);
+p = await cur();
+await p.click('button[data-act="drawDeck"]'); await p.waitForTimeout(600);
+await p.click('[data-own="0"]'); await p.click('[data-own="2"]');
+console.log('Zwillinge-Button:', await p.textContent('button[data-act="exchange"]'));
+await p.click('button[data-act="exchange"]'); await p.waitForTimeout(1200);
+console.log('Log:', (await p.textContent('.log')).trim());
 // Emoji von Spieler 2
 await pages[1].click('button[data-act="emo"]'); await pages[1].click('button[data-act="emote"][data-e="1"]');
 await h.waitForSelector('.emote', { timeout: 5000 }); await pages[2].waitForSelector('.emote', { timeout: 5000 });
