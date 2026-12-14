@@ -1,10 +1,11 @@
-import { Host, Client, CODE_RE, AVATARS } from './net.js?v=22';
-import { abilityOf, EMOTES } from './engine.js?v=22';
+import { Host, Client, CODE_RE, AVATARS } from './net.js?v=24';
+import { abilityOf, EMOTES } from './engine.js?v=24';
+import { initAmbient } from './ambient.js?v=24';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=22';
+import { cardSVG, cardBackSVG } from './cards.js?v=24';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -123,7 +124,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=22" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=24" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}</div></div>
@@ -248,6 +249,7 @@ function glitter(el, n = 14, emoji = '') {
   if (!r || reduced.matches) return;
   if (el instanceof Element) { el.classList.remove('zap'); void el.offsetWidth; el.classList.add('zap'); setTimeout(() => el.classList.remove('zap'), 1600); }
   const c = ctr(r);
+  n = Math.ceil(n * .6);
   for (let i = 0; i < n; i++) {
     const s = document.createElement('div'); s.className = 'spark';
     s.textContent = ['✦', '✧', '⋆', '✨'][i % 4];
@@ -279,7 +281,7 @@ function impact(el) {
   const ring = document.createElement('div'); ring.className = 'shock';
   ring.style.left = cx + 'px'; ring.style.top = (r.top + r.height / 2) + 'px'; ring.style.width = ring.style.height = r.width * 1.1 + 'px';
   $fx.appendChild(ring); setTimeout(() => ring.remove(), 800);
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 12; i++) {
     const d = document.createElement('div'); d.className = 'dust';
     const side = i % 2 ? 1 : -1, sp = .3 + Math.random();
     d.style.left = (cx + side * Math.random() * r.width * .3) + 'px'; d.style.top = by + 'px';
@@ -292,10 +294,9 @@ function impact(el) {
   if (hand) {
     const cards = [...hand.querySelectorAll('.card')], i0 = cards.indexOf(el);
     cards.forEach((c, i) => { if (c === el) return; const k = Math.abs(i - i0);
-      c.style.setProperty('--wd', (k * 70) + 'ms'); c.style.setProperty('--wa', Math.max(2, 9 - k * 2) + 'px');
+      c.style.setProperty('--wd', (k * 70) + 'ms'); c.style.setProperty('--wa', Math.max(1, 5 - k * 1.5) + 'px');
       c.classList.remove('wave'); void c.offsetWidth; c.classList.add('wave'); setTimeout(() => c.classList.remove('wave'), 900 + k * 70); });
   }
-  hand?.closest('.opp, .mine, .center')?.classList.add('quake'); setTimeout(() => hand?.closest('.opp, .mine, .center')?.classList.remove('quake'), 400);
 }
 const backImg = () => `<div class="card back" style="--card-w:100%;width:100%"><img class="art" src="${backURL()}" alt=""></div>`;
 const faceImg = (v, k) => v === null || v === undefined ? backImg() : `<div class="card face" style="--card-w:100%;width:100%"><img class="art" src="${faceURL(v, k)}" alt=""></div>`;
@@ -330,7 +331,7 @@ function fly(from, to, html, ms = 800, { endHtml = null, arc = 1, delay = 0, hid
       s.style.left = (r.left + r.width * (.2 + Math.random() * .6)) + 'px'; s.style.top = (r.top + r.height * (.3 + Math.random() * .5)) + 'px';
       s.style.color = PASTEL[Math.random() * PASTEL.length | 0];
       $fx.appendChild(s); setTimeout(() => s.remove(), 900);
-    }, 45);
+    }, 110);
     setTimeout(() => { clearInterval(trail); g.remove(); glitter(to, 10); }, ms);
   }, delay);
 }
@@ -381,7 +382,7 @@ function rainbowBridge(from, to, ms = 2600) {
   const dust = setInterval(() => {
     const pt = path.getPointAtLength(Math.random() * len);
     fairy(pt.x + (Math.random() * 30 - 15), pt.y + (Math.random() * 30 - 15));
-  }, 35);
+  }, 110);
   setTimeout(() => { clearInterval(dust); svg.remove(); }, ms);
   return { at: t => path.getPointAtLength(Math.max(0, Math.min(1, t)) * len), len };
 }
@@ -409,7 +410,7 @@ function floatAlong(br, html, { start = 500, ms = 1500, reverse = false, to = nu
       const p = br.at(reverse ? 1 - e : e);
       const bob = Math.sin(t * Math.PI * 3) * 6, sc = 1 + Math.sin(t * Math.PI) * .35, rot = Math.sin(t * Math.PI * 2) * 10;
       g.style.transform = `translate(${p.x}px, ${p.y + bob}px) translate(-50%, -50%) scale(${sc}) rotate(${rot}deg)`;
-      if (Math.random() < .7) fairy(p.x + (Math.random() * 24 - 12), p.y + (Math.random() * 24 - 12), true);
+      if (Math.random() < .22) fairy(p.x + (Math.random() * 24 - 12), p.y + (Math.random() * 24 - 12), true);
       if (t < 1) requestAnimationFrame(step); else { g.remove(); if (to) glitter(to, 12); }
     };
     requestAnimationFrame(step);
@@ -495,7 +496,7 @@ function callShow(v) {
     <div class="csub">Jetzt hat ${me ? 'jeder andere' : 'jeder'} nur noch einen Zug ✨</div>`;
   $fx.appendChild(d); setTimeout(() => d.remove(), 3800);
   fxBurst(); fxConfetti(90);
-  if (!reduced.matches) for (let i = 0; i < 60; i++) setTimeout(() => fairy(innerWidth * (.15 + Math.random() * .7), innerHeight * (.25 + Math.random() * .4), true), i * 40);
+  if (!reduced.matches) for (let i = 0; i < 25; i++) setTimeout(() => fairy(innerWidth * (.15 + Math.random() * .7), innerHeight * (.25 + Math.random() * .4), true), i * 40);
 }
 function showEmote(em, v) {
   const seat = $seat(em.p); if (!seat) return;
@@ -952,15 +953,16 @@ function showRules() {
 }
 
 // ---------- Start ----------
+initAmbient();
 // Feenstaub schwebt ständig sanft durch den Hintergrund
 (() => {
   const bg = document.getElementById('dustbg'); if (!bg || reduced.matches) return;
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 12; i++) {
     const d = document.createElement('i');
     d.style.left = Math.random() * 100 + 'vw';
     d.style.setProperty('--s', (2 + Math.random() * 4).toFixed(1) + 'px');
     d.style.setProperty('--c', ['#fff', '#fff6b0', '#ffd6f5', '#c9b8ff', '#b3e4f7', '#c4f0b8'][i % 6]);
-    d.style.setProperty('--t', (12 + Math.random() * 14).toFixed(1) + 's');
+    d.style.setProperty('--t', (22 + Math.random() * 18).toFixed(1) + 's');
     d.style.setProperty('--d', (-Math.random() * 26).toFixed(1) + 's');
     d.style.setProperty('--dx', (Math.random() * 120 - 60).toFixed(0) + 'px');
     bg.appendChild(d);
