@@ -46,6 +46,7 @@ export function createGame(players, rnd = Math.random) {
     deck: [], discard: [], turn: 0, startIdx: Math.floor(rnd() * players.length),
     phase: 'lobby', drawn: null, caller: null, finalTurnsLeft: 0, round: 0,
     log: [], roundResult: null, gameResult: null, seq: 0,
+    gid: Math.floor(rnd() * 2 ** 40).toString(36) + Date.now().toString(36),
   };
   startRound(state, state.startIdx);
   return state;
@@ -337,7 +338,8 @@ function endRound(state) {
   if (state.players.some(p => p.total > GAME_LIMIT)) {
     const order = state.players.map((p, i) => i).sort((a, b) => state.players[a].total - state.players[b].total);
     const best = state.players[order[0]].total;
-    state.gameResult = { ranking: order.map(i => ({ name: state.players[i].name, total: state.players[i].total, winner: state.players[i].total === best })) };
+    const worst = state.players[order[order.length - 1]].total;
+    state.gameResult = { ranking: order.map(i => ({ i, name: state.players[i].name, total: state.players[i].total, winner: state.players[i].total === best, loser: state.players[i].total === worst && worst !== best })) };
     state.phase = 'gameOver';
     const names = state.gameResult.ranking.filter(r => r.winner).map(r => r.name).join(' & ');
     log(state, `Spielende! ${names} ${state.gameResult.ranking.filter(r => r.winner).length > 1 ? 'gewinnen' : 'gewinnt'}.`);
@@ -370,6 +372,7 @@ export function viewFor(state, pid) {
     roundResult: state.roundResult,
     gameResult: state.gameResult,
     seq: state.seq,
+    gid: state.gid,
     fx: state.fx || null,
     emote: state.emote || null,
   };
