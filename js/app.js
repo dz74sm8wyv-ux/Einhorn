@@ -1,10 +1,10 @@
-import { Host, Client, CODE_RE, AVATARS } from './net.js?v=20';
-import { abilityOf, EMOTES } from './engine.js?v=20';
+import { Host, Client, CODE_RE, AVATARS } from './net.js?v=22';
+import { abilityOf, EMOTES } from './engine.js?v=22';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=20';
+import { cardSVG, cardBackSVG } from './cards.js?v=22';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -123,7 +123,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=20" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=22" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}</div></div>
@@ -269,7 +269,33 @@ function fxIcon(x, y, emoji, cls = '') {
 function hideUntil(el, ms) {
   if (!(el instanceof Element) || !el.classList.contains('card') || reduced.matches) return;
   el.style.opacity = '0';
-  setTimeout(() => { el.style.opacity = ''; el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); setTimeout(() => el.classList.remove('land'), 700); }, ms);
+  setTimeout(() => { el.style.opacity = ''; impact(el); }, ms);
+}
+// Aufprall: Karte knallt auf ihren Platz, Druckwelle, Feenstaub wirbelt hoch, Nachbarkarten wackeln wie eine Welle
+function impact(el) {
+  if (!(el instanceof Element) || reduced.matches) return;
+  el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); setTimeout(() => el.classList.remove('land'), 700);
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, by = r.top + r.height * .85;
+  const ring = document.createElement('div'); ring.className = 'shock';
+  ring.style.left = cx + 'px'; ring.style.top = (r.top + r.height / 2) + 'px'; ring.style.width = ring.style.height = r.width * 1.1 + 'px';
+  $fx.appendChild(ring); setTimeout(() => ring.remove(), 800);
+  for (let i = 0; i < 26; i++) {
+    const d = document.createElement('div'); d.className = 'dust';
+    const side = i % 2 ? 1 : -1, sp = .3 + Math.random();
+    d.style.left = (cx + side * Math.random() * r.width * .3) + 'px'; d.style.top = by + 'px';
+    const c = RAINBOW[i % RAINBOW.length]; d.style.setProperty('--c', c);
+    d.style.setProperty('--dx', side * (20 + sp * r.width * .9) + 'px'); d.style.setProperty('--dy', -(10 + Math.random() * r.height * .7) + 'px');
+    d.style.setProperty('--s', (4 + Math.random() * 7) + 'px'); d.style.animationDelay = Math.random() * .08 + 's';
+    $fx.appendChild(d); setTimeout(() => d.remove(), 1200);
+  }
+  const hand = el.closest('.hand, .piles');
+  if (hand) {
+    const cards = [...hand.querySelectorAll('.card')], i0 = cards.indexOf(el);
+    cards.forEach((c, i) => { if (c === el) return; const k = Math.abs(i - i0);
+      c.style.setProperty('--wd', (k * 70) + 'ms'); c.style.setProperty('--wa', Math.max(2, 9 - k * 2) + 'px');
+      c.classList.remove('wave'); void c.offsetWidth; c.classList.add('wave'); setTimeout(() => c.classList.remove('wave'), 900 + k * 70); });
+  }
+  hand?.closest('.opp, .mine, .center')?.classList.add('quake'); setTimeout(() => hand?.closest('.opp, .mine, .center')?.classList.remove('quake'), 400);
 }
 const backImg = () => `<div class="card back" style="--card-w:100%;width:100%"><img class="art" src="${backURL()}" alt=""></div>`;
 const faceImg = (v, k) => v === null || v === undefined ? backImg() : `<div class="card face" style="--card-w:100%;width:100%"><img class="art" src="${faceURL(v, k)}" alt=""></div>`;
@@ -308,25 +334,6 @@ function fly(from, to, html, ms = 800, { endHtml = null, arc = 1, delay = 0, hid
     setTimeout(() => { clearInterval(trail); g.remove(); glitter(to, 10); }, ms);
   }, delay);
 }
-// Leuchtender Strahl zwischen zwei Punkten (Spy/Swap), optional mit wanderndem Symbol
-function beam(from, to, icon = '', ms = 1500) {
-  const a = rectOf(from), b = rectOf(to);
-  if (!a || !b || reduced.matches) return;
-  const ca = ctr(a), cb = ctr(b), dx = cb.x - ca.x, dy = cb.y - ca.y, len = Math.hypot(dx, dy);
-  const l = document.createElement('div'); l.className = 'beam';
-  l.style.left = ca.x + 'px'; l.style.top = ca.y + 'px'; l.style.width = len + 'px';
-  l.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; l.style.animationDuration = ms + 'ms';
-  $fx.appendChild(l); setTimeout(() => l.remove(), ms);
-  if (icon) {
-    const i = document.createElement('div'); i.className = 'beamicon'; i.textContent = icon;
-    i.style.left = ca.x + 'px'; i.style.top = ca.y + 'px';
-    $fx.appendChild(i);
-    i.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1, offset: .15 },
-      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.3)`, opacity: 1, offset: .7 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)`, opacity: 0 }],
-      { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
-    setTimeout(() => i.remove(), ms);
-  }
-}
 // Karte anheben und leuchten lassen (wird gerade angesehen / getauscht)
 function liftCard(el, ms = 1700, cls = 'lifted') {
   if (!(el instanceof Element) || reduced.matches) return;
@@ -346,6 +353,67 @@ function spotlight(fromRect, val, k, ab, sub) {
     { duration: 2100, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
   setTimeout(() => glitter(c, 20), 600);
   setTimeout(() => d.remove(), 2100);
+}
+
+// ---------- Regenbogenbrücke: Karte oder Symbol schwebt magisch darüber ----------
+const RAINBOW = ['#ff6b8b', '#ffa05e', '#ffd84d', '#7fdc8a', '#5ec8f2', '#8b8bff', '#c77dff'];
+let rbId = 0;
+function rainbowBridge(from, to, ms = 2600) {
+  const a = rectOf(from), b = rectOf(to);
+  if (!a || !b || reduced.matches) return null;
+  const A = ctr(a), B = ctr(b);
+  const dist = Math.hypot(B.x - A.x, B.y - A.y);
+  const h = Math.min(innerHeight * .28, 50 + dist * .45);
+  const mx = (A.x + B.x) / 2, my = Math.min(A.y, B.y) - h;
+  const d = `M${A.x},${A.y} Q${mx},${my} ${B.x},${B.y}`;
+  const id = 'rb' + (++rbId);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'rainbow'); svg.setAttribute('width', innerWidth); svg.setAttribute('height', innerHeight);
+  const bands = RAINBOW.map((c, i) => `<path d="${d}" pathLength="1" stroke="${c}" stroke-width="${(RAINBOW.length - i) * 4.2}" />`).join('');
+  svg.innerHTML = `<defs><filter id="${id}g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g class="bands" filter="url(#${id}g)" fill="none" stroke-linecap="round">${bands}<path d="${d}" pathLength="1" stroke="#fff" stroke-width="2.5" opacity=".9"/></g>`;
+  svg.style.animationDuration = ms + 'ms';
+  $fx.appendChild(svg);
+  const path = svg.querySelector('path');
+  const len = path.getTotalLength();
+  // Wolken-Puffs an beiden Enden und Feenstaub entlang des Bogens
+  for (const P of [A, B]) { const c = document.createElement('div'); c.className = 'puff'; c.style.left = P.x + 'px'; c.style.top = P.y + 'px'; c.style.animationDuration = ms + 'ms'; $fx.appendChild(c); setTimeout(() => c.remove(), ms); }
+  const dust = setInterval(() => {
+    const pt = path.getPointAtLength(Math.random() * len);
+    fairy(pt.x + (Math.random() * 30 - 15), pt.y + (Math.random() * 30 - 15));
+  }, 35);
+  setTimeout(() => { clearInterval(dust); svg.remove(); }, ms);
+  return { at: t => path.getPointAtLength(Math.max(0, Math.min(1, t)) * len), len };
+}
+// einzelnes Feenstaub-Körnchen
+function fairy(x, y, big = false) {
+  const s = document.createElement('div'); s.className = 'fairy' + (big ? ' big' : '');
+  s.textContent = Math.random() < .35 ? ['✦', '✧', '⋆', '✨'][Math.random() * 4 | 0] : '';
+  s.style.left = x + 'px'; s.style.top = y + 'px';
+  const c = RAINBOW[Math.random() * RAINBOW.length | 0];
+  s.style.color = c; s.style.setProperty('--c', c);
+  s.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px'); s.style.setProperty('--dy', (Math.random() * 40 + 10) + 'px');
+  $fx.appendChild(s); setTimeout(() => s.remove(), 1300);
+}
+// Karte (oder Symbol) schwebt entlang der Brücke; reverse = von B nach A
+function floatAlong(br, html, { start = 500, ms = 1500, reverse = false, to = null, cls = '', w = 64 } = {}) {
+  if (!br) return;
+  if (to) hideUntil(to, start + ms);
+  setTimeout(() => {
+    const g = document.createElement('div'); g.className = 'floater ' + cls; g.innerHTML = html; g.style.width = w + 'px';
+    $fx.appendChild(g);
+    const t0 = performance.now();
+    const step = now => {
+      let t = (now - t0) / ms; if (t > 1) t = 1;
+      const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const p = br.at(reverse ? 1 - e : e);
+      const bob = Math.sin(t * Math.PI * 3) * 6, sc = 1 + Math.sin(t * Math.PI) * .35, rot = Math.sin(t * Math.PI * 2) * 10;
+      g.style.transform = `translate(${p.x}px, ${p.y + bob}px) translate(-50%, -50%) scale(${sc}) rotate(${rot}deg)`;
+      if (Math.random() < .7) fairy(p.x + (Math.random() * 24 - 12), p.y + (Math.random() * 24 - 12), true);
+      if (t < 1) requestAnimationFrame(step); else { g.remove(); if (to) glitter(to, 12); }
+    };
+    requestAnimationFrame(step);
+  }, start);
 }
 
 function playFx(f, v, pv) {
@@ -397,25 +465,38 @@ function playFx(f, v, pv) {
     }
   } else if (f.kind === 'peek') {
     const c = $card(f.p, f.i);
-    liftCard(c, 1800, 'peeking');
-    const r = rectOf(c); if (r) fxIcon(ctr(r).x, r.top, '👁', 'big');
-    glitter(c, 12);
+    const br = rainbowBridge(disc, c, 2600);
+    floatAlong(br, '<span>👁</span>', { start: 450, ms: 1300, cls: 'orb' });
+    setTimeout(() => { liftCard(c, 1600, 'peeking'); glitter(c, 16); }, 1750);
   } else if (f.kind === 'spy') {
     const tc = $card(f.tp, f.ti);
-    beam(mine ? document.querySelector('.mine .nm') : nm, tc, '🔍', 1500);
-    setTimeout(() => { liftCard(tc, 1500, 'peeking'); glitter(tc, 14); }, 900);
+    const br = rainbowBridge(disc, tc, 2600);
+    floatAlong(br, '<span>🔍</span>', { start: 450, ms: 1300, cls: 'orb' });
+    setTimeout(() => { liftCard(tc, 1600, 'peeking'); glitter(tc, 16); }, 1750);
     if (!mine && f.tp === v.me) fxBanner(`🔍 ${P.name} schaut sich deine Karte ${f.ti + 1} an`, 'soft');
   } else if (f.kind === 'swap') {
     const a = $card(f.p, f.own), b = $card(f.tp, f.ti);
-    const ra = old(`c${f.p}:${f.own}`) || rectOf(a), rb = old(`c${f.tp}:${f.ti}`) || rectOf(b);
-    beam(ra, rb, '⇄', 1000);
-    liftCard(a, 650); liftCard(b, 650);
-    fly(ra, b, backImg(), 950, { arc: 1, delay: 650, hide: 'late' });
-    fly(rb, a, backImg(), 950, { arc: -1, delay: 650, hide: 'late' });
+    const ra = old(`c${f.p}:${f.own}`) || rectOf(a), rb2 = old(`c${f.tp}:${f.ti}`) || rectOf(b);
+    const br = rainbowBridge(ra, rb2, 3000);
+    const w = Math.min(ra?.width || 60, 80);
+    floatAlong(br, backImg(), { start: 500, ms: 1700, to: b, w, cls: 'cardfloat' });
+    floatAlong(br, backImg(), { start: 500, ms: 1700, reverse: true, to: a, w, cls: 'cardfloat' });
     if (!mine && f.tp === v.me) fxBanner(`⇄ ${P.name} tauscht mit deiner Karte ${f.ti + 1}`, 'soft');
   }
 }
 const EMO_FX = ['✨', '💖', '⭐', '🌈', '💫'];
+// Große Ansage für alle, wenn jemand Einhorn ruft
+function callShow(v) {
+  buzz([80, 60, 80, 60, 160]);
+  const me = v.caller === v.me;
+  const d = document.createElement('div'); d.className = 'callfx';
+  d.innerHTML = `<svg class="bigbow" viewBox="0 0 400 220" preserveAspectRatio="xMidYMax meet">${RAINBOW.map((c, i) => `<path d="M${20 + i * 12} 220 A ${180 - i * 12} ${180 - i * 12} 0 0 1 ${380 - i * 12} 220" stroke="${c}" stroke-width="12" fill="none" pathLength="1"/>`).join('')}</svg>
+    <div class="cuni">🦄</div><div class="cwow">${me ? 'Du rufst' : 'WOW! ' + esc(v.players[v.caller].name) + ' ruft'}</div><div class="cname">EINHORN!</div>
+    <div class="csub">Jetzt hat ${me ? 'jeder andere' : 'jeder'} nur noch einen Zug ✨</div>`;
+  $fx.appendChild(d); setTimeout(() => d.remove(), 3800);
+  fxBurst(); fxConfetti(90);
+  if (!reduced.matches) for (let i = 0; i < 60; i++) setTimeout(() => fairy(innerWidth * (.15 + Math.random() * .7), innerHeight * (.25 + Math.random() * .4), true), i * 40);
+}
 function showEmote(em, v) {
   const seat = $seat(em.p); if (!seat) return;
   const r = seat.getBoundingClientRect();
@@ -472,7 +553,7 @@ function render() {
       prompt = (v.caller !== null ? 'Dein letzter Zug! ' : '') + (v.round === 1 ? 'Stapel antippen oder runterwischen – oder die Ablage direkt auf eine deiner Karten ziehen.' : 'Ziehe vom Stapel oder nimm die Ablage.');
       buttons = `<button data-act="drawDeck">Stapel ziehen</button>
         <button class="sec" data-act="takeDiscard" ${v.discardTop === null ? 'disabled' : ''}>Ablage nehmen</button>
-        ${v.caller === null ? `<button class="danger" data-act="call">🦄 Einhorn!</button>` : ''}`;
+        ${v.caller === null ? `<div class="slide" data-slide="call" role="slider" aria-label="Zum Einhorn-Rufen nach rechts wischen"><span class="slt">Wischen für Einhorn ›››</span><span class="knob">🦄</span></div>` : ''}`;
     } else prompt = `${esc(turnName)} ist am Zug${v.caller !== null && v.caller === v.turn ? '' : ''} …`;
   } else if (v.phase === 'drawn') {
     if (myTurn) {
@@ -481,7 +562,7 @@ function render() {
       prompt = (fromDeck ? `Auf eine deiner Karten ziehen = tauschen, auf die Ablage = abwerfen${ab ? ` (dann ${AB[ab].icon} ${AB[ab].name})` : ''}.` : 'Ziehe die Karte auf eine deiner Karten.')
         + (sel.length > 1 ? ` 👯 ${sel.length} Zwillinge gewählt – jetzt die Karte darauf ziehen.` : v.round === 1 ? ' 👯 Zwillinge? Erst alle gleichen Karten antippen, dann tauschen – alle fliegen raus, du bekommst nur eine Karte zurück.' : '');
       pickOwn = () => true;
-      buttons = `<button data-act="exchange" ${sel.length ? '' : 'disabled'}>${sel.length > 1 ? `👯 Zwillinge tauschen (${sel.length})` : 'Tauschen'}</button>
+      buttons = `${sel.length ? `<button data-act="exchange">${sel.length > 1 ? `👯 Zwillinge tauschen (${sel.length})` : `Mit Karte ${sel[0] + 1} tauschen`}</button>` : ''}
         ${fromDeck ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].name}` : ''}</button>` : ''}`;
     } else prompt = `${esc(turnName)} hat ${v.drawn.from === 'deck' ? 'vom Stapel gezogen' : 'die Ablage genommen'} …`;
   } else if (v.phase === 'ability') {
@@ -492,7 +573,7 @@ function render() {
         if (sel.length !== 1) { prompt = '⇄ Swap: Ziehe eine deiner Karten auf eine Karte eines Mitspielers.'; pickOwn = () => true; }
         else { prompt = '⇄ … dann die Karte eines Mitspielers. (Blind, ohne Ansehen)'; pickOwn = () => true; pickOpp = () => true; }
       }
-      buttons = `<button class="sec" data-act="skipAbility">Fähigkeit auslassen</button>`;
+      buttons = `<button class="sec" data-act="skipAbility">Überspringen</button>`;
     } else prompt = `${esc(turnName)} nutzt die Fähigkeit ${AB[v.ability].icon} ${AB[v.ability].name} …`;
   } else if (v.phase === 'roundOver') {
     prompt = 'Runde vorbei – alle Karten aufgedeckt.';
@@ -565,12 +646,13 @@ function render() {
     <section class="opps">${oppHTML}</section>
     <section class="center">
       ${aimHTML}
+      ${v.caller !== null && !['roundOver', 'gameOver'].includes(v.phase) ? `<div class="lastround">🦄 ${esc(v.players[v.caller].name)} hat Einhorn gerufen · noch ${v.finalLeft ?? '?'} ${v.finalLeft === 1 ? 'Zug' : 'Züge'}</div>` : ''}
       <div class="piles">
         <div class="pile deck">${deckCard}<span>Stapel (${v.deckCount})</span></div>
         <div class="pile disc">${discCard}<span>Ablage</span></div>
         ${drawn}
       </div>
-      <div class="log">${v.log.slice(-3).reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
+      <div class="log">${v.log.slice(-1).reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
       <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${prompt}</div></div>
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
@@ -583,10 +665,10 @@ function render() {
 
   // ---- Ereignis-Effekte ----
   if (pv && !newRound) {
-    if (pv.caller === null && v.caller !== null) { fxBurst(); fxBanner(`🦄 ${v.players[v.caller].name}: Einhorn!`, 'big'); }
+    if (pv.caller === null && v.caller !== null) callShow(v);
     else if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) {
       // erst die Zauber-Animation des Vorgängers zeigen, dann „Du bist dran“
-      const busy = v.fx && v.fx.n !== lastFx && ['spy', 'swap', 'exchange', 'peek'].includes(v.fx.kind) ? 1700 : 0;
+      const busy = v.fx && v.fx.n !== lastFx ? (({ spy: 2600, swap: 2700, peek: 2600, exchange: 1700 })[v.fx.kind] || 0) : 0;
       setTimeout(() => fxBanner(v.caller !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'), busy); buzz([60, 60, 60]); flashTitle();
     }
     if (pv.phase === 'drawn' && v.phase !== 'drawn' && v.log.at(-1)?.includes('keine Zwillinge')) { document.querySelector('.mine')?.classList.add('shake'); }
@@ -652,7 +734,7 @@ $app.addEventListener('click', e => {
     case 'initPeek': return send({ type: 'initPeek', idx: sel });
     case 'exchange': return send({ type: 'exchange', idx: sel });
     case 'call':
-      return confirmModal('Einhorn rufen?', 'Dein Zug endet sofort. Alle anderen haben noch genau einen Zug.', '🦄 Einhorn!', () => send({ type: 'call' }));
+      return callConfirm();
     case 'nextRound': closeModal(); return send({ type: 'nextRound' });
     case 'newGame': closeModal(); sel = []; lastSeqModal = -1; return net.newGame();
     case 'showRound': return showRound();
@@ -661,6 +743,23 @@ $app.addEventListener('click', e => {
     case 'emote': emoOpen = false; document.querySelector('.emobar')?.classList.add('hidden'); return net.send({ type: 'emote', e: +t.dataset.e });
     default: return send({ type: act });
   }
+});
+
+// ---------- Wischregler „Einhorn“ (wie Entsperren) ----------
+$app.addEventListener('pointerdown', e => {
+  const sl = e.target.closest('[data-slide]'); if (!sl || e.button > 0) return;
+  const knob = sl.querySelector('.knob'), max = sl.clientWidth - knob.offsetWidth - 8;
+  const x0 = e.clientX; let x = 0, id = e.pointerId;
+  sl.setPointerCapture?.(id); sl.classList.add('active'); e.preventDefault();
+  const move = ev => { if (ev.pointerId !== id) return; x = Math.max(0, Math.min(max, ev.clientX - x0));
+    knob.style.transform = `translateX(${x}px) rotate(${x / max * 360}deg)`; sl.style.setProperty('--p', (x / max).toFixed(3));
+    if (Math.random() < .5) { const r = knob.getBoundingClientRect(); fairy(r.left + r.width / 2, r.top + r.height / 2, true); } };
+  const up = ev => { if (ev.pointerId !== id) return;
+    sl.removeEventListener('pointermove', move); sl.removeEventListener('pointerup', up); sl.removeEventListener('pointercancel', up);
+    sl.classList.remove('active');
+    if (x >= max * .88) { knob.style.transform = `translateX(${max}px)`; buzz(30); glitter(knob, 18); setTimeout(callConfirm, 250); setTimeout(() => { knob.style.transform = ''; sl.style.setProperty('--p', 0); }, 600); }
+    else { knob.style.transition = 'transform .35s cubic-bezier(.2,1.5,.4,1)'; knob.style.transform = ''; sl.style.setProperty('--p', 0); setTimeout(() => knob.style.transition = '', 400); } };
+  sl.addEventListener('pointermove', move); sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
 });
 
 // ---------- Wischgesten / Ziehen & Ablegen ----------
@@ -736,6 +835,12 @@ $modal.addEventListener('click', e => {
   if (b) b.dataset.m === 'close' && closeModal();
 });
 
+function callConfirm() {
+  openModal(`<div class="callq"><div class="cu">🦄</div><h2>Wirklich Einhorn rufen?</h2><div>Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.</div>
+    <div class="muted">Hast du nicht die kleinste Summe, bekommst du 5 Strafpunkte.</div></div>
+    <div class="row"><button class="sec" data-m="close">Abbrechen</button><button id="mok" class="danger">🦄 Ja, Einhorn!</button></div>`);
+  document.getElementById('mok').onclick = () => { closeModal(); send({ type: 'call' }); };
+}
 function confirmModal(title, text, ok, fn) {
   openModal(`<h2>${title}</h2><div>${text}</div><div class="row"><button class="sec" data-m="close">Abbrechen</button><button id="mok" class="danger">${ok}</button></div>`);
   document.getElementById('mok').onclick = () => { closeModal(); fn(); };
@@ -847,6 +952,20 @@ function showRules() {
 }
 
 // ---------- Start ----------
+// Feenstaub schwebt ständig sanft durch den Hintergrund
+(() => {
+  const bg = document.getElementById('dustbg'); if (!bg || reduced.matches) return;
+  for (let i = 0; i < 26; i++) {
+    const d = document.createElement('i');
+    d.style.left = Math.random() * 100 + 'vw';
+    d.style.setProperty('--s', (2 + Math.random() * 4).toFixed(1) + 'px');
+    d.style.setProperty('--c', ['#fff', '#fff6b0', '#ffd6f5', '#c9b8ff', '#b3e4f7', '#c4f0b8'][i % 6]);
+    d.style.setProperty('--t', (12 + Math.random() * 14).toFixed(1) + 's');
+    d.style.setProperty('--d', (-Math.random() * 26).toFixed(1) + 's');
+    d.style.setProperty('--dx', (Math.random() * 120 - 60).toFixed(0) + 'px');
+    bg.appendChild(d);
+  }
+})();
 if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const params = new URLSearchParams(location.search);
 const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
