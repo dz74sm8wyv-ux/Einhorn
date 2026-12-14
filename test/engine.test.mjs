@@ -113,3 +113,16 @@ assert.equal(E.applyAction(d2, 'a', {type:'takeDiscard', idx:[2]}).ok, true);
 assert.equal(d2.players[0].cards[2].id, topId); assert.equal(d2.discard.at(-1).id, oldId); assert.equal(d2.turn, 1);
 assert.equal(E.applyAction(d2, 'b', {type:'takeDiscard', idx:[9]}).ok, false); assert.equal(d2.phase, 'turn');
 console.log('ALL OK');
+
+// Verdeckte Karten dürfen über ihre ID nichts verraten; jede Karte hat ihr Exemplar k
+{
+  const g2 = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'}], Math.random);
+  const all = [...g2.deck, ...g2.discard, ...g2.players.flatMap(p => p.cards)];
+  assert.equal(all.length, 52);
+  assert.ok(all.every(c => /^x[0-9a-z]+$/.test(c.id)), 'IDs undurchsichtig');
+  assert.equal(new Set(all.map(c => c.id)).size, 52);
+  assert.equal(new Set(all.map(c => c.v + '.' + c.k)).size, 52, 'jede Karte einzigartig');
+  const vw = E.viewFor(g2, 'a');
+  assert.ok(vw.players[1].cards.every(c => c.v === undefined && c.k === undefined));
+  console.log('IDs/Exemplare OK');
+}

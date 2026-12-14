@@ -15,7 +15,7 @@ export function abilityOf(v) {
 export function buildDeck() {
   const deck = [];
   let id = 0;
-  const add = (v, n) => { for (let i = 0; i < n; i++) deck.push({ id: 'c' + (id++), v, up: false }); };
+  const add = (v, n) => { for (let i = 0; i < n; i++) deck.push({ id: 'c' + (id++), v, k: i, up: false }); };
   add(0, 2);
   for (let v = 1; v <= 12; v++) add(v, 4);
   add(13, 2);
@@ -59,6 +59,9 @@ function log(state, msg) {
 export function startRound(state, startIdx) {
   state.round += 1;
   state.deck = shuffle(buildDeck(), state.rnd);
+  // Karten-IDs zufällig und undurchsichtig, damit verdeckte Karten nichts über ihren Wert verraten
+  const used = new Set();
+  for (const c of state.deck) { let t; do { t = 'x' + Math.floor(state.rnd() * 2 ** 40).toString(36); } while (used.has(t)); used.add(t); c.id = t; }
   state.discard = [];
   for (const p of state.players) {
     p.cards = state.deck.splice(0, 4);
@@ -107,7 +110,7 @@ export function applyAction(state, pid, a) {
     if (me.peeked) return err('Schon angesehen');
     const idx = [...new Set(a.idx)];
     if (idx.length !== 2 || idx.some(i => !me.cards[i])) return err('Wähle genau 2 Karten');
-    for (const i of idx) reveals.push({ to: pid, owner: pid, cardId: me.cards[i].id, v: me.cards[i].v });
+    for (const i of idx) reveals.push({ to: pid, owner: pid, cardId: me.cards[i].id, v: me.cards[i].v, k: me.cards[i].k });
     me.peeked = true;
     log(state, `${name} hat sich 2 Karten angesehen.`);
     if (state.players.every(p => p.peeked)) {
@@ -205,7 +208,7 @@ export function applyAction(state, pid, a) {
       if (state.phase !== 'ability' || state.ability !== 'peek') return err('Nicht jetzt');
       const c = me.cards[a.i];
       if (!c) return err('Wähle eine eigene Karte');
-      reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v });
+      reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v, k: c.k });
       log(state, `${name} sieht sich die eigene Karte ${a.i + 1} an.`);
       endTurn(state);
       return done(state, reveals);
@@ -216,7 +219,7 @@ export function applyAction(state, pid, a) {
       if (ti < 0 || ti === pi) return err('Wähle einen Mitspieler');
       const c = state.players[ti].cards[a.i];
       if (!c) return err('Wähle eine Karte');
-      reveals.push({ to: pid, owner: a.target, cardId: c.id, v: c.v });
+      reveals.push({ to: pid, owner: a.target, cardId: c.id, v: c.v, k: c.k });
       log(state, `${name} späht bei ${state.players[ti].name} (Karte ${a.i + 1}).`);
       endTurn(state);
       return done(state, reveals);
@@ -329,13 +332,14 @@ export function viewFor(state, pid) {
     caller: state.caller,
     deckCount: state.deck.length,
     discardTop: state.discard.length ? state.discard[state.discard.length - 1].v : null,
+    discardTopK: state.discard.length ? state.discard[state.discard.length - 1].k : null,
     discardCount: state.discard.length,
     drawn: state.drawn ? (state.turn === me || state.drawn.from === 'discard'
-      ? { v: state.drawn.card.v, id: state.drawn.card.id, from: state.drawn.from }
+      ? { v: state.drawn.card.v, k: state.drawn.card.k, id: state.drawn.card.id, from: state.drawn.from }
       : { from: state.drawn.from }) : null,
     players: state.players.map(p => ({
       id: p.id, name: p.name, total: p.total, peeked: p.peeked, resetUsed: p.resetUsed, history: p.history,
-      cards: p.cards.map(c => (c.up || showAll) ? { id: c.id, up: c.up, v: c.v } : { id: c.id, up: false }),
+      cards: p.cards.map(c => (c.up || showAll) ? { id: c.id, up: c.up, v: c.v, k: c.k } : { id: c.id, up: false }),
     })),
     log: state.log.slice(-8),
     roundResult: state.roundResult,

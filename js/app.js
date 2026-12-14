@@ -1,14 +1,15 @@
 import { Host, Client, CODE_RE } from './net.js';
 import { abilityOf } from './engine.js';
+import { cardSVG, cardBackSVG } from './cards.js';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
 const $toast = document.getElementById('toast');
 
 const AB = {
-  peek: { name: 'Blick', icon: '👁', text: 'eigene Karte ansehen' },
-  spy: { name: 'Spion', icon: '🔍', text: 'fremde Karte ansehen' },
-  swap: { name: 'Tausch', icon: '⇄', text: 'blind mit Mitspieler tauschen' },
+  peek: { name: 'Peek', icon: '👁', text: 'eigene Karte ansehen' },
+  spy: { name: 'Spy', icon: '🔍', text: 'fremde Karte ansehen' },
+  swap: { name: 'Swap', icon: '⇄', text: 'blind mit Mitspieler tauschen' },
 };
 
 let net = null;          // Host oder Client
@@ -65,18 +66,21 @@ function toast(msg, ms = 2600) {
   toast.t = setTimeout(() => $toast.classList.add('hidden'), ms);
 }
 
+// Kartenbilder als Data-URL zwischenspeichern (eigene IDs pro Bild, vom Browser gecacht)
+const artCache = new Map();
+const artURL = (key, make) => { let u = artCache.get(key); if (!u) { u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(make()); artCache.set(key, u); } return u; };
+let backStyle = 0; // wechselt jede Runde, für alle gleich
+const faceURL = (v, k) => artURL(`f${v}.${k}`, () => cardSVG(v, k || 0));
+const backURL = () => artURL(`b${backStyle}`, () => cardBackSVG(backStyle));
+
 function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
   if (delay) attrs += ` style="animation-delay:${delay}ms"`;
   if (!c) return `<div class="card empty ${cls}" ${attrs}></div>`;
   let inner;
   if (c.v === undefined) {
-    inner = `<div class="card back ${cls}" ${attrs}></div>`;
+    inner = `<div class="card back ${cls}" ${attrs}><img class="art" src="${backURL()}" alt="" draggable="false"></div>`;
   } else {
-    const ab = abilityOf(c.v);
-    const h = 140 - c.v * 11; // grün (niedrig) → rot (hoch)
-    inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${cls}" style="--h:${h};${delay ? `animation-delay:${delay}ms` : ''}" ${attrs.replace(/ style="[^"]*"/, '')}>
-      <div class="band"></div><div class="cn">${c.v}</div>${ab ? `<div class="ic">${AB[ab].icon}</div>` : ''}
-      <div class="big">${c.v}</div>${ab ? `<div class="ab">${AB[ab].name}</div>` : ''}</div>`;
+    inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${cls}" ${attrs} aria-label="Karte ${c.v}"><img class="art" src="${faceURL(c.v, c.k)}" alt="${c.v}" draggable="false"></div>`;
   }
   return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
 }
@@ -191,6 +195,7 @@ function render() {
   const n = v.players.length;
   // Sel bereinigen
   sel = sel.filter(i => i < me.cards.length);
+  backStyle = ((v.round || 1) - 1) % 3;
   if (!['peek', 'turn', 'drawn', 'ability'].includes(v.phase) || (v.phase !== 'peek' && !myTurn)) sel = [];
 
   let prompt = '', buttons = '';
@@ -280,8 +285,8 @@ function render() {
 
   const canTurn = myTurn && v.phase === 'turn';
   const deckCard = (v.deckCount || v.discardCount > 1) ? cardHTML({}, { cls: canTurn ? 'pick' : '', attrs: canTurn ? 'data-act="drawDeck" data-drag="deck"' : '' }) : cardHTML(null);
-  const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, up: false }, { cls: (myTurn && v.phase === 'turn' ? 'pick ' : '') + discAnim, attrs: canTurn ? 'data-act="takeDiscard" data-drag="discard"' : (myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '') }) : cardHTML(null, { attrs: myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '' });
-  const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '' })}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
+  const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, k: v.discardTopK, up: false }, { cls: (myTurn && v.phase === 'turn' ? 'pick ' : '') + discAnim, attrs: canTurn ? 'data-act="takeDiscard" data-drag="discard"' : (myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '') }) : cardHTML(null, { attrs: myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '' });
+  const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, k: v.drawn.k, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '' })}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
 
   $app.innerHTML = `<div class="table opp${opps.length}">
     <header class="topbar glass"><button class="sec" data-act="menu" aria-label="Menü">☰</button><span>Raum ${esc(v.code || net.code)} · Runde ${v.round}</span><span id="st" class="statusline"></span></header>
@@ -454,7 +459,7 @@ function showReveals() {
     const idx = owner ? owner.cards.findIndex(c => c.id === r.cardId) : -1;
     const mine = owner && view.players[view.me].id === owner.id;
     const lbl = mine ? `Deine Karte ${idx + 1}` : `${esc(r.ownerName || owner?.name)}: Karte ${idx + 1}`;
-    return `<div class="slot bigcard">${cardHTML({ v: r.v, up: false })}<span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
+    return `<div class="slot bigcard">${cardHTML({ v: r.v, k: r.ck, up: false })}<span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
   }).join('');
   openModal(`<h2>Merk dir:</h2><div class="cards">${items}</div><div class="muted">Nur du siehst das. Schließt sich gleich von selbst – oder tippen.</div><div class="timer"></div>`, 'reveal');
   const mb = $modal.querySelector('.mbox'); mb.addEventListener('click', closeModal);

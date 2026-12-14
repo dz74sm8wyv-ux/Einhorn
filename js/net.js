@@ -199,7 +199,7 @@ export class Host {
     const r = E.applyAction(this.state, id, action);
     if (!r.ok) return this.toSeat(id, { k: 'error', error: r.error });
     for (const rv of r.reveals) {
-      this.toSeat(rv.to, { k: 'reveal', owner: rv.owner, cardId: rv.cardId, v: rv.v, ownerName: this.seats.find(s => s.id === rv.owner)?.name });
+      this.toSeat(rv.to, { k: 'reveal', owner: rv.owner, cardId: rv.cardId, v: rv.v, ck: rv.k, ownerName: this.seats.find(s => s.id === rv.owner)?.name });
     }
     this.push();
   }
