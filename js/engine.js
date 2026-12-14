@@ -357,6 +357,7 @@ export function viewFor(state, pid) {
     round: state.round,
     ability: state.phase === 'ability' ? state.ability : null,
     caller: state.caller,
+    finalLeft: state.caller !== null ? state.finalTurnsLeft : 0,
     deckCount: state.deck.length,
     discardTop: state.discard.length ? state.discard[state.discard.length - 1].v : null,
     discardTopK: state.discard.length ? state.discard[state.discard.length - 1].k : null,

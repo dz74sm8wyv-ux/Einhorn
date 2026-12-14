@@ -1,6 +1,10 @@
 // Spielende: Endabrechnung, Profil-Siege, Serie über 2 Spiele mit denselben Spielern
 import { chromium } from 'playwright';
 const URL = 'http://127.0.0.1:8080/';
+const swipeCall = async p => { const k = await (await p.$('[data-slide] .knob')).boundingBox(), s = await (await p.$('[data-slide]')).boundingBox();
+  await p.mouse.move(k.x + k.width / 2, k.y + k.height / 2); await p.mouse.down();
+  for (let i = 1; i <= 10; i++) await p.mouse.move(k.x + k.width / 2 + (s.x + s.width - k.x - k.width) * i / 10, k.y + k.height / 2);
+  await p.mouse.up(); await p.waitForSelector('#mok'); };
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const pages = [];
 for (let k = 0; k < 2; k++) {
@@ -33,7 +37,7 @@ async function playOut() {
       if (await p.$('.mbox:has-text("Tippe")')) {}
       if (!(await p.$('.mine.isturn'))) continue;
       if (await p.$('[data-own].pick') && (await p.textContent('.prompt')).includes('Tippe 2')) continue;
-      if (!called && await p.$('button[data-act="call"]')) { await p.click('button[data-act="call"]'); await p.click('#mok'); called = true; }
+      if (!called && await p.$('[data-slide="call"]')) { await swipeCall(p); await p.click('#mok'); called = true; }
       else if (await p.$('button[data-act="drawDeck"]')) { await p.click('button[data-act="drawDeck"]'); await p.waitForTimeout(300); await p.click('[data-own="0"]'); await p.click('button[data-act="exchange"]'); }
       else if (await p.$('button[data-act="skipAbility"]')) await p.click('button[data-act="skipAbility"]');
       await p.waitForTimeout(400);

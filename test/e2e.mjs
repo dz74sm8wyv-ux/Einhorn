@@ -1,6 +1,10 @@
 // End-to-End-Test: 3 Spieler in Headless-Chrome über lokalen MQTT-Broker.
 import { chromium } from 'playwright';
 const URL = process.env.URL || 'http://127.0.0.1:8080/';
+const swipeCall = async p => { const k = await (await p.$('[data-slide] .knob')).boundingBox(), s = await (await p.$('[data-slide]')).boundingBox();
+  await p.mouse.move(k.x + k.width / 2, k.y + k.height / 2); await p.mouse.down();
+  for (let i = 1; i <= 10; i++) await p.mouse.move(k.x + k.width / 2 + (s.x + s.width - k.x - k.width) * i / 10, k.y + k.height / 2);
+  await p.mouse.up(); await p.waitForSelector('#mok'); };
 const SHOTS = process.env.SHOTS || '/tmp';
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const names = ['Anna', 'Ben', 'Cleo'];
@@ -59,14 +63,14 @@ while (rounds < 2 && turns < 400) {
     acted = true; turns++;
     const has = async s => !!(await p.$(s));
     if (await has('[data-act="drawDeck"].pick, button[data-act="drawDeck"]')) {
-      if (!called && turns > 14 && await has('button[data-act="call"]')) {
-        await p.click('button[data-act="call"]'); await p.click('#mok'); called = true;
+      if (!called && turns > 14 && await has('[data-slide="call"]')) {
+        await swipeCall(p); await p.click('#mok'); called = true;
       } else if (turns % 5 === 0 && await has('button[data-act="takeDiscard"]:not([disabled])')) await p.click('button[data-act="takeDiscard"]');
       else await p.click('button[data-act="drawDeck"]');
       await p.waitForTimeout(150);
       continue;
     }
-    if (await has('button[data-act="exchange"]')) {
+    if (await has('[data-drag="drawn"]')) {
       if (shot++ === 2) await p.screenshot({ path: SHOTS + '/04-drawn.png' });
       if (await has('button[data-act="discardDrawn"]') && turns % 2 === 0) await p.click('button[data-act="discardDrawn"]');
       else { await p.click('[data-own="0"]'); if (turns % 7 === 0) await p.click('[data-own="1"]'); await p.click('button[data-act="exchange"]'); }
