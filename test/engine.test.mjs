@@ -106,4 +106,10 @@ const m = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'}], rnd);
 for (const bad of [null, 'x', {type:'initPeek', idx:'01'}, {type:'initPeek', idx:[0,'1']}, {type:'initPeek', idx:[0,1.5]}, {type:'spy', i:-1, target:'b'}, {type:'swap', own:'0', i:0, target:'b'}, {type:'exchange'}])
   assert.equal(E.applyAction(m, 'a', bad).ok, false);
 assert.equal(E.applyAction(m, 'zz', {type:'drawDeck'}).ok, false);
+// Ablage direkt tauschen (Wischgeste)
+const d2 = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'}], rnd); d2.players.forEach(p=>p.peeked=true); d2.phase='turn'; d2.turn=0;
+const topId = d2.discard.at(-1).id; const oldId = d2.players[0].cards[2].id;
+assert.equal(E.applyAction(d2, 'a', {type:'takeDiscard', idx:[2]}).ok, true);
+assert.equal(d2.players[0].cards[2].id, topId); assert.equal(d2.discard.at(-1).id, oldId); assert.equal(d2.turn, 1);
+assert.equal(E.applyAction(d2, 'b', {type:'takeDiscard', idx:[9]}).ok, false); assert.equal(d2.phase, 'turn');
 console.log('ALL OK');

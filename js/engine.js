@@ -138,10 +138,12 @@ export function applyAction(state, pid, a) {
     case 'takeDiscard': {
       if (state.phase !== 'turn') return err('Nicht jetzt');
       if (!state.discard.length) return err('Ablage leer');
+      if (a.idx && (!a.idx.length || a.idx.some(i => !me.cards[i]))) return err('Wähle eigene Karten');
       const c = state.discard.pop();
       state.drawn = { card: c, from: 'discard' };
       state.phase = 'drawn';
       log(state, `${name} nimmt die ${c.v} von der Ablage.`);
+      if (a.idx) return applyAction(state, pid, { type: 'exchange', idx: a.idx }); // Ablage direkt auf eigene Karte gezogen
       return done(state, reveals);
     }
     case 'call': {

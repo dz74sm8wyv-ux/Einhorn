@@ -191,7 +191,7 @@ function render() {
   const n = v.players.length;
   // Sel bereinigen
   sel = sel.filter(i => i < me.cards.length);
-  if (!['peek', 'drawn', 'ability'].includes(v.phase) || (v.phase !== 'peek' && !myTurn)) sel = [];
+  if (!['peek', 'turn', 'drawn', 'ability'].includes(v.phase) || (v.phase !== 'peek' && !myTurn)) sel = [];
 
   let prompt = '', buttons = '';
   let pickOwn = () => false, pickOpp = () => false;
@@ -199,13 +199,12 @@ function render() {
 
   if (v.phase === 'peek') {
     if (!me.peeked) {
-      prompt = 'Wähle 2 deiner Karten und sieh sie dir an. Merk sie dir gut!';
+      prompt = `Tippe 2 deiner Karten an, um sie anzusehen (${sel.length}/2). Merk sie dir gut!`;
       pickOwn = () => true;
-      buttons = `<button data-act="initPeek" ${sel.length === 2 ? '' : 'disabled'}>Ansehen (${sel.length}/2)</button>`;
     } else prompt = 'Warte, bis alle ihre Karten angesehen haben …';
   } else if (v.phase === 'turn') {
     if (myTurn) {
-      prompt = v.caller !== null ? 'Dein letzter Zug! Ziehe oder nimm die Ablage.' : 'Du bist dran: Stapel ziehen, Ablage nehmen oder STOPP rufen.';
+      prompt = (v.caller !== null ? 'Dein letzter Zug! ' : 'Du bist dran! ') + 'Stapel antippen oder runterwischen – oder die Ablage direkt auf eine deiner Karten ziehen.';
       buttons = `<button data-act="drawDeck">Stapel ziehen</button>
         <button class="sec" data-act="takeDiscard" ${v.discardTop === null ? 'disabled' : ''}>Ablage nehmen</button>
         ${v.caller === null ? `<button class="danger" data-act="call">STOPP!</button>` : ''}`;
@@ -214,7 +213,7 @@ function render() {
     if (myTurn) {
       const fromDeck = v.drawn.from === 'deck';
       const ab = fromDeck ? abilityOf(v.drawn.v) : null;
-      prompt = fromDeck ? 'Tippe eigene Karte(n) zum Tauschen an – mehrere nur als Satz gleicher Werte. Oder wirf ab.' : 'Tausche die Ablagekarte gegen eigene Karte(n) – sie liegt danach verdeckt.';
+      prompt = fromDeck ? 'Ziehe die Karte auf eine deiner Karten (tauschen) oder auf die Ablage (abwerfen). Für einen Satz erst Karten antippen.' : 'Ziehe die Karte auf eine deiner Karten – für einen Satz erst Karten antippen.';
       pickOwn = () => true;
       buttons = `<button data-act="exchange" ${sel.length ? '' : 'disabled'}>Tauschen${sel.length > 1 ? ` (${sel.length} Karten)` : ''}</button>
         ${fromDeck ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].name}` : ''}</button>` : ''}`;
@@ -224,7 +223,7 @@ function render() {
       if (v.ability === 'peek') { prompt = '👁 Blick: Tippe eine deiner Karten an.'; pickOwn = () => true; }
       if (v.ability === 'spy') { prompt = '🔍 Spion: Tippe eine Karte eines Mitspielers an.'; pickOpp = () => true; }
       if (v.ability === 'swap') {
-        if (sel.length !== 1) { prompt = '⇄ Tausch: Wähle zuerst eine deiner Karten …'; pickOwn = () => true; }
+        if (sel.length !== 1) { prompt = '⇄ Tausch: Ziehe eine deiner Karten auf eine Karte eines Mitspielers.'; pickOwn = () => true; }
         else { prompt = '⇄ … dann die Karte eines Mitspielers. (Blind, ohne Ansehen)'; pickOwn = () => true; pickOpp = () => true; }
       }
       buttons = `<button class="sec" data-act="skipAbility">Fähigkeit auslassen</button>`;
@@ -262,7 +261,8 @@ function render() {
     const p = v.players[pi];
     const cards = p.cards.map((c, ci) => {
       const can = myTurn && pickOpp(c);
-      return cardHTML(c, { cls: (can ? 'pick ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: can ? `data-opp="${pi}" data-i="${ci}"` : '' });
+      const drop = myTurn && v.phase === 'ability' && v.ability === 'swap' ? ` data-drop="opp" data-pi="${pi}" data-i="${ci}"` : '';
+      return cardHTML(c, { cls: (can ? 'pick ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: (can ? `data-opp="${pi}" data-i="${ci}"` : '') + drop });
     }).join('');
     return `<div class="opp ${v.turn === pi && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}">
       <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${esc(p.name)} ${v.caller === pi ? '<span class="badge">STOPP</span>' : ''}</span><span>${p.total} P</span></div>
@@ -271,28 +271,34 @@ function render() {
 
   const myCards = me.cards.map((c, i) => {
     const can = pickOwn(c);
+    const selectable = can || (myTurn && v.phase === 'turn');
     const cls = (sel.includes(i) ? 'sel ' : '') + (can ? 'pick ' : '') + (sel.includes(i) ? '' : animCls(c, v.me, i));
-    return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: can ? `data-own="${i}"` : '', label: String(i + 1) });
+    const dropOwn = myTurn && (v.phase === 'drawn' || v.phase === 'turn') ? ` data-drop="own" data-i="${i}"` : '';
+    const dragOwn = myTurn && v.phase === 'ability' && v.ability === 'swap' ? ` data-drag="own" data-i="${i}"` : '';
+    return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: (selectable ? `data-own="${i}"` : '') + dropOwn + dragOwn, label: String(i + 1) });
   }).join('');
 
-  const deckCard = (v.deckCount || v.discardCount > 1) ? cardHTML({}, { cls: myTurn && v.phase === 'turn' ? 'pick' : '', attrs: myTurn && v.phase === 'turn' ? 'data-act="drawDeck"' : '' }) : cardHTML(null);
-  const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, up: false }, { cls: (myTurn && v.phase === 'turn' ? 'pick ' : '') + discAnim, attrs: myTurn && v.phase === 'turn' ? 'data-act="takeDiscard"' : '' }) : cardHTML(null);
-  const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, up: false } : {}, { cls: drawnAnim })}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
+  const canTurn = myTurn && v.phase === 'turn';
+  const deckCard = (v.deckCount || v.discardCount > 1) ? cardHTML({}, { cls: canTurn ? 'pick' : '', attrs: canTurn ? 'data-act="drawDeck" data-drag="deck"' : '' }) : cardHTML(null);
+  const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, up: false }, { cls: (myTurn && v.phase === 'turn' ? 'pick ' : '') + discAnim, attrs: canTurn ? 'data-act="takeDiscard" data-drag="discard"' : (myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '') }) : cardHTML(null, { attrs: myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '' });
+  const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '' })}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
 
-  $app.innerHTML = `<div class="table">
-    <div class="topbar"><button class="sec" data-act="menu">☰</button><span>Raum ${esc(v.code || net.code)} · Runde ${v.round}</span><span id="st" class="statusline"></span></div>
-    <div class="opps">${oppHTML}</div>
-    <div class="center">
-      <div class="pile deck">${deckCard}<span>Stapel (${v.deckCount})</span></div>
-      <div class="pile">${discCard}<span>Ablage</span></div>
-      ${drawn}
-    </div>
-    <div class="log">${v.log.slice().reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
-    <div class="prompt ${promptNew ? 'new' : ''}">${prompt}</div>
-    <div class="mine ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}">
+  $app.innerHTML = `<div class="table opp${opps.length}">
+    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="Menü">☰</button><span>Raum ${esc(v.code || net.code)} · Runde ${v.round}</span><span id="st" class="statusline"></span></header>
+    <section class="opps">${oppHTML}</section>
+    <section class="center">
+      <div class="piles">
+        <div class="pile deck">${deckCard}<span>Stapel (${v.deckCount})</span></div>
+        <div class="pile disc">${discCard}<span>Ablage</span></div>
+        ${drawn}
+      </div>
+      <div class="log">${v.log.slice(-3).reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
+      <div class="prompt glass ${promptNew ? 'new' : ''}">${prompt}</div>
+    </section>
+    <section class="mine glass ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm"><span>${esc(me.name)} (du) ${v.caller === v.me ? '<span class="badge">STOPP</span>' : ''}</span><span>${me.total} Punkte</span></div>
       <div class="hand">${myCards}</div>
-    </div>
+    </section>
     <div class="actions">${buttons}</div>
   </div>`;
   renderStatus();
@@ -324,6 +330,7 @@ function render() {
 }
 
 $app.addEventListener('click', e => {
+  if (drag.suppress) { drag.suppress = false; return; }
   const t = e.target.closest('[data-act],[data-own],[data-opp]');
   if (!t || !view) return;
   const v = view;
@@ -334,6 +341,7 @@ $app.addEventListener('click', e => {
     if (v.phase === 'peek') {
       if (sel.includes(i)) sel = sel.filter(x => x !== i);
       else if (sel.length < 2) sel.push(i);
+      if (sel.length === 2) return send({ type: 'initPeek', idx: sel });
       return render();
     }
     sel = sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i];
@@ -360,6 +368,66 @@ $app.addEventListener('click', e => {
   }
 });
 
+// ---------- Wischgesten / Ziehen & Ablegen ----------
+const drag = { el: null, kind: null, i: null, x0: 0, y0: 0, ghost: null, active: false, suppress: false };
+$app.addEventListener('pointerdown', e => {
+  const t = e.target.closest('[data-drag]');
+  if (!t || !view || e.button > 0) return;
+  drag.el = t; drag.kind = t.dataset.drag; drag.i = t.dataset.i !== undefined ? +t.dataset.i : null;
+  drag.x0 = e.clientX; drag.y0 = e.clientY; drag.active = false; drag.pid = e.pointerId;
+});
+window.addEventListener('pointermove', e => {
+  if (!drag.el || e.pointerId !== drag.pid) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.active && Math.hypot(dx, dy) < 10) return;
+  if (!drag.active) {
+    drag.active = true;
+    const r = drag.el.getBoundingClientRect();
+    const g = drag.el.cloneNode(true);
+    g.classList.add('ghost'); g.classList.remove('pick', 'deal', 'pop', 'drop', 'flipin');
+    g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:50;pointer-events:none;`;
+    document.body.appendChild(g); drag.ghost = g; drag.ox = r.left; drag.oy = r.top;
+    drag.el.classList.add('dragging');
+    document.body.classList.add('is-dragging', 'drag-' + drag.kind);
+  }
+  drag.ghost.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.max(-12, Math.min(12, dx / 12))}deg) scale(1.08)`;
+  const over = dropAt(e.clientX, e.clientY);
+  document.querySelectorAll('.over').forEach(n => n !== over && n.classList.remove('over'));
+  if (over) over.classList.add('over');
+});
+function dropAt(x, y) {
+  const n = document.elementFromPoint(x, y);
+  return n ? n.closest('[data-drop]') : null;
+}
+function endDrag(e) {
+  if (!drag.el || e.pointerId !== drag.pid) return;
+  const wasActive = drag.active;
+  const dy = e.clientY - drag.y0;
+  const target = wasActive ? dropAt(e.clientX, e.clientY) : null;
+  drag.ghost?.remove(); drag.el.classList.remove('dragging');
+  document.body.classList.remove('is-dragging', 'drag-deck', 'drag-discard', 'drag-drawn', 'drag-own');
+  document.querySelectorAll('.over').forEach(n => n.classList.remove('over'));
+  const kind = drag.kind, i = drag.i;
+  drag.el = null; drag.ghost = null;
+  if (!wasActive || e.type === 'pointercancel') return;
+  drag.suppress = true; setTimeout(() => { drag.suppress = false; }, 350);
+  const v = view; if (!v) return;
+  const tk = target?.dataset.drop, ti = target?.dataset.i !== undefined ? +target.dataset.i : null;
+  if (kind === 'deck') {
+    if (tk === 'own' || tk === 'mine' || dy > 40) send({ type: 'drawDeck' });
+  } else if (kind === 'discard') {
+    if (tk === 'own') send({ type: 'takeDiscard', idx: sel.includes(ti) && sel.length > 1 ? sel : [ti] });
+    else if (tk === 'mine' || dy > 40) send({ type: 'takeDiscard' });
+  } else if (kind === 'drawn') {
+    if (tk === 'own') send({ type: 'exchange', idx: sel.includes(ti) && sel.length > 1 ? sel : [ti] });
+    else if (tk === 'discard' || (!target && dy < -50)) { if (v.drawn?.from === 'deck') send({ type: 'discardDrawn' }); }
+  } else if (kind === 'own') {
+    if (tk === 'opp') send({ type: 'swap', own: i, target: v.players[+target.dataset.pi].id, i: ti });
+  }
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+
 // ---------- Modals ----------
 function openModal(html, kind = 'x') {
   modalKind = kind;
@@ -368,7 +436,7 @@ function openModal(html, kind = 'x') {
 }
 function closeModal() { modalKind = null; $modal.classList.add('hidden'); $modal.innerHTML = ''; }
 $modal.addEventListener('click', e => {
-  if (e.target === $modal && modalKind !== 'reveal') closeModal();
+  if (e.target === $modal) closeModal();
   const b = e.target.closest('[data-m]');
   if (b) b.dataset.m === 'close' && closeModal();
 });
@@ -388,7 +456,9 @@ function showReveals() {
     const lbl = mine ? `Deine Karte ${idx + 1}` : `${esc(r.ownerName || owner?.name)}: Karte ${idx + 1}`;
     return `<div class="slot bigcard">${cardHTML({ v: r.v, up: false })}<span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
   }).join('');
-  openModal(`<h2>Merk dir:</h2><div class="cards">${items}</div><div class="muted">Danach wird die Karte wieder verdeckt – nur du hast sie gesehen.</div><button data-m="close">Gemerkt</button>`, 'reveal');
+  openModal(`<h2>Merk dir:</h2><div class="cards">${items}</div><div class="muted">Nur du siehst das. Schließt sich gleich von selbst – oder tippen.</div><div class="timer"></div>`, 'reveal');
+  const mb = $modal.querySelector('.mbox'); mb.addEventListener('click', closeModal);
+  clearTimeout(showReveals.t); showReveals.t = setTimeout(() => { if (modalKind === 'reveal') closeModal(); }, 4500);
 }
 
 function showRound() {

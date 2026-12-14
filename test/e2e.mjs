@@ -31,27 +31,27 @@ await h.screenshot({ path: SHOTS + '/02-lobby.png' });
 await h.click('#start');
 for (const p of pages) {
   await p.waitForSelector('[data-own="0"]');
-  await p.click('[data-own="0"]'); await p.click('[data-own="2"]'); await p.click('[data-act="initPeek"]');
+  await p.click('[data-own="0"]'); await p.click('[data-own="2"]');
   await p.waitForSelector('.mbox h2:has-text("Merk dir")');
   if (p === h) await p.screenshot({ path: SHOTS + '/03-peek.png' });
-  await p.click('[data-m="close"]');
+  await p.click('.mbox');
 }
 let turns = 0, shot = 0, called = false, rounds = 0;
 const seen = new Set();
 while (rounds < 2 && turns < 400) {
   let acted = false;
   for (const p of pages) {
-    if (await p.$('.mbox h2:has-text("Merk dir")')) { await p.click('[data-m="close"]'); }
+    if (await p.$('.mbox h2:has-text("Merk dir")')) { await p.click('.mbox'); }
     const over = await p.$('.mbox h2:has-text("Wertung"), .mbox h2:has-text("Spielende")');
     if (over && p === h) {
       await p.screenshot({ path: SHOTS + `/09-round${rounds + 1}.png` });
       rounds++; called = false;
       if (await p.$('[data-act2="nextRound"]')) { await p.click('[data-act2="nextRound"]'); }
       for (const q of pages) {
-        await q.waitForSelector('[data-act="initPeek"]', { timeout: 10000 }).catch(() => {});
+        await q.waitForSelector('.prompt:has-text("Tippe 2")', { timeout: 10000 }).catch(() => {});
         if (await q.$('.mbox')) await q.click('[data-m="close"]').catch(() => {});
-        await q.click('[data-own="1"]'); await q.click('[data-own="3"]'); await q.click('[data-act="initPeek"]');
-        await q.waitForSelector('.mbox h2:has-text("Merk dir")'); await q.click('[data-m="close"]');
+        await q.click('[data-own="1"]'); await q.click('[data-own="3"]');
+        await q.waitForSelector('.mbox h2:has-text("Merk dir")'); await q.click('.mbox');
       }
       acted = true; break;
     }
@@ -82,7 +82,7 @@ while (rounds < 2 && turns < 400) {
       else if (await has('[data-opp].pick')) await p.click('[data-opp].pick');
       else await p.click('button[data-act="skipAbility"]');
       await p.waitForTimeout(200);
-      if (await p.$('.mbox h2:has-text("Merk dir")')) { if (!seen.has('rev')) { seen.add('rev'); await p.screenshot({ path: SHOTS + '/06-reveal.png' }); } await p.click('[data-m="close"]'); }
+      if (await p.$('.mbox h2:has-text("Merk dir")')) { if (!seen.has('rev')) { seen.add('rev'); await p.screenshot({ path: SHOTS + '/06-reveal.png' }); } await p.click('.mbox'); }
       continue;
     }
   }
