@@ -151,10 +151,10 @@ export function applyAction(state, pid, a) {
     }
     case 'call': {
       if (state.phase !== 'turn') return err('Nicht jetzt');
-      if (state.caller !== null) return err('Es wurde schon „Stopp“ gerufen');
+      if (state.caller !== null) return err('Es wurde schon „Einhorn“ gerufen');
       state.caller = pi;
       state.finalTurnsLeft = state.players.length - 1;
-      log(state, `${name} ruft STOPP! Alle anderen haben noch einen Zug.`);
+      log(state, `${name} ruft EINHORN! 🦄 Alle anderen haben noch einen Zug.`);
       state.turn = (pi + 1) % state.players.length;
       return done(state, reveals);
     }
@@ -287,7 +287,7 @@ export function scoreRound(players, caller) {
     if (caller !== null && tied.includes(caller)) winners = [caller]; // Ansager im Gleichstand gewinnt allein
     else winners = tied;
     for (const i of winners) { scores[i] = 0; notes[i].push('Kleinste Summe → 0'); }
-    if (caller !== null && !winners.includes(caller)) { scores[caller] = sums[caller] + 5; notes[caller].push('Stopp ohne kleinste Summe +5'); }
+    if (caller !== null && !winners.includes(caller)) { scores[caller] = sums[caller] + 5; notes[caller].push('Einhorn ohne kleinste Summe +5'); }
   }
   return { sums, scores, notes, kami, winners };
 }

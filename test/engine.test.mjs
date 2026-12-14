@@ -95,7 +95,7 @@ for (let n = 2; n <= 5; n++) for (let rep = 0; rep < 50; rep++) {
     else if (st.phase === 'drawn') ok = (st.drawn.from === 'deck' && x < 0.4) ? E.applyAction(st, id, {type:'discardDrawn'})
       : E.applyAction(st, id, {type:'exchange', idx: x < 0.8 ? [Math.floor(rnd()*me.cards.length)] : [0, me.cards.length-1]});
     else if (st.phase === 'ability') ok = E.applyAction(st, id, {type:'skipAbility'});
-    if (!ok.ok && !['Es wurde schon „Stopp“ gerufen','Ablage leer'].includes(ok.error)) throw new Error(ok.error + ' ' + st.phase);
+    if (!ok.ok && !['Es wurde schon „Einhorn“ gerufen','Ablage leer'].includes(ok.error)) throw new Error(ok.error + ' ' + st.phase);
     const total = st.deck.length + st.discard.length + st.players.reduce((s,p)=>s+p.cards.length,0) + (st.drawn?1:0);
     if (st.phase !== 'roundOver' && st.phase !== 'gameOver') assert.equal(total, 52);
   }

@@ -1,6 +1,6 @@
-import { Host, Client, CODE_RE } from './net.js?v=11';
-import { abilityOf } from './engine.js?v=11';
-import { cardSVG, cardBackSVG } from './cards.js?v=11';
+import { Host, Client, CODE_RE } from './net.js?v=12';
+import { abilityOf } from './engine.js?v=12';
+import { cardSVG, cardBackSVG } from './cards.js?v=12';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -92,7 +92,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=11" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=12" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Name</label><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
     <div class="panel"><button id="create">Neuen Raum erstellen</button></div>
     <div class="panel"><label class="muted" for="code">Raumcode</label>
@@ -212,7 +212,7 @@ function render() {
       prompt = (v.caller !== null ? 'Dein letzter Zug! ' : 'Du bist dran! ') + 'Stapel antippen oder runterwischen – oder die Ablage direkt auf eine deiner Karten ziehen.';
       buttons = `<button data-act="drawDeck">Stapel ziehen</button>
         <button class="sec" data-act="takeDiscard" ${v.discardTop === null ? 'disabled' : ''}>Ablage nehmen</button>
-        ${v.caller === null ? `<button class="danger" data-act="call">STOPP!</button>` : ''}`;
+        ${v.caller === null ? `<button class="danger" data-act="call">🦄 Einhorn!</button>` : ''}`;
     } else prompt = `${esc(turnName)} ist am Zug${v.caller !== null && v.caller === v.turn ? '' : ''} …`;
   } else if (v.phase === 'drawn') {
     if (myTurn) {
@@ -270,7 +270,7 @@ function render() {
       return cardHTML(c, { cls: (can ? 'pick ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: (can ? `data-opp="${pi}" data-i="${ci}"` : '') + drop });
     }).join('');
     return `<div class="opp ${v.turn === pi && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}">
-      <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${esc(p.name)} ${v.caller === pi ? '<span class="badge">STOPP</span>' : ''}</span><span>${p.total} P</span></div>
+      <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${esc(p.name)} ${v.caller === pi ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${p.total} P</span></div>
       <div class="hand">${cards}</div></div>`;
   }).join('');
 
@@ -301,7 +301,7 @@ function render() {
       <div class="prompt glass ${promptNew ? 'new' : ''}">${prompt}</div>
     </section>
     <section class="mine glass ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
-      <div class="nm"><span>${esc(me.name)} (du) ${v.caller === v.me ? '<span class="badge">STOPP</span>' : ''}</span><span>${me.total} Punkte</span></div>
+      <div class="nm"><span>${esc(me.name)} (du) ${v.caller === v.me ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${me.total} Punkte</span></div>
       <div class="hand">${myCards}</div>
     </section>
     <div class="actions">${buttons}</div>
@@ -310,7 +310,7 @@ function render() {
 
   // ---- Ereignis-Effekte ----
   if (pv && !newRound) {
-    if (pv.caller === null && v.caller !== null) { fxBurst(); fxBanner(`${v.players[v.caller].name}: STOPP!`, 'big'); }
+    if (pv.caller === null && v.caller !== null) { fxBurst(); fxBanner(`🦄 ${v.players[v.caller].name}: Einhorn!`, 'big'); }
     else if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) fxBanner(v.caller !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨');
     if (v.phase === 'ability' && pv.phase !== 'ability') fxBanner(`${AB[v.ability].icon} ${AB[v.ability].name}${myTurn ? '' : ' – ' + turnName}`, myTurn ? '' : 'soft');
     if (pv.phase === 'drawn' && v.phase !== 'drawn' && v.log.at(-1)?.includes('kein Satz')) { document.querySelector('.mine')?.classList.add('shake'); }
@@ -364,7 +364,7 @@ $app.addEventListener('click', e => {
     case 'initPeek': return send({ type: 'initPeek', idx: sel });
     case 'exchange': return send({ type: 'exchange', idx: sel });
     case 'call':
-      return confirmModal('STOPP rufen?', 'Dein Zug endet sofort. Alle anderen haben noch genau einen Zug.', 'STOPP!', () => send({ type: 'call' }));
+      return confirmModal('Einhorn rufen?', 'Dein Zug endet sofort. Alle anderen haben noch genau einen Zug.', '🦄 Einhorn!', () => send({ type: 'call' }));
     case 'nextRound': closeModal(); return send({ type: 'nextRound' });
     case 'newGame': closeModal(); sel = []; lastSeqModal = -1; return net.newGame();
     case 'showRound': return showRound();
@@ -469,7 +469,7 @@ function showReveals() {
 function showRound() {
   const v = view; if (!v || !v.roundResult) return;
   const rr = v.roundResult;
-  const rows = rr.rows.map((r, i) => `<tr class="${r.winner ? 'win' : ''}"><td>${r.winner ? '<span class="crown">👑</span> ' : ''}${esc(r.name)}${rr.caller === i ? ' <span class="badge">STOPP</span>' : ''}${r.notes.length ? `<div class="muted">${r.notes.map(esc).join(', ')}</div>` : ''}</td><td>${r.sum}</td><td><b>${r.score}</b></td><td>${r.total}</td></tr>`).join('');
+  const rows = rr.rows.map((r, i) => `<tr class="${r.winner ? 'win' : ''}"><td>${r.winner ? '<span class="crown">👑</span> ' : ''}${esc(r.name)}${rr.caller === i ? ' <span class="badge">🦄 Einhorn</span>' : ''}${r.notes.length ? `<div class="muted">${r.notes.map(esc).join(', ')}</div>` : ''}</td><td>${r.sum}</td><td><b>${r.score}</b></td><td>${r.total}</td></tr>`).join('');
   const go = v.gameResult;
   openModal(`<h2>${go ? '🏆 Spielende' : `Runde ${v.round} – Wertung`}</h2>
     ${go ? `<div><b>${esc(go.ranking.filter(r => r.winner !== false).map(r => r.name).join(' & '))}</b> ${go.ranking.filter(r => r.winner !== false).length > 1 ? 'gewinnen' : 'gewinnt'} mit ${go.ranking[0].total} Punkten. 🦄🌈</div>` : ''}
@@ -517,11 +517,11 @@ function showRules() {
   <h3>Dein Zug – eine von drei Möglichkeiten</h3><ul>
   <li><b>Ablage nehmen:</b> gegen eine eigene Karte (oder einen Satz) tauschen; die neue Karte liegt verdeckt, die alte kommt offen auf die Ablage. Keine Aktion.</li>
   <li><b>Stapel ziehen:</b> ansehen, dann behalten (gegen Karte/Satz tauschen, neue Karte verdeckt), abwerfen <i>oder</i> abwerfen und die Aktion nutzen.</li>
-  <li><b>STOPP rufen:</b> Jeder andere ist noch genau einmal dran, dann wird gewertet. Nur einmal pro Runde.</li></ul>
+  <li><b>„Einhorn!“ rufen:</b> Jeder andere ist noch genau einmal dran, dann wird gewertet. Nur einmal pro Runde.</li></ul>
   <h3>Satz gleicher Karten</h3><ul><li>2, 3 oder 4 Karten gleichen Werts können gegen eine einzelne Karte getauscht werden – du hast danach weniger Karten.</li>
   <li>Ist es kein Satz, verlierst du deinen Zug: Die Karten werden wieder verdeckt, die gezogene Karte kommt auf die Ablage.</li></ul>
   <h3>Wertung</h3><ul><li>Wer die kleinste Summe hat, gewinnt die Runde und bekommt 0 Punkte. Alle anderen bekommen ihre Summe.</li>
-  <li>Hat der STOPP-Rufer nicht die kleinste Summe: Summe + 5. Gleichstand mit dem STOPP-Rufer: nur er bekommt 0. Gleichstand ohne ihn: alle Beteiligten 0.</li>
+  <li>Hat der Einhorn-Rufer nicht die kleinste Summe: Summe + 5. Gleichstand mit dem Einhorn-Rufer: nur er bekommt 0. Gleichstand ohne ihn: alle Beteiligten 0.</li>
   <li><b>Kamikaze:</b> zwei 12er und beide 13er in der Auslage = 0 Punkte für dich, 50 für alle anderen.</li>
   <li>Genau 100 Punkte → zurück auf 50.</li>
   <li>Ist der Nachziehstapel leer, wird die Ablage (bis auf die oberste Karte) neu gemischt.</li></ul></div>
