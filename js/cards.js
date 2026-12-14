@@ -1,6 +1,6 @@
-// Eigenes, original gestaltetes Kartendeck (SVG). 14 Werte × 3 Stile.
-// Stil A „Aquarell-Traum“, B „Liquid Glass“, C „Sternennacht“.
-// Je niedriger der Wert, desto prächtiger der Rahmen; die 0 ist die Legendäre.
+// Eigenes, original gestaltetes Kartendeck (SVG): 52 Einzelkarten, jede ein eigenes Bild.
+// Vollflächige Traum-Illustration, große Eckzahl, bei Aktionskarten ein geschwungenes Aktionswort.
+// Je niedriger der Wert, desto prächtiger; die 0 ist die Legendäre.
 
 export const CARD_INFO = [
   { name: 'Regenbogen-Einhorn' }, { name: 'Mondfee' }, { name: 'Babydrache' }, { name: 'Wolkenschloss' },
@@ -11,14 +11,6 @@ export const CARD_INFO = [
 export const ACTION = v => (v === 7 || v === 8) ? 'peek' : (v === 9 || v === 10) ? 'spy' : (v === 11 || v === 12) ? 'swap' : null;
 const ACTION_LABEL = { peek: 'BLICK', spy: 'SPION', swap: 'TAUSCH' };
 
-// Farbwelt je Wert (Pastell): Hauptfarbe, Zweitfarbe, Akzent
-const PAL = [
-  ['#ffd6f0', '#c9b8ff', '#ffd76a'], ['#d9d4ff', '#b3e4ff', '#fff2a8'], ['#c9f2d9', '#ffd1e8', '#ff9ecf'],
-  ['#ffe0f0', '#cfe8ff', '#b79bff'], ['#cfeaff', '#d9d0ff', '#7fc8ff'], ['#ffe6cc', '#ffc9e3', '#ff9a8a'],
-  ['#ffd9d9', '#d8f5c8', '#ff7a8a'], ['#e6dcff', '#ffe9c4', '#a38bff'], ['#dff1ff', '#efd9ff', '#8fb8ff'],
-  ['#ffe2cc', '#e2f5d6', '#ff9f5a'], ['#e3e1f0', '#d6eefc', '#8b86b8'], ['#d2f6e9', '#ffe0ef', '#3fc8a8'],
-  ['#f4dcff', '#ffe4e4', '#c07bff'], ['#dfe3ee', '#cfd6e6', '#8a94b8'],
-];
 
 let uid = 0;
 const U = () => 'k' + (uid++).toString(36);
@@ -174,75 +166,153 @@ function actionIcon(a, x, y, c) {
   if (a === 'swap') return `<g transform="translate(${x} ${y})" stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M-9 -3 H8 M4 -7 L8 -3 L4 1"/><path d="M9 4 H-8 M-4 0 L-8 4 L-4 8"/></g>`;
   return '';
 }
+// ---------- Szenen ----------
+// Anzahl Exemplare je Wert (wie im Deck)
+export const COPIES = v => (v === 0 || v === 13) ? 2 : 4;
+const SCENES = ['Morgenrot', 'Regenbogentag', 'Sternennacht', 'Wolkenmeer'];
 
-// Rahmen nach Seltenheit
-function rarity(v) { return v === 0 ? 'legend' : v <= 3 ? 'epic' : v <= 6 ? 'rare' : v <= 12 ? 'common' : 'gloom'; }
+function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
-export function cardSVG(v, style = 'A', { w } = {}) {
+// Bergkette als Pfad mit Schneekappen
+function range(r, y0, amp, n, fill, snow, op = 1) {
+  const pts = []; let x = -20;
+  const step = 240 / n;
+  pts.push([x, y0]);
+  for (let i = 0; i <= n; i++) {
+    x = -20 + i * step + (r() - .5) * step * .4;
+    const peak = i % 2 === 1;
+    pts.push([x, y0 - (peak ? amp * (.55 + r() * .45) : amp * (.1 + r() * .25))]);
+  }
+  pts.push([220, y0]);
+  let d = `M-20 300 L${pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join(' L')} L220 300Z`;
+  let caps = '';
+  if (snow) for (let i = 1; i < pts.length - 1; i++) {
+    const [px, py] = pts[i], [ax, ay] = pts[i - 1], [bx, by] = pts[i + 1];
+    if (py > ay || py > by) continue;
+    const t = .32;
+    const lx = px + (ax - px) * t, ly = py + (ay - py) * t, rx = px + (bx - px) * t, ry = py + (by - py) * t;
+    caps += `<path d="M${px.toFixed(1)} ${py.toFixed(1)} L${lx.toFixed(1)} ${ly.toFixed(1)} L${(lx + (px - lx) * .3).toFixed(1)} ${(ly - 3).toFixed(1)} L${((lx + rx) / 2).toFixed(1)} ${(Math.max(ly, ry) - 2).toFixed(1)} L${(rx - (rx - px) * .3).toFixed(1)} ${(ry - 3).toFixed(1)} L${rx.toFixed(1)} ${ry.toFixed(1)}Z" fill="${snow}"/>`;
+  }
+  return `<g opacity="${op}"><path d="${d}" fill="${fill}"/>${caps}</g>`;
+}
+const cloud = (x, y, s, fill = '#fff', op = .9) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}" opacity="${op}"><ellipse cx="0" cy="0" rx="26" ry="9"/><circle cx="-10" cy="-6" r="9"/><circle cx="6" cy="-9" r="12"/><circle cx="18" cy="-3" r="8"/></g>`;
+
+function scene(v, k, id, r) {
+  const gloom = v === 13;
+  const s = gloom ? (k === 0 ? 4 : 5) : k;
+  const G = (n, stops, x2 = 0, y2 = 1) => `<linearGradient id="${id}${n}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`;
+  let defs = '', body = '';
+  const sunX = 40 + r() * 120;
+  if (s === 0) { // Morgenrot
+    defs = G('s', [[0, '#a99cf0'], [.45, '#f7b8d6'], [.75, '#ffd7c0'], [1, '#fff0d8']]) + `<radialGradient id="${id}g"><stop offset="0" stop-color="#fff6e0"/><stop offset=".3" stop-color="#ffe2c4" stop-opacity=".8"/><stop offset="1" stop-color="#ffd0d8" stop-opacity="0"/></radialGradient>`
+      + G('m1', [[0, '#c7b6ee'], [1, '#e8c6e6']]) + G('m2', [[0, '#9e8bd9'], [1, '#c9a8dc']]) + G('h', [[0, '#bfe9cf'], [1, '#8fd3b0']]);
+    body = `<rect width="200" height="290" fill="url(#${id}s)"/><circle cx="${sunX}" cy="150" r="90" fill="url(#${id}g)"/><circle cx="${sunX}" cy="150" r="18" fill="#fffaf0" opacity=".9"/>
+      ${cloud(30 + r() * 40, 60 + r() * 30, .9, '#fff', .75)}${cloud(130 + r() * 40, 45 + r() * 30, 1.1, '#ffeef6', .8)}
+      ${range(r, 190, 70, 7, `url(#${id}m1)`, '#fff7fb', .85)}${range(r, 215, 55, 6, `url(#${id}m2)`, '#fdf1ff')}
+      <rect y="200" width="200" height="30" fill="#fff0f6" opacity=".45"/>
+      <path d="M-10 250 Q50 222 110 240 T210 232 V300 H-10Z" fill="url(#${id}h)"/>`;
+  } else if (s === 1) { // Regenbogentag
+    defs = G('s', [[0, '#8ccaf5'], [.6, '#c6e6ff'], [1, '#f4f9ff']]) + G('m1', [[0, '#a9bff0'], [1, '#d3defa']]) + G('m2', [[0, '#7fa4e0'], [1, '#b6c9f2']]) + G('h', [[0, '#c9f2b8'], [1, '#86d39a']]);
+    body = `<rect width="200" height="290" fill="url(#${id}s)"/>${rainbowArc(60 + r() * 80, 230, 120 + r() * 30, 9, .55)}
+      ${cloud(40 + r() * 30, 70 + r() * 30, 1.2)}${cloud(150 + r() * 30, 90 + r() * 30, .9)}${cloud(90 + r() * 30, 40 + r() * 20, .7, '#fff', .8)}
+      ${range(r, 200, 80, 7, `url(#${id}m1)`, '#ffffff', .9)}${range(r, 225, 50, 5, `url(#${id}m2)`, '#f6faff')}
+      <path d="M-10 245 Q60 215 120 238 T210 228 V300 H-10Z" fill="url(#${id}h)"/>
+      ${[0, 1, 2, 3, 4, 5].map(() => `<circle cx="${(r() * 200).toFixed(0)}" cy="${(255 + r() * 25).toFixed(0)}" r="2.6" fill="${['#ffb3cf', '#fff0a0', '#ffffff', '#d0b8ff'][Math.floor(r() * 4)]}"/>`).join('')}`;
+  } else if (s === 2) { // Sternennacht mit Polarlicht
+    defs = G('s', [[0, '#1f1a4d'], [.5, '#3d2f7a'], [1, '#7a5fb0']]) + G('a', [[0, '#7affd8', 0], [.5, '#8affd0', .7], [1, '#c58aff', 0]], 1, 0) + G('m1', [[0, '#4a3f8c'], [1, '#6d58a8']]) + G('m2', [[0, '#2e2766'], [1, '#4b3f88']]);
+    const stars = Array.from({ length: 34 }, () => `<circle cx="${(r() * 200).toFixed(0)}" cy="${(r() * 170).toFixed(0)}" r="${(.5 + r() * 1.3).toFixed(1)}" fill="#fff" opacity="${(.4 + r() * .6).toFixed(2)}"/>`).join('');
+    body = `<rect width="200" height="290" fill="url(#${id}s)"/>${stars}
+      <path d="M-10 ${70 + r() * 30} C50 ${30 + r() * 30} 120 ${110 + r() * 30} 210 ${50 + r() * 30}" stroke="url(#${id}a)" stroke-width="26" fill="none" opacity=".6"/>
+      <path d="M-10 ${100 + r() * 20} C60 ${70 + r() * 30} 130 ${130 + r() * 20} 210 ${80 + r() * 30}" stroke="url(#${id}a)" stroke-width="14" fill="none" opacity=".45"/>
+      ${(() => { const mx = (160 - r() * 120).toFixed(0); return `<circle cx="${mx}" cy="52" r="26" fill="#fff6d0" opacity=".15"/><circle cx="${mx}" cy="52" r="15" fill="#fff6d0"/>`; })()}
+      ${range(r, 210, 80, 7, `url(#${id}m1)`, '#e9e4ff', .95)}${range(r, 235, 55, 6, `url(#${id}m2)`, '#cfc6ff')}
+      <path d="M-10 255 Q60 238 120 250 T210 244 V300 H-10Z" fill="#2a2360"/>
+      ${[0, 1, 2, 3, 4, 5, 6].map(() => `<circle cx="${(r() * 200).toFixed(0)}" cy="${(150 + r() * 120).toFixed(0)}" r="1.8" fill="#fff7a8" opacity=".9"/>`).join('')}`;
+  } else if (s === 3) { // Wolkenmeer im Abendgold
+    defs = G('s', [[0, '#8a7fd6'], [.4, '#f0a8c8'], [.7, '#ffc89a'], [1, '#ffe6b8']]) + G('m1', [[0, '#7f6fc0'], [1, '#b395d0']]) + `<radialGradient id="${id}g"><stop offset="0" stop-color="#fff2c4"/><stop offset="1" stop-color="#ffc89a" stop-opacity="0"/></radialGradient>`;
+    body = `<rect width="200" height="290" fill="url(#${id}s)"/><circle cx="${sunX}" cy="180" r="80" fill="url(#${id}g)"/><circle cx="${sunX}" cy="180" r="22" fill="#fff4d6"/>
+      ${range(r, 200, 100, 5, `url(#${id}m1)`, '#fff0e6')}
+      <g>${Array.from({ length: 9 }, (_, i) => cloud(-10 + i * 26 + r() * 10, 200 + r() * 14, 1.1 + r() * .4, i % 2 ? '#fff6f0' : '#ffe9ef', .95)).join('')}</g>
+      <rect y="214" width="200" height="80" fill="#fff3f3"/>
+      ${Array.from({ length: 8 }, (_, i) => cloud(-10 + i * 30 + r() * 10, 228 + r() * 30, .9 + r() * .5, '#ffffff', .9)).join('')}`;
+  } else if (s === 4) { // Gewitter (13)
+    defs = G('s', [[0, '#4a4f6e'], [.6, '#7d8099'], [1, '#a9a7b8']]) + G('m1', [[0, '#5a5c78'], [1, '#7c7c94']]);
+    body = `<rect width="200" height="290" fill="url(#${id}s)"/>${cloud(40, 50, 1.6, '#6c6f8c', .9)}${cloud(150, 70, 1.4, '#5d6080', .9)}
+      ${range(r, 220, 70, 6, `url(#${id}m1)`, '#c9cbe0')}
+      ${Array.from({ length: 26 }, () => { const x = r() * 220, y = r() * 280; return `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l-6 14" stroke="#b9c8ff" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>`; }).join('')}
+      <path d="M-10 255 Q60 240 120 252 T210 246 V300 H-10Z" fill="#4b4d66"/>`;
+  } else { // Nebelmoor (13)
+    defs = G('s', [[0, '#6e6a8a'], [.6, '#a19cb3'], [1, '#c9c4d2']]) + G('m1', [[0, '#5f5b7a'], [1, '#8e89a4']]);
+    body = `<rect width="200" height="290" fill="url(#${id}s)"/><circle cx="${sunX}" cy="70" r="16" fill="#e7e4f0" opacity=".6"/>
+      ${range(r, 210, 90, 6, `url(#${id}m1)`, '#dad7e6', .9)}
+      <rect y="170" width="200" height="40" fill="#e6e3ee" opacity=".35"/><rect y="215" width="200" height="30" fill="#e6e3ee" opacity=".4"/>
+      <path d="M-10 250 Q60 236 120 248 T210 240 V300 H-10Z" fill="#59566f"/>
+      <path d="M30 252 v-30 M30 232 l-8 -8 M30 238 l9 -9 M170 250 v-26 M170 232 l-7 -7 M170 236 l8 -8" stroke="#3c3a50" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
+  }
+  return { defs, body, night: s === 2 || s >= 4 };
+}
+
+// kleine Begleiter je Exemplar (machen jede Karte einzigartig)
+function companions(k, r, night) {
+  const out = [];
+  const n = 3 + Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = 100 + side * (58 + r() * 26), y = 70 + r() * 150;
+    if (k === 0) out.push(`<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${(r() * 40 - 20).toFixed(0)})"><ellipse cx="-4" cy="0" rx="4.5" ry="6" fill="#ffb3d9"/><ellipse cx="4" cy="0" rx="4.5" ry="6" fill="#c9b8ff"/><rect x="-.8" y="-5" width="1.6" height="10" fill="#6b4fa8"/></g>`);
+    else if (k === 1) out.push(heart(x, y, .45 + r() * .3, ['#ff9ecf', '#ffb3c7', '#d6a8ff'][i % 3]));
+    else if (k === 2) out.push(`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="5" fill="#fff7a8" opacity=".25"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="2" fill="#fffbd0"/>`);
+    else out.push(`<path transform="translate(${x.toFixed(0)} ${y.toFixed(0)})" d="M-7 0 Q-3.5 -4 0 0 Q3.5 -4 7 0" stroke="${night ? '#fff' : '#6b5aa8'}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`);
+  }
+  for (let i = 0; i < 3; i++) out.push(sparkle(20 + r() * 160, 30 + r() * 220, 2.5 + r() * 3, '#fff', .9));
+  return out.join('');
+}
+
+const FONT = `ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', Nunito, system-ui, sans-serif`;
+const ACTION_WORD = { peek: 'Blick!', spy: 'Spion!', swap: 'Tausch!' };
+
+// v = Wert, k = Exemplar (0..COPIES(v)-1)
+export function cardSVG(v, k = 0, { w } = {}) {
+  if (typeof k === 'string') k = 'ABCD'.indexOf(k);
+  k = Math.max(0, Math.min(COPIES(v) - 1, k | 0));
   const id = U();
-  const [c1, c2, c3] = PAL[v];
-  const r = rarity(v);
+  const r = rng(v * 7919 + k * 104729 + 17);
   const a = ACTION(v);
-  const night = style === 'C';
-  const ink = '#4b3a78';
-  const frameGrad = r === 'legend' ? `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".25" stop-color="#ffc96b"/><stop offset=".5" stop-color="#fff6d6"/><stop offset=".75" stop-color="#e9a94a"/><stop offset="1" stop-color="#fff1a8"/></linearGradient>`
-    : r === 'epic' ? `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd1ec"/><stop offset=".33" stop-color="#d8ccff"/><stop offset=".66" stop-color="#bfefff"/><stop offset="1" stop-color="#fff0b8"/></linearGradient>`
-    : r === 'rare' ? `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="${c2}"/></linearGradient>`
-    : r === 'gloom' ? `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4e7f0"/><stop offset="1" stop-color="#b9c0d4"/></linearGradient>`
-    : `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="${c1}"/></linearGradient>`;
-
-  // Hintergrund je Stil
-  let bg = '', fg = '';
-  if (style === 'A') { // Aquarell-Traum: weicher Himmel, Hügel, Wölkchen
-    bg = `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset=".7" stop-color="${c2}"/><stop offset="1" stop-color="#fff7ee"/></linearGradient>`;
-    fg = `<rect x="10" y="10" width="180" height="270" rx="16" fill="url(#${id}b)"/>
-      <circle cx="44" cy="70" r="40" fill="#fff" opacity=".35"/><circle cx="160" cy="210" r="48" fill="#fff" opacity=".25"/>
-      <g fill="#fff" opacity=".8"><ellipse cx="150" cy="70" rx="22" ry="8"/><ellipse cx="160" cy="64" rx="12" ry="8"/><ellipse cx="46" cy="232" rx="18" ry="6"/></g>
-      <path d="M10 236 Q60 214 110 232 T190 226 V270 a10 10 0 0 1 -10 10 H20 a10 10 0 0 1 -10 -10Z" fill="#c9f2d9" opacity=".8"/>`;
-  } else if (style === 'B') { // Liquid Glass: Glasmedaillon, Schillern, Glanzkante
-    bg = `<radialGradient id="${id}b" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient>
-      <linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd6f0" stop-opacity=".6"/><stop offset=".5" stop-color="#d6fff4" stop-opacity=".2"/><stop offset="1" stop-color="#d6e0ff" stop-opacity=".6"/></linearGradient>`;
-    fg = `<rect x="10" y="10" width="180" height="270" rx="16" fill="url(#${id}b)"/>
-      <rect x="10" y="10" width="180" height="270" rx="16" fill="url(#${id}h)"/>
-      <circle cx="100" cy="150" r="78" fill="#fff" opacity=".32" stroke="#fff" stroke-width="3"/>
-      <path d="M40 104 A70 70 0 0 1 120 76" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" opacity=".55"/>
-      <circle cx="40" cy="240" r="10" fill="#fff" opacity=".35"/><circle cx="160" cy="60" r="7" fill="#fff" opacity=".4"/><circle cx="168" cy="250" r="5" fill="#fff" opacity=".45"/>`;
-  } else { // Sternennacht
-    bg = `<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2f6e"/><stop offset=".6" stop-color="#6b4fa8"/><stop offset="1" stop-color="${c3}"/></linearGradient>
-      <radialGradient id="${id}g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${c1}" stop-opacity=".9"/><stop offset="1" stop-color="${c1}" stop-opacity="0"/></radialGradient>`;
-    const stars = Array.from({ length: 22 }, (_, i) => { const x = 18 + ((i * 53) % 166), y = 20 + ((i * 97) % 250); return `<circle cx="${x}" cy="${y}" r="${(i % 3) * .6 + .8}" fill="#fff" opacity="${.5 + (i % 2) * .4}"/>`; }).join('');
-    fg = `<rect x="10" y="10" width="180" height="270" rx="16" fill="url(#${id}b)"/>${stars}
-      <circle cx="100" cy="150" r="80" fill="url(#${id}g)"/>
-      <path d="M120 40 L144 30 L164 44 M24 214 L40 200 L58 210" stroke="#fff" stroke-width="1" opacity=".6" fill="none"/>`;
+  const sc = scene(v, k, id, r);
+  const legend = v === 0, gloom = v === 13;
+  const ink = '#3b2c6b';
+  const frame = legend
+    ? `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".25" stop-color="#f2b955"/><stop offset=".5" stop-color="#fff6d6"/><stop offset=".75" stop-color="#d9973a"/><stop offset="1" stop-color="#fff1a8"/></linearGradient>`
+    : `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="${gloom ? '#d6d6e2' : '#f6eefc'}"/></linearGradient>`;
+  const holo = legend ? `<linearGradient id="${id}holo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ecf"/><stop offset=".2" stop-color="#ffd38a"/><stop offset=".4" stop-color="#fff6a8" stop-opacity="0"/><stop offset=".6" stop-color="#9fe3c9"/><stop offset=".8" stop-color="#a7b8ff" stop-opacity="0"/><stop offset="1" stop-color="#e3c2ff"/></linearGradient>` : '';
+  const flip = k % 2 === 1;
+  const mScale = 1.08;
+  const motifG = `<g transform="translate(${flip ? 200 : 0} 8) scale(${flip ? -1 : 1} 1) translate(100 150) scale(${mScale}) translate(-100 -150)">${motif(v, '#4b3a78', sc.night)}</g>`;
+  const glow = `<ellipse cx="100" cy="164" rx="70" ry="64" fill="#fff" opacity="${sc.night ? .14 : .28}"/>`;
+  const rays = legend ? `<g opacity=".5">${Array.from({ length: 14 }, (_, i) => { const d = i * Math.PI / 7; return `<path d="M100 160 L${(100 + 160 * Math.cos(d - .06)).toFixed(0)} ${(160 + 160 * Math.sin(d - .06)).toFixed(0)} L${(100 + 160 * Math.cos(d + .06)).toFixed(0)} ${(160 + 160 * Math.sin(d + .06)).toFixed(0)}Z" fill="#fff6c2" opacity=".35"/>`; }).join('')}</g>` : '';
+  const num = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})"><text x="0" y="0" text-anchor="middle" font-family="${FONT}" font-weight="900" font-size="${v >= 10 ? 38 : 46}" letter-spacing="${v >= 10 ? -1 : 0}"
+      fill="${legend ? `url(#${id}f)` : '#fff'}" stroke="${legend ? '#7a4a0c' : gloom ? '#3a3c55' : ink}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${v}</text>${v === 6 || v === 9 ? `<rect x="-11" y="5" width="22" height="5" rx="2.5" fill="#fff" stroke="${ink}" stroke-width="2"/>` : ''}</g>`;
+  let banner;
+  if (a) {
+    const pc = { peek: ['#8f7ad6', '#fff6c2'], spy: ['#e07a4f', '#fff0e0'], swap: ['#2fb89a', '#e6fff6'] }[a];
+    banner = `<defs><path id="${id}arc" d="M22 262 Q100 232 178 262"/></defs>
+      <text font-family="${FONT}" font-weight="900" font-size="31" font-style="italic" letter-spacing="1" fill="${pc[1]}" stroke="${pc[0]}" stroke-width="6" paint-order="stroke" stroke-linejoin="round" text-anchor="middle"><textPath href="#${id}arc" startOffset="50%">${ACTION_WORD[a]}</textPath></text>
+      ${actionIcon(a, 100, 274, pc[0])}`;
+  } else {
+    banner = `<g transform="translate(84 266)"><rect x="-64" y="-11" width="128" height="22" rx="11" fill="${sc.night ? 'rgba(20,14,50,.45)' : 'rgba(255,255,255,.75)'}"/>
+      <text y="4.5" text-anchor="middle" font-family="${FONT}" font-weight="800" font-size="12" fill="${sc.night ? '#fff' : ink}">${CARD_INFO[v].name}</text></g>`;
   }
-
-  // Seltenheits-Extras
-  let extra = '';
-  if (r === 'legend') {
-    extra = `<g opacity=".9">${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(d => `<path d="M100 150 L${100 + 120 * Math.cos(d * Math.PI / 180)} ${150 + 120 * Math.sin(d * Math.PI / 180)}" stroke="#fff6c2" stroke-width="5" opacity=".25"/>`).join('')}</g>`
-      + `<path d="M84 28 L90 16 L100 26 L110 16 L116 28Z" fill="#ffd76a" stroke="#e9a94a" stroke-width="1.5"/><circle cx="100" cy="20" r="2.5" fill="#ff9ecf"/>`
-      + `<rect x="10" y="10" width="180" height="270" fill="url(#${id}holo)" opacity=".35"/>`
-      + [[24, 60, 5], [176, 62, 6], [26, 120, 4], [178, 200, 5], [150, 236, 4], [40, 226, 5], [168, 140, 3], [62, 40, 3]].map(([x, y, rr]) => sparkle(x, y, rr, '#fff6c2')).join('');
-  } else if (r === 'epic') {
-    extra = `${sparkle(30, 110, 4, '#fff')}${sparkle(172, 120, 4, '#fff')}${sparkle(30, 200, 3, '#fff')}`;
-  }
-
-  const numFill = night ? '#fff' : ink;
-  const numBadge = (x, y, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot})">
-    <circle r="19" fill="${r === 'legend' ? `url(#${id}f)` : night ? 'rgba(255,255,255,.18)' : '#fff'}" stroke="${r === 'legend' ? '#e9a94a' : c3}" stroke-width="2.5"/>
-    <text y="7.5" text-anchor="middle" font-family="ui-rounded, 'SF Pro Rounded', Nunito, system-ui, sans-serif" font-weight="900" font-size="${v >= 10 ? 19 : 22}" fill="${r === 'legend' ? '#8a5a12' : numFill}">${v}</text></g>`;
-  const label = a
-    ? `<g transform="translate(100 258)"><rect x="-46" y="-13" width="92" height="26" rx="13" fill="${night ? 'rgba(255,255,255,.2)' : '#fff'}" stroke="${c3}" stroke-width="2"/>${actionIcon(a, -30, 0, night ? '#fff' : c3)}<text x="10" y="5" text-anchor="middle" font-family="ui-rounded, Nunito, system-ui, sans-serif" font-weight="900" font-size="11.5" letter-spacing=".6" fill="${night ? '#fff' : ink}">${ACTION_LABEL[a]}</text></g>`
-    : `<text x="100" y="263" text-anchor="middle" font-family="ui-rounded, Nunito, system-ui, sans-serif" font-weight="800" font-size="11" fill="${night ? '#f3ecff' : ink}" opacity=".85">${CARD_INFO[v].name}</text>`;
-  const big = `<text x="100" y="${a ? 236 : 240}" text-anchor="middle" font-family="ui-rounded, 'SF Pro Rounded', Nunito, system-ui, sans-serif" font-weight="900" font-size="34"
-    fill="${night ? '#fff' : '#fff'}" stroke="${night ? c3 : ink}" stroke-width="${night ? 1.5 : 2}" paint-order="stroke" opacity=".95">${v}</text>`;
-
+  const grain = `<filter id="${id}n" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${v * 4 + k}"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0"/></filter>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 290"${w ? ` width="${w}"` : ''} class="cardart">
-    <defs>${frameGrad}${bg}${r === 'legend' ? `<linearGradient id="${id}holo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ecf"/><stop offset=".2" stop-color="#ffd38a"/><stop offset=".4" stop-color="#fff6a8" stop-opacity="0"/><stop offset=".6" stop-color="#9fe3c9"/><stop offset=".8" stop-color="#a7b8ff" stop-opacity="0"/><stop offset="1" stop-color="#e3c2ff"/></linearGradient>` : ''}<clipPath id="${id}c"><rect x="10" y="10" width="180" height="270" rx="16"/></clipPath></defs>
-    <rect x="0" y="0" width="200" height="290" rx="22" fill="url(#${id}f)"/>
-    ${r === 'legend' ? `<rect x="4" y="4" width="192" height="282" rx="19" fill="none" stroke="#fff" stroke-width="1.5" opacity=".8"/>` : ''}
-    <g clip-path="url(#${id}c)">${fg}${extra}<g>${motif(v, ink, night)}</g>${big}</g>
-    ${numBadge(34, 36)}
-    ${label}
+    <defs>${frame}${holo}${sc.defs}${grain}<clipPath id="${id}c"><rect x="8" y="8" width="184" height="274" rx="14"/></clipPath></defs>
+    <rect width="200" height="290" rx="20" fill="url(#${id}f)"/>
+    <g clip-path="url(#${id}c)">${sc.body}${rays}${glow}${companions(k, r, sc.night)}${motifG}
+      ${legend ? `<rect width="200" height="290" fill="url(#${id}holo)" opacity=".28"/>` : ''}
+      <rect width="200" height="290" filter="url(#${id}n)"/>
+      <rect x="8" y="8" width="184" height="274" rx="14" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/></g>
+    ${legend ? `<rect x="3.5" y="3.5" width="193" height="283" rx="17" fill="none" stroke="#fff" stroke-width="1.5" opacity=".8"/><path d="M88 22 L93 12 L100 20 L107 12 L112 22Z" fill="#ffd76a" stroke="#c98a2a" stroke-width="1.2" transform="translate(68 0)"/>` : ''}
+    ${num(34, 52, 0)}${a ? '' : num(170, 246, 180)}
+    ${banner}
   </svg>`;
 }
+export const SCENE_NAMES = SCENES;

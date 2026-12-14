@@ -1,17 +1,16 @@
-<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Kartenauswahl</title>
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Kartenübersicht</title>
 <style>
 body{margin:0;font-family:ui-rounded,system-ui,sans-serif;background:linear-gradient(160deg,#cfc6ff,#ffd6ea 50%,#ffe9d2);color:#4b3a78}
-h1{text-align:center;margin:18px 0 4px;font-size:30px}.sub{text-align:center;margin:0 0 14px;font-weight:700}
-.grid{display:grid;grid-template-columns:70px repeat(3,170px);gap:10px 18px;justify-content:center;align-items:center;padding:0 20px 24px}
-.h{font-weight:900;text-align:center;font-size:18px}.v{font-weight:900;font-size:26px;text-align:center}.v small{display:block;font-size:11px;font-weight:700}
-.c{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:13px}.c svg{width:150px;height:auto;filter:drop-shadow(0 6px 10px rgba(90,60,160,.35))}
-</style></head><body><h1 id="t"></h1><p class="sub" id="s"></p><div class="grid" id="g"></div>
+h1{text-align:center;margin:16px 0 2px;font-size:28px}.sub{text-align:center;margin:0 0 12px;font-weight:700}
+.grid{display:grid;grid-template-columns:86px repeat(4,150px);gap:10px 14px;justify-content:center;align-items:center;padding:0 20px 20px}
+.h{font-weight:900;text-align:center;font-size:15px}.v{font-weight:900;font-size:26px;text-align:center}.v small{display:block;font-size:11px;font-weight:700}
+.c{display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:800;font-size:12px}.c svg{width:140px;height:auto;filter:drop-shadow(0 6px 10px rgba(90,60,160,.35))}
+</style></head><body><h1 id="t"></h1><p class="sub">Jede der 52 Karten ist ein eigenes Bild</p><div class="grid" id="g"></div>
 <script type="module">
-import { cardSVG, CARD_INFO } from '../js/cards.js';
+import { cardSVG, CARD_INFO, COPIES, SCENE_NAMES } from '../js/cards.js';
 const q = new URLSearchParams(location.search); const from = +(q.get('from')||0), to = +(q.get('to')||13);
-document.getElementById('t').textContent = 'Tiefstapler – Kartenauswahl ' + (q.get('part')||'');
-document.getElementById('s').textContent = 'Wähle pro Wert A, B oder C  (z. B. „0B, 1A, 2C …“)';
-let h = '<div></div><div class="h">A · Aquarell-Traum</div><div class="h">B · Liquid Glass</div><div class="h">C · Sternennacht</div>';
-for (let v = from; v <= to; v++) h += `<div class="v">${v}<small>${CARD_INFO[v].name}</small></div>` + ['A','B','C'].map(s => `<div class="c">${cardSVG(v, s)}<span>${v}${s}</span></div>`).join('');
+document.getElementById('t').textContent = 'Tiefstapler – neues Deck ' + (q.get('part')||'');
+let h = '<div></div>' + SCENE_NAMES.map((s,i)=>`<div class="h">${'ABCD'[i]} · ${s}</div>`).join('');
+for (let v = from; v <= to; v++) { h += `<div class="v">${v}<small>${CARD_INFO[v].name}</small></div>`; for (let k = 0; k < 4; k++) h += k < COPIES(v) ? `<div class="c">${cardSVG(v, k)}<span>${v}${'ABCD'[k]}</span></div>` : '<div></div>'; }
 document.getElementById('g').innerHTML = h;
 </script></body></html>

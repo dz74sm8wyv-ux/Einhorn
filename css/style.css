@@ -14,7 +14,10 @@ body { background: #f7c6e0; padding: env(safe-area-inset-top) env(safe-area-inse
 
 /* ---------- Traumlandschaft ---------- */
 #scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-#scene svg { width: 100%; height: 100%; display: block; }
+#scene::before { content: ''; position: absolute; inset: -3%; background: #e9c8ee url(../img/bg-s.jpg) center 42% / cover no-repeat; animation: kenburns 48s ease-in-out infinite alternate; }
+@media (min-width: 900px), (min-resolution: 2dppx) { #scene::before { background-image: url(../img/bg.jpg); } }
+@keyframes kenburns { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.07) translate(-1.2%, -.8%); } }
+#scene svg { position: relative; width: 100%; height: 100%; display: block; }
 #scene .cloud { animation: drift 60s linear infinite; }
 #scene .c2 { animation-duration: 85s; animation-delay: -30s; }
 #scene .c3 { animation-duration: 70s; animation-delay: -50s; }
