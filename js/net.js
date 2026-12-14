@@ -145,6 +145,7 @@ export class Host {
     this.push();
   }
   onConn() {
+    if (this.closed) return;
     if (this.mesh.connected) {
       this.mesh.publish(this.base + '/host', JSON.stringify({ pub: pubOnly(this.hostKey.pub) }), true);
       this.mesh.publish(this.base + '/hp', '1', true);
@@ -153,6 +154,7 @@ export class Host {
     } else this.h.onStatus?.('Keine Verbindung – erneuter Versuch …');
   }
   async onMsg(topic, payload) {
+    if (this.closed) return;
     const rest = topic.slice(this.base.length + 1);
     if (rest.startsWith('pr/')) {
       const id = rest.slice(3);
@@ -235,6 +237,7 @@ export class Host {
     else if (msg.k === 'error') this.h.onError?.(msg.error);
   }
   push() {
+    if (this.closed) return;
     this.save();
     const lobby = this.lobbyMsg();
     this.h.onLobby?.(lobby);

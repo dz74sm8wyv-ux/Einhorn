@@ -99,6 +99,12 @@ await h.reload(); await h.click('#resume'); await h.waitForSelector('.table', { 
 await h.waitForFunction(() => document.querySelectorAll('.opp .dot.on').length === 2, null, { timeout: 30000 });
 console.log('Host resumed, all reconnected');
 await h.screenshot({ path: SHOTS + '/10-final.png' });
+// Gastgeber schließt den Raum -> alle landen auf der Startseite
+await h.click('[data-act="menu"]'); await h.click('#m-lv'); await h.click('#mok');
+await h.waitForSelector('#create', { timeout: 5000 }); await h.waitForTimeout(3000);
+if (!(await h.$('#create'))) throw new Error('Host nicht auf Startseite');
+await c.waitForSelector('#create', { timeout: 15000 });
+console.log('Room closed OK');
 await browser.close();
 if (rounds < 2) { console.log('FAIL'); process.exit(1); }
 console.log('E2E OK');

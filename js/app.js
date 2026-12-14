@@ -117,8 +117,8 @@ function home(prefillCode = '') {
 
 const handlers = {
   onStatus: s => { status = s; renderStatus(); },
-  onLobby: l => { lobby = l; if (!l.started) renderLobby(); },
-  onView: v => { view = v; render(); },
+  onLobby: l => { if (!net) return; lobby = l; if (!l.started) renderLobby(); },
+  onView: v => { if (!net) return; view = v; render(); },
   onReveal: r => { revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
   onError: e => toast(e),
   onFatal: e => { toast(e, 4000); localStorage.removeItem('ts-last'); home(); },
