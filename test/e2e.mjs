@@ -76,7 +76,7 @@ while (rounds < 2 && turns < 400) {
     if (await has('button[data-act="skipAbility"]')) {
       const pr = await p.textContent('.prompt');
       if (!seen.has(pr.slice(0, 4))) { seen.add(pr.slice(0, 4)); await p.screenshot({ path: SHOTS + `/05-ability-${seen.size}.png` }); }
-      if (pr.includes('Tausch') && await has('[data-own="0"]')) {
+      if (pr.includes('Swap') && await has('[data-own="0"]')) {
         await p.click('[data-own="0"]'); await p.click('[data-opp].pick');
       } else if (await has('[data-own].pick')) await p.click('[data-own].pick');
       else if (await has('[data-opp].pick')) await p.click('[data-opp].pick');
