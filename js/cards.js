@@ -269,7 +269,7 @@ function companions(k, r, night) {
 }
 
 const FONT = `ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', Nunito, system-ui, sans-serif`;
-const ACTION_WORD = { peek: 'Blick!', spy: 'Spion!', swap: 'Tausch!' };
+const ACTION_WORD = { peek: 'Peek!', spy: 'Spy!', swap: 'Swap!' };
 
 // v = Wert, k = Exemplar (0..COPIES(v)-1)
 export function cardSVG(v, k = 0, { w } = {}) {
@@ -316,3 +316,61 @@ export function cardSVG(v, k = 0, { w } = {}) {
   </svg>`;
 }
 export const SCENE_NAMES = SCENES;
+
+// ---------- Rückseiten (punktsymmetrisch, damit sie gedreht gleich aussehen) ----------
+export const BACK_NAMES = ['Sternenportal', 'Opal-Glas', 'Mondgebirge'];
+export function cardBackSVG(style = 0, { w } = {}) {
+  const id = U();
+  const r = rng(4242 + style);
+  const sym = g => `<g>${g}</g><g transform="rotate(180 100 145)">${g}</g>`;
+  let defs = '', body = '';
+  if (style === 0) { // Sternenportal
+    defs = `<radialGradient id="${id}s" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#6b4fc8"/><stop offset=".55" stop-color="#2f2470"/><stop offset="1" stop-color="#171235"/></radialGradient>
+      <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ecf"/><stop offset=".25" stop-color="#ffd38a"/><stop offset=".5" stop-color="#9fe3c9"/><stop offset=".75" stop-color="#8fb8ff"/><stop offset="1" stop-color="#d6a8ff"/></linearGradient>
+      <radialGradient id="${id}g"><stop offset="0" stop-color="#fff6d0" stop-opacity=".9"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></radialGradient>`;
+    const stars = Array.from({ length: 30 }, () => `<circle cx="${(10 + r() * 180).toFixed(0)}" cy="${(10 + r() * 135).toFixed(0)}" r="${(.5 + r() * 1.2).toFixed(1)}" fill="#fff" opacity="${(.4 + r() * .6).toFixed(2)}"/>`).join('');
+    const rays = Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12; return `<path d="M100 145 L${(100 + 140 * Math.cos(a - .04)).toFixed(0)} ${(145 + 140 * Math.sin(a - .04)).toFixed(0)} L${(100 + 140 * Math.cos(a + .04)).toFixed(0)} ${(145 + 140 * Math.sin(a + .04)).toFixed(0)}Z" fill="#c9b8ff" opacity="${i % 2 ? .08 : .14}"/>`; }).join('');
+    body = `<rect width="200" height="290" fill="url(#${id}s)"/>${rays}${sym(stars)}
+      <circle cx="100" cy="145" r="62" fill="none" stroke="url(#${id}r)" stroke-width="5"/>
+      <circle cx="100" cy="145" r="52" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-dasharray="2 5"/>
+      <circle cx="100" cy="145" r="46" fill="url(#${id}g)" opacity=".35"/>
+      ${Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return sparkle(100 + 62 * Math.cos(a), 145 + 62 * Math.sin(a), i % 2 ? 4 : 7, '#fff6c2'); }).join('')}
+      <path d="M100 112 L108 137 L134 145 L108 153 L100 178 L92 153 L66 145 L92 137Z" fill="#fff6d6" stroke="#ffd38a" stroke-width="1.5"/>
+      <circle cx="100" cy="145" r="7" fill="url(#${id}r)"/>`;
+  } else if (style === 1) { // Opal-Glas: schillernde Facetten
+    defs = `<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd1ec"/><stop offset=".3" stop-color="#d8ccff"/><stop offset=".6" stop-color="#bfefff"/><stop offset="1" stop-color="#fff0b8"/></linearGradient>
+      <linearGradient id="${id}h" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#6b4fa8" stop-opacity="0"/><stop offset="1" stop-color="#6b4fa8" stop-opacity=".25"/></linearGradient>`;
+    let tri = '';
+    const cols = ['#ff9ecf', '#b9a3ff', '#8fd3ff', '#8fe3c0', '#ffd98a', '#e3a8ff', '#ffb38f'];
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) {
+      const X = x * 36 - 8, Y = y * 38 - 6, o = (y % 2) * 18;
+      const c1 = cols[Math.floor(r() * 7)], c2 = cols[Math.floor(r() * 7)];
+      tri += `<path d="M${X + o} ${Y} L${X + o + 36} ${Y} L${X + o + 18} ${Y + 38}Z" fill="${c1}" opacity="${(.55 + r() * .45).toFixed(2)}"/><path d="M${X + o + 18} ${Y + 38} L${X + o + 36} ${Y} L${X + o + 54} ${Y + 38}Z" fill="${c2}" opacity="${(.55 + r() * .45).toFixed(2)}"/>`;
+    }
+    body = `<rect width="200" height="290" fill="url(#${id}s)"/>${sym(`<g clip-path="url(#${id}half)">${tri}</g>`)}
+      <rect width="200" height="290" fill="url(#${id}h)"/>
+      <g transform="translate(100 145)"><circle r="58" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="2.5"/><path d="M0 -50 L36 0 L0 50 L-36 0Z" fill="#fff" fill-opacity=".75" stroke="#fff" stroke-width="3"/>
+      <path d="M0 -50 L12 0 L0 50 L-12 0Z M-36 0 L36 0" stroke="#c9a8ff" stroke-width="1.5" fill="none"/>
+      ${sparkle(0, 0, 10, '#fff')}</g>
+      ${sparkle(40, 50, 5, '#fff')}${sparkle(160, 240, 5, '#fff')}${sparkle(160, 50, 3, '#fff')}${sparkle(40, 240, 3, '#fff')}`;
+    defs += `<clipPath id="${id}half"><rect width="200" height="145"/></clipPath>`;
+  } else { // Mondgebirge: gespiegelte Berglandschaft
+    defs = `<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2160"/><stop offset=".5" stop-color="#8a6fd0"/><stop offset="1" stop-color="#2a2160"/></linearGradient>
+      <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4aa8"/><stop offset="1" stop-color="#c9a8e8"/></linearGradient>
+      <radialGradient id="${id}g"><stop offset="0" stop-color="#fff2c4"/><stop offset=".4" stop-color="#ffc8e0" stop-opacity=".6"/><stop offset="1" stop-color="#ffc8e0" stop-opacity="0"/></radialGradient>`;
+    const stars = Array.from({ length: 22 }, () => `<circle cx="${(10 + r() * 180).toFixed(0)}" cy="${(12 + r() * 70).toFixed(0)}" r="${(.5 + r() * 1.1).toFixed(1)}" fill="#fff" opacity="${(.4 + r() * .6).toFixed(2)}"/>`).join('');
+    const half = `${stars}${range(rng(77), 145, 62, 7, `url(#${id}m)`, '#fff4fb')}${range(rng(91), 145, 36, 6, '#4a3c90', '#e6dcff')}`;
+    defs += `<clipPath id="${id}top"><rect width="200" height="145"/></clipPath>`;
+    body = `<rect width="200" height="290" fill="url(#${id}s)"/><circle cx="100" cy="145" r="80" fill="url(#${id}g)"/>${sym(`<g clip-path="url(#${id}top)">${half}</g>`)}
+      <rect y="142" width="200" height="6" fill="#ffe9f4" opacity=".7"/>
+      <circle cx="100" cy="145" r="24" fill="#fff6dc" stroke="#ffd38a" stroke-width="2"/>
+      <circle cx="108" cy="139" r="20" fill="#e6d8ff" opacity=".0"/>
+      ${rainbowArc(100, 145, 44, 4, .9)}<g transform="rotate(180 100 145)">${rainbowArc(100, 145, 44, 4, .9)}</g>
+      ${sparkle(100, 145, 9, '#fff')}`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 290"${w ? ` width="${w}"` : ''} class="cardart back">
+    <defs>${defs}<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf8"/><stop offset=".5" stop-color="#f3e6ff"/><stop offset="1" stop-color="#fff6e0"/></linearGradient><clipPath id="${id}c"><rect x="8" y="8" width="184" height="274" rx="14"/></clipPath></defs>
+    <rect width="200" height="290" rx="20" fill="url(#${id}f)"/>
+    <g clip-path="url(#${id}c)">${body}<rect x="14" y="14" width="172" height="262" rx="10" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/></g>
+  </svg>`;
+}

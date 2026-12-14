@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Rückseiten</title>
+<style>body{margin:0;font-family:ui-rounded,system-ui,sans-serif;background:linear-gradient(160deg,#cfc6ff,#ffd6ea 50%,#ffe9d2);color:#4b3a78}
+h1{text-align:center;margin:16px 0 2px;font-size:28px}.sub{text-align:center;margin:0 0 12px;font-weight:700}
+.row{display:flex;gap:28px;justify-content:center;padding:6px 20px 24px}.c{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:900;font-size:16px}
+.c svg{width:200px;height:auto;filter:drop-shadow(0 8px 14px rgba(90,60,160,.4))}</style></head><body>
+<h1>Tiefstapler – Rückseiten</h1><p class="sub">Wähle eine: A, B oder C</p><div class="row" id="g"></div>
+<script type="module">import { cardBackSVG, BACK_NAMES } from '../js/cards.js';
+document.getElementById('g').innerHTML = BACK_NAMES.map((n,i)=>`<div class="c">${cardBackSVG(i)}<span>${'ABC'[i]} · ${n}</span></div>`).join('');</script></body></html>
