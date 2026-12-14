@@ -477,3 +477,28 @@ table.sheet .zero { color: #2fb89a; }
 /* Zauber-Effekte laufen nie über Dialogen */
 #modal { z-index: 40; }
 #toast { z-index: 45; }
+/* Lebendige Einhörner: Galopp und gemütliches Laufen */
+#amb .walker { will-change: transform; }
+#amb .uni .lg, #amb .uni .hd, #amb .uni .tl, #amb .uni .bd { transform-box: view-box; }
+#amb .uni .bd { transform-origin: 0 0; }
+#amb .gallop .bd { animation: gbody .62s cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes gbody { 0%,100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-30px) rotate(-5deg); } 50% { transform: translateY(-38px) rotate(2deg); } 75% { transform: translateY(-14px) rotate(5deg); } }
+#amb .gallop .f1 { animation: gfront .62s ease-in-out infinite; } #amb .gallop .f2 { animation: gfront .62s ease-in-out -.06s infinite; }
+#amb .gallop .b1 { animation: gback .62s ease-in-out infinite; } #amb .gallop .b2 { animation: gback .62s ease-in-out -.06s infinite; }
+@keyframes gfront { 0%,100% { transform: rotate(-8deg); } 30% { transform: rotate(-42deg); } 60% { transform: rotate(-20deg); } 80% { transform: rotate(22deg); } }
+@keyframes gback { 0%,100% { transform: rotate(24deg); } 30% { transform: rotate(38deg); } 55% { transform: rotate(-6deg); } 80% { transform: rotate(-30deg); } }
+#amb .gallop .hd { animation: ghead .62s ease-in-out infinite; }
+@keyframes ghead { 0%,100% { transform: rotate(4deg); } 50% { transform: rotate(-7deg); } }
+#amb .gallop .tl { animation: gtail .62s ease-in-out infinite; }
+@keyframes gtail { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(16deg); } }
+#amb .walk .f1, #amb .walk .b2 { animation: wleg 1.15s ease-in-out infinite; }
+#amb .walk .f2, #amb .walk .b1 { animation: wleg 1.15s ease-in-out -.575s infinite; }
+@keyframes wleg { 0%,100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }
+#amb .walk .bd { animation: wbody .575s ease-in-out infinite; }
+@keyframes wbody { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+#amb .walk .hd { animation: whead 1.15s ease-in-out infinite; }
+@keyframes whead { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+#amb .walk .tl { animation: gtail 1.6s ease-in-out infinite; }
+#amb .kissing .walk .lg, #amb .kissing .walk .bd { animation: none; }
+#amb .kissing .walk .hd { animation: kisshead 3.4s ease-in-out infinite; }
+@keyframes kisshead { 0%,100% { transform: rotate(0); } 35%,65% { transform: rotate(12deg); } }
