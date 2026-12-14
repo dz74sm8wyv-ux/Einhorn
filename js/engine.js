@@ -215,12 +215,12 @@ export function applyAction(state, pid, a) {
           fx(state, { kind: 'exchange', p: pi, idx, from, ok: true, set: true });
           log(state, `${name} legt Zwillinge ab: ${sel.length}× ${sel[0].v} – nur noch ${me.cards.length} Karten.`);
         } else {
-          // Kein Satz: aufgedeckte Karten wieder verdecken, gezogene Karte auf die Ablage, Zug verloren
+          // Keine Zwillinge (Hausregel): Karten wieder verdecken, die gezogene Karte kommt zusätzlich verdeckt auf die Hand
           for (const c of sel) c.up = false;
-          nc.up = true;
-          state.discard.push(nc);
-          fx(state, { kind: 'exchange', p: pi, idx, from, ok: false, set: true });
-          log(state, `${name}: kein Satz (${sel.map(c => c.v).join(', ')}) – Karten wieder verdeckt, die ${nc.v} kommt auf die Ablage.`);
+          nc.up = false;
+          me.cards.push(nc);
+          fx(state, { kind: 'exchange', p: pi, idx, from, ok: false, set: true, add: me.cards.length - 1 });
+          log(state, `${name}: keine Zwillinge (${sel.map(c => c.v).join(', ')}) – Karten wieder verdeckt, die gezogene Karte kommt dazu (jetzt ${me.cards.length} Karten).`);
         }
       }
       endTurn(state);

@@ -1,6 +1,6 @@
-import { Host, Client, CODE_RE } from './net.js?v=14';
-import { abilityOf, EMOTES } from './engine.js?v=14';
-import { cardSVG, cardBackSVG } from './cards.js?v=14';
+import { Host, Client, CODE_RE } from './net.js?v=15';
+import { abilityOf, EMOTES } from './engine.js?v=15';
+import { cardSVG, cardBackSVG } from './cards.js?v=15';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -93,7 +93,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=14" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=15" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Name</label><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
     <div class="panel"><button id="create">Neuen Raum erstellen</button></div>
     <div class="panel"><label class="muted" for="code">Raumcode</label>
@@ -239,8 +239,10 @@ function playFx(f, v) {
     const src = f.from === 'deck' ? deck : disc;
     if (f.set && !f.ok) {
       f.idx.forEach(i => glitter($card(f.p, i), 6));
-      fly(src, disc, backImg());
-      seat?.classList.add('shake'); fxBanner(`❌ Keine Zwillinge – ${v.players[f.p].name} verliert den Zug`, 'soft');
+      const added = $card(f.p, f.add ?? v.players[f.p].cards.length - 1);
+      fly(src, added, backImg());
+      setTimeout(() => glitter(added, 10, '➕'), 650);
+      seat?.classList.add('shake'); fxBanner(`❌ Keine Zwillinge – ${v.players[f.p].name} muss die Karte aufnehmen`, 'soft');
     } else {
       // alte Karte(n) fliegen auf die Ablage, die neue Karte fliegt an ihren Platz
       (f.set ? f.idx : [f.idx[0]]).forEach((i, k) => setTimeout(() => fly($card(f.p, Math.min(i, v.players[f.p].cards.length - 1)) || tgt, disc, backImg(), 600), k * 120));
@@ -356,7 +358,7 @@ function render() {
     }).join('');
     return `<div data-p="${pi}" class="opp ${v.turn === pi && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}">
       <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${esc(p.name)} ${v.caller === pi ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${p.total} P</span></div>
-      <div class="hand">${cards}</div></div>`;
+      <div class="hand"${p.cards.length > 4 ? ` style="--card-w: calc(var(--ow) * ${(4 / p.cards.length).toFixed(3)})"` : ''}>${cards}</div></div>`;
   }).join('');
 
   const myCards = me.cards.map((c, i) => {
@@ -388,7 +390,7 @@ function render() {
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm"><span>${esc(me.name)} (du) ${v.caller === v.me ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${me.total} Punkte</span></div>
-      <div class="hand">${myCards}</div>
+      <div class="hand"${me.cards.length > 4 ? ` style="--card-w: calc(var(--mw) * ${(4 / me.cards.length).toFixed(3)})"` : ''}>${myCards}</div>
     </section>
     <div class="actions">${buttons}</div>
   </div>`;
@@ -399,7 +401,7 @@ function render() {
     if (pv.caller === null && v.caller !== null) { fxBurst(); fxBanner(`🦄 ${v.players[v.caller].name}: Einhorn!`, 'big'); }
     else if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) fxBanner(v.caller !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨');
     if (v.phase === 'ability' && pv.phase !== 'ability') fxBanner(`${AB[v.ability].icon} ${AB[v.ability].name}${myTurn ? '' : ' – ' + turnName}`, myTurn ? '' : 'soft');
-    if (pv.phase === 'drawn' && v.phase !== 'drawn' && v.log.at(-1)?.includes('kein Satz')) { document.querySelector('.mine')?.classList.add('shake'); }
+    if (pv.phase === 'drawn' && v.phase !== 'drawn' && v.log.at(-1)?.includes('keine Zwillinge')) { document.querySelector('.mine')?.classList.add('shake'); }
   }
   if (pv && newRound && v.phase === 'peek' && pv.round !== v.round) fxBanner(`Runde ${v.round} 🌈`);
   if (reveal) {
@@ -611,7 +613,7 @@ function showRules() {
   <li><b>Stapel ziehen:</b> ansehen, dann behalten (gegen Karte/Zwillinge tauschen, neue Karte verdeckt), abwerfen <i>oder</i> abwerfen und die Aktion nutzen.</li>
   <li><b>„Einhorn!“ rufen:</b> Jeder andere ist noch genau einmal dran, dann wird gewertet. Nur einmal pro Runde.</li></ul>
   <h3>👯 Zwillinge (Satz gleicher Karten)</h3><ul><li>2, 3 oder 4 Karten gleichen Werts können gegen eine einzelne Karte getauscht werden – du hast danach weniger Karten. So geht es: Karte ziehen (Stapel oder Ablage), alle gleichen eigenen Karten antippen, dann die Karte darauf ziehen oder „Zwillinge tauschen“ tippen.</li>
-  <li>Ist es kein Satz, verlierst du deinen Zug: Die Karten werden wieder verdeckt, die gezogene Karte kommt auf die Ablage.</li></ul>
+  <li>Sind es doch keine Zwillinge, werden die Karten wieder verdeckt und du musst die gezogene Karte <b>zusätzlich</b> verdeckt auf die Hand nehmen – du hast dann eine Karte mehr (z. B. 5 statt 4).</li></ul>
   <h3>Wertung</h3><ul><li>Wer die kleinste Summe hat, gewinnt die Runde und bekommt 0 Punkte. Alle anderen bekommen ihre Summe.</li>
   <li>Hat der Einhorn-Rufer nicht die kleinste Summe: Summe + 5. Gleichstand mit dem Einhorn-Rufer: nur er bekommt 0. Gleichstand ohne ihn: alle Beteiligten 0.</li>
   <li><b>Kamikaze:</b> zwei 12er und beide 13er in der Auslage = 0 Punkte für dich, 50 für alle anderen.</li>
