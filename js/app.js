@@ -1,10 +1,10 @@
-import { Host, Client, CODE_RE, AVATARS } from './net.js?v=18';
-import { abilityOf, EMOTES } from './engine.js?v=18';
+import { Host, Client, CODE_RE, AVATARS } from './net.js?v=20';
+import { abilityOf, EMOTES } from './engine.js?v=20';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=18';
+import { cardSVG, cardBackSVG } from './cards.js?v=20';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -123,7 +123,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=18" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=20" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}</div></div>
@@ -227,86 +227,214 @@ function send(action) { sel = []; net.send(action); }
 // ---------- Zauber-Effekte für Aktionen der Mitspieler ----------
 const $card = (p, c) => document.querySelector(`.card[data-p="${p}"][data-c="${c}"]`);
 const $seat = p => document.querySelector(`[data-p="${p}"].opp, [data-p="${p}"].mine`);
+// Positionen vor dem Neuzeichnen merken, damit Karten von ihrem alten Platz losfliegen können
+let oldRects = new Map();
+function snapRects() {
+  oldRects = new Map();
+  document.querySelectorAll('.card[data-p][data-c]').forEach(el => oldRects.set(`c${el.dataset.p}:${el.dataset.c}`, el.getBoundingClientRect()));
+  for (const [k, q] of [['deck', '.pile.deck .card'], ['disc', '.pile.disc .card'], ['drawn', '.drawnbox .card']]) { const el = document.querySelector(q); if (el) oldRects.set(k, el.getBoundingClientRect()); }
+}
+// Rechteck ohne laufende CSS-Transformationen (z. B. Einflip-Animation), Mittelpunkt bleibt
+const rectOf = x => {
+  if (!x) return null;
+  if (!(x instanceof Element)) return x;
+  const r = x.getBoundingClientRect(), w = x.offsetWidth || r.width, h = x.offsetHeight || r.height;
+  return { left: r.left + r.width / 2 - w / 2, top: r.top + r.height / 2 - h / 2, width: w, height: h };
+};
+const ctr = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+
 function glitter(el, n = 14, emoji = '') {
-  if (!el || reduced.matches) return;
-  const r = el.getBoundingClientRect();
-  el.classList.remove('zap'); void el.offsetWidth; el.classList.add('zap');
-  setTimeout(() => el.classList.remove('zap'), 1600);
+  const r = rectOf(el);
+  if (!r || reduced.matches) return;
+  if (el instanceof Element) { el.classList.remove('zap'); void el.offsetWidth; el.classList.add('zap'); setTimeout(() => el.classList.remove('zap'), 1600); }
+  const c = ctr(r);
   for (let i = 0; i < n; i++) {
     const s = document.createElement('div'); s.className = 'spark';
     s.textContent = ['✦', '✧', '⋆', '✨'][i % 4];
-    s.style.left = (r.left + r.width / 2) + 'px'; s.style.top = (r.top + r.height / 2) + 'px';
+    s.style.left = c.x + 'px'; s.style.top = c.y + 'px';
     s.style.color = PASTEL[i % PASTEL.length];
     const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * Math.max(40, r.width * .9);
     s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px');
     s.style.animationDelay = Math.random() * .25 + 's';
     $fx.appendChild(s); setTimeout(() => s.remove(), 1500);
   }
-  if (emoji) {
-    const b = document.createElement('div'); b.className = 'fxicon'; b.textContent = emoji;
-    b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top + r.height / 2) + 'px';
-    $fx.appendChild(b); setTimeout(() => b.remove(), 1700);
-  }
+  if (emoji) fxIcon(c.x, c.y, emoji);
 }
-function fly(fromEl, toEl, html, ms = 650) {
-  if (!fromEl || !toEl || reduced.matches) return;
-  const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
-  const w = Math.min(a.width, 90);
-  const g = document.createElement('div'); g.className = 'flyer';
-  g.innerHTML = html; g.style.width = w + 'px'; g.style.left = (a.left + a.width / 2 - w / 2) + 'px'; g.style.top = (a.top + a.height / 2 - w * .725) + 'px';
-  $fx.appendChild(g);
-  const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
-  g.animate([{ transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1 }, { transform: `translate(${dx / 2}px,${dy / 2 - 40}px) scale(1.15) rotate(${dx > 0 ? 12 : -12}deg)`, opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.85) rotate(0)`, opacity: .2 }], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)' });
-  setTimeout(() => { g.remove(); glitter(toEl, 10); }, ms);
+function fxIcon(x, y, emoji, cls = '') {
+  const b = document.createElement('div'); b.className = 'fxicon ' + cls; b.textContent = emoji;
+  b.style.left = x + 'px'; b.style.top = y + 'px';
+  $fx.appendChild(b); setTimeout(() => b.remove(), 2000);
+}
+// Zielkarte bis zur Landung ausblenden, dann mit Schwung erscheinen lassen
+function hideUntil(el, ms) {
+  if (!(el instanceof Element) || !el.classList.contains('card') || reduced.matches) return;
+  el.style.opacity = '0';
+  setTimeout(() => { el.style.opacity = ''; el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); setTimeout(() => el.classList.remove('land'), 700); }, ms);
 }
 const backImg = () => `<div class="card back" style="--card-w:100%;width:100%"><img class="art" src="${backURL()}" alt=""></div>`;
-function playFx(f, v) {
-  const mine = f.p === v.me;
-  const deck = document.querySelector('.pile.deck .card'), disc = document.querySelector('.pile.disc .card');
-  const seat = $seat(f.p);
-  const drawnEl = document.querySelector('.drawnbox .card');
-  if (f.kind === 'draw') {
-    fly(f.from === 'deck' ? deck : disc, drawnEl || seat, backImg());
-    glitter(f.from === 'deck' ? deck : disc, 8);
-  } else if (f.kind === 'discard') {
-    fly(mine ? document.querySelector('.piles') : seat, disc, backImg());
-  } else if (f.kind === 'exchange') {
-    const tgt = $card(f.p, f.idx[0]);
-    const src = f.from === 'deck' ? deck : disc;
-    if (f.set && !f.ok) {
-      f.idx.forEach(i => glitter($card(f.p, i), 6));
-      const added = $card(f.p, f.add ?? v.players[f.p].cards.length - 1);
-      fly(src, added, backImg());
-      setTimeout(() => glitter(added, 10, '➕'), 650);
-      seat?.classList.add('shake'); fxBanner(`❌ Keine Zwillinge – ${v.players[f.p].name} muss die Karte aufnehmen`, 'soft');
-    } else {
-      // alte Karte(n) fliegen auf die Ablage, die neue Karte fliegt an ihren Platz
-      (f.set ? f.idx : [f.idx[0]]).forEach((i, k) => setTimeout(() => fly($card(f.p, Math.min(i, v.players[f.p].cards.length - 1)) || tgt, disc, backImg(), 600), k * 120));
-      setTimeout(() => { fly(src, tgt, backImg(), 600); }, 350);
-      setTimeout(() => {
-        glitter(tgt, f.set ? 18 : 10, f.set ? '👯' : '');
-        if (f.set) fxBanner(`👯 Zwillinge! ${v.players[f.p].name} hat nur noch ${v.players[f.p].cards.length} Karten`, mine ? '' : 'soft');
-      }, 950);
+const faceImg = (v, k) => v === null || v === undefined ? backImg() : `<div class="card face" style="--card-w:100%;width:100%"><img class="art" src="${faceURL(v, k)}" alt=""></div>`;
+// Karte fliegt im Bogen; optional dreht sie sich unterwegs um (endHtml) und zieht eine Glitzerspur
+function fly(from, to, html, ms = 800, { endHtml = null, arc = 1, delay = 0, hide = true } = {}) {
+  const a = rectOf(from), b = rectOf(to);
+  if (!a || !b || reduced.matches) return;
+  if (hide === true) hideUntil(to, delay + ms);
+  setTimeout(() => {
+    if (hide === 'late') hideUntil(to, ms);
+    const w = Math.min(Math.max(a.width, b.width), 96);
+    const g = document.createElement('div'); g.className = 'flyer';
+    g.innerHTML = `<div class="fin">${html}</div>`; g.style.width = w + 'px';
+    const ca = ctr(a), cb = ctr(b);
+    g.style.left = (ca.x - w / 2) + 'px'; g.style.top = (ca.y - w * .725) + 'px';
+    $fx.appendChild(g);
+    const dx = cb.x - ca.x, dy = cb.y - ca.y, dist = Math.hypot(dx, dy);
+    const lift = Math.min(120, 30 + dist * .25) * arc, sa = a.width / w, sb = b.width / w, rot = dx > 0 ? 14 : -14;
+    g.animate([
+      { transform: `translate(0,0) scale(${sa}) rotate(0)` },
+      { transform: `translate(0,-14px) scale(${sa * 1.12}) rotate(0)`, offset: .14 },
+      { transform: `translate(${dx * .5}px,${dy * .5 - lift}px) scale(1.25) rotate(${rot}deg)`, offset: .55 },
+      { transform: `translate(${dx}px,${dy}px) scale(${sb}) rotate(0)` }], { duration: ms, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+    if (endHtml) {
+      const fin = g.firstChild;
+      fin.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(1)', offset: .3 }, { transform: 'scaleX(0)', offset: .5 }, { transform: 'scaleX(1)', offset: .7 }, { transform: 'scaleX(1)' }], { duration: ms });
+      setTimeout(() => { fin.innerHTML = endHtml; }, ms * .5);
     }
-  } else if (f.kind === 'peek') {
-    glitter($card(f.p, f.i), 12, '👁');
-  } else if (f.kind === 'spy') {
-    const tc = $card(f.tp, f.ti);
-    glitter(tc, 14, '🔍');
-    if (!mine && f.tp === v.me) fxBanner(`🔍 ${v.players[f.p].name} schaut sich deine Karte ${f.ti + 1} an`, 'soft');
-  } else if (f.kind === 'swap') {
-    const a = $card(f.p, f.own), b = $card(f.tp, f.ti);
-    fly(a, b, backImg(), 750); fly(b, a, backImg(), 750);
-    if (!mine && f.tp === v.me) fxBanner(`⇄ ${v.players[f.p].name} tauscht mit deiner Karte ${f.ti + 1}`, 'soft');
+    const trail = setInterval(() => {
+      const r = g.getBoundingClientRect(); const s = document.createElement('div');
+      s.className = 'trail'; s.textContent = ['✦', '✧', '⋆'][Math.random() * 3 | 0];
+      s.style.left = (r.left + r.width * (.2 + Math.random() * .6)) + 'px'; s.style.top = (r.top + r.height * (.3 + Math.random() * .5)) + 'px';
+      s.style.color = PASTEL[Math.random() * PASTEL.length | 0];
+      $fx.appendChild(s); setTimeout(() => s.remove(), 900);
+    }, 45);
+    setTimeout(() => { clearInterval(trail); g.remove(); glitter(to, 10); }, ms);
+  }, delay);
+}
+// Leuchtender Strahl zwischen zwei Punkten (Spy/Swap), optional mit wanderndem Symbol
+function beam(from, to, icon = '', ms = 1500) {
+  const a = rectOf(from), b = rectOf(to);
+  if (!a || !b || reduced.matches) return;
+  const ca = ctr(a), cb = ctr(b), dx = cb.x - ca.x, dy = cb.y - ca.y, len = Math.hypot(dx, dy);
+  const l = document.createElement('div'); l.className = 'beam';
+  l.style.left = ca.x + 'px'; l.style.top = ca.y + 'px'; l.style.width = len + 'px';
+  l.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; l.style.animationDuration = ms + 'ms';
+  $fx.appendChild(l); setTimeout(() => l.remove(), ms);
+  if (icon) {
+    const i = document.createElement('div'); i.className = 'beamicon'; i.textContent = icon;
+    i.style.left = ca.x + 'px'; i.style.top = ca.y + 'px';
+    $fx.appendChild(i);
+    i.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1, offset: .15 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.3)`, opacity: 1, offset: .7 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1)`, opacity: 0 }],
+      { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+    setTimeout(() => i.remove(), ms);
   }
 }
+// Karte anheben und leuchten lassen (wird gerade angesehen / getauscht)
+function liftCard(el, ms = 1700, cls = 'lifted') {
+  if (!(el instanceof Element) || reduced.matches) return;
+  el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms);
+}
+// Aktionskarte groß in der Mitte zeigen
+function spotlight(fromRect, val, k, ab, sub) {
+  if (reduced.matches) return;
+  const d = document.createElement('div'); d.className = 'spot';
+  d.innerHTML = `<div class="rays"></div><div class="spotcard">${faceImg(val, k)}</div><div class="spott">${AB[ab].icon} ${AB[ab].name}!</div><div class="spots">${esc(sub)}</div>`;
+  $fx.appendChild(d);
+  const c = d.querySelector('.spotcard');
+  const r = c.getBoundingClientRect(), f = rectOf(fromRect) || r;
+  const dx = ctr(f).x - ctr(r).x, dy = ctr(f).y - ctr(r).y, sc = f.width / r.width;
+  c.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sc}) rotateY(0)` }, { transform: 'translate(0,0) scale(1.08) rotateY(360deg)', offset: .3 },
+    { transform: 'translate(0,0) scale(1)', offset: .4 }, { transform: 'translate(0,0) scale(1)', offset: .8 }, { transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: .3 }],
+    { duration: 2100, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+  setTimeout(() => glitter(c, 20), 600);
+  setTimeout(() => d.remove(), 2100);
+}
+
+function playFx(f, v, pv) {
+  const mine = f.p === v.me;
+  const P = v.players[f.p];
+  const deck = document.querySelector('.pile.deck .card'), disc = document.querySelector('.pile.disc .card');
+  const seat = $seat(f.p);
+  const nm = seat?.querySelector('.nm') || seat;
+  const drawnEl = document.querySelector('.drawnbox .card');
+  const old = k => oldRects.get(k);
+  if (f.kind === 'draw') {
+    const src = f.from === 'deck' ? deck : disc;
+    if (f.from === 'deck') {
+      const val = v.drawn?.v;
+      fly(src, drawnEl || seat, backImg(), 850, val !== undefined ? { endHtml: faceImg(val, v.drawn.k) } : {});
+    } else {
+      fly(old('disc') || src, drawnEl || seat, faceImg(pv?.discardTop, pv?.discardTopK), 850);
+    }
+    glitter(src, 8);
+  } else if (f.kind === 'discard') {
+    const from = old('drawn') || (mine ? document.querySelector('.piles') : seat);
+    const face = faceImg(v.discardTop, v.discardTopK);
+    fly(from, disc, face, 750, { arc: .6 });
+    if (v.phase === 'ability' && v.turn === f.p) {
+      const t = { peek: mine ? 'Schau dir eine deiner Karten an' : `${P.name} schaut sich eine eigene Karte an`,
+        spy: mine ? 'Schau dir eine fremde Karte an' : `${P.name} schaut sich eine fremde Karte an`,
+        swap: mine ? 'Tausche blind mit einem Mitspieler' : `${P.name} tauscht blind mit jemandem` }[v.ability];
+      setTimeout(() => spotlight(disc, v.discardTop, v.discardTopK, v.ability, t), 650);
+    }
+  } else if (f.kind === 'exchange') {
+    const src = f.from === 'deck' ? (old('drawn') || deck) : (old('drawn') || old('disc') || disc);
+    const newHtml = f.from === 'discard' ? faceImg(pv?.drawn?.v ?? pv?.discardTop, pv?.drawn?.k ?? pv?.discardTopK) : (mine && pv?.drawn?.v !== undefined ? faceImg(pv.drawn.v, pv.drawn.k) : backImg());
+    if (f.set && !f.ok) {
+      f.idx.forEach(i => { liftCard($card(f.p, i), 900, 'wrong'); });
+      const added = $card(f.p, f.add ?? P.cards.length - 1);
+      fly(src, added, newHtml, 850, { endHtml: backImg(), delay: 500 });
+      setTimeout(() => { const r = rectOf(added); if (r) fxIcon(ctr(r).x, ctr(r).y, '➕'); }, 1400);
+      seat?.classList.add('shake'); fxBanner(`❌ Keine Zwillinge – ${P.name} muss die Karte aufnehmen`, 'soft');
+    } else {
+      const tgt = $card(f.p, f.idx[0]);
+      // alte Karte(n) heben sich, drehen sich offen und fliegen auf die Ablage
+      (f.set ? f.idx : [f.idx[0]]).forEach((i, k) => fly(old(`c${f.p}:${i}`) || tgt, disc, backImg(), 800, { endHtml: faceImg(v.discardTop, v.discardTopK), arc: -.7, delay: k * 140, hide: k === 0 }));
+      // die neue Karte fliegt verdeckt an ihren Platz
+      fly(src, tgt, newHtml, 850, { endHtml: newHtml === backImg() ? null : backImg(), delay: 380 });
+      setTimeout(() => {
+        glitter(tgt, f.set ? 18 : 10, f.set ? '👯' : '');
+        if (f.set) fxBanner(`👯 Zwillinge! ${P.name} hat nur noch ${P.cards.length} Karten`, mine ? '' : 'soft');
+      }, 1250);
+    }
+  } else if (f.kind === 'peek') {
+    const c = $card(f.p, f.i);
+    liftCard(c, 1800, 'peeking');
+    const r = rectOf(c); if (r) fxIcon(ctr(r).x, r.top, '👁', 'big');
+    glitter(c, 12);
+  } else if (f.kind === 'spy') {
+    const tc = $card(f.tp, f.ti);
+    beam(mine ? document.querySelector('.mine .nm') : nm, tc, '🔍', 1500);
+    setTimeout(() => { liftCard(tc, 1500, 'peeking'); glitter(tc, 14); }, 900);
+    if (!mine && f.tp === v.me) fxBanner(`🔍 ${P.name} schaut sich deine Karte ${f.ti + 1} an`, 'soft');
+  } else if (f.kind === 'swap') {
+    const a = $card(f.p, f.own), b = $card(f.tp, f.ti);
+    const ra = old(`c${f.p}:${f.own}`) || rectOf(a), rb = old(`c${f.tp}:${f.ti}`) || rectOf(b);
+    beam(ra, rb, '⇄', 1000);
+    liftCard(a, 650); liftCard(b, 650);
+    fly(ra, b, backImg(), 950, { arc: 1, delay: 650, hide: 'late' });
+    fly(rb, a, backImg(), 950, { arc: -1, delay: 650, hide: 'late' });
+    if (!mine && f.tp === v.me) fxBanner(`⇄ ${P.name} tauscht mit deiner Karte ${f.ti + 1}`, 'soft');
+  }
+}
+const EMO_FX = ['✨', '💖', '⭐', '🌈', '💫'];
 function showEmote(em, v) {
   const seat = $seat(em.p); if (!seat) return;
   const r = seat.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 60);
+  const e = EMOTES[em.e] || '';
   const b = document.createElement('div'); b.className = 'emote';
-  b.innerHTML = `<span>${EMOTES[em.e] || ''}</span><small>${esc(v.players[em.p]?.name || '')}</small>`;
-  b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top + Math.min(r.height / 2, 60)) + 'px';
-  document.body.appendChild(b); setTimeout(() => b.remove(), 2600);
+  b.innerHTML = `<i class="halo"></i><span>${e}</span><small>${esc(v.players[em.p]?.name || '')}</small>`;
+  b.style.left = x + 'px'; b.style.top = y + 'px';
+  document.body.appendChild(b); setTimeout(() => b.remove(), 2800);
+  if (reduced.matches) return;
+  glitter({ left: x - 40, top: y - 40, width: 80, height: 80 }, 16);
+  // kleine Kopien steigen mit Glitzer auf
+  for (let i = 0; i < 6; i++) {
+    const m = document.createElement('div'); m.className = 'emomini';
+    m.textContent = i % 2 ? e : EMO_FX[i % EMO_FX.length];
+    m.style.left = (x + (Math.random() * 90 - 45)) + 'px'; m.style.top = y + 'px';
+    m.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); m.style.animationDelay = (.15 + i * .12) + 's';
+    document.body.appendChild(m); setTimeout(() => m.remove(), 2600);
+  }
 }
 
 // Tab-Titel blinkt, wenn man dran ist und die App im Hintergrund liegt
@@ -341,7 +469,7 @@ function render() {
     } else prompt = 'Warte, bis alle ihre Karten angesehen haben …';
   } else if (v.phase === 'turn') {
     if (myTurn) {
-      prompt = (v.caller !== null ? 'Dein letzter Zug! ' : 'Du bist dran! ') + 'Stapel antippen oder runterwischen – oder die Ablage direkt auf eine deiner Karten ziehen.';
+      prompt = (v.caller !== null ? 'Dein letzter Zug! ' : '') + (v.round === 1 ? 'Stapel antippen oder runterwischen – oder die Ablage direkt auf eine deiner Karten ziehen.' : 'Ziehe vom Stapel oder nimm die Ablage.');
       buttons = `<button data-act="drawDeck">Stapel ziehen</button>
         <button class="sec" data-act="takeDiscard" ${v.discardTop === null ? 'disabled' : ''}>Ablage nehmen</button>
         ${v.caller === null ? `<button class="danger" data-act="call">🦄 Einhorn!</button>` : ''}`;
@@ -350,8 +478,8 @@ function render() {
     if (myTurn) {
       const fromDeck = v.drawn.from === 'deck';
       const ab = fromDeck ? abilityOf(v.drawn.v) : null;
-      prompt = (fromDeck ? 'Ziehe die Karte auf eine deiner Karten (tauschen) oder auf die Ablage (abwerfen).' : 'Ziehe die Karte auf eine deiner Karten.')
-        + (sel.length > 1 ? ` 👯 ${sel.length} Zwillinge gewählt – jetzt die Karte darauf ziehen oder „Zwillinge tauschen“.` : ' 👯 Zwillinge? Erst alle gleichen Karten antippen, dann tauschen – alle fliegen raus, du bekommst nur eine Karte zurück.');
+      prompt = (fromDeck ? `Auf eine deiner Karten ziehen = tauschen, auf die Ablage = abwerfen${ab ? ` (dann ${AB[ab].icon} ${AB[ab].name})` : ''}.` : 'Ziehe die Karte auf eine deiner Karten.')
+        + (sel.length > 1 ? ` 👯 ${sel.length} Zwillinge gewählt – jetzt die Karte darauf ziehen.` : v.round === 1 ? ' 👯 Zwillinge? Erst alle gleichen Karten antippen, dann tauschen – alle fliegen raus, du bekommst nur eine Karte zurück.' : '');
       pickOwn = () => true;
       buttons = `<button data-act="exchange" ${sel.length ? '' : 'disabled'}>${sel.length > 1 ? `👯 Zwillinge tauschen (${sel.length})` : 'Tauschen'}</button>
         ${fromDeck ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].name}` : ''}</button>` : ''}`;
@@ -427,6 +555,10 @@ function render() {
   if (aiming && !(pv && pv.phase === 'ability' && (pv.ability === 'spy' || prevAim))) buzz(15);
   prevAim = aiming;
 
+  // Zug-Anzeige: wer ist dran und welcher Schritt läuft
+  const stepNo = { turn: 1, drawn: 2, ability: 3 }[v.phase] || 0;
+  const stepsHTML = stepNo ? `<div class="steps"><span class="who">${myTurn ? '✨ Du' : who(v, v.turn)}</span>${['Ziehen', 'Tauschen / Abwerfen', 'Aktion'].map((t, i) => `<b class="${i + 1 === stepNo ? 'on' : i + 1 < stepNo ? 'done' : ''}">${i + 1 < stepNo ? '✓' : i + 1} ${t}</b>`).join('')}</div>` : '';
+  snapRects();
   $app.innerHTML = `<div class="table opp${opps.length}${aiming ? ' aiming' : ''}">
     <header class="topbar glass"><button class="sec" data-act="menu" aria-label="Menü">☰</button><span>Raum ${esc(v.code || net.code)} · Runde ${v.round}</span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="Reaktion senden">😀</button></span></header>
     <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${EMOTES.map((e, i) => `<button data-act="emote" data-e="${i}" aria-label="${e}">${e}</button>`).join('')}</div>
@@ -439,7 +571,7 @@ function render() {
         ${drawn}
       </div>
       <div class="log">${v.log.slice(-3).reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
-      <div class="prompt glass ${promptNew ? 'new' : ''}">${prompt}</div>
+      <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${prompt}</div></div>
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm"><span>${who(v, v.me)} (du) ${v.caller === v.me ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${me.total} Punkte</span></div>
@@ -452,8 +584,11 @@ function render() {
   // ---- Ereignis-Effekte ----
   if (pv && !newRound) {
     if (pv.caller === null && v.caller !== null) { fxBurst(); fxBanner(`🦄 ${v.players[v.caller].name}: Einhorn!`, 'big'); }
-    else if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) { fxBanner(v.caller !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'); buzz([60, 60, 60]); flashTitle(); }
-    if (v.phase === 'ability' && pv.phase !== 'ability') fxBanner(`${AB[v.ability].icon} ${AB[v.ability].name}${myTurn ? '' : ' – ' + turnName}`, myTurn ? '' : 'soft');
+    else if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) {
+      // erst die Zauber-Animation des Vorgängers zeigen, dann „Du bist dran“
+      const busy = v.fx && v.fx.n !== lastFx && ['spy', 'swap', 'exchange', 'peek'].includes(v.fx.kind) ? 1700 : 0;
+      setTimeout(() => fxBanner(v.caller !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'), busy); buzz([60, 60, 60]); flashTitle();
+    }
     if (pv.phase === 'drawn' && v.phase !== 'drawn' && v.log.at(-1)?.includes('keine Zwillinge')) { document.querySelector('.mine')?.classList.add('shake'); }
   }
   if (pv && newRound && v.phase === 'peek' && pv.round !== v.round) fxBanner(`Runde ${v.round} 🌈`);
@@ -475,7 +610,7 @@ function render() {
     }, 900);
   }
   if (lastFx === null || !pv) lastFx = v.fx?.n ?? 0;
-  else if (v.fx && v.fx.n !== lastFx) { lastFx = v.fx.n; if (!newRound) playFx(v.fx, v); }
+  else if (v.fx && v.fx.n !== lastFx) { lastFx = v.fx.n; if (!newRound) playFx(v.fx, v, pv); }
   if (lastEmote === null || !pv) lastEmote = v.emote?.n ?? 0;
   else if (v.emote && v.emote.n !== lastEmote) { lastEmote = v.emote.n; showEmote(v.emote, v); }
   prev = v;
