@@ -322,11 +322,12 @@ function endRound(state) {
   for (const p of state.players) for (const c of p.cards) c.up = true;
   const { sums, scores, notes, winners } = scoreRound(state.players, state.caller);
   const rows = state.players.map((p, i) => {
+    const before = p.total;
     let after = p.total + scores[i];
     if (after === GAME_LIMIT) { after = 50; notes[i].push('Genau 100 → 50'); }
     p.total = after;
     p.history.push(scores[i]);
-    return { name: p.name, sum: sums[i], score: scores[i], total: after, notes: notes[i], winner: winners.includes(i) };
+    return { name: p.name, sum: sums[i], score: scores[i], before, total: after, notes: notes[i], winner: winners.includes(i) };
   });
   // Nächster Startspieler: Rundengewinner; bei mehreren der mit dem kleinsten Gesamtstand; dann Zufall
   const minTotal = Math.min(...winners.map(i => state.players[i].total));

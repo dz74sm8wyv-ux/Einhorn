@@ -310,15 +310,15 @@ table.sheet .zero { color: #2fb89a; }
 @keyframes beam { 0% { clip-path: inset(0 100% 0 0); opacity: 1; } 40% { clip-path: inset(0 0 0 0); opacity: 1; } 75% { opacity: .9; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
 .beamicon { position: absolute; z-index: 62; font-size: 36px; pointer-events: none; filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 14px #c9b8ff); }
 .spot { position: absolute; inset: 0; z-index: 64; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: none;
-  background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.55), rgba(180,140,240,.35) 45%, rgba(90,60,160,0) 75%); animation: spotbg 2.1s ease-out forwards; }
+  background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.55), rgba(180,140,240,.35) 45%, rgba(90,60,160,0) 75%); animation: spotbg 1.7s ease-out forwards; }
 @keyframes spotbg { 0% { opacity: 0; } 15%,80% { opacity: 1; } 100% { opacity: 0; } }
 .spot .rays { position: absolute; left: 50%; top: 45%; width: 140vmax; height: 140vmax; transform: translate(-50%,-50%); opacity: .25;
   background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.9) 0 6deg, rgba(255,255,255,0) 6deg 18deg);
-  -webkit-mask: radial-gradient(circle, #000 0, transparent 40%); mask: radial-gradient(circle, #000 0, transparent 40%); animation: rays 2.1s linear forwards; }
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 40%); mask: radial-gradient(circle, #000 0, transparent 40%); animation: rays 1.7s linear forwards; }
 @keyframes rays { from { transform: translate(-50%,-50%) rotate(0) scale(.6); } to { transform: translate(-50%,-50%) rotate(60deg) scale(1); } }
 .spotcard { width: min(40vw, 22dvh, 190px); perspective: 800px; filter: drop-shadow(0 0 18px #fff6c2) drop-shadow(0 0 40px #e3c2ff) drop-shadow(0 14px 24px rgba(90,60,160,.5)); }
 .spotcard .card { border-radius: 12%; overflow: hidden; }
-.spott, .spots { position: relative; animation: spottext 2.1s ease-out both; }
+.spott, .spots { position: relative; animation: spottext 1.7s ease-out both; }
 .spott { font-size: clamp(2rem, 9vw, 3.4rem); font-weight: 900; line-height: 1; color: #fff; letter-spacing: .02em;
   text-shadow: 0 0 10px #ff8fc7, 0 0 22px #b98bff, 0 3px 0 #9a6fe0; }
 .spots { font-weight: 800; color: var(--ink); background: rgba(255,255,255,.85); padding: 4px 14px; border-radius: 999px; font-size: .95rem; box-shadow: 0 6px 18px rgba(120,70,200,.3); }
@@ -448,3 +448,32 @@ table.sheet .zero { color: #2fb89a; }
 #amb .bfly { position: absolute; left: -8vw; font-size: 22px; opacity: .85; animation: bflygo 22s linear forwards, flap .35s ease-in-out infinite alternate; }
 @keyframes bflygo { 0% { transform: translate(0, 0); } 25% { transform: translate(30vw, var(--y)); } 50% { transform: translate(58vw, calc(var(--y) * -1)); } 75% { transform: translate(86vw, var(--y)); } 100% { transform: translate(118vw, 0); } }
 @keyframes flap { from { scale: 1 1; } to { scale: .55 1; } }
+/* Rundenwertung als Karten pro Spieler */
+.scs { display: flex; flex-direction: column; gap: 8px; }
+.sc { background: rgba(255,255,255,.75); border-radius: 16px; padding: 8px 12px; box-shadow: 0 3px 10px rgba(120,70,200,.15); animation: rise .4s ease-out both; display: flex; flex-direction: column; gap: 4px; }
+.sc.win { background: linear-gradient(135deg, rgba(255,240,168,.95), rgba(196,240,184,.85)); box-shadow: 0 0 0 2px #fff, 0 4px 14px rgba(200,170,60,.35); }
+.sch { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sch .pts { font-weight: 900; font-size: 1.25rem; color: var(--accent); }
+.sc.win .sch .pts { color: #2f9a62; }
+.scc { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-weight: 800; color: var(--muted); }
+.scc .mini { display: inline-grid; place-items: center; width: 26px; height: 34px; border-radius: 6px; background: linear-gradient(160deg, #fff, #f1e6ff); box-shadow: 0 1px 4px rgba(90,60,160,.3), inset 0 0 0 1.5px #d9c8ff; color: var(--ink); font-size: .9rem; }
+.scc i { font-style: normal; }
+.scc .sum { font-size: 1.05rem; color: var(--ink); padding: 0 4px; }
+.scl { display: flex; flex-direction: column; font-size: .9rem; }
+.scl small { color: var(--muted); font-weight: 700; }
+.sct { font-size: .8rem; color: var(--muted); border-top: 1px dashed rgba(125,110,168,.35); padding-top: 3px; }
+
+/* ---------- Ruhig & besinnlich: Landschafts-Reise statt Standbild, weniger Dauer-Bewegung ---------- */
+#scene::before { display: none; }
+#land { position: absolute; inset: 0; display: block; }
+.isturn { animation: turnglow 4s ease-in-out infinite; }
+.card.pick { animation-duration: 2.6s; }
+.aim .card.pick { animation: pulse 2.6s infinite, aimcard .45s cubic-bezier(.3,1.6,.5,1) backwards; }
+.badge, .lastround, .steps b.on { animation: none; }
+.slide::before { animation: none; opacity: .35; }
+.slide:not(.active) .knob { animation: none; }
+#amb .cloudy { animation: cloudgo var(--t) linear infinite, cloudbreathe 60s ease-in-out infinite; }
+@keyframes cloudbreathe { 0%,100% { opacity: .1; } 50% { opacity: .45; } }
+/* Zauber-Effekte laufen nie über Dialogen */
+#modal { z-index: 40; }
+#toast { z-index: 45; }

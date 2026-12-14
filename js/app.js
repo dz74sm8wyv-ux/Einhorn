@@ -1,11 +1,12 @@
-import { Host, Client, CODE_RE, AVATARS } from './net.js?v=24';
-import { abilityOf, EMOTES } from './engine.js?v=24';
-import { initAmbient } from './ambient.js?v=24';
+import { Host, Client, CODE_RE, AVATARS } from './net.js?v=26';
+import { abilityOf, EMOTES } from './engine.js?v=26';
+import { initAmbient } from './ambient.js?v=26';
+import { initLandscape } from './landscape.js?v=26';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=24';
+import { cardSVG, cardBackSVG } from './cards.js?v=26';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -124,7 +125,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=24" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=26" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}</div></div>
@@ -351,9 +352,9 @@ function spotlight(fromRect, val, k, ab, sub) {
   const dx = ctr(f).x - ctr(r).x, dy = ctr(f).y - ctr(r).y, sc = f.width / r.width;
   c.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sc}) rotateY(0)` }, { transform: 'translate(0,0) scale(1.08) rotateY(360deg)', offset: .3 },
     { transform: 'translate(0,0) scale(1)', offset: .4 }, { transform: 'translate(0,0) scale(1)', offset: .8 }, { transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: .3 }],
-    { duration: 2100, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
-  setTimeout(() => glitter(c, 20), 600);
-  setTimeout(() => d.remove(), 2100);
+    { duration: 1700, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+  setTimeout(() => glitter(c, 10), 500);
+  setTimeout(() => d.remove(), 1700);
 }
 
 // ---------- Regenbogenbrücke: Karte oder Symbol schwebt magisch darüber ----------
@@ -417,7 +418,14 @@ function floatAlong(br, html, { start = 500, ms = 1500, reverse = false, to = nu
   }, start);
 }
 
+let spotUntil = 0;
 function playFx(f, v, pv) {
+  // Bridge-Effekte erst, wenn das Rampenlicht fertig ist – nichts soll sich überschneiden
+  const wait = ['peek', 'spy', 'swap'].includes(f.kind) ? Math.max(0, spotUntil - performance.now()) : 0;
+  if (wait > 30) { setTimeout(() => playFx2(f, v, pv), wait); return; }
+  playFx2(f, v, pv);
+}
+function playFx2(f, v, pv) {
   const mine = f.p === v.me;
   const P = v.players[f.p];
   const deck = document.querySelector('.pile.deck .card'), disc = document.querySelector('.pile.disc .card');
@@ -442,7 +450,7 @@ function playFx(f, v, pv) {
       const t = { peek: mine ? 'Schau dir eine deiner Karten an' : `${P.name} schaut sich eine eigene Karte an`,
         spy: mine ? 'Schau dir eine fremde Karte an' : `${P.name} schaut sich eine fremde Karte an`,
         swap: mine ? 'Tausche blind mit einem Mitspieler' : `${P.name} tauscht blind mit jemandem` }[v.ability];
-      setTimeout(() => spotlight(disc, v.discardTop, v.discardTopK, v.ability, t), 650);
+      if (!mine) { spotUntil = performance.now() + 650 + 1700; setTimeout(() => spotlight(disc, v.discardTop, v.discardTopK, v.ability, t), 650); }
     }
   } else if (f.kind === 'exchange') {
     const src = f.from === 'deck' ? (old('drawn') || deck) : (old('drawn') || old('disc') || disc);
@@ -649,7 +657,7 @@ function render() {
       ${aimHTML}
       ${v.caller !== null && !['roundOver', 'gameOver'].includes(v.phase) ? `<div class="lastround">🦄 ${esc(v.players[v.caller].name)} hat Einhorn gerufen · noch ${v.finalLeft ?? '?'} ${v.finalLeft === 1 ? 'Zug' : 'Züge'}</div>` : ''}
       <div class="piles">
-        <div class="pile deck">${deckCard}<span>Stapel (${v.deckCount})</span></div>
+        <div class="pile deck">${deckCard}<span>Stapel</span></div>
         <div class="pile disc">${discCard}<span>Ablage</span></div>
         ${drawn}
       </div>
@@ -899,9 +907,28 @@ function showRound() {
       ${seriesTable(v)}
       ${actions}</div>`, 'round');
   } else {
-    const rows = rr.rows.map((r, i) => `<tr class="${r.winner ? 'win' : ''}"><td>${r.winner ? '<span class="crown">👑</span> ' : ''}${avOf(v.profs?.[i])} ${esc(r.name)}${rr.caller === i ? ' <span class="badge">🦄 Einhorn</span>' : ''}${r.notes.length ? `<div class="muted">${r.notes.map(esc).join(', ')}</div>` : ''}</td><td>${r.sum}</td><td><b>${r.score}</b></td><td>${r.total}</td></tr>`).join('');
+    // Pro Spieler: Karten → Summe → Rundenpunkte (mit Begründung) → Gesamtstand
+    const order = rr.rows.map((r, i) => i).sort((a, b) => rr.rows[a].score - rr.rows[b].score || rr.rows[a].sum - rr.rows[b].sum);
+    const cards = rr.rows.map((r, i) => {
+      const cs = (v.players[i].cards || []).filter(c => c.v !== undefined);
+      const kami = r.notes.some(x => x.startsWith('Kamikaze'));
+      const pen = rr.caller === i && !r.winner && !kami;
+      const calc = kami ? (r.score === 0 ? `Kamikaze! → <b>0</b>` : `Kamikaze eines Mitspielers → <b>50</b>`)
+        : r.winner ? `${r.sum} → <b>0</b>` : pen ? `${r.sum} + 5 Strafe = <b>${r.score}</b>` : `<b>${r.score}</b>`;
+      const why = kami ? (r.score === 0 ? '💥 zwei 12er und zwei 13er' : 'alle anderen bekommen 50')
+        : r.winner ? '👑 kleinste Summe – Runde gewonnen' : pen ? '🦄 Einhorn gerufen, aber nicht die kleinste Summe' : 'Summe der Karten';
+      const before = r.before ?? (r.total - r.score);
+      const hundred = r.notes.some(x => x.startsWith('Genau 100'));
+      return `<div class="sc ${r.winner ? 'win' : ''}" style="animation-delay:${order.indexOf(i) * .12}s">
+        <div class="sch"><span>${r.winner ? '👑 ' : ''}${avOf(v.profs?.[i])} <b>${esc(r.name)}</b>${rr.caller === i ? ' <span class="badge">🦄 Einhorn</span>' : ''}</span><span class="pts">+${r.score}</span></div>
+        <div class="scc">${cs.map(c => `<span class="mini">${c.v}</span>`).join('<i>+</i>')}<i>=</i><span class="sum">${r.sum}</span></div>
+        <div class="scl"><span>Rundenpunkte: ${calc}</span><small>${why}</small></div>
+        <div class="sct">Gesamt: ${before} + ${r.score} = <b>${hundred ? before + r.score : r.total}</b>${hundred ? ' → genau 100 wird zu <b>50</b> 🍀' : ''}</div>
+      </div>`;
+    });
     openModal(`<h2>Runde ${v.round} – Wertung</h2>
-      <table class="score"><tr><th>Spieler</th><th>Summe</th><th>Punkte</th><th>Gesamt</th></tr>${rows}</table>
+      <div class="muted">Kleinste Kartensumme gewinnt und bekommt 0 Punkte. Alle anderen bekommen ihre Summe${rr.caller !== null ? ', wer Einhorn ruft und nicht die kleinste Summe hat +5' : ''}.</div>
+      <div class="scs">${order.map(i => cards[i]).join('')}</div>
       <div class="muted">Startspieler nächste Runde: ${esc(v.players[rr.nextStart].name)}</div>
       ${actions}`, 'round');
   }
@@ -953,21 +980,8 @@ function showRules() {
 }
 
 // ---------- Start ----------
+initLandscape(document.getElementById('land'));
 initAmbient();
-// Feenstaub schwebt ständig sanft durch den Hintergrund
-(() => {
-  const bg = document.getElementById('dustbg'); if (!bg || reduced.matches) return;
-  for (let i = 0; i < 12; i++) {
-    const d = document.createElement('i');
-    d.style.left = Math.random() * 100 + 'vw';
-    d.style.setProperty('--s', (2 + Math.random() * 4).toFixed(1) + 'px');
-    d.style.setProperty('--c', ['#fff', '#fff6b0', '#ffd6f5', '#c9b8ff', '#b3e4f7', '#c4f0b8'][i % 6]);
-    d.style.setProperty('--t', (22 + Math.random() * 18).toFixed(1) + 's');
-    d.style.setProperty('--d', (-Math.random() * 26).toFixed(1) + 's');
-    d.style.setProperty('--dx', (Math.random() * 120 - 60).toFixed(0) + 'px');
-    bg.appendChild(d);
-  }
-})();
 if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const params = new URLSearchParams(location.search);
 const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
