@@ -1,12 +1,12 @@
-import { Host, Client, CODE_RE, AVATARS } from './net.js?v=27';
-import { abilityOf, EMOTES } from './engine.js?v=27';
-import { initAmbient } from './ambient.js?v=27';
-import { initLandscape } from './landscape.js?v=27';
+import { Host, Client, CODE_RE, AVATARS } from './net.js?v=28';
+import { abilityOf, EMOTES } from './engine.js?v=28';
+import { initAmbient } from './ambient.js?v=28';
+import { initLandscape } from './landscape.js?v=28';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=27';
+import { cardSVG, cardBackSVG } from './cards.js?v=28';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -41,7 +41,7 @@ function getProf() {
 }
 const saveProf = p => localStorage.setItem('ein-profile', JSON.stringify(p));
 const avOf = pr => AVATARS[pr?.av ?? 0] || '🦄';
-const winsBadge = pr => pr && pr.wins ? ` <span class="wins" title="${pr.wins} Siege">🏆${pr.wins}</span>` : '';
+const winsBadge = pr => pr && pr.wins ? ` <span class="wins" title="${+pr.wins | 0} Siege">🏆${+pr.wins | 0}</span>` : '';
 const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}`;
 // Kurzes Vibrieren (Android per Vibration-API; iPhone ab iOS 18 über den Schalter-Trick, sonst stumm)
 let hapticEl = null;
@@ -112,7 +112,7 @@ function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
   if (c.v === undefined) {
     inner = `<div class="card back ${cls}" ${attrs}><img class="art" src="${backURL()}" alt="" draggable="false"></div>`;
   } else {
-    inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${cls}" ${attrs} aria-label="Karte ${c.v}"><img class="art" src="${faceURL(c.v, c.k)}" alt="${c.v}" draggable="false"></div>`;
+    inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${cls}" ${attrs} aria-label="Karte ${+c.v}"><img class="art" src="${faceURL(+c.v, +c.k || 0)}" alt="${+c.v}" draggable="false"></div>`;
   }
   return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
 }
@@ -122,10 +122,10 @@ function home(prefillCode = '') {
   view = null; lobby = null; net = null; isHost = false; closeModal();
   const name = localStorage.getItem('ts-name') || '';
   const prof = getProf();
-  const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
-  const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
+  const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+  const saved = jget('ts-host'), last = jget('ts-last');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=27" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=28" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}</div></div>
@@ -176,7 +176,7 @@ function startHost(opts) {
 function startClient(code, name) {
   isHost = false;
   localStorage.setItem('ts-last', JSON.stringify({ code }));
-  net = new Client(handlers, { code, name, prof: getProf() });
+  net = new Client(handlers, { code, name, prof: getProf(), fp: code === pre ? preFp : null });
   history.replaceState(null, '', location.pathname);
   $app.innerHTML = `<div class="home"><h2>Raum ${esc(code)}</h2><div class="statusline" id="st">Verbinde …</div><button class="sec" id="back">Zurück</button></div>`;
   document.getElementById('back').onclick = leave;
@@ -198,7 +198,7 @@ function renderLobby() {
   if (view) return;
   const code = lobby?.code || net?.code || '…';
   const players = lobby?.players || [];
-  const link = `${BASE_URL}?r=${code}`;
+  const link = `${BASE_URL}?r=${code}${net?.fp ? '#h=' + net.fp : ''}`;
   $app.innerHTML = `<div class="home">
     <h2>Raum</h2>
     <div class="panel"><div class="code">${esc(code)}</div>
@@ -246,6 +246,7 @@ const rectOf = x => {
 const ctr = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 function glitter(el, n = 14, emoji = '') {
+  if (el instanceof Element && !el.isConnected) return;
   const r = rectOf(el);
   if (!r || reduced.matches) return;
   if (el instanceof Element) { el.classList.remove('zap'); void el.offsetWidth; el.classList.add('zap'); setTimeout(() => el.classList.remove('zap'), 1600); }
@@ -271,12 +272,15 @@ function fxIcon(x, y, emoji, cls = '') {
 // Zielkarte bis zur Landung ausblenden, dann mit Schwung erscheinen lassen
 function hideUntil(el, ms) {
   if (!(el instanceof Element) || !el.classList.contains('card') || reduced.matches) return;
+  // nach einem Neuzeichnen dieselbe Karte im neuen DOM wiederfinden
+  const p = el.dataset.p, c = el.dataset.c, sel2 = el.closest('.pile.disc') ? '.pile.disc .card' : el.closest('.drawnbox') ? '.drawnbox .card' : null;
+  const find = () => el.isConnected ? el : p !== undefined ? $card(p, c) : sel2 ? document.querySelector(sel2) : null;
   el.style.opacity = '0';
-  setTimeout(() => { el.style.opacity = ''; impact(el); }, ms);
+  setTimeout(() => { el.style.opacity = ''; const n = find(); if (n) { n.style.opacity = ''; impact(n); } }, ms);
 }
 // Aufprall: Karte knallt auf ihren Platz, Druckwelle, Feenstaub wirbelt hoch, Nachbarkarten wackeln wie eine Welle
 function impact(el) {
-  if (!(el instanceof Element) || reduced.matches) return;
+  if (!(el instanceof Element) || !el.isConnected || reduced.matches) return;
   el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); setTimeout(() => el.classList.remove('land'), 700);
   const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, by = r.top + r.height * .85;
   const ring = document.createElement('div'); ring.className = 'shock';
@@ -338,7 +342,7 @@ function fly(from, to, html, ms = 800, { endHtml = null, arc = 1, delay = 0, hid
 }
 // Karte anheben und leuchten lassen (wird gerade angesehen / getauscht)
 function liftCard(el, ms = 1700, cls = 'lifted') {
-  if (!(el instanceof Element) || reduced.matches) return;
+  if (!(el instanceof Element) || !el.isConnected || reduced.matches) return;
   el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms);
 }
 // Aktionskarte groß in der Mitte zeigen
@@ -537,7 +541,9 @@ function flashTitle() {
   document.addEventListener('visibilitychange', stop);
 }
 
+let renderHeld = false, renderPending = false;
 function render() {
+  if (renderHeld) { renderPending = true; return; } // während Wischen/Ziehen nicht neu zeichnen
   const v = view;
   if (!v) return;
   const me = v.players[v.me];
@@ -568,7 +574,7 @@ function render() {
     if (myTurn) {
       const fromDeck = v.drawn.from === 'deck';
       const ab = fromDeck ? abilityOf(v.drawn.v) : null;
-      prompt = (fromDeck ? `Auf eine deiner Karten ziehen = tauschen, auf die Ablage = abwerfen${ab ? ` (dann ${AB[ab].icon} ${AB[ab].name})` : ''}.` : 'Ziehe die Karte auf eine deiner Karten.')
+      prompt = (fromDeck ? (ab ? `${AB[ab].icon} ${AB[ab].name}-Karte! Antippen, um sie zu nutzen – oder auf eine deiner Karten ziehen, um sie zu behalten.` : 'Auf eine deiner Karten ziehen = tauschen, auf die Ablage = abwerfen.') : 'Ziehe die Karte auf eine deiner Karten.')
         + (sel.length > 1 ? ` 👯 ${sel.length} Zwillinge gewählt – jetzt die Karte darauf ziehen.` : v.round === 1 ? ' 👯 Zwillinge? Erst alle gleichen Karten antippen, dann tauschen – alle fliegen raus, du bekommst nur eine Karte zurück.' : '');
       pickOwn = () => true;
       buttons = `${sel.length ? `<button data-act="exchange">${sel.length > 1 ? `👯 Zwillinge tauschen (${sel.length})` : `Mit Karte ${sel[0] + 1} tauschen`}</button>` : ''}
@@ -637,7 +643,9 @@ function render() {
   const canTurn = myTurn && v.phase === 'turn';
   const deckCard = (v.deckCount || v.discardCount > 1) ? cardHTML({}, { cls: canTurn ? 'pick' : '', attrs: canTurn ? 'data-act="drawDeck" data-drag="deck"' : '' }) : cardHTML(null);
   const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, k: v.discardTopK, up: false }, { cls: (myTurn && v.phase === 'turn' ? 'pick ' : '') + discAnim, attrs: canTurn ? 'data-act="takeDiscard" data-drag="discard"' : (myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '') }) : cardHTML(null, { attrs: myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '' });
-  const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, k: v.drawn.k, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '' })}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
+  // Gezogene Aktionskarte: einfach antippen (oder auf die Ablage ziehen), um sie abzuwerfen und die Aktion zu nutzen
+  const drawnAb = myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' && v.drawn.v !== undefined ? abilityOf(v.drawn.v) : null;
+  const drawn = v.drawn ? `<div class="drawnbox${drawnAb ? ' useable' : ''}">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, k: v.drawn.k, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: (myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '') + (drawnAb && !sel.length ? ' data-act="discardDrawn"' : '') })}<span>${drawnAb ? `Tippen: ${AB[drawnAb].icon} ${AB[drawnAb].name}` : myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
 
   // Spy/Swap: Karten der Mitspieler groß in der Mitte zur Auswahl
   const aiming = myTurn && v.phase === 'ability' && (v.ability === 'spy' || (v.ability === 'swap' && sel.length === 1));
@@ -759,13 +767,13 @@ $app.addEventListener('pointerdown', e => {
   const sl = e.target.closest('[data-slide]'); if (!sl || e.button > 0) return;
   const knob = sl.querySelector('.knob'), max = sl.clientWidth - knob.offsetWidth - 8;
   const x0 = e.clientX; let x = 0, id = e.pointerId;
-  sl.setPointerCapture?.(id); sl.classList.add('active'); e.preventDefault();
+  sl.setPointerCapture?.(id); sl.classList.add('active'); e.preventDefault(); renderHeld = true;
   const move = ev => { if (ev.pointerId !== id) return; x = Math.max(0, Math.min(max, ev.clientX - x0));
     knob.style.transform = `translateX(${x}px) rotate(${x / max * 360}deg)`; sl.style.setProperty('--p', (x / max).toFixed(3));
     if (Math.random() < .5) { const r = knob.getBoundingClientRect(); fairy(r.left + r.width / 2, r.top + r.height / 2, true); } };
   const up = ev => { if (ev.pointerId !== id) return;
     sl.removeEventListener('pointermove', move); sl.removeEventListener('pointerup', up); sl.removeEventListener('pointercancel', up);
-    sl.classList.remove('active');
+    sl.classList.remove('active'); releaseRender();
     if (x >= max * .88) { knob.style.transform = `translateX(${max}px)`; buzz(30); glitter(knob, 18); setTimeout(callConfirm, 250); setTimeout(() => { knob.style.transform = ''; sl.style.setProperty('--p', 0); }, 600); }
     else { knob.style.transition = 'transform .35s cubic-bezier(.2,1.5,.4,1)'; knob.style.transform = ''; sl.style.setProperty('--p', 0); setTimeout(() => knob.style.transition = '', 400); } };
   sl.addEventListener('pointermove', move); sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
@@ -784,7 +792,7 @@ window.addEventListener('pointermove', e => {
   const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
   if (!drag.active && Math.hypot(dx, dy) < 10) return;
   if (!drag.active) {
-    drag.active = true;
+    drag.active = true; renderHeld = true; buzz(8); // kleiner Haptik-Stups beim Greifen
     const r = drag.el.getBoundingClientRect();
     const g = drag.el.cloneNode(true);
     g.classList.add('ghost'); g.classList.remove('pick', 'deal', 'pop', 'drop', 'flipin');
@@ -802,12 +810,23 @@ function dropAt(x, y) {
   const n = document.elementFromPoint(x, y);
   return n ? n.closest('[data-drop]') : null;
 }
+function releaseRender() { renderHeld = false; if (renderPending) { renderPending = false; setTimeout(render, 0); } }
 function endDrag(e) {
   if (!drag.el || e.pointerId !== drag.pid) return;
+  if (drag.active) setTimeout(releaseRender, 0);
   const wasActive = drag.active;
   const dy = e.clientY - drag.y0;
   const target = wasActive ? dropAt(e.clientX, e.clientY) : null;
-  drag.ghost?.remove(); drag.el.classList.remove('dragging');
+  // Karte rastet magnetisch am Ziel ein oder gleitet zurück an ihren Platz
+  const gh = drag.ghost;
+  if (gh) {
+    const to = (target || drag.el).getBoundingClientRect(), from = gh.getBoundingClientRect();
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy2 = to.top + to.height / 2 - (from.top + from.height / 2);
+    const cur = gh.style.transform || '';
+    const a = gh.animate([{ transform: cur }, { transform: `${cur} translate(${dx}px, ${dy2}px) scale(${target ? .92 : 1})`, opacity: target ? .4 : .6 }], { duration: target ? 140 : 220, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    a.onfinish = () => gh.remove(); setTimeout(() => gh.remove(), 400);
+  }
+  drag.el.classList.remove('dragging');
   document.body.classList.remove('is-dragging', 'drag-deck', 'drag-discard', 'drag-drawn', 'drag-own');
   document.querySelectorAll('.over').forEach(n => n.classList.remove('over'));
   const kind = drag.kind, i = drag.i;
@@ -950,7 +969,7 @@ function showMenu() {
   document.getElementById('m-sc').onclick = showScores;
   document.getElementById('m-ru').onclick = showRules;
   document.getElementById('m-sh').onclick = async () => {
-    const link = `${BASE_URL}?r=${net.code}`;
+    const link = `${BASE_URL}?r=${net.code}${net.fp ? '#h=' + net.fp : ''}`;
     try { if (navigator.share) await navigator.share({ title: 'Einhorn', url: link }); else { await navigator.clipboard.writeText(link); toast('Link kopiert'); } } catch {}
   };
   document.getElementById('m-lv').onclick = () => { closeModal(); leave(); };
@@ -985,4 +1004,5 @@ initAmbient();
 if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const params = new URLSearchParams(location.search);
 const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
+const preFp = (new URLSearchParams(location.hash.slice(1)).get('h') || '').toLowerCase();
 home(CODE_RE.test(pre) ? pre : '');

@@ -22,7 +22,9 @@ export function buildDeck() {
   return deck; // 52 Karten
 }
 
-export function shuffle(arr, rnd = Math.random) {
+// Kryptografisch sicherer Zufall: Mischreihenfolge und Karten-IDs lassen sich nicht vorhersagen
+export const secureRnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+export function shuffle(arr, rnd = secureRnd) {
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -38,7 +40,13 @@ export function isKamikaze(cards) {
 
 export const handSum = cards => cards.reduce((s, c) => s + c.v, 0);
 
-export function createGame(players, rnd = Math.random) {
+function newIds(state) {
+  const used = new Set();
+  for (const p of state.players) for (const c of p.cards) used.add(c.id);
+  for (const c of state.discard) used.add(c.id);
+  for (const c of state.deck) { let t; do { t = 'x' + Math.floor(secureRnd() * 2 ** 40).toString(36); } while (used.has(t)); used.add(t); c.id = t; }
+}
+export function createGame(players, rnd = secureRnd) {
   if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) throw new Error('2–5 Spieler');
   const state = {
     rnd,
@@ -62,8 +70,7 @@ export function startRound(state, startIdx) {
   state.fx = null;
   state.deck = shuffle(buildDeck(), state.rnd);
   // Karten-IDs zufällig und undurchsichtig, damit verdeckte Karten nichts über ihren Wert verraten
-  const used = new Set();
-  for (const c of state.deck) { let t; do { t = 'x' + Math.floor(state.rnd() * 2 ** 40).toString(36); } while (used.has(t)); used.add(t); c.id = t; }
+  newIds(state);
   state.discard = [];
   for (const p of state.players) {
     p.cards = state.deck.splice(0, 4);
@@ -281,6 +288,8 @@ function reshuffle(state) {
   if (state.discard.length < 2) return;
   const top = state.discard.pop();
   state.deck = shuffle(state.discard.map(c => { c.up = false; return c; }), state.rnd);
+  // neue IDs: sonst ließen sich Karten wiedererkennen, deren Wert man auf der Ablage gesehen hat
+  newIds(state);
   state.discard = [top];
   log(state, 'Stapel leer – die Ablage wurde neu gemischt.');
 }
@@ -332,7 +341,7 @@ function endRound(state) {
   // Nächster Startspieler: Rundengewinner; bei mehreren der mit dem kleinsten Gesamtstand; dann Zufall
   const minTotal = Math.min(...winners.map(i => state.players[i].total));
   const cand = winners.filter(i => state.players[i].total === minTotal);
-  const nextStart = cand[Math.floor(state.rnd() * cand.length)];
+  const nextStart = cand[Math.floor((state.rnd || secureRnd)() * cand.length)];
   state.roundResult = { rows, caller: state.caller, nextStart };
   state.phase = 'roundOver';
   log(state, 'Runde beendet – Karten werden aufgedeckt.');

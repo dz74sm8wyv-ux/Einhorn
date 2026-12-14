@@ -4,7 +4,7 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=27';
+import * as E from './engine.js?v=28';
 
 const BROKERS = window.TS_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -33,13 +33,21 @@ const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 const sha = async s => hex(await crypto.subtle.digest('SHA-256', te.encode(s)));
 
+// Raum-Thema und Raum-Schlüssel stammen beide aus einer langsamen Ableitung (PBKDF2) des Codes:
+// Wer auf dem öffentlichen Server mitliest, kann so nicht in Sekunden alle Codes durchprobieren.
 async function roomInfo(code) {
-  const base = 'tiefstapler/v2/' + (await sha('tiefstapler|' + code)).slice(0, 24);
-  const mat = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveKey']);
-  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: te.encode('tiefstapler-v2'), iterations: 100000, hash: 'SHA-256' },
-    mat, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const mat = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: te.encode('einhorn-v3|raum'), iterations: 200000, hash: 'SHA-256' }, mat, 384));
+  const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  const base = 'tiefstapler/v3/' + hex(bits.slice(32, 48).buffer);
   return { base, key };
 }
+// Fingerabdruck des Gastgeber-Schlüssels – steht im Einladungslink, damit sich niemand als Gastgeber ausgeben kann
+export async function hostFp(pub) { return (await sha('fp|' + pub.x + '|' + pub.y)).slice(0, 20); }
+const PINS = 'ein-pins';
+function loadPin(code) { try { const p = JSON.parse(localStorage.getItem(PINS) || '{}')[code]; return p && Date.now() - p.t < 4 * 864e5 ? p.fp : null; } catch { return null; } }
+function savePin(code, fp) { try { const all = JSON.parse(localStorage.getItem(PINS) || '{}'); for (const k in all) if (Date.now() - all[k].t > 4 * 864e5) delete all[k]; all[code] = { fp, t: Date.now() }; localStorage.setItem(PINS, JSON.stringify(all)); } catch {} }
+
 async function enc(key, obj) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(obj))));
@@ -143,6 +151,7 @@ export class Host {
       this.state = null;
     }
     for (const s of this.seats) if (s.pub) s.key = await shared(this.hostKey.priv, s.pub);
+    this.fp = await hostFp(this.hostKey.pub);
     const { base, key } = await roomInfo(this.code);
     this.base = base; this.roomKey = key;
     this.mesh = new Mesh({
@@ -190,6 +199,8 @@ export class Host {
       seat.key = key;
       this.presence[id] = true;
       this.push();
+      // verpasste „Merk dir“-Anzeigen der laufenden Runde erneut schicken (der Empfänger erkennt Doppelte)
+      if (seat.rv && seat.rvRound === this.state?.round) for (const p of seat.rv) this.mesh.publish(`${this.base}/dn/${id}/e`, p);
       return;
     }
     if (rest.startsWith('up/')) {
@@ -257,7 +268,11 @@ export class Host {
   async toSeat(id, msg) {
     if (id === 'host') return this.deliverLocal(msg);
     const seat = this.seats.find(s => s.id === id);
-    if (seat?.key && this.mesh) this.mesh.publish(`${this.base}/dn/${id}/e`, await enc(seat.key, { eid: ++this.revealN, ...msg }));
+    if (!seat?.key || !this.mesh) return;
+    const payload = await enc(seat.key, { eid: ++this.revealN, ...msg });
+    // „Merk dir“-Anzeigen dieser Runde merken, damit sie nach einem Verbindungsabbruch erneut ankommen
+    if (msg.k === 'reveal') { const r = this.state?.round ?? 0; if (seat.rvRound !== r) { seat.rvRound = r; seat.rv = []; } seat.rv.push(payload); }
+    this.mesh.publish(`${this.base}/dn/${id}/e`, payload);
   }
   deliverLocal(msg) {
     if (msg.k === 'reveal') this.h.onReveal?.(msg);
@@ -302,8 +317,9 @@ export class Host {
 
 // ---------------- Mitspieler ----------------
 export class Client {
-  constructor(h, { code, name, prof }) {
+  constructor(h, { code, name, prof, fp }) {
     this.h = h; this.code = code.toUpperCase(); this.name = name; this.prof = sanProf(prof);
+    this.fp = (typeof fp === 'string' && /^[0-9a-f]{20}$/.test(fp) ? fp : null) || loadPin(this.code);
     this.closed = false; this.lastPs = 0; this.seenReveal = new Set();
     this.hostOnline = null; this.gotState = false;
     this.ready = this.init().catch(e => h.onError?.('Startfehler: ' + e.message));
@@ -353,8 +369,11 @@ export class Client {
       let m; try { m = JSON.parse(payload); } catch { return; }
       if (!m?.pub?.x) return;
       if (this.hostPub && this.hostPub.x === m.pub.x && this.hostPub.y === m.pub.y) return;
+      const fp = await hostFp(pubOnly(m.pub));
+      // Fremder Schlüssel? Dann gibt sich jemand als Gastgeber aus – ignorieren.
+      if (this.fp && fp !== this.fp) { if (!this.warnedFp) { this.warnedFp = true; this.status('Unbekannter Gastgeber-Schlüssel ignoriert'); } return; }
       try { this.key = await shared(this.ident.priv, m.pub); } catch { return; }
-      this.hostPub = pubOnly(m.pub);
+      this.hostPub = pubOnly(m.pub); this.fp = fp; savePin(this.code, fp);
       this.sendJoin();
       return;
     }

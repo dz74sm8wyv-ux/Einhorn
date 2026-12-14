@@ -145,3 +145,20 @@ console.log('ALL OK');
   assert.ok(!E.applyAction(g, 'a', { type: 'emote', e: 99 }).ok);
   console.log('Zwillinge/Effekte/Emojis OK');
 }
+
+// Sicherheit: nach dem Neumischen haben die Karten neue IDs (sonst wären auf der Ablage gesehene Werte wiedererkennbar)
+{
+  const s = E.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]);
+  E.startRound(s, 0);
+  const seen = new Set(s.deck.map(c => c.id));
+  s.discard.push(...s.deck.splice(0, s.deck.length - 1));
+  const before = new Set(s.discard.map(c => c.id));
+  // Stapel leer ziehen, damit neu gemischt wird
+  s.deck.length = 0; s.phase = 'turn';
+  const t = s.players[s.turn].id;
+  const r = E.applyAction(s, t, { type: 'drawDeck' });
+  if (!r.ok) throw new Error('drawDeck nach leerem Stapel: ' + r.error);
+  const reused = s.deck.filter(c => before.has(c.id)).length;
+  if (reused) throw new Error(reused + ' Karten-IDs nach dem Mischen wiederverwendet');
+  console.log('Neue IDs nach dem Mischen OK');
+}
