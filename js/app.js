@@ -1,6 +1,6 @@
-import { Host, Client, CODE_RE } from './net.js?v=12';
-import { abilityOf } from './engine.js?v=12';
-import { cardSVG, cardBackSVG } from './cards.js?v=12';
+import { Host, Client, CODE_RE } from './net.js?v=13';
+import { abilityOf, EMOTES } from './engine.js?v=13';
+import { cardSVG, cardBackSVG } from './cards.js?v=13';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -23,6 +23,7 @@ let revealQueue = [];
 let revealTimer = null;
 let modalKind = null;
 let prev = null;         // vorherige Sicht (für Animationen)
+let lastFx = null, lastEmote = null, emoOpen = false;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const $fx = document.getElementById('fx');
 
@@ -92,7 +93,7 @@ function home(prefillCode = '') {
   const saved = JSON.parse(localStorage.getItem('ts-host') || 'null');
   const last = JSON.parse(localStorage.getItem('ts-last') || 'null');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=12" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=13" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Name</label><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
     <div class="panel"><button id="create">Neuen Raum erstellen</button></div>
     <div class="panel"><label class="muted" for="code">Raumcode</label>
@@ -187,6 +188,80 @@ function renderLobby() {
 // ---------- Spieltisch ----------
 function send(action) { sel = []; net.send(action); }
 
+// ---------- Zauber-Effekte für Aktionen der Mitspieler ----------
+const $card = (p, c) => document.querySelector(`.card[data-p="${p}"][data-c="${c}"]`);
+const $seat = p => document.querySelector(`[data-p="${p}"].opp, [data-p="${p}"].mine`);
+function glitter(el, n = 14, emoji = '') {
+  if (!el || reduced.matches) return;
+  const r = el.getBoundingClientRect();
+  el.classList.remove('zap'); void el.offsetWidth; el.classList.add('zap');
+  setTimeout(() => el.classList.remove('zap'), 1600);
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('div'); s.className = 'spark';
+    s.textContent = ['✦', '✧', '⋆', '✨'][i % 4];
+    s.style.left = (r.left + r.width / 2) + 'px'; s.style.top = (r.top + r.height / 2) + 'px';
+    s.style.color = PASTEL[i % PASTEL.length];
+    const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * Math.max(40, r.width * .9);
+    s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+    s.style.animationDelay = Math.random() * .25 + 's';
+    $fx.appendChild(s); setTimeout(() => s.remove(), 1500);
+  }
+  if (emoji) {
+    const b = document.createElement('div'); b.className = 'fxicon'; b.textContent = emoji;
+    b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top + r.height / 2) + 'px';
+    $fx.appendChild(b); setTimeout(() => b.remove(), 1700);
+  }
+}
+function fly(fromEl, toEl, html, ms = 650) {
+  if (!fromEl || !toEl || reduced.matches) return;
+  const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+  const w = Math.min(a.width, 90);
+  const g = document.createElement('div'); g.className = 'flyer';
+  g.innerHTML = html; g.style.width = w + 'px'; g.style.left = (a.left + a.width / 2 - w / 2) + 'px'; g.style.top = (a.top + a.height / 2 - w * .725) + 'px';
+  $fx.appendChild(g);
+  const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+  g.animate([{ transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1 }, { transform: `translate(${dx / 2}px,${dy / 2 - 40}px) scale(1.15) rotate(${dx > 0 ? 12 : -12}deg)`, opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.85) rotate(0)`, opacity: .2 }], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)' });
+  setTimeout(() => { g.remove(); glitter(toEl, 10); }, ms);
+}
+const backImg = () => `<div class="card back" style="--card-w:100%;width:100%"><img class="art" src="${backURL()}" alt=""></div>`;
+function playFx(f, v) {
+  const mine = f.p === v.me;
+  const deck = document.querySelector('.pile.deck .card'), disc = document.querySelector('.pile.disc .card');
+  const seat = $seat(f.p);
+  if (f.kind === 'draw') {
+    if (!mine) fly(f.from === 'deck' ? deck : disc, document.querySelector('.drawnbox .card') || seat, backImg());
+    glitter(f.from === 'deck' ? deck : disc, 8);
+  } else if (f.kind === 'discard') {
+    if (!mine) fly(seat, disc, backImg());
+  } else if (f.kind === 'exchange') {
+    const tgt = $card(f.p, f.idx[0]);
+    if (!mine) fly(disc, tgt, backImg());
+    setTimeout(() => {
+      (f.set && f.ok ? f.idx.map(i => $card(f.p, i)).filter(Boolean) : [tgt]).forEach(el => glitter(el, f.set ? 18 : 10, f.set && f.ok ? '👯' : ''));
+      if (f.set && f.ok) fxBanner(`👯 Zwillinge! ${v.players[f.p].name} hat nur noch ${v.players[f.p].cards.length} Karten`, mine ? '' : 'soft');
+      if (f.set && !f.ok) { seat?.classList.add('shake'); fxBanner(`❌ Keine Zwillinge – ${v.players[f.p].name} verliert den Zug`, 'soft'); }
+    }, mine ? 0 : 450);
+  } else if (f.kind === 'peek') {
+    glitter($card(f.p, f.i), 12, '👁');
+  } else if (f.kind === 'spy') {
+    const tc = $card(f.tp, f.ti);
+    glitter(tc, 14, '🔍');
+    if (!mine && f.tp === v.me) fxBanner(`🔍 ${v.players[f.p].name} schaut sich deine Karte ${f.ti + 1} an`, 'soft');
+  } else if (f.kind === 'swap') {
+    const a = $card(f.p, f.own), b = $card(f.tp, f.ti);
+    fly(a, b, backImg(), 750); fly(b, a, backImg(), 750);
+    if (!mine && f.tp === v.me) fxBanner(`⇄ ${v.players[f.p].name} tauscht mit deiner Karte ${f.ti + 1}`, 'soft');
+  }
+}
+function showEmote(em, v) {
+  const seat = $seat(em.p); if (!seat) return;
+  const r = seat.getBoundingClientRect();
+  const b = document.createElement('div'); b.className = 'emote';
+  b.innerHTML = `<span>${EMOTES[em.e] || ''}</span><small>${esc(v.players[em.p]?.name || '')}</small>`;
+  b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top + Math.min(r.height / 2, 60)) + 'px';
+  document.body.appendChild(b); setTimeout(() => b.remove(), 2600);
+}
+
 function render() {
   const v = view;
   if (!v) return;
@@ -218,17 +293,18 @@ function render() {
     if (myTurn) {
       const fromDeck = v.drawn.from === 'deck';
       const ab = fromDeck ? abilityOf(v.drawn.v) : null;
-      prompt = fromDeck ? 'Ziehe die Karte auf eine deiner Karten (tauschen) oder auf die Ablage (abwerfen). Für einen Satz erst Karten antippen.' : 'Ziehe die Karte auf eine deiner Karten – für einen Satz erst Karten antippen.';
+      prompt = (fromDeck ? 'Ziehe die Karte auf eine deiner Karten (tauschen) oder auf die Ablage (abwerfen).' : 'Ziehe die Karte auf eine deiner Karten.')
+        + (sel.length > 1 ? ` 👯 ${sel.length} Zwillinge gewählt – jetzt die Karte darauf ziehen oder „Zwillinge tauschen“.` : ' 👯 Zwillinge? Erst alle gleichen Karten antippen, dann tauschen – alle fliegen raus, du bekommst nur eine Karte zurück.');
       pickOwn = () => true;
-      buttons = `<button data-act="exchange" ${sel.length ? '' : 'disabled'}>Tauschen${sel.length > 1 ? ` (${sel.length} Karten)` : ''}</button>
+      buttons = `<button data-act="exchange" ${sel.length ? '' : 'disabled'}>${sel.length > 1 ? `👯 Zwillinge tauschen (${sel.length})` : 'Tauschen'}</button>
         ${fromDeck ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].name}` : ''}</button>` : ''}`;
     } else prompt = `${esc(turnName)} hat ${v.drawn.from === 'deck' ? 'vom Stapel gezogen' : 'die Ablage genommen'} …`;
   } else if (v.phase === 'ability') {
     if (myTurn) {
-      if (v.ability === 'peek') { prompt = '👁 Blick: Tippe eine deiner Karten an.'; pickOwn = () => true; }
-      if (v.ability === 'spy') { prompt = '🔍 Spion: Tippe eine Karte eines Mitspielers an.'; pickOpp = () => true; }
+      if (v.ability === 'peek') { prompt = '👁 Peek: Tippe eine deiner Karten an.'; pickOwn = () => true; }
+      if (v.ability === 'spy') { prompt = '🔍 Spy: Tippe eine Karte eines Mitspielers an.'; pickOpp = () => true; }
       if (v.ability === 'swap') {
-        if (sel.length !== 1) { prompt = '⇄ Tausch: Ziehe eine deiner Karten auf eine Karte eines Mitspielers.'; pickOwn = () => true; }
+        if (sel.length !== 1) { prompt = '⇄ Swap: Ziehe eine deiner Karten auf eine Karte eines Mitspielers.'; pickOwn = () => true; }
         else { prompt = '⇄ … dann die Karte eines Mitspielers. (Blind, ohne Ansehen)'; pickOwn = () => true; pickOpp = () => true; }
       }
       buttons = `<button class="sec" data-act="skipAbility">Fähigkeit auslassen</button>`;
@@ -267,9 +343,9 @@ function render() {
     const cards = p.cards.map((c, ci) => {
       const can = myTurn && pickOpp(c);
       const drop = myTurn && v.phase === 'ability' && v.ability === 'swap' ? ` data-drop="opp" data-pi="${pi}" data-i="${ci}"` : '';
-      return cardHTML(c, { cls: (can ? 'pick ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: (can ? `data-opp="${pi}" data-i="${ci}"` : '') + drop });
+      return cardHTML(c, { cls: (can ? 'pick ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: (can ? `data-opp="${pi}" data-i="${ci}"` : '') + drop + ` data-p="${pi}" data-c="${ci}"` });
     }).join('');
-    return `<div class="opp ${v.turn === pi && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}">
+    return `<div data-p="${pi}" class="opp ${v.turn === pi && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}">
       <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${esc(p.name)} ${v.caller === pi ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${p.total} P</span></div>
       <div class="hand">${cards}</div></div>`;
   }).join('');
@@ -280,7 +356,7 @@ function render() {
     const cls = (sel.includes(i) ? 'sel ' : '') + (can ? 'pick ' : '') + (sel.includes(i) ? '' : animCls(c, v.me, i));
     const dropOwn = myTurn && (v.phase === 'drawn' || v.phase === 'turn') ? ` data-drop="own" data-i="${i}"` : '';
     const dragOwn = myTurn && v.phase === 'ability' && v.ability === 'swap' ? ` data-drag="own" data-i="${i}"` : '';
-    return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: (selectable ? `data-own="${i}"` : '') + dropOwn + dragOwn, label: String(i + 1) });
+    return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: (selectable ? `data-own="${i}"` : '') + dropOwn + dragOwn + ` data-p="${v.me}" data-c="${i}"`, label: String(i + 1) });
   }).join('');
 
   const canTurn = myTurn && v.phase === 'turn';
@@ -289,7 +365,8 @@ function render() {
   const drawn = v.drawn ? `<div class="drawnbox">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, k: v.drawn.k, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '' })}<span>${myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
 
   $app.innerHTML = `<div class="table opp${opps.length}">
-    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="Menü">☰</button><span>Raum ${esc(v.code || net.code)} · Runde ${v.round}</span><span id="st" class="statusline"></span></header>
+    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="Menü">☰</button><span>Raum ${esc(v.code || net.code)} · Runde ${v.round}</span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="Reaktion senden">😀</button></span></header>
+    <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${EMOTES.map((e, i) => `<button data-act="emote" data-e="${i}" aria-label="${e}">${e}</button>`).join('')}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
       <div class="piles">
@@ -300,7 +377,7 @@ function render() {
       <div class="log">${v.log.slice(-3).reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
       <div class="prompt glass ${promptNew ? 'new' : ''}">${prompt}</div>
     </section>
-    <section class="mine glass ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
+    <section data-p="${v.me}" class="mine glass ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm"><span>${esc(me.name)} (du) ${v.caller === v.me ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${me.total} Punkte</span></div>
       <div class="hand">${myCards}</div>
     </section>
@@ -325,6 +402,10 @@ function render() {
       else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner('Rundensieg! 🦄'); }
     }, 900);
   }
+  if (lastFx === null || !pv) lastFx = v.fx?.n ?? 0;
+  else if (v.fx && v.fx.n !== lastFx) { lastFx = v.fx.n; if (!newRound) playFx(v.fx, v); }
+  if (lastEmote === null || !pv) lastEmote = v.emote?.n ?? 0;
+  else if (v.emote && v.emote.n !== lastEmote) { lastEmote = v.emote.n; showEmote(v.emote, v); }
   prev = v;
 
   if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== v.seq) {
@@ -369,6 +450,8 @@ $app.addEventListener('click', e => {
     case 'newGame': closeModal(); sel = []; lastSeqModal = -1; return net.newGame();
     case 'showRound': return showRound();
     case 'menu': return showMenu();
+    case 'emo': emoOpen = !emoOpen; document.querySelector('.emobar')?.classList.toggle('hidden', !emoOpen); return;
+    case 'emote': emoOpen = false; document.querySelector('.emobar')?.classList.add('hidden'); return net.send({ type: 'emote', e: +t.dataset.e });
     default: return send({ type: act });
   }
 });

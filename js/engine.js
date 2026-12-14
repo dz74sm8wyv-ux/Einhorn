@@ -58,6 +58,7 @@ function log(state, msg) {
 
 export function startRound(state, startIdx) {
   state.round += 1;
+  state.fx = null;
   state.deck = shuffle(buildDeck(), state.rnd);
   // Karten-IDs zufällig und undurchsichtig, damit verdeckte Karten nichts über ihren Wert verraten
   const used = new Set();
@@ -81,6 +82,9 @@ export function startRound(state, startIdx) {
 }
 
 const idxOf = (state, pid) => state.players.findIndex(p => p.id === pid);
+// Öffentlich sichtbarer Effekt der letzten Aktion (für Animationen bei allen Spielern)
+const fx = (state, o) => { state.fxn = (state.fxn || 0) + 1; state.fx = { n: state.fxn, ...o }; };
+export const EMOTES = ['😀', '😂', '😍', '😮', '😢', '😡', '👍', '👎', '🔥', '🦄'];
 const err = e => ({ ok: false, error: e });
 
 // Führt eine Aktion aus. Rückgabe: { ok, error?, reveals: [{to, cardId, v, owner}] }
@@ -104,6 +108,16 @@ export function applyAction(state, pid, a) {
   const me = state.players[pi];
   const reveals = [];
   const name = me.name;
+
+  if (a.type === 'emote') {
+    if (!Number.isInteger(a.e) || a.e < 0 || a.e >= EMOTES.length) return err('Ungültige Aktion');
+    const now = Date.now();
+    if (me.emoteAt && now - me.emoteAt < 600) return err('Langsam 🙂');
+    me.emoteAt = now;
+    state.emoten = (state.emoten || 0) + 1;
+    state.emote = { n: state.emoten, p: pi, e: a.e };
+    return done(state, reveals);
+  }
 
   if (a.type === 'initPeek') {
     if (state.phase !== 'peek') return err('Nicht jetzt');
@@ -135,6 +149,7 @@ export function applyAction(state, pid, a) {
       const c = state.deck.shift();
       state.drawn = { card: c, from: 'deck' };
       state.phase = 'drawn';
+      fx(state, { kind: 'draw', p: pi, from: 'deck' });
       log(state, `${name} zieht vom Stapel.`);
       return done(state, reveals);
     }
@@ -145,6 +160,7 @@ export function applyAction(state, pid, a) {
       const c = state.discard.pop();
       state.drawn = { card: c, from: 'discard' };
       state.phase = 'drawn';
+      fx(state, { kind: 'draw', p: pi, from: 'discard' });
       log(state, `${name} nimmt die ${c.v} von der Ablage.`);
       if (a.idx) return applyAction(state, pid, { type: 'exchange', idx: a.idx }); // Ablage direkt auf eigene Karte gezogen
       return done(state, reveals);
@@ -153,6 +169,7 @@ export function applyAction(state, pid, a) {
       if (state.phase !== 'turn') return err('Nicht jetzt');
       if (state.caller !== null) return err('Es wurde schon „Einhorn“ gerufen');
       state.caller = pi;
+      fx(state, { kind: 'call', p: pi });
       state.finalTurnsLeft = state.players.length - 1;
       log(state, `${name} ruft EINHORN! 🦄 Alle anderen haben noch einen Zug.`);
       state.turn = (pi + 1) % state.players.length;
@@ -165,6 +182,7 @@ export function applyAction(state, pid, a) {
       c.up = true;
       state.discard.push(c);
       state.drawn = null;
+      fx(state, { kind: 'discard', p: pi });
       const ab = abilityOf(c.v);
       log(state, `${name} wirft eine ${c.v} ab.`);
       if (ab) { state.phase = 'ability'; state.ability = ab; return done(state, reveals); }
@@ -176,6 +194,7 @@ export function applyAction(state, pid, a) {
       const idx = [...new Set(a.idx)].sort((x, y) => x - y);
       if (!idx.length || idx.some(i => !me.cards[i])) return err('Wähle eigene Karten');
       const nc = state.drawn.card;
+      const from = state.drawn.from;
       nc.up = false; // neue Karte liegt immer verdeckt in der Auslage (auch von der Ablage)
       state.drawn = null;
       if (idx.length === 1) {
@@ -183,6 +202,7 @@ export function applyAction(state, pid, a) {
         old.up = true;
         me.cards[idx[0]] = nc;
         state.discard.push(old);
+        fx(state, { kind: 'exchange', p: pi, idx, from, ok: true });
         log(state, `${name} tauscht Karte ${idx[0] + 1} und wirft eine ${old.v} ab.`);
       } else {
         const sel = idx.map(i => me.cards[i]);
@@ -192,12 +212,14 @@ export function applyAction(state, pid, a) {
           const keep = me.cards.filter((c, i) => !idx.includes(i) || i === idx[0]);
           keep[keep.indexOf(me.cards[idx[0]])] = nc;
           me.cards = keep;
-          log(state, `${name} legt einen Satz ${sel.length}× ${sel[0].v} ab und hat jetzt ${me.cards.length} Karten.`);
+          fx(state, { kind: 'exchange', p: pi, idx, from, ok: true, set: true });
+          log(state, `${name} legt Zwillinge ab: ${sel.length}× ${sel[0].v} – nur noch ${me.cards.length} Karten.`);
         } else {
           // Kein Satz: aufgedeckte Karten wieder verdecken, gezogene Karte auf die Ablage, Zug verloren
           for (const c of sel) c.up = false;
           nc.up = true;
           state.discard.push(nc);
+          fx(state, { kind: 'exchange', p: pi, idx, from, ok: false, set: true });
           log(state, `${name}: kein Satz (${sel.map(c => c.v).join(', ')}) – Karten wieder verdeckt, die ${nc.v} kommt auf die Ablage.`);
         }
       }
@@ -209,6 +231,7 @@ export function applyAction(state, pid, a) {
       const c = me.cards[a.i];
       if (!c) return err('Wähle eine eigene Karte');
       reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v, k: c.k });
+      fx(state, { kind: 'peek', p: pi, i: a.i });
       log(state, `${name} sieht sich die eigene Karte ${a.i + 1} an.`);
       endTurn(state);
       return done(state, reveals);
@@ -220,6 +243,7 @@ export function applyAction(state, pid, a) {
       const c = state.players[ti].cards[a.i];
       if (!c) return err('Wähle eine Karte');
       reveals.push({ to: pid, owner: a.target, cardId: c.id, v: c.v, k: c.k });
+      fx(state, { kind: 'spy', p: pi, tp: ti, ti: a.i });
       log(state, `${name} späht bei ${state.players[ti].name} (Karte ${a.i + 1}).`);
       endTurn(state);
       return done(state, reveals);
@@ -231,6 +255,7 @@ export function applyAction(state, pid, a) {
       const other = state.players[ti];
       if (!me.cards[a.own] || !other.cards[a.i]) return err('Ungültige Karte');
       [me.cards[a.own], other.cards[a.i]] = [other.cards[a.i], me.cards[a.own]];
+      fx(state, { kind: 'swap', p: pi, own: a.own, tp: ti, ti: a.i });
       log(state, `${name} tauscht blind die eigene Karte ${a.own + 1} mit Karte ${a.i + 1} von ${other.name}.`);
       endTurn(state);
       return done(state, reveals);
@@ -345,6 +370,8 @@ export function viewFor(state, pid) {
     roundResult: state.roundResult,
     gameResult: state.gameResult,
     seq: state.seq,
+    fx: state.fx || null,
+    emote: state.emote || null,
   };
 }
 

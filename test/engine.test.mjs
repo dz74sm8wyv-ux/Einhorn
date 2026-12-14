@@ -126,3 +126,22 @@ console.log('ALL OK');
   assert.ok(vw.players[1].cards.every(c => c.v === undefined && c.k === undefined));
   console.log('IDs/Exemplare OK');
 }
+
+// Zwillinge, Effekte, Emojis
+{
+  const g = E.createGame([{id:'a',name:'A'},{id:'b',name:'B'}], Math.random);
+  g.players.forEach(p => p.peeked = true); g.phase = 'turn'; g.turn = 0;
+  const me = g.players[0];
+  me.cards[0].v = 5; me.cards[1].v = 5; me.cards[2].v = 5;
+  assert.ok(E.applyAction(g, 'a', { type: 'drawDeck' }).ok);
+  assert.equal(g.fx.kind, 'draw');
+  assert.ok(E.applyAction(g, 'a', { type: 'exchange', idx: [0, 1, 2] }).ok);
+  assert.equal(me.cards.length, 2, 'Drillinge → nur noch 2 Karten');
+  assert.ok(g.fx.kind === 'exchange' && g.fx.set && g.fx.ok);
+  const vw = E.viewFor(g, 'b'); assert.equal(vw.fx.kind, 'exchange'); assert.equal(vw.fx.v, undefined);
+  assert.ok(E.applyAction(g, 'b', { type: 'emote', e: 3 }).ok);
+  assert.equal(E.viewFor(g, 'a').emote.e, 3);
+  assert.ok(!E.applyAction(g, 'b', { type: 'emote', e: 3 }).ok, 'Spam-Schutz');
+  assert.ok(!E.applyAction(g, 'a', { type: 'emote', e: 99 }).ok);
+  console.log('Zwillinge/Effekte/Emojis OK');
+}
