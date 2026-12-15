@@ -48,72 +48,283 @@ const ASPECT = 300 / 275;
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
+// ---------- Boden: Figuren leben in Wiesen-Koordinaten und wandern mit der Landschaft mit ----------
+const B = () => window.einhornBoden || { toScreen: x => x, toGround: x => x, scale: () => 1 };
+const vh = v => v * innerHeight / 100;
+const actors = new Set();
+let loopOn = false, lastT = 0;
+function tick(t) {
+  const dt = lastT ? Math.min(.05, (t - lastT) / 1000) : 0; lastT = t;
+  for (const a of actors) {
+    a.step?.(dt, t);
+    if (a.gx !== undefined) {
+      const sx = B().toScreen(a.gx) - a.ax;
+      a.el.style.transform = `translate3d(${sx.toFixed(2)}px,${(a.dy || 0).toFixed(2)}px,0)`;
+    }
+  }
+  if (actors.size) requestAnimationFrame(tick); else { loopOn = false; lastT = 0; }
+}
+function addActor(a) { actors.add(a); if (!loopOn) { loopOn = true; requestAnimationFrame(tick); } return a; }
+function dropActor(a) { actors.delete(a); a.el.remove(); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const offLeft = a => B().toScreen(a.gx) - a.ax + a.w < -30;
+const offRight = a => B().toScreen(a.gx) - a.ax > innerWidth + 30;
+
+// Einhorn als Figur: gx = Bodenposition der Körpermitte, Gangart als CSS-Klasse
+const GAITS = ['walk', 'gallop', 'stand', 'graze', 'drink', 'lie'];
+function unicorn(amb, { topVh, sz, faceLeft, gait, sx }) {
+  const el = document.createElement('div'); el.className = 'walker'; el.style.top = topVh + 'vh'; el.style.setProperty('--sz', sz + 'px');
+  el.innerHTML = rigSVG(faceLeft, gait); amb.appendChild(el);
+  const w = sz * ASPECT;
+  const a = addActor({ el, w, ax: w / 2, gx: B().toGround(sx), v: 0, faceLeft, sz, groundY: vh(topVh) + sz * .985 });
+  a.svg = el.querySelector('.uni');
+  return a;
+}
+const SPEED = { walk: 30, gallop: 115 };
+function gait(a, g) { a.svg.classList.remove(...GAITS); a.svg.classList.add(g); a.v = SPEED[g] || 0; }
+// in Blickrichtung laufen, bis cond() erfüllt ist
+function go(a, g, cond) {
+  gait(a, g);
+  return new Promise(res => { a.step = dt => { a.gx += (a.faceLeft ? -1 : 1) * a.v * dt; if (cond()) { a.step = null; res(); } }; });
+}
+const goTo = (a, g, gx) => go(a, g, () => a.faceLeft ? a.gx <= gx : a.gx >= gx);
+const goOff = (a, g) => go(a, g, () => a.faceLeft ? offLeft(a) : offRight(a));
+// umdrehen: anhalten, dann dreht sich das Einhorn sichtbar in die andere Richtung
+async function turn(a) { gait(a, 'stand'); await wait(400); a.faceLeft = !a.faceLeft; a.svg.classList.toggle('flip', a.faceLeft); await wait(750); }
+// wer nach rechts weg will, trabt erst ein Stück und galoppiert dann davon (die Landschaft zieht ja nach links)
+async function leave(a) { if (a.faceLeft) return goOff(a, 'walk'); await go(a, 'walk', (() => { const g0 = a.gx; return () => a.gx > g0 + 30; })()); return goOff(a, 'gallop'); }
+const rndTop = () => 57 + Math.random() * 5;
+
+// Ein Einhorn galoppiert fröhlich über die Wiese
+async function hopper(amb) {
+  const ltr = Math.random() < .5, sz = 60 + Math.random() * 16, w = sz * ASPECT;
+  const a = unicorn(amb, { topVh: rndTop(), sz, faceLeft: !ltr, gait: 'gallop', sx: ltr ? -w : innerWidth + w });
+  await goOff(a, 'gallop'); dropActor(a);
+}
+
+// Ein Einhorn schlendert herein, grast in Ruhe (und wandert dabei mit der Wiese mit) und zieht dann weiter
+async function grazer(amb) {
+  const sz = 64, w = sz * ASPECT;
+  const a = unicorn(amb, { topVh: rndTop(), sz, faceLeft: true, gait: 'walk', sx: innerWidth + w });
+  await goTo(a, 'walk', B().toGround(innerWidth * (.45 + Math.random() * .35)));
+  gait(a, 'graze'); await wait(6200);
+  if (Math.random() < .5) await turn(a);
+  await leave(a); dropActor(a);
+}
+
+// Zwei Einhörner laufen aufeinander zu, Kuss mit großem Herz, dann drehen sie sich um und gehen ihrer Wege
+async function kiss(amb) {
+  const top = rndTop(), sz = 66, w = sz * ASPECT;
+  const R = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w });
+  const L = unicorn(amb, { topVh: top, sz, faceLeft: false, gait: 'gallop', sx: -w });
+  const meet = B().toGround(innerWidth * .62);
+  // Nasen treffen sich: Maul liegt bei 0,41·Breite vor der Körpermitte
+  const pR = goTo(R, 'walk', meet + .41 * w).then(() => gait(R, 'stand'));
+  const pL = (async () => { await goTo(L, 'gallop', meet - .41 * w - 70); await goTo(L, 'walk', meet - .41 * w); gait(L, 'stand'); })();
+  await Promise.all([pR, pL]);
+  for (const u of [L, R]) u.el.classList.add('kissing');
+  const h = document.createElement('div'); h.className = 'hanchor'; h.style.top = `calc(${top}vh - 30px)`; amb.appendChild(h);
+  h.innerHTML = '<div class="bigheart"><span>💗</span><i>💕</i><i>💖</i><i>💞</i></div>';
+  const ha = addActor({ el: h, w: 0, ax: 0, gx: meet }); setTimeout(() => dropActor(ha), 7000);
+  await wait(5200);
+  for (const u of [L, R]) u.el.classList.remove('kissing');
+  await Promise.all([turn(L), turn(R)]);
+  await Promise.all([leave(L).then(() => dropActor(L)), leave(R).then(() => dropActor(R))]);
+}
+
+// Requisite am Boden (Sofa, Teich): wandert mit der Wiese
+function prop(amb, html, cls, w, h, groundY, gx, z = 0) {
+  const el = document.createElement('div'); el.className = 'prop ' + cls; el.style.cssText = `width:${w}px;height:${h}px;top:${groundY - h}px;z-index:${z}`;
+  el.innerHTML = html; amb.appendChild(el);
+  return addActor({ el, w, ax: w / 2, gx });
+}
+const SOFA_BACK = `<svg viewBox="0 0 200 90"><defs><linearGradient id="sfB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc4e1"/><stop offset="1" stop-color="#f59cc8"/></linearGradient></defs>
+  <rect x="12" y="6" width="176" height="56" rx="22" fill="url(#sfB)"/><path d="M58 12 v44 M100 12 v44 M142 12 v44" stroke="#e98bbb" stroke-width="2" opacity=".6"/>
+  <circle cx="36" cy="30" r="2.4" fill="#e98bbb"/><circle cx="79" cy="30" r="2.4" fill="#e98bbb"/><circle cx="121" cy="30" r="2.4" fill="#e98bbb"/><circle cx="164" cy="30" r="2.4" fill="#e98bbb"/></svg>`;
+const SOFA_FRONT = `<svg viewBox="0 0 200 90"><defs><linearGradient id="sfF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6ea"/><stop offset="1" stop-color="#f7a8cf"/></linearGradient></defs>
+  <rect x="14" y="50" width="172" height="26" rx="10" fill="url(#sfF)"/><path d="M20 52 Q100 46 180 52" stroke="#fff" stroke-width="3" opacity=".7" fill="none"/>
+  <rect x="0" y="36" width="30" height="42" rx="14" fill="#f9b3d6"/><rect x="170" y="36" width="30" height="42" rx="14" fill="#f9b3d6"/>
+  <ellipse cx="15" cy="40" rx="13" ry="6" fill="#ffd9ec"/><ellipse cx="185" cy="40" rx="13" ry="6" fill="#ffd9ec"/>
+  <rect x="22" y="76" width="7" height="12" rx="3" fill="#d9a36f"/><rect x="171" y="76" width="7" height="12" rx="3" fill="#d9a36f"/>
+  <circle cx="54" cy="62" r="2" fill="#fff" opacity=".8"/><circle cx="148" cy="62" r="2" fill="#fff" opacity=".8"/></svg>`;
+const MINIBOW = `<svg viewBox="0 0 40 24"><g fill="none" stroke-linecap="round" stroke-width="3.2">
+  <path d="M4 22 A16 16 0 0 1 36 22" stroke="#ff8fb0"/><path d="M8 22 A12 12 0 0 1 32 22" stroke="#ffd27a"/><path d="M12 22 A8 8 0 0 1 28 22" stroke="#8fe0a8"/><path d="M16 22 A4 4 0 0 1 24 22" stroke="#9fc8ff"/></g>
+  <circle cx="5" cy="22" r="3.4" fill="#fff"/><circle cx="35" cy="22" r="3.4" fill="#fff"/></svg>`;
+
+// Sofa-Szene: das Sofa zieht mit der Wiese herein, ein oder zwei Einhörner kommen, hüpfen hinauf, chillen und naschen einen Mini-Regenbogen
+async function sofa(amb) {
+  const two = Math.random() < .55, sz = 60, w = sz * ASPECT, top = 58 + Math.random() * 3, groundY = vh(top) + sz * .985;
+  const SW = two ? w * 1.75 : w * 1.25, SH = SW * .45;
+  const gx = B().toGround(innerWidth + SW / 2 + 10);
+  const back = prop(amb, SOFA_BACK, 'sofa', SW, SH, groundY + 2, gx, 0);
+  await wait(4500); // erst wenn das Sofa ein Stück zu sehen ist, kommen die Einhörner
+  const us = [];
+  const seats = two ? [gx - SW * .2, gx + SW * .22] : [gx];
+  for (let i = 0; i < seats.length; i++) {
+    const u = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + SW + w * (1 + i * 1.1) });
+    u.el.style.zIndex = 1; us.push(u);
+  }
+  const front = prop(amb, SOFA_FRONT, 'sofa', SW, SH, groundY + 2, gx, 2);
+  // hinlaufen, kurz vor dem Sofa stehen bleiben, mit einem Hüpfer hinauf
+  await Promise.all(us.map(async (u, i) => {
+    await goTo(u, 'walk', seats[i] + w * .55 + 6);
+    gait(u, 'stand'); await wait(500 + i * 700);
+    const g0 = u.gx, g1 = seats[i], liftY = -SH * .42; const t0 = performance.now(), D = 900;
+    u.el.classList.add('hopup');
+    await new Promise(res => { u.step = () => { const k = Math.min(1, (performance.now() - t0) / D), e = k * k * (3 - 2 * k);
+      u.gx = g0 + (g1 - g0) * e; u.dy = liftY * e - Math.sin(k * Math.PI) * sz * .35; if (k >= 1) { u.step = null; res(); } }; });
+    u.el.classList.remove('hopup'); gait(u, 'lie');
+  }));
+  // Mini-Regenbogen naschen
+  await wait(1200);
+  for (const u of us) {
+    const b = document.createElement('div'); b.className = 'minibow'; b.innerHTML = MINIBOW; u.el.appendChild(b); u.el.classList.add('nom');
+    setTimeout(() => { b.remove(); u.el.classList.remove('nom'); }, 9000);
+  }
+  if (two) setTimeout(() => us.forEach(u => u.el.classList.add('snuggle')), 2500);
+  await wait(11000);
+  us.forEach(u => u.el.classList.remove('snuggle'));
+  // aufstehen, runterhüpfen und weiterziehen
+  for (const [i, u] of us.entries()) {
+    await wait(i * 900);
+    gait(u, 'stand');
+    const g0 = u.gx, g1 = seats[0] - SW * .5 - w * .4 - i * 8, y0 = u.dy; const t0 = performance.now(), D = 900;
+    await new Promise(res => { u.step = () => { const k = Math.min(1, (performance.now() - t0) / D), e = k * k * (3 - 2 * k);
+      u.gx = g0 + (g1 - g0) * e; u.dy = y0 * (1 - e) - Math.sin(k * Math.PI) * sz * .3; if (k >= 1) { u.step = null; u.dy = 0; res(); } }; });
+    leave(u).then(() => dropActor(u));
+  }
+  // Sofa zieht mit der Wiese hinaus
+  await new Promise(res => { back.step = () => { if (offLeft(back)) { back.step = null; res(); } }; });
+  dropActor(back); dropActor(front);
+}
+
+// Trink-Szene: ein kleiner Teich zieht herein, ein Einhorn kommt und schlürft ein bisschen Wasser
+const POND = `<svg viewBox="0 0 160 40"><defs><radialGradient id="pdW" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#e8f7ff"/><stop offset=".7" stop-color="#a9d8f7"/><stop offset="1" stop-color="#8cc4ee"/></radialGradient></defs>
+  <ellipse cx="80" cy="22" rx="78" ry="16" fill="#8fcf9a"/><ellipse cx="80" cy="21" rx="70" ry="12.5" fill="url(#pdW)"/>
+  <path d="M40 17 Q60 14 74 17 M92 24 Q108 21 122 24" stroke="#fff" stroke-width="1.6" opacity=".8" fill="none" stroke-linecap="round"/>
+  <g class="rip"><ellipse cx="0" cy="0" rx="8" ry="2.4" fill="none" stroke="#fff" stroke-width="1.2"/></g>
+  <path d="M10 22 q-2 -14 2 -20 M14 23 q0 -12 5 -16 M150 22 q2 -14 -2 -20" stroke="#6fae7e" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="12" cy="4" rx="2.2" ry="5" fill="#b98a6a"/><circle cx="128" cy="14" r="3" fill="#fff"/><circle cx="128" cy="14" r="1.2" fill="#ffd27a"/></svg>`;
+async function drink(amb) {
+  const sz = 64, w = sz * ASPECT, top = 58 + Math.random() * 3, groundY = vh(top) + sz * .985;
+  const PW = w * 1.1, PH = PW * .25;
+  const gx = B().toGround(innerWidth + PW / 2 + 10);
+  const pond = prop(amb, POND, 'pond', PW, PH, groundY + PH * .55, gx, 2);
+  await wait(4000);
+  const u = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w * .6 });
+  u.el.style.zIndex = 1;
+  // Maul über der rechten Teichhälfte
+  await goTo(u, 'walk', gx + PW * .2 + w * .41);
+  gait(u, 'stand'); await wait(600);
+  gait(u, 'drink'); pond.el.classList.add('sip');
+  pond.el.querySelector('.rip').setAttribute('transform', 'translate(112 19)');
+  await wait(7000);
+  pond.el.classList.remove('sip'); gait(u, 'stand'); await wait(900);
+  if (Math.random() < .4) await turn(u);
+  leave(u).then(() => dropActor(u));
+  await new Promise(res => { pond.step = () => { if (offLeft(pond)) { pond.step = null; res(); } }; });
+  dropActor(pond);
+}
+
+// Häschen hoppelt über die Wiese, macht Pausen und schnuppert
+const BUNNY = `<svg viewBox="0 0 60 50"><ellipse cx="28" cy="34" rx="17" ry="12" fill="#fff"/><circle cx="12" cy="32" r="5" fill="#fff"/>
+  <ellipse cx="44" cy="24" rx="10" ry="9" fill="#fff"/><ellipse cx="42" cy="9" rx="3.4" ry="10" fill="#fff" transform="rotate(-12 42 9)"/><ellipse cx="48" cy="9" rx="3.2" ry="10" fill="#fff" transform="rotate(10 48 9)"/>
+  <ellipse cx="48" cy="9" rx="1.6" ry="7" fill="#ffd0e4" transform="rotate(10 48 9)"/><circle cx="48" cy="22" r="1.6" fill="#4a3b6b"/><circle cx="53.5" cy="26" r="1.4" fill="#ff9ec8"/>
+  <ellipse cx="40" cy="44" rx="6" ry="3" fill="#f3ecfb"/><ellipse cx="20" cy="45" rx="7" ry="3" fill="#f3ecfb"/></svg>`;
+async function bunny(amb) {
+  const s = 26, gy = vh(66 + Math.random() * 10);
+  const el = document.createElement('div'); el.className = 'bunny'; el.style.cssText = `top:${gy - s}px;width:${s * 1.2}px;height:${s}px`;
+  el.innerHTML = `<div class="bn">${BUNNY}</div>`; amb.appendChild(el);
+  const a = addActor({ el, w: s * 1.2, ax: s * .6, gx: B().toGround(innerWidth + 20) });
+  el.firstChild.style.transform = 'scaleX(-1)';
+  while (!offLeft(a)) {
+    const hops = 2 + (Math.random() * 3 | 0);
+    for (let i = 0; i < hops; i++) {
+      const g0 = a.gx, t0 = performance.now(), D = 380;
+      await new Promise(res => { a.step = () => { const k = Math.min(1, (performance.now() - t0) / D); a.gx = g0 - 34 * k; a.dy = -Math.sin(k * Math.PI) * 12; if (k >= 1) { a.step = null; a.dy = 0; res(); } }; });
+      await wait(90);
+    }
+    el.classList.add('sniff'); await wait(1200 + Math.random() * 2200); el.classList.remove('sniff');
+  }
+  dropActor(a);
+}
+
+// ---------- Himmel: kleiner bunter Doppeldecker mit Regenbogenspur und Looping, Heißluftballon ----------
+const PLANE = `<svg viewBox="0 0 80 44"><g class="pl">
+  <rect x="22" y="6" width="34" height="5" rx="2.5" fill="#ff9ec8"/><path d="M30 11 L28 24 M48 11 L50 24" stroke="#b98aff" stroke-width="1.6"/>
+  <path d="M10 20 Q12 14 26 15 L58 16 Q66 17 68 22 Q66 28 58 28 L24 28 Q12 27 10 20Z" fill="#ffe27a"/>
+  <path d="M10 20 L4 12 L12 13 L16 18Z" fill="#8fd3ff"/><path d="M8 21 L2 24 L12 24Z" fill="#b38bff"/>
+  <rect x="20" y="25" width="38" height="5" rx="2.5" fill="#ff9ec8"/><circle cx="34" cy="33" r="3.2" fill="#7a6aa8"/><path d="M34 28 L34 32" stroke="#7a6aa8" stroke-width="1.4"/>
+  <path d="M38 15 Q41 8 46 15Z" fill="#cfefff" opacity=".9"/><path d="M41 12 L45 3 L44 12Z" fill="#ffd98a"/><path d="M39 13 Q38 8 42 7" stroke="#ff9ec8" stroke-width="2" fill="none"/>
+  <circle cx="69" cy="22" r="2.6" fill="#fff"/><ellipse class="prp" cx="71" cy="22" rx="1.6" ry="9" fill="#ffffff" opacity=".75"/>
+  <circle cx="26" cy="21" r="2" fill="#ff8fb0"/><circle cx="50" cy="21" r="2" fill="#8fe0a8"/></g></svg>`;
+const BOWCOLS = ['#ff9ab0', '#ffc28a', '#ffe98a', '#a8e6a0', '#9fd2ff', '#c4a8ff'];
+async function plane(amb) {
+  const el = document.createElement('div'); el.className = 'plane'; el.innerHTML = PLANE; amb.appendChild(el);
+  const ltr = Math.random() < .5, W = innerWidth, sp = 70; // px/s
+  let y0 = vh(10 + Math.random() * 14);
+  const loopAt = W * (.3 + Math.random() * .4), R = 34;
+  let x = ltr ? -90 : W + 90, phase = 0, ang = 0, lt = performance.now(), trailT = 0, hue = 0, loopA = 0, t0 = lt;
+  let dir = ltr ? 1 : -1, back = false;
+  await new Promise(res => {
+    const a = addActor({ el, step() {
+      const now = performance.now(), dt = Math.min(.05, (now - lt) / 1000); lt = now;
+      let y, rot;
+      if (phase === 0 || phase === 2) {
+        x += dir * sp * dt; y = y0 + Math.sin((now - t0) / 1400) * 10; rot = Math.cos((now - t0) / 1400) * 6 * dir;
+        if (phase === 0 && (ltr ? x >= loopAt : x <= loopAt)) { phase = 1; loopA = 0; }
+        if (phase === 2 && (x < -100 || x > W + 100)) {
+          // manchmal dreht der kleine Flieger draußen um und kommt noch einmal zurück, etwas tiefer
+          if (!back && Math.random() < .6) { back = true; dir = -dir; y0 += vh(6); x = dir > 0 ? -95 : W + 95; }
+          else { a.step = null; dropActor(a); res(); return; }
+        }
+      } else {
+        // Looping: einmal rundherum, nach oben
+        loopA += dt * sp / R; const k = Math.min(loopA, Math.PI * 2);
+        x = loopAt + dir * Math.sin(k) * R; y = y0 + Math.sin((now - t0) / 1400) * 10 - (1 - Math.cos(k)) * R; rot = -k * 180 / Math.PI * dir;
+        if (loopA >= Math.PI * 2) phase = 2;
+      }
+      el.style.transform = `translate3d(${x - 30}px,${y - 16}px,0) rotate(${rot}deg) scaleX(${dir})`;
+      trailT += dt;
+      if (trailT > .07) { trailT = 0; hue = (hue + 1) % BOWCOLS.length; spark(amb, x - dir * 22, y + 4, BOWCOLS[hue]); }
+    } });
+  });
+}
+function spark(amb, x, y, col) {
+  const d = document.createElement('i'); d.className = Math.random() < .15 ? 'trail star' : 'trail'; d.style.cssText = `left:${x}px;top:${y}px;--c:${col}`;
+  if (d.className.includes('star')) d.textContent = '✦';
+  amb.appendChild(d); setTimeout(() => d.remove(), 1800);
+}
+const BALLOON = `<svg viewBox="0 0 60 90"><defs><clipPath id="bc"><path d="M30 2 C8 2 2 20 4 34 C6 48 20 58 24 66 L36 66 C40 58 54 48 56 34 C58 20 52 2 30 2Z"/></clipPath></defs>
+  <g clip-path="url(#bc)"><rect x="0" y="0" width="60" height="70" fill="#ffd6e8"/><rect x="10" y="0" width="9" height="70" fill="#c9b6ff"/><rect x="26" y="0" width="9" height="70" fill="#fff3b0"/><rect x="42" y="0" width="9" height="70" fill="#b8ecd0"/></g>
+  <path d="M14 14 Q20 8 28 7" stroke="#fff" stroke-width="3" opacity=".7" fill="none" stroke-linecap="round"/>
+  <path d="M24 66 L25 76 M36 66 L35 76" stroke="#b39a7a" stroke-width="1"/><rect x="23" y="76" width="14" height="10" rx="2" fill="#d9a36f"/><path d="M23 79 H37" stroke="#b8865a" stroke-width="1"/>
+  <circle cx="30" cy="74" r="2.4" fill="#fff"/><path d="M30 72 L31.5 67 L31 72Z" fill="#ffd98a"/></svg>`;
+async function balloon(amb) {
+  const el = document.createElement('div'); el.className = 'balloon'; el.innerHTML = `<div class="bl">${BALLOON}</div>`; amb.appendChild(el);
+  const ltr = Math.random() < .5, y0 = vh(18 + Math.random() * 12), D = 70000, t0 = performance.now();
+  await new Promise(res => {
+    const a = addActor({ el, step() {
+      const k = (performance.now() - t0) / D; if (k >= 1) { a.step = null; dropActor(a); res(); return; }
+      const x = ltr ? -60 + (innerWidth + 120) * k : innerWidth + 60 - (innerWidth + 120) * k;
+      el.style.transform = `translate3d(${x - 20}px,${y0 - k * vh(10)}px,0)`;
+    } });
+  });
+}
+
+const GROUND = { hopper, grazer, kiss, sofa, drink };
+const AIR = { plane, balloon, bunny };
 export function initAmbient() {
   const amb = document.getElementById('amb');
   if (!amb || reduced.matches) return;
-  window.einhornSzene = n => ({ hopper, kiss, grazer })[n]?.(amb); // zum Ausprobieren in der Konsole
-  const scenes = [hopper, kiss, grazer];
-  let k = Math.random() * scenes.length | 0;
-  const next = () => setTimeout(() => { if (!document.hidden) scenes[k++ % scenes.length](amb); next(); }, 26000 + Math.random() * 22000);
-  setTimeout(() => { scenes[k++ % scenes.length](amb); next(); }, 9000);
+  window.einhornSzene = n => (GROUND[n] || AIR[n])?.(amb); // zum Ausprobieren in der Konsole
+  // zwei ruhige Spuren: Einhörner auf der Wiese, und Kleinigkeiten am Himmel bzw. im Gras – nie zu viel gleichzeitig
+  const lane = (list, first, gap) => {
+    let k = Math.random() * list.length | 0, busy = false;
+    const run = async () => { if (!document.hidden && !busy) { busy = true; try { await list[k++ % list.length](amb); } catch {} busy = false; } setTimeout(run, gap()); };
+    setTimeout(run, first);
+  };
+  lane(shuffleArr([hopper, kiss, grazer, sofa, drink, sofa, drink]), 8000, () => 16000 + Math.random() * 16000);
+  lane(shuffleArr([plane, balloon, bunny, plane]), 22000, () => 30000 + Math.random() * 30000);
 }
-
-function walker(amb, top, sz, flip, gait) {
-  const w = document.createElement('div'); w.className = 'walker'; w.style.top = top; w.style.setProperty('--sz', sz + 'px');
-  w.innerHTML = rigSVG(flip, gait); amb.appendChild(w);
-  return w;
-}
-// Bewegung immer in Blickrichtung: von x0 nach x1 (Pixel), danach ist die Position x1
-const move = (w, x0, x1, ms, easing = 'linear') => new Promise(res => {
-  const a = w.animate([{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }], { duration: ms, easing, fill: 'forwards' });
-  a.onfinish = res;
-});
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const setGait = (w, g) => { const s = w.querySelector('.uni'); s.classList.remove('walk', 'gallop', 'stand', 'graze'); s.classList.add(g); };
-// umdrehen: kurzes Abbremsen, dann dreht sich das Einhorn sichtbar in die andere Richtung
-async function turn(w) { setGait(w, 'stand'); await wait(400); w.querySelector('.uni').classList.toggle('flip'); await wait(700); }
-
-// Ein Einhorn galoppiert fröhlich über die ganze Wiese – immer vorwärts
-async function hopper(amb) {
-  const ltr = Math.random() < .5, sz = 60 + Math.random() * 18, W = sz * ASPECT;
-  const w = walker(amb, (57 + Math.random() * 6) + 'vh', sz, !ltr, 'gallop');
-  await move(w, ltr ? -W - 20 : innerWidth + 20, ltr ? innerWidth + 20 : -W - 20, 12000 + Math.random() * 4000);
-  w.remove();
-}
-
-// Ein Einhorn schlendert herein, bleibt zum Grasen stehen, dreht sich vielleicht um und geht in Blickrichtung weiter
-async function grazer(amb) {
-  const ltr = Math.random() < .5, sz = 64, W = sz * ASPECT, stop = innerWidth * (.2 + Math.random() * .5);
-  const w = walker(amb, (58 + Math.random() * 5) + 'vh', sz, !ltr, 'walk');
-  const start = ltr ? -W - 20 : innerWidth + 20;
-  await move(w, start, stop, Math.abs(stop - start) / 38 * 1000, 'ease-out');
-  setGait(w, 'graze'); await wait(6000);
-  let dir = ltr;
-  if (Math.random() < .5) { await turn(w); dir = !dir; }
-  setGait(w, 'walk');
-  const end = dir ? innerWidth + 20 : -W - 20;
-  await move(w, stop, end, Math.abs(end - stop) / 38 * 1000, 'ease-in');
-  w.remove();
-}
-
-// Zwei Einhörner laufen aufeinander zu, geben sich einen Kuss (großes pinkes Herz),
-// drehen sich danach um und gehen vorwärts wieder ihrer Wege
-async function kiss(amb) {
-  const top = (58 + Math.random() * 3) + 'vh', sz = 66, W = sz * ASPECT;
-  const cx = Math.max(W + 10, innerWidth * .27);
-  // Köpfe treffen sich: rechter Rand des linken bzw. linker Rand des rechten Einhorns liegt in der Mitte
-  const L = walker(amb, top, sz, false, 'walk'), R = walker(amb, top, sz, true, 'walk');
-  const lx = cx - .91 * W, rx = cx - .09 * W;
-  const inMs = 9000;
-  await Promise.all([move(L, -W - 20, lx, inMs, 'ease-out'), move(R, innerWidth + 20, rx, inMs, 'ease-out')]);
-  for (const u of [L, R]) { setGait(u, 'stand'); u.classList.add('kissing'); }
-  const h = document.createElement('div'); h.className = 'bigheart'; h.style.left = cx + 'px'; h.style.top = `calc(${top} - 30px)`;
-  h.innerHTML = '<span>💗</span><i>💕</i><i>💖</i><i>💞</i>';
-  amb.appendChild(h); setTimeout(() => h.remove(), 7000);
-  await wait(5200);
-  for (const u of [L, R]) u.classList.remove('kissing');
-  await Promise.all([turn(L), turn(R)]);
-  setGait(L, 'walk'); setGait(R, 'walk');
-  await Promise.all([move(L, lx, -W - 20, inMs, 'ease-in'), move(R, rx, innerWidth + 20, inMs, 'ease-in')]);
-  L.remove(); R.remove();
-}
+function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }

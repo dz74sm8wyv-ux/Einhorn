@@ -2,8 +2,8 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { UNI_SVG } from './ambient.js?v=31';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=31';
+import { UNI_SVG } from './ambient.js?v=32';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=32';
 
 const LAYERS = [
   { id: 'far', f: .11, y0: .22, y1: .62 },
@@ -11,6 +11,7 @@ const LAYERS = [
   { id: 'hill', f: .42, y0: .44, y1: .74 },
   { id: 'meadow', f: 1, y0: .58, y1: 1.0 },
 ];
+let curZoom = 1.035;
 const SPEED = 17; // CSS-Pixel pro Sekunde auf der Wiesen-Ebene – gemächlich
 let cv, ctx, W = 0, H = 0, D = 1, cams = 0, lastT = 0, worker = null, gen = 0;
 const cache = new Map(), pending = new Set();
@@ -21,7 +22,7 @@ export function initLandscape(canvas) {
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=31', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./landworker.js?v=32', import.meta.url), { type: 'module' });
     worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); };
     worker.onerror = () => { worker = null; pending.clear(); };
   } catch { worker = null; }
@@ -37,6 +38,12 @@ export function initLandscape(canvas) {
     cache.clear(); pending.clear(); gen++;
   };
   addEventListener('resize', resize); resize();
+  // Boden-Koordinaten der Wiese: damit stehende Figuren mit der Wiese mitwandern statt darüber zu gleiten
+  window.einhornBoden = {
+    toScreen: gx => (gx - cams) * curZoom - (curZoom - 1) * W / 2,
+    toGround: sx => (sx + (curZoom - 1) * W / 2) / curZoom + cams,
+    scale: () => curZoom,
+  };
   window.einhornReise = x => { cams = x; }; // zum Ausprobieren: an eine Stelle der Reise springen
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const loop = t => {
@@ -105,6 +112,7 @@ function makeSprites() {
 // ---------- Ein Bild ----------
 function draw(t) {
   const zoom = 1.035 + .025 * Math.sin(t / 52000); // kaum merkliches Hinein- und Hinauszoomen
+  curZoom = zoom;
   ctx.setTransform(D * zoom, 0, 0, D * zoom, -(zoom - 1) * W * D / 2, -(zoom - 1) * H * D * .55);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   drawSky(t);
