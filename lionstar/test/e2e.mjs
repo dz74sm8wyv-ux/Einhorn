@@ -29,8 +29,8 @@ const st = p => p.evaluate(() => { const x = window.__ls?.(); if (!x || !x.view)
   return { v, modalKind: x.modalKind, uiMode: x.uiMode, sel: x.sel, wishVal: x.wishVal,
     modal: !document.getElementById('modal').classList.contains('hidden'),
     has: Object.fromEntries(['[data-act="drawDeck"]', '[data-act="takeDiscard"]:not([disabled])', '[data-act="discardDrawn"]', '[data-act="exchange"]', '[data-act="skipAbility"]',
-      '[data-act="useAbility"]', '[data-act="pranke"]', '[data-act="constel"]', '[data-act="constelGo"]', '[data-slide]:not(.locked)', '[data-act="nextRound"]', '[data-tp]', '[data-wv]', '[data-eclipse]',
-      '[data-act="choose"]', '[data-act2]'].map(q => [q, !!document.querySelector(q)])) }; });
+      '[data-act="pranke"]', '[data-act="constel"]', '[data-act="constelGo"]', '[data-slide]', '[data-act="nextRound"]', '[data-tp]', '[data-wv]', '[data-eclipse]',
+      '[data-act2]'].map(q => [q, !!document.querySelector(q)])) }; });
 const click = async (p, q) => { await p.click(q, { timeout: 4000 }); };
 const swipeCall = async p => {
   const k = await (await p.$('[data-slide] .knob')).boundingBox(), sl = await (await p.$('[data-slide]')).boundingBox();
@@ -81,7 +81,7 @@ while (!done && steps < 6000) {
     let sent = false;
     try {
       if (v.phase === 'start') {
-        if (!me.ready) { await click(p, '[data-own="0"]'); await click(p, '[data-own="2"]'); acted = true; }
+        if (!me.ready) { await click(p, '[data-own="0"]'); await click(p, '[data-own="2"]'); bump('ui:startPick'); acted = true; }
       } else if (v.phase === 'pending') {
         if (v.pending.need[v.me] && !v.pending.done[v.me]) { const i = me.cards.findIndex(c => !c.up); bump('ui:pendingPick'); await click(p, `[data-own="${i}"]`); acted = true; }
       } else if (v.phase === 'roundOver') {
@@ -98,29 +98,32 @@ while (!done && steps < 6000) {
           bump('ui:constel'); await click(p, '[data-act="constel"]'); await click(p, `[data-own="${cp[0]}"]`); await click(p, `[data-own="${cp[1]}"]`);
           if (!shots.has('constel')) { shots.add('constel'); await shot(p, '06-sternbild'); }
           await click(p, '[data-act="constelGo"]');
-        } else if (S.has['[data-slide]:not(.locked)'] && up >= 2 && rnd() < (v.mode === 'normal' ? .12 : .07)) { bump('ui:call'); await swipeCall(p); }
+        } else if (S.has['[data-slide]'] && me.turns >= 3 && rnd() < (v.mode === 'normal' ? .12 : .07)) { bump('ui:call'); await swipeCall(p); }
         else if (S.has['[data-act="takeDiscard"]:not([disabled])'] && rnd() < .3) { bump('ui:takeDiscard'); await click(p, 'button[data-act="takeDiscard"]'); }
         else { bump('ui:drawDeck'); await click(p, 'button[data-act="drawDeck"]'); }
         acted = true;
       } else if (v.phase === 'drawn' && my) {
-        if (S.has['[data-act="discardDrawn"]'] && rnd() < .5) { bump('ui:discardDrawn'); await click(p, '[data-act="discardDrawn"]'); }
+        const vals = me.cards.map(c => c.up || c.mine ? c.v : undefined);
+        let tw = null; for (let a = 0; a < vals.length && !tw; a++) for (let b = a + 1; b < vals.length; b++) if (vals[a] !== undefined && vals[a] === vals[b]) { tw = [a, b]; break; }
+        if (!tw && rnd() < .06 && me.cards.length >= 2) tw = [0, 1]; // ab und zu ein mutiger Versuch
+        if (tw && await p.$('[data-act="twin"]')) {
+          bump('ui:twin'); await click(p, '[data-act="twin"]'); for (const i of tw) await click(p, `[data-own="${i}"]`);
+          if (!shots.has('twin')) { shots.add('twin'); await shot(p, '05-loewenpaar'); }
+          await click(p, '[data-act="twinGo"]');
+        } else if (S.has['[data-act="discardDrawn"]'] && rnd() < .5) { bump('ui:discardDrawn'); await click(p, '[data-act="discardDrawn"]'); }
         else { const i = Math.floor(rnd() * me.cards.length); await click(p, `[data-own="${i}"]`); await click(p, '[data-act="exchange"]'); bump('ui:exchange'); }
         acted = true;
-      } else if (v.phase === 'choose' && my) {
-        if (!shots.has('choose')) { shots.add('choose'); await shot(p, '05-wunsch'); }
-        bump('ui:choose'); await click(p, `[data-act="choose"][data-k="${rnd() < .5 ? 0 : 1}"]`); acted = true;
       } else if (v.phase === 'ability' && my) {
         const ab = v.ability;
         if (!shots.has('ab-' + ab)) { shots.add('ab-' + ab); await p.waitForTimeout(MOTION ? 1500 : 200); await shot(p, '04-zauber-' + ab); }
         if (S.has['[data-act="skipAbility"]'] && rnd() < .15) { bump('ui:skip-' + ab); await click(p, '[data-act="skipAbility"]'); }
-        else if (ab === 'moon') { bump('ui:moon'); await click(p, '[data-tp]'); }
-        else if (ab === 'wish') { bump('ui:wish'); await click(p, '[data-act="useAbility"]'); }
-        else if (ab === 'leap') {
-          const own = me.cards.findIndex(c => c.up);
-          if (S.sel.length !== 1) await click(p, `[data-own="${own}"]`);
-          if (await p.$('[data-tp]')) { bump('ui:leap'); await click(p, '[data-tp]'); } else { bump('ui:skip-leap-noTarget'); await click(p, '[data-act="skipAbility"]'); }
+        else if (ab === 'glance') { bump('ui:glance'); await click(p, `[data-own="${me.cards.findIndex(c => !c.up)}"]`); }
+        else if (ab === 'prowl') { bump('ui:prowl'); await click(p, '[data-tp]'); }
+        else if (ab === 'pounce') {
+          if (S.sel.length !== 1) await click(p, `[data-own="${Math.floor(rnd() * me.cards.length)}"]`);
+          bump('ui:pounce'); await click(p, '[data-tp]');
         } else if (ab === 'wunschruf') {
-          if (S.wishVal === null) await click(p, `[data-wv="${[-2, -1, 0, 1, 2][Math.floor(rnd() * 5)]}"]`);
+          if (S.wishVal === null) await click(p, `[data-wv="${[0, 1, 2, 3][Math.floor(rnd() * 4)]}"]`);
           bump('ui:wunschruf'); await click(p, `[data-own="${Math.floor(rnd() * me.cards.length)}"]`);
         } else if (ab === 'finsternis') { bump('ui:finsternis'); await click(p, '[data-eclipse]'); }
         acted = true;

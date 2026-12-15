@@ -1,20 +1,23 @@
-// Lionstar – eigenes Kartendeck (SVG): Werte −2 … 12, Rückseite mit Sternbild Löwe, Zauberkarten für Advanced.
-// Je niedriger der Wert, desto nächtlicher und prächtiger; die −2 ist die Legendäre.
+// Lionstar – eigenes Kartendeck (SVG): Werte 0 … 12, Rückseite mit Sternbild Löwe, Zauberkarten für Advanced.
+// Sprachneutral: auf den Karten stehen nur Zahl, Motiv und ein englisches Wort. Die 0 (Lionstar) ist die beste Karte.
 let uid = 0; const U = () => 'q' + (uid++).toString(36);
 
 export const INFO = {
-  '-2': { n: 'Sternschnuppen-Löwe', t: 'leg' }, '-1': { n: 'Glücksstern', t: 'night' }, '0': { n: 'Schlummerlöwe', t: 'night' },
-  1: { n: 'Löwenbaby', t: 'dusk' }, 2: { n: 'Glühwürmchen', t: 'dusk' }, 3: { n: 'Polarstern', t: 'dusk' }, 4: { n: 'Ringplanet', t: 'dusk' },
-  5: { n: 'Mondlicht', t: 'act', a: 'AUFDECKEN', c: '#8fd0ff' }, 6: { n: 'Sternenlaterne', t: 'peach' }, 7: { n: 'Nachteule', t: 'peach' },
-  8: { n: 'Wunschzauber', t: 'act', a: 'WÜNSCHEN', c: '#ffd86b' }, 9: { n: 'Kometenschweif', t: 'amber' }, 10: { n: 'Teleskop', t: 'amber' },
-  11: { n: 'Löwensprung', t: 'act', a: 'SPRUNG', c: '#ffab6b' }, 12: { n: 'Donnerwolke', t: 'amber' },
+  0: { n: 'Lionstar', t: 'leg', mk: 'lionstar' },
+  1: { n: 'Lucky Star', t: 'night', mk: 'lucky' }, 2: { n: 'Lion Cub', t: 'dusk', mk: 'cub' },
+  3: { n: 'Fireflies', t: 'dusk', mk: 'fireflies' }, 4: { n: 'Ring Planet', t: 'dusk', mk: 'ring' },
+  5: { n: 'Moonglance', t: 'act', a: 'MOONGLANCE', c: '#8fd0ff', mk: 'moon' }, 6: { n: 'Moonglance', t: 'act', a: 'MOONGLANCE', c: '#8fd0ff', mk: 'owl' },
+  7: { n: 'Campfire', t: 'peach', mk: 'fire' },
+  8: { n: 'Prowl', t: 'act', a: 'PROWL', c: '#ffd86b', mk: 'scope' }, 9: { n: 'Prowl', t: 'act', a: 'PROWL', c: '#ffd86b', mk: 'grass' },
+  10: { n: 'Pounce', t: 'act', a: 'POUNCE', c: '#ffab6b', mk: 'paw' }, 11: { n: 'Pounce', t: 'act', a: 'POUNCE', c: '#ffab6b', mk: 'leap' },
+  12: { n: 'Grumble', t: 'amber', mk: 'storm' },
 };
 export const MAGIC = {
-  wunschruf: { n: 'Wunschruf', d: 'Wünsch dir einen Wert' },
-  brueller: { n: 'Brüller', d: 'Alle decken 1 Karte auf' },
-  finsternis: { n: 'Mondfinsternis', d: 'Zwei Karten vertauschen' },
-  komet: { n: 'Komet', d: 'Alle geben 1 Karte weiter' },
-  pranke: { n: 'Löwenpranke', d: 'Später: Ablage klauen' },
+  wunschruf: { n: 'Wishcall' },
+  brueller: { n: 'Roar' },
+  finsternis: { n: 'Eclipse' },
+  komet: { n: 'Comet' },
+  pranke: { n: 'Paw' },
 };
 
 const BG = {
@@ -68,35 +71,43 @@ const shoot = (x, y, len, ang, w = 8, col = '#ffe9a6') => {
 };
 const paw = (x, y, s, fill) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}"><ellipse cy="8" rx="15" ry="12"/><ellipse cx="-15" cy="-9" rx="6" ry="7.5"/><ellipse cx="-5" cy="-17" rx="6" ry="7.5"/><ellipse cx="6" cy="-17" rx="6" ry="7.5"/><ellipse cx="16" cy="-9" rx="6" ry="7.5"/></g>`;
 
-function motif(v) {
-  switch (v) {
-    case -2: return `${shoot(150, 70, 120, 28, 10)}${shoot(60, 205, 50, 28, 5)}
+function motif(k) {
+  switch (k) {
+    case 'fire': return `<circle cx="100" cy="170" r="70" fill="#ffb36b" opacity=".18"/>
+      <path d="M100 116 Q126 150 116 178 Q112 196 100 198 Q86 196 82 180 Q74 154 100 116Z" fill="#ff8a5c"/><path d="M100 146 Q114 166 108 184 Q104 192 100 192 Q94 192 92 184 Q88 168 100 146Z" fill="#ffe27a"/>
+      <path d="M58 204 L142 186 M58 186 L142 204" stroke="#8a5a4a" stroke-width="11" stroke-linecap="round"/>${twinkle(60, 100, 5, '#ffe9a6')}${twinkle(146, 120, 4)}${star(132, 82, 4, '#ffe9a6')}`;
+    case 'grass': return `${lionHead(100, 150, .9, 'happy', ['#e98a3c', '#ffc35c'])}
+      <path d="M20 236 Q30 170 40 236 Q48 160 58 236 Q66 176 76 236 Q86 150 96 236 Q104 172 114 236 Q124 156 134 236 Q142 178 152 236 Q162 160 172 236 Q180 182 190 236 V300 H10Z" fill="#5b8a6a"/>
+      <path d="M10 250 Q26 160 34 250 Q46 178 60 250 Q74 164 88 250 Q100 186 112 250 Q126 166 140 250 Q152 184 166 250 Q178 170 192 250 V300 H10Z" fill="#3f6e57"/>${twinkle(46, 88, 6)}${twinkle(160, 90, 5, '#ffe9a6')}`;
+    case 'leap': return `${shoot(170, 96, 90, 200, 6, '#ffcf9a')}${shoot(168, 140, 70, 195, 4, '#ffcf9a')}<g transform="rotate(-14 96 140)">${lionHead(96, 140, 1, 'roar', ['#ff7a3c', '#ffc05c'])}</g>
+      ${paw(52, 206, .8, '#ffcf9a')}${paw(140, 210, .8, '#ffcf9a')}${twinkle(40, 80, 6)}`;
+    case 'lionstar': return `${shoot(150, 70, 120, 28, 10)}${shoot(60, 205, 50, 28, 5)}
       ${[0, 1, 2, 3, 4].map(i => star(66 + i * 17, 88 - Math.sin(i / 4 * Math.PI) * 14, 7.5, '#ffe27a')).join('')}
       ${lionHead(100, 160, 1.12, 'wink', ['#ff7aa8', '#ffd36b'])}
       ${twinkle(40, 120, 7, '#fff', .9)}${twinkle(165, 205, 6, '#ffe9a6')}`;
-    case -1: return `${star(100, 150, 62, '#ffe27a')}${star(100, 150, 48, '#fff2a6')}${eyes(88, 112, 146, 4.5)}${cheeks(80, 120, 158)}
+    case 'lucky': return `${star(100, 150, 62, '#ffe27a')}${star(100, 150, 48, '#fff2a6')}${eyes(88, 112, 146, 4.5)}${cheeks(80, 120, 158)}
       <path d="M93 160 Q100 167 107 160" stroke="#3d2a5c" stroke-width="2.4" fill="none" stroke-linecap="round"/>${twinkle(48, 90, 8)}${twinkle(160, 210, 7, '#ffe9a6')}`;
-    case 0: return `${crescent(108, 156, 62, '#ffe9a6')}${lionHead(82, 160, .62, 'sleep')}
+    case 'sleepy': return `${crescent(108, 156, 62, '#ffe9a6')}${lionHead(82, 160, .62, 'sleep')}
       <text x="128" y="104" font-family="Fredoka" font-weight="700" font-size="16" fill="#fff" opacity=".85">z</text><text x="140" y="90" font-family="Fredoka" font-weight="700" font-size="12" fill="#fff" opacity=".7">z</text>${twinkle(46, 98, 6)}${twinkle(158, 214, 5)}`;
-    case 1: return `${lionHead(100, 150, .95, 'happy', ['#ffb347', '#ffd27a'])}<path d="M100 92 q-4 -10 4 -14" stroke="#ffb347" stroke-width="5" fill="none" stroke-linecap="round"/>${twinkle(44, 92, 6)}${twinkle(158, 92, 5)}`;
-    case 2: return [[70, 120], [130, 110], [104, 180]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="26" fill="#fff6a0" opacity=".22"/><ellipse cx="${x - 7}" cy="${y - 9}" rx="8" ry="5" fill="#e8f3ff" opacity=".9" transform="rotate(-30 ${x - 7} ${y - 9})"/><ellipse cx="${x + 7}" cy="${y - 9}" rx="8" ry="5" fill="#e8f3ff" opacity=".9" transform="rotate(30 ${x + 7} ${y - 9})"/><circle cx="${x}" cy="${y}" r="9" fill="#fff28a"/><circle cx="${x - 3}" cy="${y - 1}" r="1.6" fill="#3d2a5c"/><circle cx="${x + 3}" cy="${y - 1}" r="1.6" fill="#3d2a5c"/>`).join('');
-    case 3: return `<circle cx="100" cy="140" r="54" fill="#fff" opacity=".12"/>${twinkle(100, 140, 46, '#fffbe6')}${twinkle(100, 140, 22, '#fff')}${star(52, 210, 5)}${star(150, 200, 4)}${star(60, 90, 4)}`;
-    case 4: return `<g transform="rotate(-14 100 150)"><path d="M26 150 A74 18 0 0 1 174 150" stroke="#ffd1ea" stroke-width="7" fill="none" opacity=".8"/></g>
+    case 'cub': return `${lionHead(100, 150, .95, 'happy', ['#ffb347', '#ffd27a'])}<path d="M100 92 q-4 -10 4 -14" stroke="#ffb347" stroke-width="5" fill="none" stroke-linecap="round"/>${twinkle(44, 92, 6)}${twinkle(158, 92, 5)}`;
+    case 'fireflies': return [[70, 120], [130, 110], [104, 180]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="26" fill="#fff6a0" opacity=".22"/><ellipse cx="${x - 7}" cy="${y - 9}" rx="8" ry="5" fill="#e8f3ff" opacity=".9" transform="rotate(-30 ${x - 7} ${y - 9})"/><ellipse cx="${x + 7}" cy="${y - 9}" rx="8" ry="5" fill="#e8f3ff" opacity=".9" transform="rotate(30 ${x + 7} ${y - 9})"/><circle cx="${x}" cy="${y}" r="9" fill="#fff28a"/><circle cx="${x - 3}" cy="${y - 1}" r="1.6" fill="#3d2a5c"/><circle cx="${x + 3}" cy="${y - 1}" r="1.6" fill="#3d2a5c"/>`).join('');
+    case 'north': return `<circle cx="100" cy="140" r="54" fill="#fff" opacity=".12"/>${twinkle(100, 140, 46, '#fffbe6')}${twinkle(100, 140, 22, '#fff')}${star(52, 210, 5)}${star(150, 200, 4)}${star(60, 90, 4)}`;
+    case 'ring': return `<g transform="rotate(-14 100 150)"><path d="M26 150 A74 18 0 0 1 174 150" stroke="#ffd1ea" stroke-width="7" fill="none" opacity=".8"/></g>
       <circle cx="100" cy="150" r="40" fill="#b9a8ff"/><path d="M64 138 Q100 128 136 138" stroke="#d7ccff" stroke-width="7" fill="none"/>${eyes(88, 112, 152, 4)}${cheeks(80, 120, 163)}
       <g transform="rotate(-14 100 150)"><path d="M26 150 A74 18 0 0 0 174 150" stroke="#ffd1ea" stroke-width="7" fill="none"/></g>`;
-    case 5: return `<circle cx="100" cy="135" r="60" fill="#cfe9ff" opacity=".18"/>${crescent(100, 135, 50, '#dff1ff')}<path d="M70 180 L40 250 L160 250 L130 180Z" fill="#dff1ff" opacity=".18"/>${eyes(78, 78, 140, 4)}`;
-    case 6: return `<path d="M100 80 v18" stroke="#ffe9c6" stroke-width="4"/><circle cx="100" cy="78" r="7" fill="none" stroke="#ffe9c6" stroke-width="4"/>
+    case 'moon': return `<circle cx="100" cy="135" r="60" fill="#cfe9ff" opacity=".18"/>${crescent(100, 135, 50, '#dff1ff')}<path d="M70 180 L40 250 L160 250 L130 180Z" fill="#dff1ff" opacity=".18"/>${eyes(78, 78, 140, 4)}`;
+    case 'lantern': return `<path d="M100 80 v18" stroke="#ffe9c6" stroke-width="4"/><circle cx="100" cy="78" r="7" fill="none" stroke="#ffe9c6" stroke-width="4"/>
       <circle cx="100" cy="150" r="58" fill="#fff0b0" opacity=".25"/><path d="M72 100 H128 L136 112 V188 L128 198 H72 L64 188 V112Z" fill="#ffe9c6" opacity=".35" stroke="#fff4dc" stroke-width="5"/>${star(100, 150, 24, '#fff2a6')}`;
-    case 7: return `<ellipse cx="100" cy="160" rx="44" ry="52" fill="#a98ae0"/><ellipse cx="100" cy="172" rx="28" ry="32" fill="#e8dcff"/>
+    case 'owl': return `<ellipse cx="100" cy="160" rx="44" ry="52" fill="#a98ae0"/><ellipse cx="100" cy="172" rx="28" ry="32" fill="#e8dcff"/>
       <path d="M62 118 L70 96 L84 112Z M138 118 L130 96 L116 112Z" fill="#a98ae0"/><circle cx="84" cy="140" r="15" fill="#fff"/><circle cx="116" cy="140" r="15" fill="#fff"/>${eyes(84, 116, 141, 7)}<path d="M96 152 L100 160 L104 152Z" fill="#ffb347"/>
       <path d="M50 214 H150" stroke="#8a6a5a" stroke-width="7" stroke-linecap="round"/>`;
-    case 8: return `<path d="M64 214 L128 110" stroke="#fff4dc" stroke-width="9" stroke-linecap="round"/>${star(132, 104, 26, '#ffe27a')}
+    case 'wish': return `<path d="M64 214 L128 110" stroke="#fff4dc" stroke-width="9" stroke-linecap="round"/>${star(132, 104, 26, '#ffe27a')}
       ${twinkle(70, 110, 9, '#fff')}${twinkle(158, 160, 7, '#ffe9a6')}${twinkle(150, 70, 5)}${twinkle(90, 76, 6, '#ffe9a6')}`;
-    case 9: return `${shoot(140, 120, 120, 35, 22, '#ffd1ea')}<circle cx="140" cy="120" r="18" fill="#fff6dc"/>${eyes(134, 146, 118, 3)}${star(56, 196, 4)}${star(150, 210, 5)}`;
-    case 10: return `<g transform="rotate(-28 100 160)"><rect x="56" y="140" width="92" height="28" rx="12" fill="#b6a2ff"/><rect x="140" y="134" width="18" height="40" rx="7" fill="#8f7ce0"/><rect x="44" y="146" width="16" height="16" rx="5" fill="#8f7ce0"/></g>
+    case 'comet': return `${shoot(140, 120, 120, 35, 22, '#ffd1ea')}<circle cx="140" cy="120" r="18" fill="#fff6dc"/>${eyes(134, 146, 118, 3)}${star(56, 196, 4)}${star(150, 210, 5)}`;
+    case 'scope': return `<g transform="rotate(-28 100 160)"><rect x="56" y="140" width="92" height="28" rx="12" fill="#b6a2ff"/><rect x="140" y="134" width="18" height="40" rx="7" fill="#8f7ce0"/><rect x="44" y="146" width="16" height="16" rx="5" fill="#8f7ce0"/></g>
       <path d="M96 172 L76 230 M104 172 L124 230 M100 172 V232" stroke="#6d5aa8" stroke-width="6" stroke-linecap="round"/>${star(160, 80, 10, '#ffe27a')}${twinkle(60, 90, 5)}`;
-    case 11: return `${paw(100, 150, 2.3, '#ffcf9a')}${paw(100, 150, 2.3, 'none')}${shoot(160, 90, 60, 210, 5, '#ffcf9a')}${twinkle(50, 96, 6)}${twinkle(158, 212, 6, '#ffe9a6')}`;
-    case 12: return `${cloud(100, 140, 1.5, '#9c8fc4')}<path d="M98 158 L84 190 H100 L90 222 L120 178 H104 L114 158Z" fill="#ffe27a"/>
+    case 'paw': return `${paw(100, 150, 2.3, '#ffcf9a')}${paw(100, 150, 2.3, 'none')}${shoot(160, 90, 60, 210, 5, '#ffcf9a')}${twinkle(50, 96, 6)}${twinkle(158, 212, 6, '#ffe9a6')}`;
+    case 'storm': return `${cloud(100, 140, 1.5, '#9c8fc4')}<path d="M98 158 L84 190 H100 L90 222 L120 178 H104 L114 158Z" fill="#ffe27a"/>
       ${eyes(84, 116, 128, 4)}<path d="M76 118 l14 4 M124 118 l-14 4" stroke="#3d2a5c" stroke-width="3" stroke-linecap="round"/><path d="M92 144 Q100 138 108 144" stroke="#3d2a5c" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
   }
   return '';
@@ -118,17 +129,17 @@ const corner = (v, col = '#fff') => { const t = v < 0 ? '−' + (-v) : String(v)
   return `<text x="16" y="50" font-family="Fredoka" font-weight="700" font-size="${fs}" fill="${col}" stroke="#2b1f5c" stroke-width="5" paint-order="stroke" letter-spacing="-1">${t}</text>`; };
 
 export function face(v) {
-  const i = INFO[v], bg = BG[i.t];
+  const i = INFO[v] || INFO[12], bg = BG[i.t];
   const hill = `<path d="M0 250 Q60 228 110 244 T200 236 V300 H0Z" fill="#2b1f5c" opacity=".35"/>`;
   let label = `<text x="100" y="270" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="13" fill="#fff" opacity=".92">${i.n}</text>`;
   if (i.t === 'act') {
     const k = U();
     label = `<defs><path id="${k}" d="M30 258 Q100 228 170 258"/></defs>
-      <text font-family="Fredoka" font-weight="700" font-size="${i.a.length > 7 ? 21 : 24}" fill="${i.c}" stroke="#1d1648" stroke-width="5" paint-order="stroke" letter-spacing="1"><textPath href="#${k}" startOffset="50%" text-anchor="middle">${i.a}!</textPath></text>
-      <text x="100" y="282" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="11" fill="#fff" opacity=".8">${i.n}</text>`;
+      <text font-family="Fredoka" font-weight="700" font-size="${i.a.length > 7 ? 18 : 24}" fill="${i.c}" stroke="#1d1648" stroke-width="5" paint-order="stroke" letter-spacing="1"><textPath href="#${k}" startOffset="50%" text-anchor="middle">${i.a}!</textPath></text>
+`;
   }
-  const glow = v === -2 ? `<circle cx="100" cy="150" r="90" fill="#ff9ecf" opacity=".18"/>` : '';
-  return frame(bg, skyDots(v + 7) + glow + motif(v) + hill + label + corner(v, i.t === 'act' ? i.c : v < 1 ? '#ffe27a' : '#fff'), { gold: v === -2 });
+  const glow = v === 0 ? `<circle cx="100" cy="150" r="90" fill="#ff9ecf" opacity=".18"/>` : '';
+  return frame(bg, skyDots(v + 7) + glow + motif(i.mk) + hill + label + corner(v, i.t === 'act' ? i.c : v < 1 ? '#ffe27a' : '#fff'), { gold: v === 0 });
 }
 
 export function magic(key) {
@@ -143,7 +154,6 @@ export function magic(key) {
   const k = U();
   return frame(['#1d1648', '#3a2a7a', '#b05aa8'], skyDots(key.length) + m +
     `<defs><path id="${k}" d="M28 246 Q100 216 172 246"/></defs><text font-family="Fredoka" font-weight="700" font-size="22" fill="#fff" stroke="#1d1648" stroke-width="5" paint-order="stroke"><textPath href="#${k}" startOffset="50%" text-anchor="middle">${i.n}</textPath></text>
-    <text x="100" y="276" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="11.5" fill="#fff" opacity=".85">${i.d}</text>
     <text x="20" y="40" font-family="Fredoka" font-weight="700" font-size="22" fill="#ffe27a">✦</text>`, { holo: true });
 }
 

@@ -1,5 +1,5 @@
 import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=1';
-import { abilityOf, pairedIdx, EMOTES, EASY_TURNS } from './engine.js?v=1';
+import { abilityOf, EMOTES, EASY_TURNS } from './engine.js?v=1';
 import { initAmbient } from './ambient.js?v=1';
 import { initLandscape } from './landscape.js?v=1';
 import { cardMarkup, cardName, lionHead } from './cards.js?v=1';
@@ -14,21 +14,21 @@ const $toast = document.getElementById('toast');
 
 // Zauber: Zahlenkarten (Normal/Advanced) und Zauberkarten (Advanced)
 const AB = {
-  moon: { name: 'Mondlicht', icon: '🌙', text: 'eine verdeckte Karte am Tisch für alle aufdecken' },
-  wish: { name: 'Wunschzauber', icon: '🌠', text: '2 Karten ziehen, 1 behalten' },
-  leap: { name: 'Löwensprung', icon: '🐾', text: 'eine offene Karte gegen eine offene Karte tauschen' },
-  wunschruf: { name: 'Wunschruf', icon: '✨', text: 'Wert wünschen – wer ihn hat, gibt ihn dir' },
-  brueller: { name: 'Brüller', icon: '🦁', text: 'alle anderen decken eine Karte auf' },
-  finsternis: { name: 'Mondfinsternis', icon: '🌑', text: 'offene Karten einer Person werden verdeckt' },
-  komet: { name: 'Komet', icon: '💫', text: 'alle geben eine verdeckte Karte nach links' },
-  pranke: { name: 'Löwenpranke', icon: '🐾', text: 'später die frisch abgelegte Karte schnappen' },
+  glance: { name: 'Moonglance', icon: '🌙', text: 'eine eigene verdeckte Karte heimlich ansehen' },
+  prowl: { name: 'Prowl', icon: '🐾', text: 'eine verdeckte Karte eines Mitspielers heimlich ansehen' },
+  pounce: { name: 'Pounce', icon: '🦁', text: 'eine eigene Karte blind mit einer fremden tauschen' },
+  wunschruf: { name: 'Wishcall', icon: '✨', text: 'Wert wünschen – wer ihn hat, gibt ihn dir' },
+  brueller: { name: 'Roar', icon: '🦁', text: 'alle anderen decken eine Karte auf' },
+  finsternis: { name: 'Eclipse', icon: '🌑', text: 'offene Karten einer Person werden verdeckt' },
+  komet: { name: 'Comet', icon: '💫', text: 'alle geben eine verdeckte Karte nach links' },
+  pranke: { name: 'Paw', icon: '🐾', text: 'später die frisch abgelegte Karte schnappen' },
 };
 const MODE = {
   easy: { name: 'Einfach', who: 'Für Kinder und Großeltern', chips: ['👀 Eigene Karten offen', '💡 Tipps', '↩ Rückgängig', '6 Züge pro Runde'] },
-  normal: { name: 'Normal', who: 'Das Familienspiel', chips: ['🌙 3 Zauberkarten', '🦁 Löwenpaare', '„Brüll!“ beendet', '5 Nächte'] },
+  normal: { name: 'Normal', who: 'Das Familienspiel', chips: ['🌙 Moonglance · Prowl · Pounce', '🦁 Löwenpaar & Rudel', '„Brüll!“ beendet'] },
   adv: { name: 'Advanced', who: 'Für Kartenhaie', chips: ['✨ +5 Zauberkarten', '⭐ Sternbild = 10', '🌌 Sternenhimmel-Uhr'] },
 };
-const vn = v => v < 0 ? '−' + (-v) : String(v);
+const vn = v => String(v);
 
 let net = null;          // Host oder Client
 let isHost = false;
@@ -44,7 +44,7 @@ let viewN = 0;
 if (window.TS_BROKERS) window.__ls = () => ({ viewN, view, modalKind, uiMode, sel, wishVal }); // nur für lokale Tests
 let prev = null;         // vorherige Sicht (für Animationen)
 let lastFx = null, lastEmote = null, emoOpen = false, prevAim = false;
-let uiMode = null;       // 'pranke' | 'constel' – lokale Auswahl-Modi
+let uiMode = null;       // 'pranke' | 'constel' | 'twin' – lokale Auswahl-Modi
 let wishVal = null;      // gewählter Wert beim Wunschruf
 let tipOn = false;       // Einfach: Tipp anzeigen
 // ---------- Profil (bleibt auf dem Gerät) ----------
@@ -541,7 +541,7 @@ function floatAlong(br, html, { start = 500, ms = 1500, reverse = false, to = nu
 let spotUntil = 0;
 function playFx(f, v, pv) {
   // Effekte erst, wenn das Rampenlicht fertig ist – nichts soll sich überschneiden
-  const wait = ['moon', 'leap', 'wunschruf', 'eclipse', 'brueller', 'komet'].includes(f.kind) ? Math.max(0, spotUntil - performance.now()) : 0;
+  const wait = ['prowl', 'pounce', 'glance', 'wunschruf', 'eclipse', 'brueller', 'komet'].includes(f.kind) ? Math.max(0, spotUntil - performance.now()) : 0;
   if (wait > 30) { setTimeout(() => playFx2(f, v, pv), wait); return; }
   playFx2(f, v, pv);
 }
@@ -571,34 +571,49 @@ function playFx2(f, v, pv) {
     spotlight(deck, { m: f.m }, f.m, mine ? `Du: ${AB[f.m].text}` : `${P.name}: ${AB[f.m].text}`);
     buzz(30);
   } else if (f.kind === 'exchange') {
-    const src = f.from === 'deck' || f.from === 'wish' ? (old('drawn') || deck) : (old('drawn') || old('disc') || disc);
+    const src = f.from === 'deck' ? (old('drawn') || deck) : (old('drawn') || old('disc') || disc);
     const tgt = $card(f.p, f.i);
     const nc = v.players[f.p].cards[f.i];
     const newHtml = isFace(nc) ? faceImg(nc) : (mine && pv?.drawn?.v !== undefined ? faceImg(pv.drawn) : backImg());
     fly(old(`c${f.p}:${f.i}`) || tgt, disc, backImg(), 800, { endHtml: faceImg(pubTop), arc: -.7 });
     fly(src, tgt, newHtml, 850, { endHtml: isFace(nc) || v.mode === 'easy' && mine ? null : backImg(), delay: 380 });
-  } else if (f.kind === 'startUp') {
-    setTimeout(() => glitter($card(f.p, f.i), 10), 200);
-  } else if (f.kind === 'moon') {
+  } else if (f.kind === 'startPeek') {
+    setTimeout(() => (f.idx || []).forEach(i => liftCard($card(f.p, i), 900, 'peeking')), 200);
+  } else if (f.kind === 'glance') {
+    const c = $card(f.p, f.i);
+    glitter(c, 12, '🌙'); liftCard(c, 1400, 'peeking');
+    if (!mine) fxBanner(`🌙 ${P.name} schaut sich eine eigene Karte an`, 'soft');
+  } else if (f.kind === 'prowl') {
     const c = $card(f.tp, f.ti);
-    const br = rainbowBridge(disc, c, 2600);
-    floatAlong(br, '<span>🌙</span>', { start: 450, ms: 1300, cls: 'orb' });
-    setTimeout(() => { liftCard(c, 1600, 'peeking'); glitter(c, 16); }, 1750);
-    if (!mine && f.tp === v.me) fxBanner(`🌙 ${P.name} deckt deine Karte ${f.ti + 1} auf`, 'soft');
-  } else if (f.kind === 'leap' || (f.kind === 'wunschruf' && !f.miss)) {
+    const br = rainbowBridge(seat || disc, c, 2600);
+    floatAlong(br, '<span>🐾</span>', { start: 450, ms: 1300, cls: 'orb' });
+    setTimeout(() => { liftCard(c, 1600, 'peeking'); glitter(c, 12); }, 1750);
+    if (!mine) fxBanner(f.tp === v.me ? `🐾 ${P.name} schaut sich deine Karte ${f.ti + 1} an` : `🐾 ${P.name} schaut bei ${v.players[f.tp].name}`, 'soft');
+  } else if (f.kind === 'pounce' || (f.kind === 'wunschruf' && !f.miss)) {
     const a = $card(f.p, f.own), b = $card(f.tp, f.ti);
     const ra = old(`c${f.p}:${f.own}`) || rectOf(a), rb2 = old(`c${f.tp}:${f.ti}`) || rectOf(b);
     const br = rainbowBridge(ra, rb2, 3000);
     const w = Math.min(ra?.width || 60, 80);
-    floatAlong(br, faceImg(v.players[f.tp].cards[f.ti]), { start: 500, ms: 1700, to: b, w, cls: 'cardfloat' });
-    floatAlong(br, faceImg(v.players[f.p].cards[f.own]), { start: 500, ms: 1700, reverse: true, to: a, w, cls: 'cardfloat' });
+    const look = c => isFace(c) ? faceImg(c) : backImg();
+    floatAlong(br, look(v.players[f.tp].cards[f.ti]), { start: 500, ms: 1700, to: b, w, cls: 'cardfloat' });
+    floatAlong(br, look(v.players[f.p].cards[f.own]), { start: 500, ms: 1700, reverse: true, to: a, w, cls: 'cardfloat' });
     if (f.kind === 'wunschruf') fxBanner(`✨ ${mine ? 'Du bekommst' : P.name + ' bekommt'} die ${vn(f.val)} von ${v.players[f.tp].name}`, 'soft');
-    else if (!mine && f.tp === v.me) fxBanner(`🐾 ${P.name} tauscht mit deiner offenen Karte ${f.ti + 1}`, 'soft');
+    else if (!mine && f.tp === v.me) fxBanner(`🦁 ${P.name} schnappt sich deine Karte ${f.ti + 1}`, 'soft');
   } else if (f.kind === 'wunschruf') {
     fxBanner(`✨ ${mine ? 'Du wünschst' : P.name + ' wünscht'} dir eine ${vn(f.val)} – niemand hat sie`, 'soft');
-  } else if (f.kind === 'wish2') {
-    glitter(deck, 14, '🌠');
-    if (!mine) fxBanner(`🌠 ${P.name} zieht 2 Karten und behält eine`, 'soft');
+  } else if (f.kind === 'twin') {
+    const lbl = f.idx.length >= 3 ? 'Rudel' : 'Löwenpaar';
+    const from = old('drawn') || (f.from === 'deck' ? deck : disc);
+    if (f.ok) {
+      f.idx.forEach((i, k) => fly(old(`c${f.p}:${i}`) || seat, disc, faceImg({ v: f.v }), 800, { arc: -.6, delay: k * 140 }));
+      fly(from, $card(f.p, f.idx[0]), backImg(), 850, { delay: 300 });
+      setTimeout(() => glitter(seat, 18, '🦁'), 600);
+      fxBanner(`🦁 ${lbl}! ${mine ? 'Du hast' : P.name + ' hat'} jetzt ${P.cards.length} Karten`);
+    } else {
+      seat?.classList.add('shake'); setTimeout(() => seat?.classList.remove('shake'), 900);
+      fly(from, $card(f.p, f.add), backImg(), 850, { delay: 250 });
+      fxBanner(`${lbl} daneben – die Karten bleiben offen, eine Karte kommt dazu`, 'soft');
+    }
   } else if (f.kind === 'brueller') {
     fxBanner('🦁 Alle decken eine Karte auf!');
     for (const [pi, i] of Object.entries(f.picks || {})) setTimeout(() => { const c = $card(+pi, i); liftCard(c, 1400, 'peeking'); glitter(c, 12); }, 200);
@@ -696,12 +711,13 @@ function render() {
   const myTurn = v.turn === v.me;
   const n = v.players.length;
   const easy = v.mode === 'easy', adv = v.mode === 'adv';
-  const live = ['start', 'turn', 'drawn', 'ability', 'choose', 'pending'].includes(v.phase);
+  const live = ['start', 'turn', 'drawn', 'ability', 'pending'].includes(v.phase);
   sel = sel.filter(i => i < me.cards.length);
   const pv0 = prev && prev.code === v.code ? prev : null;
   if (pv0 && (pv0.phase !== v.phase || pv0.turn !== v.turn || pv0.ability !== v.ability)) { if (v.phase !== 'start') sel = []; if (pv0.phase !== v.phase) { wishVal = null; tipOn = false; } }
   if (uiMode === 'pranke' && !canPranke(v)) uiMode = null;
   if (uiMode === 'constel' && !(myTurn && v.phase === 'turn')) uiMode = null;
+  if (uiMode === 'twin' && !(myTurn && v.phase === 'drawn')) uiMode = null;
   if (!live) { sel = []; uiMode = null; }
 
   let prompt = '', buttons = '';
@@ -713,7 +729,7 @@ function render() {
 
   if (v.phase === 'start') {
     if (!me.ready) {
-      prompt = sel.length === 0 ? '✨ Tippe die Karte an, die du <b>für alle aufdeckst</b>.' : '👀 Jetzt eine <b>andere</b> Karte, die du dir <b>heimlich ansiehst</b> – merk sie dir!';
+      prompt = `👀 Tippe <b>2 deiner Karten</b> an, die du dir heimlich ansiehst – merk sie dir! (${sel.length}/2)`;
       pickOwn = (c, i) => !sel.includes(i);
     } else prompt = 'Warte, bis alle gewählt haben …';
   } else if (v.phase === 'turn') {
@@ -729,14 +745,19 @@ function render() {
         <button class="sec" data-act="takeDiscard" ${!v.discardTop || topMagic ? 'disabled' : ''}>Ablage nehmen</button>
         ${adv && me.cards.length >= 2 ? `<button class="sec" data-act="constel">⭐ Sternbild</button>` : ''}
         ${easy ? `<button class="sec" data-act="tip">💡 Tipp</button>` : ''}
-        ${!easy && v.caller === null && v.finalBy === null ? `<div class="slide ${upCount < 2 ? 'locked' : ''}" data-slide="call" role="slider" aria-label="Zum Brüllen nach rechts wischen"><span class="slt">${upCount < 2 ? 'Brüll! ab 2 offenen Karten' : 'Wischen für Brüll! ›››'}</span><span class="knob">${lionSVG('roar', 1.55)}</span></div>` : ''}`;
+        ${!easy && v.caller === null && v.finalBy === null ? `<div class="slide" data-slide="call" role="slider" aria-label="Zum Brüllen nach rechts wischen"><span class="slt">Wischen für Brüll! ›››</span><span class="knob">${lionSVG('roar', 1.55)}</span></div>` : ''}`;
     } else {
       prompt = `${esc(turnName)} ist am Zug …`;
       if (uiMode === 'pranke') { prompt = `🐾 Löwenpranke: Tippe die eigene Karte an, die du gegen die ${vn(v.discardTop.v)} tauschst.`; pickOwn = () => true; buttons = `<button class="sec" data-act="prankeOff">Abbrechen</button>`; }
       else if (canPranke(v)) buttons = `<button data-act="pranke">🐾 Pranke: die ${vn(v.discardTop.v)} schnappen</button>`;
     }
   } else if (v.phase === 'drawn') {
-    if (myTurn) {
+    if (myTurn && uiMode === 'twin') {
+      const lbl = sel.length >= 3 ? 'Rudel' : 'Löwenpaar';
+      prompt = `🦁 <b>${lbl}:</b> Tippe 2 oder mehr deiner Karten an, die gleich sind (${sel.length} gewählt). Alle werden aufgedeckt. Stimmt es, fliegen sie raus. Sonst bleiben sie offen und die gezogene Karte kommt dazu.`;
+      pickOwn = () => true;
+      buttons = `<button class="sec" data-act="twinOff">Abbrechen</button>${sel.length >= 2 ? `<button data-act="twinGo">🦁 ${lbl} tauschen (${sel.length})</button>` : ''}`;
+    } else if (myTurn) {
       const fromDeck = v.drawn.from === 'deck', fromDisc = v.drawn.from === 'discard';
       const ab = fromDeck ? abilityOf(v.drawn.v, v.mode) : null;
       prompt = fromDisc ? 'Tippe die Karte an, gegen die du tauschst (oder zieh die Karte darauf).'
@@ -745,36 +766,32 @@ function render() {
       pickOwn = () => true;
       buttons = `${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}Mit Karte ${sel[0] + 1} tauschen</button>` : ''}
         ${!fromDisc ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].icon} ${AB[ab].name}` : ''}</button>` : ''}
+        ${!easy && me.cards.length >= 2 ? `<button class="sec" data-act="twin">🦁 Löwenpaar / Rudel</button>` : ''}
         ${easy && sel.length ? `<button class="sec" data-act="undo">↩ Rückgängig</button>` : ''}
         ${easy ? `<button class="sec" data-act="tip">💡 Tipp</button>` : ''}`;
     } else prompt = `${esc(turnName)} hat ${v.drawn.from === 'discard' ? 'die Ablage genommen' : 'eine Karte gezogen'} …`;
-  } else if (v.phase === 'choose') {
-    if (myTurn) {
-      prompt = '🌠 Wunschzauber: Welche der beiden Karten behältst du? Die andere kommt auf die Ablage.';
-      aimHTML = `<div class="aim glass n1 choose"><div class="aimt">🌠 Wähle eine Karte</div><div class="hand">${v.wish2.map((c, k) => cardHTML({ ...c, up: false }, { cls: 'pick', attrs: `data-act="choose" data-k="${k}"` })).join('')}</div></div>`;
-    } else prompt = `🌠 ${esc(turnName)} wählt eine von zwei Karten …`;
   } else if (v.phase === 'ability') {
     const ab = v.ability;
     if (myTurn) {
       const skip = ['wunschruf', 'finsternis'].includes(ab) ? '' : `<button class="sec" data-act="skipAbility">Zauber auslassen</button>`;
-      if (ab === 'moon') {
-        prompt = '🌙 Mondlicht: Tippe eine verdeckte Karte an – sie wird für alle aufgedeckt.';
-        const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => !x.p.away && x.p.cards.some(c => !c.up));
-        aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🌙 Welche Karte soll ans Licht?</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${pi === v.me ? '✨ Du' : who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: c.up ? 'dim' : 'pick', attrs: c.up ? '' : `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
-      } else if (ab === 'wish') {
-        prompt = '🌠 Wunschzauber: Ziehe 2 Karten und behalte die bessere.';
-        buttons = `<button data-act="useAbility">🌠 2 Karten ziehen</button>`;
-      } else if (ab === 'leap') {
-        if (sel.length !== 1) { prompt = '🐾 Löwensprung: Tippe zuerst eine deiner <b>offenen</b> Karten an.'; pickOwn = c => c.up; }
+      if (ab === 'glance') {
+        prompt = '🌙 <b>Moonglance:</b> Tippe eine deiner verdeckten Karten an – nur du siehst sie.';
+        pickOwn = c => !c.up;
+      } else if (ab === 'prowl') {
+        prompt = '🐾 <b>Prowl:</b> Tippe eine verdeckte Karte eines Mitspielers an – nur du siehst sie.';
+        const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => x.pi !== v.me && !x.p.away && x.p.cards.some(c => !c.up));
+        aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🐾 Welche Karte willst du sehen?</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: c.up ? 'dim' : 'pick', attrs: c.up ? '' : `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
+      } else if (ab === 'pounce') {
+        if (sel.length !== 1) { prompt = '🦁 <b>Pounce:</b> Tippe zuerst die eigene Karte an, die du hergibst.'; pickOwn = () => true; }
         else {
-          prompt = `🐾 … und jetzt die offene Karte eines Mitspielers, die zu dir springt.`; pickOwn = c => c.up;
-          const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => x.pi !== v.me && !x.p.away && x.p.cards.some(c => c.up));
-          aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🐾 Gegen welche offene Karte tauschst du deine ${vn(me.cards[sel[0]].v)}?</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: c.up ? 'pick' : 'dim', attrs: c.up ? `data-tp="${pi}" data-i="${ci}"` : '' })).join('')}</div></div>`).join('')}</div>`;
+          prompt = '🦁 … und jetzt die Karte eines Mitspielers, die du dir blind schnappst.'; pickOwn = () => true;
+          const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => x.pi !== v.me && !x.p.away && x.p.cards.length);
+          aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🦁 Welche Karte schnappst du dir?</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: 'pick', attrs: `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
         }
       } else if (ab === 'wunschruf') {
         if (wishVal === null) {
           prompt = '✨ Wunschruf: Welchen Wert wünschst du dir? Die nächste Person im Uhrzeigersinn, die ihn hat, gibt ihn dir.';
-          aimHTML = `<div class="aim glass n1 wish"><div class="aimt">✨ Wünsch dir einen Wert</div><div class="vgrid">${[-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(x => `<button class="sec" data-wv="${x}">${vn(x)}</button>`).join('')}</div></div>`;
+          aimHTML = `<div class="aim glass n1 wish"><div class="aimt">✨ Wünsch dir einen Wert</div><div class="vgrid">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(x => `<button class="sec" data-wv="${x}">${vn(x)}</button>`).join('')}</div></div>`;
         } else {
           prompt = `✨ Du wünschst dir eine <b>${vn(wishVal)}</b>. Tippe die eigene Karte an, die du dafür hergibst.`;
           pickOwn = () => true;
@@ -828,8 +845,7 @@ function render() {
   }
   const awayTag = pi => v.players[pi].away ? '<span class="badge away" title="übersprungen">💤 weg</span>'
     : (v.isHost && live && !v.online?.[pi] ? ` <button class="skipbtn" data-skip="${pi}" aria-label="${esc(v.players[pi].name)} überspringen">⏭ Überspringen</button>` : '');
-  // Löwenpaare (offene Karten gleichen Werts ab 1) leuchten golden
-  const pairsOf = p => pairedIdx(p.cards, v.mode, c => c.up);
+  const pairsOf = () => new Set();
   const pendTag = pi => v.pending && v.pending.need[pi] ? (v.pending.done[pi] ? '<span class="badge">✓</span>' : '<span class="badge wait">…</span>') : '';
   const prTag = pi => adv && v.players[pi].pranke ? `<span class="badge paw" title="Löwenpranke">🐾${v.players[pi].pranke > 1 ? '×' + v.players[pi].pranke : ''}</span>` : '';
   const startTag = pi => v.phase === 'start' ? (v.players[pi].ready ? '<span class="badge">✓</span>' : '<span class="badge wait">…</span>') : '';
@@ -851,7 +867,7 @@ function render() {
     const can = myTurn || v.phase === 'start' || v.phase === 'pending' || uiMode === 'pranke' ? pickOwn(c, i) : false;
     const cls = (sel.includes(i) ? 'sel ' : '') + (can ? 'pick ' : '') + (myPairs.has(i) ? 'pair ' : '') + (tip && tip.i === i ? 'tipglow ' : '') + (sel.includes(i) ? '' : animCls(c, v.me, i));
     const dropOwn = myTurn && (v.phase === 'drawn' || v.phase === 'turn') ? ` data-drop="own" data-i="${i}"` : '';
-    const lbl = v.phase === 'start' && sel[0] === i ? '✨ für alle' : c.up ? 'offen' : c.mine ? '👀 nur du' : String(i + 1);
+    const lbl = v.phase === 'start' && sel.includes(i) ? '👀' : c.up ? 'offen' : c.mine ? '👀 nur du' : String(i + 1);
     return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: (can ? `data-own="${i}"` : '') + dropOwn + ` data-p="${v.me}" data-c="${i}"`, label: lbl });
   }).join('');
 
@@ -868,7 +884,7 @@ function render() {
   prevAim = aiming;
 
   // Zug-Anzeige
-  const stepNo = { turn: 1, drawn: 2, choose: 2, ability: 3, pending: 3 }[v.phase] || 0;
+  const stepNo = { turn: 1, drawn: 2, ability: 3, pending: 3 }[v.phase] || 0;
   const stepsHTML = stepNo ? `<div class="steps"><span class="who">${myTurn ? '✨ Du' : who(v, v.turn)}</span>${['Ziehen', 'Tauschen / Abwerfen', 'Zauber'].map((t, i) => `<b class="${i + 1 === stepNo ? 'on' : i + 1 < stepNo ? 'done' : ''}">${i + 1 < stepNo ? '✓' : i + 1} ${t}</b>`).join('')}</div>` : '';
   // Advanced: Sternenhimmel; Einfach: Pfoten-Zähler
   const skyHTML = adv && live ? `<div class="sky" aria-label="Sternenhimmel: noch ${v.sky} Sterne">Sternenhimmel ${Array.from({ length: v.skyMax }, (_, i) => `<b class="${i < v.sky ? '' : 'off'}">★</b>`).join('')} <span>noch ${v.sky}</span></div>` : '';
@@ -906,7 +922,7 @@ function render() {
   // ---- Ereignis-Effekte ----
   if (pv && !newRound) {
     if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) {
-      const busy = v.fx && v.fx.n !== lastFx ? (({ moon: 2600, leap: 2700, wunschruf: 2700, magic: 2000, exchange: 1700, call: 3000 })[v.fx.kind] || 0) : 0;
+      const busy = v.fx && v.fx.n !== lastFx ? (({ prowl: 2600, pounce: 2700, wunschruf: 2700, magic: 2000, exchange: 1700, twin: 1800, call: 3000 })[v.fx.kind] || 0) : 0;
       setTimeout(() => fxBanner(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'), busy); buzz([60, 60, 60]); flashTitle();
     }
     if (v.phase === 'pending' && v.pending.need[v.me] && !v.pending.done[v.me] && pv.phase !== 'pending') { buzz([60, 60, 60]); flashTitle(); }
@@ -956,13 +972,15 @@ $app.addEventListener('click', e => {
     const i = +t.dataset.own;
     if (uiMode === 'pranke') { uiMode = null; return send({ type: 'pranke', i }); }
     if (v.phase === 'start') {
-      if (sel[0] === i) { sel = []; return render(); }
+      if (sel.includes(i)) { sel = sel.filter(x => x !== i); return render(); }
       if (!sel.length) { sel = [i]; return render(); }
-      const up = sel[0]; sel = [];
-      return send({ type: 'startPick', up, peek: i });
+      const a = sel[0]; sel = [];
+      return send({ type: 'startPick', idx: [a, i] });
     }
     if (v.phase === 'pending') return send({ type: 'pendingPick', i });
-    if (v.phase === 'ability' && v.ability === 'leap') { sel = sel[0] === i ? [] : [i]; return render(); }
+    if (v.phase === 'ability' && v.ability === 'pounce') { sel = sel[0] === i ? [] : [i]; return render(); }
+    if (v.phase === 'ability' && v.ability === 'glance') return send({ type: 'glance', i });
+    if (uiMode === 'twin') { sel = sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i]; return render(); }
     if (v.phase === 'ability' && v.ability === 'wunschruf' && wishVal !== null) { const val = wishVal; wishVal = null; return send({ type: 'wishcall', val, own: i }); }
     if (uiMode === 'constel') { sel = sel.includes(i) ? sel.filter(x => x !== i) : sel.length < 2 ? [...sel, i] : [sel[1], i]; return render(); }
     if (v.phase === 'drawn') { sel = sel[0] === i ? [] : [i]; return render(); }
@@ -970,14 +988,16 @@ $app.addEventListener('click', e => {
   }
   if (t.dataset.tp !== undefined) {
     const pi = +t.dataset.tp, i = +t.dataset.i, target = v.players[pi].id;
-    if (v.ability === 'moon') return send({ type: 'moon', target, i });
-    if (v.ability === 'leap' && sel.length === 1) return send({ type: 'leap', own: sel[0], target, i });
+    if (v.ability === 'prowl') return send({ type: 'prowl', target, i });
+    if (v.ability === 'pounce' && sel.length === 1) return send({ type: 'pounce', own: sel[0], target, i });
     return;
   }
   const act = t.dataset.act;
   switch (act) {
     case 'exchange': { const i = sel[0]; return sel.length ? send({ type: 'exchange', i }) : undefined; }
-    case 'choose': return send({ type: 'choose', k: +t.dataset.k });
+    case 'twin': uiMode = 'twin'; sel = []; return render();
+    case 'twinOff': uiMode = null; sel = []; return render();
+    case 'twinGo': { const idx = sel.slice(); uiMode = null; return send({ type: 'twin', idx }); }
     case 'call': return callConfirm();
     case 'constel': uiMode = 'constel'; sel = []; return render();
     case 'constelOff': uiMode = null; sel = []; return render();
@@ -1000,7 +1020,6 @@ $app.addEventListener('click', e => {
 // ---------- Wischregler „Brüll!“ (wie Entsperren) ----------
 $app.addEventListener('pointerdown', e => {
   const sl = e.target.closest('[data-slide]'); if (!sl || e.button > 0) return;
-  if (sl.classList.contains('locked')) { toast('Brüllen geht erst, wenn mindestens 2 deiner Karten offen liegen.'); return; }
   const knob = sl.querySelector('.knob'), max = sl.clientWidth - knob.offsetWidth - 8;
   const x0 = e.clientX; let x = 0, id = e.pointerId;
   sl.setPointerCapture?.(id); sl.classList.add('active'); e.preventDefault(); renderHeld = true;
@@ -1101,7 +1120,7 @@ $modal.addEventListener('click', e => {
 function callConfirm() {
   const v = view; if (!v) return;
   openModal(`<div class="callq"><div class="cu">${lionSVG('roar', 1.5)}</div><h2>Wirklich brüllen?</h2><div>Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.</div>
-    <div class="muted">Brüll-Wette: Hast du danach allein die kleinste Summe, bekommst du −5. Sonst +5.</div></div>
+    <div class="muted">Hast du dann die kleinste Summe (auch gleichauf), bekommst du 0 Punkte. Sonst deine Summe +7.</div></div>
     <div class="row"><button class="sec" data-m="close">Abbrechen</button><button id="mok" class="danger">🦁 Ja, Brüll!</button></div>`);
   document.getElementById('mok').onclick = () => { closeModal(); send({ type: 'call' }); };
 }
@@ -1167,10 +1186,10 @@ function showRound() {
     const cards = rr.rows.map((r, i) => {
       const cs = (v.players[i].cards || []).filter(c => c.v !== undefined);
       const pr = new Set(r.pairs || []);
-      const bet = r.notes.find(x => x.startsWith('Brüll-Wette'));
+      const called = rr.caller === i;
       const calc = easy ? `Summe <b>${vn(r.sum)}</b>${r.winner ? ' → 🌠 Sternschnuppe' : ''}`
-        : `Summe ${vn(r.sum)}${bet ? ` ${r.score < r.sum ? '− 5' : '+ 5'} Wette` : ''} = <b>${vn(r.score)}</b>`;
-      const why = [r.winner ? (easy ? '🌠 kleinste Summe' : '👑 kleinste Summe dieser Nacht') : '', ...r.notes.filter(x => !x.startsWith('Brüll-Wette')).map(x => '🦁 ' + x), bet ? '🦁 ' + bet : ''].filter(Boolean).join(' · ') || 'Summe der Karten';
+        : called ? (r.winner ? `Summe ${vn(r.sum)} → Brüll! geglückt = <b>0</b>` : `Summe ${vn(r.sum)} + 7 = <b>${vn(r.score)}</b>`) : `Summe = <b>${vn(r.score)}</b>`;
+      const why = [r.winner ? (easy ? '🌠 kleinste Summe' : '👑 kleinste Summe dieser Nacht') : '', called ? (r.winner ? '🦁 Brüll! geglückt' : '🦁 Brüll! daneben +7') : ''].filter(Boolean).join(' · ') || 'Summe der Karten';
       return `<div class="sc ${r.winner ? 'win' : ''}" style="animation-delay:${order.indexOf(i) * .12}s">
         <div class="sch"><span>${r.winner ? '👑 ' : ''}${avOf(v.profs?.[i])} <b>${esc(r.name)}</b>${rr.caller === i ? ' <span class="badge">🦁 Brüll</span>' : ''}</span><span class="pts">${easy ? (r.winner ? '+1 🌠' : '') : (r.score >= 0 ? '+' : '') + vn(r.score)}</span></div>
         <div class="scc">${cs.map((c, k) => `<span class="mini${pr.has(k) ? ' pr' : ''}${r.wasUp?.[k] ? ' wu' : ''}">${pr.has(k) ? `<s>${vn(c.v)}</s>` : vn(c.v)}</span>`).join('<i>+</i>')}<i>=</i><span class="sum">${vn(r.sum)}</span></div>
@@ -1179,7 +1198,7 @@ function showRound() {
       </div>`;
     });
     openModal(`<h2>${easy ? 'Runde' : 'Nacht'} ${v.round} – Wertung</h2>
-      <div class="muted">${easy ? 'Die kleinste Summe bekommt eine Sternschnuppe.' : `Jede Person bekommt ihre Kartensumme, Löwenpaare zählen 0.${rr.caller !== null ? ' Brüll-Wette: allein die kleinste Summe −5, sonst +5.' : ''}${rr.finalBy === 'sky' ? ' Der Sternenhimmel war dunkel.' : ''}`}</div>
+      <div class="muted">${easy ? 'Die kleinste Summe bekommt eine Sternschnuppe.' : `Jede Person bekommt ihre Kartensumme.${rr.caller !== null ? ' Wer gebrüllt hat: kleinste Summe (auch gleichauf) = 0, sonst +7.' : ''}${rr.finalBy === 'sky' ? ' Der Sternenhimmel war dunkel.' : ''}`}</div>
       <div class="scs">${order.map(i => cards[i]).join('')}</div>
       <div class="muted">Es beginnt: ${esc(v.players[rr.nextStart].name)}</div>
       ${actions}`, 'round');
@@ -1210,28 +1229,27 @@ function showMenu() {
 
 const RULES = {
   base: `<h3>So geht's</h3><ul>
-    <li>Jede Person hat 4 Karten vor sich. Am Ende zählt die Summe – <b>so wenig wie möglich</b>. Werte von −2 bis 12, die −2 ist die beste Karte.</li>
-    <li><b>Dein Zug:</b> Ziehe vom Stapel <i>oder</i> nimm die oberste Karte der Ablage. Tausche sie gegen eine eigene Karte (die alte kommt offen auf die Ablage) oder wirf eine Stapelkarte direkt ab. Die Ablage musst du tauschen.</li>
+    <li>Jede Person hat 4 verdeckte Karten vor sich. Am Ende zählt die Summe – <b>so wenig wie möglich</b>. Werte von 0 bis 12, die 0 (Lionstar) ist die beste Karte.</li>
+    <li><b>Dein Zug:</b> Ziehe vom Stapel <i>oder</i> nimm die oberste Karte der Ablage. Tausche sie gegen eine eigene Karte (die alte kommt offen auf die Ablage) oder wirf eine Stapelkarte direkt ab. Die Ablage musst du tauschen. Eingetauschte Karten liegen verdeckt.</li>
     <li>Ist der Stapel leer, wird die Ablage (bis auf die oberste Karte) neu gemischt.</li></ul>`,
   easy: `<h3>🧸 Einfach</h3><ul><li>Du siehst deine eigenen Karten immer – niemand muss sich etwas merken. Die anderen sehen sie nicht.</li>
-    <li>Keine Zauber: Alle Karten zählen nur als Zahl.</li><li>Jede Person hat <b>6 Züge</b>, dann endet die Runde von selbst.</li>
-    <li>💡 Tipp zeigt dir den besten Zug, ↩ nimmt eine Auswahl zurück. Erst „Tauschen“ bestätigt.</li>
+    <li>Keine Aktionen: Alle Karten zählen nur als Zahl.</li><li>Jede Person hat <b>6 Züge</b>, dann endet die Runde von selbst.</li>
+    <li>💡 Tipp zeigt dir einen guten Zug, ↩ nimmt eine Auswahl zurück. Erst „Tauschen“ bestätigt.</li>
     <li>Die kleinste Summe bekommt eine 🌠 Sternschnuppe (bei Gleichstand alle). Nach 3 Runden gewinnen die meisten Sternschnuppen, bei Gleichstand die kleinere Gesamtsumme.</li></ul>`,
-  normal: `<h3>🦁 Normal</h3><ul><li><b>Start:</b> Jede Person deckt 1 Karte für alle auf und schaut sich 1 weitere heimlich an.</li>
-    <li><b>Offene Karten:</b> Was du von der Ablage nimmst, bleibt offen liegen. Stapelkarten liegen verdeckt.</li>
-    <li><b>Löwenpaar:</b> Zwei <i>offene</i> Karten mit gleichem Wert (ab 1) zählen zusammen 0.</li>
-    <li><b>Zauber</b> (nur wenn du die Karte direkt vom Stapel abwirfst):<br>5 🌙 <b>Mondlicht</b> – eine verdeckte Karte am Tisch für alle aufdecken.<br>8 🌠 <b>Wunschzauber</b> – 2 Karten ziehen, 1 behalten, die andere ablegen.<br>11 🐾 <b>Löwensprung</b> – eine deiner offenen Karten gegen eine offene Karte eines Mitspielers tauschen.</li>
-    <li><b>Brüll!</b> Mit mindestens 2 offenen Karten darfst du zu Beginn deines Zugs brüllen. Alle anderen haben noch einen Zug.</li>
-    <li><b>Wertung:</b> Jede Person bekommt ihre Summe (negative zählen). Brüll-Wette: Hat die brüllende Person <i>allein</i> die kleinste Summe −5, sonst +5.</li>
+  normal: `<h3>🦁 Normal</h3><ul><li><b>Start:</b> Jede Person schaut sich heimlich 2 ihrer Karten an.</li>
+    <li><b>Aktionen</b> (nur wenn du die Karte frisch vom Stapel ziehst und direkt abwirfst):<br>5 und 6 🌙 <b>Moonglance</b> – eine eigene verdeckte Karte ansehen.<br>8 und 9 🐾 <b>Prowl</b> – eine verdeckte Karte eines Mitspielers ansehen.<br>10 und 11 🦁 <b>Pounce</b> – eine eigene Karte blind mit einer Karte eines Mitspielers tauschen.<br>0 bis 4, 7 und 12 haben keine Aktion.</li>
+    <li><b>Löwenpaar und Rudel:</b> Statt einfach zu tauschen, wählst du 2 (Löwenpaar) oder mehr (Rudel) eigene Karten, die gleich sind. Sie werden für alle aufgedeckt. Sind alle gleich, kommen sie auf die Ablage und die gezogene Karte liegt an ihrer Stelle – du hast weniger Karten. Sonst bleiben sie offen liegen, bis du sie wegtauschst oder jemand sie dir mit Pounce schnappt, und die gezogene Karte kommt verdeckt dazu.</li>
+    <li><b>Brüll!</b> Zu Beginn deines Zugs darfst du brüllen statt zu ziehen. Alle anderen haben noch einen Zug.</li>
+    <li><b>Wertung:</b> Jede Person bekommt ihre Summe. Wer gebrüllt hat und die kleinste Summe hat (auch gleichauf), bekommt 0, sonst Summe +7.</li>
     <li>Nach 5 Nächten (oder 8) gewinnt die kleinste Gesamtsumme.</li></ul>`,
   adv: `<h3>🌠 Advanced</h3><ul><li>Alles wie Normal, dazu 10 <b>Zauberkarten</b> ohne Wert. Wer eine vom Stapel zieht, führt sie sofort aus, der Zug endet.<br>
-    ✨ <b>Wunschruf</b> – nenne einen Wert. Die nächste Person im Uhrzeigersinn, die ihn hat, gibt ihn dir; du gibst eine eigene Karte dafür. Beide liegen danach offen.<br>
-    🦁 <b>Brüller</b> – alle anderen decken eine verdeckte Karte ihrer Wahl auf.<br>
-    🌑 <b>Mondfinsternis</b> – alle offenen Karten einer Person werden wieder verdeckt.<br>
-    💫 <b>Komet</b> – alle geben gleichzeitig eine verdeckte Karte an die nächste Person weiter.<br>
-    🐾 <b>Löwenpranke</b> – bleibt als Marke bei dir. Einmal außerhalb deines Zugs darfst du die gerade abgelegte Karte gegen eine eigene tauschen.</li>
+    ✨ <b>Wishcall</b> – nenne einen Wert. Die nächste Person im Uhrzeigersinn, die ihn hat, gibt ihn dir; du gibst eine eigene Karte dafür. Beide liegen danach offen.<br>
+    🦁 <b>Roar</b> – alle anderen decken eine verdeckte Karte ihrer Wahl auf.<br>
+    🌑 <b>Eclipse</b> – alle offenen Karten einer Person werden wieder verdeckt.<br>
+    💫 <b>Comet</b> – alle geben gleichzeitig eine verdeckte Karte an die nächste Person weiter.<br>
+    🐾 <b>Paw</b> – bleibt als Marke bei dir. Einmal außerhalb deines Zugs darfst du die gerade abgelegte Karte gegen eine eigene tauschen.</li>
     <li>⭐ <b>Sternbild:</b> Statt zu ziehen zwei eigene Karten zeigen. Ergeben sie genau 10, kommen beide weg und du ziehst nur eine nach. Sonst bleiben beide offen.</li>
-    <li>🌌 <b>Sternenhimmel:</b> 6 Sterne. Nach jeder Tischrunde und bei jeder abgelegten −2, −1 oder 0 erlischt einer. Ist der Himmel dunkel, haben alle anderen noch einen Zug. Brüllen geht weiterhin.</li></ul>`,
+    <li>🌌 <b>Sternenhimmel:</b> 6 Sterne. Nach jeder Tischrunde und bei jeder abgelegten 0 erlischt einer. Ist der Himmel dunkel, haben alle anderen noch einen Zug. Brüllen geht weiterhin.</li></ul>`,
 };
 function showRules(mode) {
   const order = mode ? [mode, ...['easy', 'normal', 'adv'].filter(m => m !== mode)] : ['easy', 'normal', 'adv'];

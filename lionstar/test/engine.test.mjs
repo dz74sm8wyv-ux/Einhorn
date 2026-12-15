@@ -8,60 +8,54 @@ const P = n => ['A', 'B', 'C', 'D', 'E'].slice(0, n).map(x => ({ id: x, name: x 
 const C = (v, up = false) => ({ id: 'k' + Math.random().toString(36).slice(2), v, up });
 const M = m => ({ id: 'm' + Math.random().toString(36).slice(2), v: null, m, up: false });
 const act = (s, pid, a) => E.applyAction(s, pid, a);
-const total = s => s.deck.length + s.discard.length + s.players.reduce((n, p) => n + p.cards.length, 0) + (s.drawn ? 1 : 0) + (s.wish2 ? s.wish2.length : 0);
+const total = s => s.deck.length + s.discard.length + s.players.reduce((n, p) => n + p.cards.length, 0) + (s.drawn ? 1 : 0);
 // Spielstand in die Zugphase bringen
 function game(mode, n = 3, seed = 1) {
   const s = E.createGame(P(n), { mode }, seeded(seed));
-  if (mode !== 'easy') for (const p of s.players) ok(act(s, p.id, { type: 'startPick', up: 0, peek: 1 }).ok, 'startPick');
+  if (mode !== 'easy') for (const p of s.players) ok(act(s, p.id, { type: 'startPick', idx: [0, 1] }).ok, 'startPick');
   return s;
 }
 const cur = s => s.players[s.turn].id;
+const drawDisc = (s, v) => { const t = cur(s); s.deck.unshift(C(v)); act(s, t, { type: 'drawDeck' }); return act(s, t, { type: 'discardDrawn' }); };
 
 // ---------- Deck ----------
 {
   const d = E.buildDeck('normal');
-  eq(d.length, 56, 'Normal-Deck 56');
-  eq(d.filter(c => c.v === -2).length, 2, 'zwei −2');
-  eq(d.filter(c => c.v === -1).length, 2, 'zwei −1');
-  for (let v = 0; v <= 12; v++) eq(d.filter(c => c.v === v).length, 4, `vier ${v}`);
+  eq(d.length, 50, 'Normal-Deck 50');
+  eq(d.filter(c => c.v === 0).length, 2, 'zwei Nullen');
+  for (let v = 1; v <= 12; v++) eq(d.filter(c => c.v === v).length, 4, `vier ${v}`);
+  ok(d.every(c => c.v >= 0 && c.v <= 12), 'Werte 0 bis 12');
   const a = E.buildDeck('adv');
-  eq(a.length, 66, 'Advanced-Deck 66');
+  eq(a.length, 60, 'Advanced-Deck 60');
   for (const m of E.MAGIC_KEYS) eq(a.filter(c => c.m === m).length, 2, `zwei ${m}`);
-  eq(E.buildDeck('easy').length, 56, 'Einfach-Deck 56');
+  eq(E.buildDeck('easy').length, 50, 'Einfach-Deck 50');
+  eq([0, 1, 2, 3, 4, 7, 12].map(v => E.abilityOf(v, 'normal')), [null, null, null, null, null, null, null], '0–4, 7, 12 ohne Aktion');
+  eq([5, 6, 8, 9, 10, 11].map(v => E.abilityOf(v, 'normal')), ['glance', 'glance', 'prowl', 'prowl', 'pounce', 'pounce'], 'Aktionen ab 5');
+  eq(E.abilityOf(5, 'easy'), null, 'Einfach: keine Aktionen');
+  eq(E.handScore([C(7, true), C(7, true), C(3), C(0)]), 17, 'Summe ohne Sonderregeln');
 }
-// ---------- Löwenpaare ----------
-{
-  eq(E.handScore([C(7, true), C(7, true), C(3), C(-2)], 'normal'), 1, 'offenes Paar 7 zählt 0');
-  eq(E.handScore([C(7, true), C(7), C(3), C(-2)], 'normal'), 15, 'nur ein offener 7er: kein Paar');
-  eq(E.handScore([C(7, true), C(7, true), C(7, true), C(1)], 'normal'), 8, 'drei 7er: ein Paar + 7');
-  eq(E.handScore([C(9, true), C(9, true), C(9, true), C(9, true)], 'normal'), 0, 'vier 9er: zwei Paare');
-  eq(E.handScore([C(0, true), C(0, true), C(-1, true), C(-1, true)], 'normal'), -2, '−1/0 bilden keine Paare');
-  eq(E.handScore([C(7, true), C(7, true), C(3), C(-2)], 'easy'), 15, 'Einfach: keine Paare');
-}
-// ---------- Start (Normal) ----------
+// ---------- Start (Normal): zwei Karten heimlich ansehen ----------
 {
   const s = E.createGame(P(3), { mode: 'normal' }, seeded(5));
   eq(s.phase, 'start', 'Normal beginnt mit Startwahl');
   eq(s.rounds, 5, '5 Nächte');
-  ok(!act(s, 'A', { type: 'startPick', up: 1, peek: 1 }).ok, 'gleiche Karte zweimal verboten');
-  const r = act(s, 'A', { type: 'startPick', up: 2, peek: 3 });
-  ok(r.ok && r.reveals.length === 1 && r.reveals[0].to === 'A' && r.reveals[0].v === s.players[0].cards[3].v, 'heimlich ansehen = Reveal nur an A');
-  ok(s.players[0].cards[2].up, 'aufgedeckte Karte ist offen');
-  ok(!act(s, 'A', { type: 'startPick', up: 0, peek: 1 }).ok, 'nur einmal');
-  act(s, 'B', { type: 'startPick', up: 0, peek: 1 }); act(s, 'C', { type: 'startPick', up: 0, peek: 1 });
+  ok(!act(s, 'A', { type: 'startPick', idx: [1, 1] }).ok, 'gleiche Karte zweimal verboten');
+  ok(!act(s, 'A', { type: 'startPick', idx: [1] }).ok, 'genau zwei Karten');
+  const r = act(s, 'A', { type: 'startPick', idx: [2, 3] });
+  ok(r.ok && r.reveals.length === 2 && r.reveals.every(x => x.to === 'A'), 'zwei Reveals nur an A');
+  ok(s.players[0].cards.every(c => !c.up), 'nichts wird aufgedeckt');
+  ok(!act(s, 'A', { type: 'startPick', idx: [0, 1] }).ok, 'nur einmal');
+  act(s, 'B', { type: 'startPick', idx: [0, 1] }); act(s, 'C', { type: 'startPick', idx: [0, 1] });
   eq(s.phase, 'turn', 'danach Zugphase');
-  const v = E.viewFor(s, 'B');
-  ok(v.players[0].cards[3].v === undefined, 'B sieht A\'s heimliche Karte nicht');
-  ok(v.players[0].cards[2].v !== undefined, 'B sieht A\'s offene Karte');
   ok(E.createGame(P(2), { mode: 'normal', nights: 8 }).rounds === 8, 'lange Partie 8 Nächte');
 }
-// ---------- Ablage bleibt offen, Stapel verdeckt ----------
+// ---------- Tauschen: eingetauschte Karten liegen verdeckt ----------
 {
   const s = game('normal');
   const t = cur(s), me = s.players[s.turn];
   s.discard.push(C(4, true));
   ok(act(s, t, { type: 'takeDiscard', i: 3 }).ok, 'Ablage auf Karte 4 ziehen');
-  ok(me.cards[3].up && me.cards[3].v === 4, 'Ablagekarte liegt offen');
+  ok(!me.cards[3].up && me.cards[3].v === 4, 'Ablagekarte liegt verdeckt');
   const t2 = cur(s), me2 = s.players[s.turn];
   s.deck.unshift(C(6));
   act(s, t2, { type: 'drawDeck' });
@@ -72,83 +66,143 @@ const cur = s => s.players[s.turn].id;
   s.discard.push(C(9, true)); act(s, t3, { type: 'takeDiscard' });
   ok(!act(s, t3, { type: 'discardDrawn' }).ok, 'Ablagekarte muss getauscht werden');
 }
-// ---------- Mondlicht ----------
-{
-  const s = game('normal');
-  const t = cur(s), ti = s.turn, other = s.players[(ti + 1) % 3];
-  s.deck.unshift(C(5));
-  act(s, t, { type: 'drawDeck' }); act(s, t, { type: 'discardDrawn' });
-  eq(s.phase, 'ability', 'Mondlicht öffnet Zauber'); eq(s.ability, 'moon', 'moon');
-  ok(!act(s, t, { type: 'moon', target: other.id, i: 0 }).ok, 'offene Karte kann nicht aufgedeckt werden');
-  ok(act(s, t, { type: 'moon', target: other.id, i: 3 }).ok && other.cards[3].up, 'fremde verdeckte Karte aufgedeckt');
-  eq(s.phase, 'turn', 'Zug vorbei');
-}
-// ---------- Wunschzauber ----------
+// ---------- Moonglance (5, 6) ----------
 {
   const s = game('normal');
   const t = cur(s), me = s.players[s.turn];
-  s.deck.unshift(C(8), C(2), C(11));
-  const N0 = total(s);
-  act(s, t, { type: 'drawDeck' }); act(s, t, { type: 'discardDrawn' });
-  eq(s.ability, 'wish', 'Wunschzauber');
-  ok(act(s, t, { type: 'useAbility' }).ok && s.phase === 'choose', '2 Karten gezogen');
-  const v = E.viewFor(s, t), vo = E.viewFor(s, s.players[(s.turn + 1) % 3].id);
-  eq(v.wish2.map(c => c.v), [2, 11], 'Ziehender sieht beide');
-  ok(vo.wish2.every(c => c.v === undefined), 'andere sehen sie nicht');
-  act(s, t, { type: 'choose', k: 1 });
-  eq(s.discard.at(-1).v, 2, 'andere Karte abgelegt');
-  eq(s.drawn.from, 'wish', 'behaltene Karte ist gezogen');
-  act(s, t, { type: 'discardDrawn' });
-  eq(s.phase, 'turn', 'abgeworfene Wunschkarte löst keinen Zauber aus (auch nicht die 11)');
-  ok(total(s) === N0, 'Kartenzahl bleibt gleich');
+  drawDisc(s, 6);
+  eq([s.phase, s.ability], ['ability', 'glance'], 'Moonglance');
+  me.cards[0].up = true;
+  ok(!act(s, t, { type: 'glance', i: 0 }).ok, 'offene Karte nicht');
+  const r = act(s, t, { type: 'glance', i: 2 });
+  ok(r.ok && r.reveals.length === 1 && r.reveals[0].to === t && r.reveals[0].v === me.cards[2].v && !me.cards[2].up, 'eigene Karte heimlich angesehen');
+  eq(s.phase, 'turn', 'Zug vorbei');
 }
-// ---------- Löwensprung ----------
+// ---------- Prowl (8, 9): fremde Karte ansehen ----------
+{
+  const s = game('normal');
+  const t = cur(s), o = s.players[(s.turn + 1) % 3];
+  drawDisc(s, 9);
+  eq(s.ability, 'prowl', 'Prowl');
+  ok(!act(s, t, { type: 'prowl', target: t, i: 0 }).ok, 'nicht bei sich selbst');
+  const r = act(s, t, { type: 'prowl', target: o.id, i: 1 });
+  ok(r.ok && r.reveals[0].to === t && r.reveals[0].owner === o.id && r.reveals[0].v === o.cards[1].v && !o.cards[1].up, 'fremde Karte nur für mich sichtbar');
+}
+// ---------- Pounce (10, 11): blind tauschen ----------
 {
   const s = game('normal');
   const t = cur(s), me = s.players[s.turn], o = s.players[(s.turn + 1) % 3];
-  me.cards[0] = C(12, true); o.cards[0] = C(1, true); o.cards[1] = C(2);
-  s.deck.unshift(C(11));
-  act(s, t, { type: 'drawDeck' }); act(s, t, { type: 'discardDrawn' });
-  eq(s.ability, 'leap', 'Löwensprung');
-  ok(!act(s, t, { type: 'leap', own: 0, target: o.id, i: 1 }).ok, 'verdeckte fremde Karte tabu');
-  ok(!act(s, t, { type: 'leap', own: 1, target: o.id, i: 0 }).ok, 'verdeckte eigene Karte tabu');
-  ok(act(s, t, { type: 'leap', own: 0, target: o.id, i: 0 }).ok, 'offene tauschen');
-  ok(me.cards[0].v === 1 && o.cards[0].v === 12 && me.cards[0].up && o.cards[0].up, 'getauscht, beide offen');
+  me.cards[0] = C(12); o.cards[3] = C(1, true);
+  drawDisc(s, 10);
+  eq(s.ability, 'pounce', 'Pounce');
+  const r = act(s, t, { type: 'pounce', own: 0, target: o.id, i: 3 });
+  ok(r.ok && r.reveals.length === 0, 'blind: niemand sieht etwas');
+  ok(me.cards[0].v === 1 && o.cards[3].v === 12 && !me.cards[0].up && !o.cards[3].up, 'getauscht, beide verdeckt (geklaute offene Karte wird verdeckt)');
 }
-// ---------- Brüll und Wette ----------
+{
+  const s = game('normal');
+  const t = cur(s);
+  drawDisc(s, 11);
+  ok(act(s, t, { type: 'skipAbility' }).ok && s.phase === 'turn', 'Aktion auslassen geht');
+  const t2 = cur(s), me = s.players[s.turn];
+  s.deck.unshift(C(10)); act(s, t2, { type: 'drawDeck' }); act(s, t2, { type: 'exchange', i: 0 });
+  ok(s.phase === 'turn' && me.cards[0].v === 10, 'behaltene Aktionskarte: nur Zahlenwert');
+  const t3 = cur(s); s.discard.push(C(8, true)); act(s, t3, { type: 'takeDiscard', i: 0 });
+  eq(s.phase, 'turn', 'Ablagekarte löst keine Aktion aus');
+}
+// ---------- Löwenpaar und Rudel ----------
+{
+  const s = game('normal', 3);
+  const t = cur(s), me = s.players[s.turn];
+  me.cards = [C(7), C(3), C(7), C(9)];
+  s.deck.unshift(C(2));
+  const N0 = total(s);
+  act(s, t, { type: 'drawDeck' });
+  ok(!act(s, t, { type: 'twin', idx: [0] }).ok, 'mindestens 2 Karten');
+  ok(act(s, t, { type: 'twin', idx: [2, 0] }).ok, 'Löwenpaar 7/7');
+  eq(me.cards.map(c => c.v), [2, 3, 9], 'beide 7 weg, gezogene Karte an ihrer Stelle');
+  ok(!me.cards[0].up, 'neue Karte verdeckt');
+  eq(s.discard.slice(-2).map(c => c.v), [7, 7], 'Paar liegt auf der Ablage');
+  eq(s.phase, 'turn', 'Zug vorbei, keine Aktion');
+  ok(total(s) === N0, 'Kartenzahl gleich');
+}
+{
+  const s = game('normal', 3);
+  const t = cur(s), me = s.players[s.turn];
+  me.cards = [C(4), C(4), C(5), C(4)];
+  s.discard.push(C(1, true));
+  act(s, t, { type: 'takeDiscard' });
+  ok(act(s, t, { type: 'twin', idx: [0, 1, 3] }).ok, 'Rudel mit Ablagekarte');
+  eq(me.cards.map(c => c.v), [1, 5], 'Rudel: drei 4er weg, Hand 2');
+}
+{
+  const s = game('normal', 3);
+  const t = cur(s), me = s.players[s.turn];
+  me.cards = [C(6), C(8), C(2), C(11)];
+  s.deck.unshift(C(10));
+  const N0 = total(s);
+  act(s, t, { type: 'drawDeck' });
+  ok(act(s, t, { type: 'twin', idx: [0, 1] }).ok, 'Fehlversuch erlaubt');
+  ok(me.cards[0].up && me.cards[1].up && !me.cards[2].up, 'gewählte Karten liegen offen');
+  eq(me.cards.length, 5, 'gezogene Karte kommt zusätzlich in die Hand');
+  ok(me.cards[4].v === 10 && !me.cards[4].up, 'Strafkarte verdeckt');
+  eq(s.phase, 'turn', 'Zug vorbei, 10 löst keine Aktion aus');
+  ok(total(s) === N0, 'Kartenzahl gleich');
+  const v = E.viewFor(s, s.players[s.turn].id);
+  ok(v.players.find(p => p.id === t).cards[0].v === 6, 'alle sehen die offenen Karten');
+  // offen, bis sie weggetauscht werden
+  for (let k = 0; k < 2; k++) drawDisc(s, 12);
+  ok(me.cards[0].up, 'bleibt offen');
+  s.deck.unshift(C(0)); act(s, t, { type: 'drawDeck' }); act(s, t, { type: 'exchange', i: 0 });
+  ok(!me.cards[0].up && me.cards[0].v === 0 && s.discard.at(-1).v === 6, 'offene Karte weggetauscht');
+}
+{
+  const s = E.createGame(P(2), { mode: 'easy' }, seeded(3));
+  const t = cur(s); act(s, t, { type: 'drawDeck' });
+  ok(!act(s, t, { type: 'twin', idx: [0, 1] }).ok, 'Einfach: kein Zwillingstausch');
+}
+// ---------- Brüll! und Wertung ----------
 {
   const s = game('normal', 3);
   const ti = s.turn, t = cur(s), me = s.players[ti];
-  me.cards = [C(1, true), C(5)];
-  ok(!act(s, t, { type: 'call' }).ok, 'Brüllen erst mit 2 offenen');
-  me.cards = [C(-2, true), C(0, true), C(1), C(1)];
+  me.cards = [C(0), C(1), C(1), C(2)];
   s.players.forEach((p, i) => { if (i !== ti) p.cards = [C(9), C(9), C(9), C(9)]; });
-  ok(act(s, t, { type: 'call' }).ok, 'Brüll!');
+  ok(act(s, t, { type: 'call' }).ok, 'Brüll! auch ohne offene Karten');
+  ok(!act(s, cur(s), { type: 'call' }).ok, 'nur einmal pro Nacht');
   ok(s.turn !== ti && s.finalTurnsLeft === 2, 'noch 2 Züge');
-  for (let k = 0; k < 2; k++) { const x = cur(s); s.deck.unshift(C(12)); act(s, x, { type: 'drawDeck' }); act(s, x, { type: 'discardDrawn' }); }
+  for (let k = 0; k < 2; k++) drawDisc(s, 12);
   eq(s.phase, 'roundOver', 'Runde vorbei nach je einem Zug');
   const row = s.roundResult.rows[ti];
-  eq([row.sum, row.score], [0, -5], 'Brüller allein vorne: −5');
+  eq([row.sum, row.score], [4, 0], 'Brüller vorne: 0 Punkte');
   ok(s.roundResult.rows.every((r, i) => i === ti || r.score === 36), 'andere zählen ihre Summe');
 }
 {
   const ps = [{ cards: [C(2), C(2)] }, { cards: [C(1), C(3)] }, { cards: [C(9), C(9)] }];
-  const r = E.scoreRound(ps, 'normal', 0);
-  eq(r.scores, [9, 4, 18], 'Gleichstand mit Brüller: Wette verloren +5');
-  const r2 = E.scoreRound([{ cards: [C(-2)] }, { cards: [C(4)] }], 'normal', 1);
-  eq(r2.scores, [-2, 9], 'negative Summen zählen');
+  eq(E.scoreRound(ps, 'normal', 0).scores, [0, 4, 18], 'Gleichstand mit Brüller: Brüller 0');
+  eq(E.scoreRound(ps, 'normal', 2).scores, [4, 4, 25], 'falsch gebrüllt: +7');
+  eq(E.scoreRound(ps, 'normal', null).scores, [4, 4, 18], 'ohne Brüll: Summen');
+  ok(E.scoreRound([{ cards: [C(12), C(12)] }, { cards: [C(13 - 1), C(12)] }], 'normal', null).scores.every(x => x === 24), 'keine Kamikaze-Regel');
 }
-// ---------- Spielende Normal ----------
+// ---------- Stapel und Ablage erschöpft: Nacht endet ----------
+{
+  const s = game('normal', 2);
+  s.deck = []; s.discard = [];
+  drawDisc(s, 3);
+  ok(s.phase === 'roundOver', 'kein Nachziehen mehr möglich → Nacht endet');
+}
+// ---------- Spielende Normal: feste Zahl an Nächten, keine 100 → 50 ----------
 {
   const s = game('normal', 2);
   for (let r = 0; r < 5; r++) {
-    s.players[0].cards = [C(1, true), C(1, true), C(3), C(4)]; s.players[1].cards = [C(5, true), C(5, true), C(6), C(6)];
+    s.players[0].cards = [C(1), C(1), C(3), C(4)]; s.players[1].cards = [C(10), C(10), C(10), C(10 + (r === 4 ? 0 : 0))];
+    if (r === 3) s.players[1].total = 60; // 60 + 40 = 100 bleibt 100
     const t = cur(s); act(s, t, { type: 'call' });
-    const x = cur(s); s.deck.unshift(C(12)); act(s, x, { type: 'drawDeck' }); act(s, x, { type: 'discardDrawn' });
-    if (r < 4) { eq(s.phase, 'roundOver', 'Rundenende ' + r); act(s, 'A', { type: 'nextRound' }); for (const p of s.players) act(s, p.id, { type: 'startPick', up: 0, peek: 1 }); }
+    drawDisc(s, 12);
+    if (r < 4) { eq(s.phase, 'roundOver', 'Rundenende ' + r); act(s, 'A', { type: 'nextRound' }); for (const p of s.players) act(s, p.id, { type: 'startPick', idx: [0, 1] }); }
   }
   eq(s.phase, 'gameOver', 'nach 5 Nächten Spielende');
-  ok(s.gameResult.ranking[0].name === 'A' && s.gameResult.ranking[0].winner, 'A gewinnt (Paare + kleine Summe)');
+  ok(s.players[1].history.includes(40) && s.players[1].total >= 100, 'keine 100 → 50-Regel');
+  ok(s.gameResult.ranking[0].name === 'A' && s.gameResult.ranking[0].winner, 'kleinste Gesamtsumme gewinnt');
 }
 // ---------- Einfach ----------
 {
@@ -191,6 +245,7 @@ const cur = s => s.players[s.turn].id;
   ok(act(s, t, { type: 'drawDeck' }).ok && s.phase === 'pending', 'Brüller: alle wählen');
   const others = s.players.filter((p, i) => i !== ti);
   ok(!act(s, t, { type: 'pendingPick', i: 1 }).ok, 'Brüller selbst wählt nicht');
+  others[0].cards[0].up = true;
   ok(!act(s, others[0].id, { type: 'pendingPick', i: 0 }).ok, 'offene Karte nicht wählbar');
   act(s, others[0].id, { type: 'pendingPick', i: 2 });
   eq(s.phase, 'pending', 'wartet auf alle');
@@ -222,16 +277,15 @@ const cur = s => s.players[s.turn].id;
   ok(!act(s, t, { type: 'skipAbility' }).ok, 'Zauberkarte muss ausgeführt werden');
   act(s, t, { type: 'eclipse', target: o.id });
   ok(o.cards.every(c => !c.up), 'alle offenen Karten verdeckt');
-  eq(E.handScore(o.cards, 'adv'), 14, 'Löwenpaar zählt nicht mehr');
 }
 {
   const s = game('adv', 3);
   const ti = s.turn, t = cur(s), me = s.players[ti], o1 = s.players[(ti + 1) % 3], o2 = s.players[(ti + 2) % 3];
-  me.cards = [C(12), C(4), C(4), C(4)]; o1.cards = [C(5), C(6), C(6), C(6)]; o2.cards = [C(5), C(-2), C(6), C(6)];
+  me.cards = [C(12), C(4), C(4), C(4)]; o1.cards = [C(5), C(6), C(6), C(6)]; o2.cards = [C(5), C(0), C(6), C(6)];
   s.deck.unshift(M('wunschruf'));
   act(s, t, { type: 'drawDeck' });
-  ok(act(s, t, { type: 'wishcall', val: -2, own: 0 }).ok, 'Wunschruf −2');
-  ok(me.cards[0].v === -2 && me.cards[0].up && o2.cards[1].v === 12 && o2.cards[1].up, 'nächste Person mit −2 tauscht, beide offen');
+  ok(act(s, t, { type: 'wishcall', val: 0, own: 0 }).ok, 'Wunschruf 0');
+  ok(me.cards[0].v === 0 && me.cards[0].up && o2.cards[1].v === 12 && o2.cards[1].up, 'nächste Person mit 0 tauscht, beide offen');
   const s2 = game('adv', 2); const t2 = cur(s2), me2 = s2.players[s2.turn];
   s2.players.forEach(p => p.cards = [C(1), C(2), C(3), C(4)]);
   s2.deck.unshift(M('wunschruf')); act(s2, t2, { type: 'drawDeck' });
@@ -245,23 +299,23 @@ const cur = s => s.players[s.turn].id;
   act(s, t, { type: 'drawDeck' });
   eq(me.pranke, 1, 'Pranke als Marke');
   const t2 = cur(s), p2 = s.players[s.turn];
-  s.deck.unshift(C(-1));
+  s.deck.unshift(C(1));
   act(s, t2, { type: 'drawDeck' }); act(s, t2, { type: 'discardDrawn' });
   const t3 = cur(s);
   if (t3 === t) { ok(true, 'skip'); } else {
     const old = me.cards[1];
     ok(act(s, t, { type: 'pranke', i: 1 }).ok, 'Pranke außerhalb des Zugs');
-    ok(me.cards[1].v === -1 && me.cards[1].up && s.discard.at(-1) === old && me.pranke === 0, 'Ablage geschnappt');
+    ok(me.cards[1].v === 1 && me.cards[1].up && s.discard.at(-1) === old && me.pranke === 0, 'Ablage geschnappt');
     ok(!act(s, t, { type: 'pranke', i: 1 }).ok, 'nur einmal');
   }
 }
 {
   const s = game('adv', 2);
   const ti = s.turn, t = cur(s), me = s.players[ti];
-  me.cards = [C(12), C(3), C(-2), C(5)];
+  me.cards = [C(4), C(3), C(6), C(5)];
   s.deck.unshift(C(7));
   const N0 = total(s);
-  ok(act(s, t, { type: 'constellation', idx: [0, 2] }).ok, 'Sternbild 12 + −2');
+  ok(act(s, t, { type: 'constellation', idx: [0, 2] }).ok, 'Sternbild 4 + 6');
   eq(me.cards.map(c => c.v), [7, 3, 5], 'beide weg, eine nachgezogen');
   const t2 = cur(s), o = s.players[s.turn];
   o.cards = [C(6), C(3), C(1), C(1)];
@@ -271,22 +325,22 @@ const cur = s => s.players[s.turn].id;
   ok(total(s) === N1, 'Kartenzahl gleich');
 }
 {
-  // Sternenhimmel: Tischrunden und Karten ≤ 0 löschen Sterne, dunkel → letzte Runde
+  // Sternenhimmel: Tischrunden und abgelegte Nullen löschen Sterne, dunkel → letzte Runde
   const s = game('adv', 2);
   eq(s.sky, 6, '6 Sterne');
-  const play = (v) => { const t = cur(s); s.deck.unshift(C(v)); act(s, t, { type: 'drawDeck' }); act(s, t, { type: 'discardDrawn' }); };
+  const play = v => drawDisc(s, v);
   play(12); play(12);
   eq(s.sky, 5, 'nach einer Tischrunde 5');
   play(0);
   eq(s.sky, 4, '0 abgelegt: 4');
-  play(-1); // Stern durch −1 und Tischrunde
-  eq(s.sky, 2, '−1 + Tischrunde: 2');
-  play(-2); // 1
-  eq(s.sky, 1, '1 Stern');
-  const darkener = s.turn;
-  play(12); // Tischrunde → 0, dunkel
+  play(0); // Stern durch 0 und Tischrunde
+  eq(s.sky, 2, '0 + Tischrunde: 2');
+  play(1);
+  eq(s.sky, 2, 'eine 1 löscht keinen Stern');
+  play(0); eq(s.sky, 0, '0 + Tischrunde: 0');
   eq(s.finalBy, 'sky', 'Himmel dunkel → letzte Runde');
-  ok(s.phase === 'turn' && s.turn !== darkener, 'die andere Person hat noch einen Zug');
+  const darkener = (s.turn + 1) % 2;
+  ok(s.phase === 'turn', 'die andere Person hat noch einen Zug');
   play(12);
   eq(s.phase, 'roundOver', 'Rundenende');
 }
@@ -314,12 +368,14 @@ function legal(s, pid) {
   const me = s.players.find(p => p.id === pid);
   const n = me.cards.length, opp = s.players.filter(p => p.id !== pid);
   const L = [];
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) L.push({ type: 'startPick', up: i, peek: j });
-  L.push({ type: 'drawDeck' }, { type: 'takeDiscard' }, { type: 'call' }, { type: 'discardDrawn' }, { type: 'useAbility' }, { type: 'skipAbility' }, { type: 'choose', k: 0 }, { type: 'choose', k: 1 });
-  for (let i = 0; i < n; i++) { L.push({ type: 'exchange', i }, { type: 'pendingPick', i }, { type: 'pranke', i }); for (let j = i + 1; j < n; j++) L.push({ type: 'constellation', idx: [i, j] }); }
-  for (const o of s.players) for (let i = 0; i < o.cards.length; i++) L.push({ type: 'moon', target: o.id, i });
-  for (const o of opp) { L.push({ type: 'eclipse', target: o.id }); for (let i = 0; i < o.cards.length; i++) for (let k = 0; k < n; k++) L.push({ type: 'leap', own: k, target: o.id, i }); }
-  for (let v = -2; v <= 12; v++) for (let k = 0; k < n; k++) L.push({ type: 'wishcall', val: v, own: k });
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) L.push({ type: 'startPick', idx: [i, j] });
+  L.push({ type: 'drawDeck' }, { type: 'takeDiscard' }, { type: 'call' }, { type: 'discardDrawn' }, { type: 'skipAbility' });
+  for (let i = 0; i < n; i++) {
+    L.push({ type: 'exchange', i }, { type: 'pendingPick', i }, { type: 'pranke', i }, { type: 'glance', i });
+    for (let j = i + 1; j < n; j++) { L.push({ type: 'constellation', idx: [i, j] }, { type: 'twin', idx: [i, j] }); for (let k = j + 1; k < n; k++) L.push({ type: 'twin', idx: [i, j, k] }); }
+  }
+  for (const o of opp) { L.push({ type: 'eclipse', target: o.id }); for (let i = 0; i < o.cards.length; i++) { L.push({ type: 'prowl', target: o.id, i }); for (let k = 0; k < n; k++) L.push({ type: 'pounce', own: k, target: o.id, i }); } }
+  for (let v = 0; v <= 12; v++) for (let k = 0; k < n; k++) L.push({ type: 'wishcall', val: v, own: k });
   return L;
 }
 for (const mode of E.MODES) {
@@ -327,7 +383,7 @@ for (const mode of E.MODES) {
   for (let g = 0; g < 60; g++) {
     const rnd = seeded(1000 + g), n = 2 + g % 4;
     const s = E.createGame(P(n), { mode }, rnd);
-    const N = mode === 'adv' ? 66 : 56;
+    const N = mode === 'adv' ? 60 : 50;
     let guard = 0;
     while (s.phase !== 'gameOver' && guard++ < 80000) {
       if (s.phase === 'roundOver') { act(s, s.players[0].id, { type: 'nextRound' }); rounds++; continue; }
@@ -347,7 +403,8 @@ for (const mode of E.MODES) {
       const ids2 = new Set(); for (const c of [...s.deck, ...s.discard, ...s.players.flatMap(p => p.cards)]) ids2.add(c.id);
       if (s.players.some(p => p.cards.some(c => !c))) { console.log('FAIL leere Karte'); fails++; break; }
       for (const p of s.players) { const v = E.viewFor(s, p.id); if (v.players.some((q, i) => q.cards.some(c => !c.up && c.v !== undefined && !(mode === 'easy' && i === v.me) && !['roundOver', 'gameOver'].includes(v.phase)))) { console.log('FAIL Leck', mode); fails++; } }
-      if (mode !== 'adv' && s.players.some(p => p.cards.length !== 4)) { console.log('FAIL Handgröße'); fails++; break; }
+      if (s.players.some(p => p.cards.length < 1 || p.cards.length > 40)) { console.log('FAIL Handgröße'); fails++; break; }
+      if (mode === 'easy' && s.players.some(p => p.cards.length !== 4)) { console.log('FAIL Handgröße Einfach'); fails++; break; }
     }
     if (s.phase === 'gameOver') games++; else { console.log('FAIL Spiel endet nicht', mode, s.phase, 'Runde', s.round, 'Züge', s.turnCount, 'offen', s.players.map(p => p.cards.filter(c => c.up).length + (p.away ? 'w' : '')).join(','), s.finalBy, s.log.slice(-3)); fails++; }
     const ser = E.deserialize(E.serialize(s)); ok(ser.players.length === n, 'Speichern/Laden');
