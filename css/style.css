@@ -722,3 +722,9 @@ button.small { padding: 6px 12px; font-size: 13px; min-height: 0; margin-top: 6p
 /* weicher Raketenschein ohne teuren Filter */
 #amb .rk::before, #amb .rkfly::before { content: ''; position: absolute; inset: -25% -70%; background: radial-gradient(closest-side, rgba(255,190,232,.55), rgba(255,190,232,0)); pointer-events: none; }
 #amb .rk svg, #amb .rkfly svg { position: relative; }
+/* Randlos: Landschaft füllt den ganzen Bildschirm, auch hinter Dynamic Island, Statusleiste und Home-Balken */
+html { background: linear-gradient(#e6ddf0 0 50%, #a9dcb4 50% 100%); }
+body { background: transparent; }
+#scene, #amb { inset: 0 0 auto 0; height: 100vh; height: 100lvh; }
+body:has(.table) { padding-top: 0; padding-bottom: 0; }
+#app .table { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }

@@ -177,6 +177,16 @@ console.log('ALL OK');
   const t2 = s.players[s.turn].id;
   r = E.applyAction(s, t2, { type: 'useDiscard' });
   if (r.ok) throw new Error('verbrauchte Karte durfte erneut genutzt werden');
+  // Gezogene Aktionskarte abgeworfen, Aktion übersprungen: der Nächste darf sie nutzen
+  const t3 = s.players[s.turn].id;
+  s.deck.unshift({ id: 'yy', v: 11, k: 0, up: false });
+  E.applyAction(s, t3, { type: 'drawDeck' }); E.applyAction(s, t3, { type: 'discardDrawn' });
+  if (s.phase !== 'ability') throw new Error('Swap-Aktion nach Abwerfen erwartet');
+  E.applyAction(s, t3, { type: 'skipAbility' });
+  const t4 = s.players[s.turn].id;
+  if (!E.viewFor(s, t4).discardUsable) throw new Error('übersprungene Aktion sollte für den Nächsten nutzbar sein');
+  r = E.applyAction(s, t4, { type: 'useDiscard' });
+  if (!r.ok || s.ability !== 'swap') throw new Error('useDiscard nach Überspringen: ' + r.error);
   console.log('Hausregel Aktion von der Ablage OK');
 }
 

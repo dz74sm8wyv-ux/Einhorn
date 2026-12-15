@@ -229,13 +229,13 @@ export function applyAction(state, pid, a) {
       if (state.phase !== 'drawn') return err('Nicht jetzt');
       if (state.drawn.from !== 'deck') return err('Karte von der Ablage muss getauscht werden');
       const c = state.drawn.card;
-      c.up = true; c.used = true; // Aktion ist damit verbraucht (genutzt oder ausgelassen)
+      c.up = true; c.used = true; // Aktion wird jetzt genutzt; beim Überspringen wieder frei (skipAbility)
       state.discard.push(c);
       state.drawn = null;
       fx(state, { kind: 'discard', p: pi });
       const ab = abilityOf(c.v);
       log(state, `${name} wirft eine ${c.v} ab.`);
-      if (ab) { state.phase = 'ability'; state.ability = ab; return done(state, reveals); }
+      if (ab) { state.phase = 'ability'; state.ability = ab; state.abFree = true; return done(state, reveals); }
       endTurn(state);
       return done(state, reveals);
     }
@@ -312,7 +312,10 @@ export function applyAction(state, pid, a) {
     }
     case 'skipAbility': {
       if (state.phase !== 'ability') return err('Nicht jetzt');
-      log(state, `${name} verzichtet auf die Fähigkeit.`);
+      // Hausregel: übersprungene Aktion bleibt für den Nächsten auf der Ablage nutzbar
+      const top = state.discard[state.discard.length - 1];
+      if (state.abFree && top && abilityOf(top.v) === state.ability) top.used = false;
+      log(state, `${name} verzichtet auf die Fähigkeit – die Karte bleibt für die anderen nutzbar.`);
       endTurn(state);
       return done(state, reveals);
     }
@@ -337,7 +340,7 @@ function reshuffle(state) {
 }
 
 function endTurn(state) {
-  state.ability = null;
+  state.ability = null; state.abFree = false;
   if (state.caller !== null) {
     state.finalTurnsLeft--;
     if (state.finalTurnsLeft <= 0) return endRound(state);

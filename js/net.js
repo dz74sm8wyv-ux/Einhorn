@@ -4,7 +4,9 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=35';
+import * as E from './engine.js?v=36';
+// Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
+export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
 const BROKERS = window.TS_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -191,6 +193,12 @@ export class Host {
       try { key = await shared(this.hostKey.priv, m.pub); } catch { return; }
       const id = await idOf(m.pub);
       const name = String(m.name || 'Gast').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16) || 'Gast';
+      // Veraltete App beim Mitspieler (z. B. alte Seite noch offen): zum Neuladen auffordern, statt halb kaputt mitzuspielen
+      if (String(m.ver || '') !== BUILD) {
+        this.mesh.publish(`${this.base}/dn/${id}/e`, await enc(key, { k: 'fatal', reload: true, ver: BUILD,
+          error: 'Es gibt eine neue Version von Einhorn. Bitte lade die Seite neu (oben im Browser ↻ oder nach unten ziehen) und tritt dann wieder bei.' }));
+        return;
+      }
       let seat = this.seats.find(s => s.id === id);
       if (!seat) {
         const deny = this.state ? 'Das Spiel läuft bereits – neue Spieler können erst beim nächsten Spiel dazukommen.'
@@ -294,7 +302,7 @@ export class Host {
     const ps = Date.now() * 1000 + (this.pushSeq % 1000);
     for (const s of this.seats) {
       if (s.id === 'host' || !s.key) continue;
-      enc(s.key, { k: 'state', ps, lobby, view: this.viewOf(s.id) }).then(p => this.mesh.publish(`${this.base}/dn/${s.id}/s`, p, true));
+      enc(s.key, { k: 'state', ver: BUILD, ps, lobby, view: this.viewOf(s.id) }).then(p => this.mesh.publish(`${this.base}/dn/${s.id}/s`, p, true));
     }
   }
   save() {
@@ -362,7 +370,7 @@ export class Client {
   updateProf(p) { this.prof = sanProf(p); this.sendJoin(); }
   async sendJoin() {
     if (!this.hostPub || this.closed) return;
-    this.mesh.publish(this.base + '/join', await enc(this.roomKey, { pub: pubOnly(this.ident.pub), name: this.name, prof: this.prof }));
+    this.mesh.publish(this.base + '/join', await enc(this.roomKey, { pub: pubOnly(this.ident.pub), name: this.name, prof: this.prof, ver: BUILD }));
   }
   async onMsg(topic, payload) {
     if (this.closed) return;
@@ -393,6 +401,7 @@ export class Client {
       if (!(m.ps > this.lastPs)) return;
       this.lastPs = m.ps;
       if (!this.gotState) { this.gotState = true; this.status('online'); }
+      if (m.ver !== BUILD && !this.warnedVer) { this.warnedVer = true; this.h.onHostOld?.(); }
       if (m.lobby) this.h.onLobby?.(m.lobby);
       if (m.view) this.h.onView?.(m.view);
       return;
@@ -400,6 +409,7 @@ export class Client {
     if (m.eid) { if (this.seenReveal.has(m.eid)) return; this.seenReveal.add(m.eid); }
     if (m.k === 'reveal') this.h.onReveal?.(m);
     else if (m.k === 'error') this.h.onError?.(m.error);
+    else if (m.k === 'fatal' && m.reload) { this.close(true); this.h.onOutdated?.(m.ver, this.code); }
     else if (m.k === 'fatal') { this.close(true); this.h.onFatal?.(m.error); }
   }
   async up(obj) {

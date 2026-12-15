@@ -103,7 +103,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- Boden: Figuren leben in Wiesen-Koordinaten und wandern mit der Landschaft mit ----------
 const B = () => window.einhornBoden || { toScreen: x => x, toGround: x => x, scale: () => 1 };
-const vh = v => v * innerHeight / 100;
+const vh = v => v * Math.max(innerHeight, document.getElementById('scene')?.clientHeight || 0) / 100;
 const actors = new Set();
 let loopOn = false, lastT = 0;
 function tick(t) {

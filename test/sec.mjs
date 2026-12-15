@@ -16,7 +16,7 @@ await c.goto(URL + link.slice(link.indexOf('?'))); await c.fill('#nm', 'Mia'); a
 await h.waitForFunction(() => document.querySelectorAll('.plist li').length === 2, null, { timeout: 20000 });
 // Angreifer kennt den Code und startet einen eigenen „Gastgeber“ mit fremdem Schlüssel
 await f.goto(URL);
-await f.evaluate(async code => { const m = await import('/js/net.js?v=35'); window.fake = new m.Host({ onLobby() {}, onView() {}, onStatus() {} }, { name: 'Böse', code }); await new Promise(r => setTimeout(r, 4000)); }, code);
+await f.evaluate(async code => { const m = await import('/js/net.js?v=36'); window.fake = new m.Host({ onLobby() {}, onView() {}, onStatus() {} }, { name: 'Böse', code }); await new Promise(r => setTimeout(r, 4000)); }, code);
 await c.waitForTimeout(1500);
 const st = await c.evaluate(() => document.body.innerText);
 console.log('Mitspieler bleibt beim echten Gastgeber:', st.includes('Flo') && !st.includes('Böse'));

@@ -1,12 +1,12 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=35';
-import { abilityOf, EMOTES } from './engine.js?v=35';
-import { initAmbient } from './ambient.js?v=35';
-import { initLandscape } from './landscape.js?v=35';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=36';
+import { abilityOf, EMOTES } from './engine.js?v=36';
+import { initAmbient } from './ambient.js?v=36';
+import { initLandscape } from './landscape.js?v=36';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=35';
+import { cardSVG, cardBackSVG } from './cards.js?v=36';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -167,7 +167,7 @@ function home(prefillCode = '') {
   const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const saved = jget('ts-host'), last = jget('ts-last');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=35" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=36" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}${petOf(prof)}</div>
@@ -236,7 +236,20 @@ const handlers = {
   onReveal: r => { revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
   onError: e => toast(e),
   onFatal: e => { toast(e, 4000); localStorage.removeItem('ts-last'); home(); },
+  // Gastgeber hat eine neuere Version: Seite neu laden (Netzwerk zuerst, also kommt sicher die aktuelle) und automatisch wieder beitreten
+  onOutdated: (ver, code) => {
+    net = null; home();
+    openModal(`<h2>✨ Neue Version</h2><div>Der Gastgeber spielt mit einer neueren Version von Einhorn. Damit du alle Animationen und Aktionskarten hast, lade kurz neu.</div>
+      <div class="row"><button id="mok">↻ Jetzt neu laden</button></div>`);
+    document.getElementById('mok').onclick = () => reloadFresh(code);
+  },
+  onHostOld: () => toast('Der Gastgeber hat eine ältere Version – bitte beim Gastgeber die Seite neu laden.', 6000),
 };
+
+async function reloadFresh(code) {
+  try { const r = await navigator.serviceWorker?.getRegistration(); await Promise.race([r?.update(), new Promise(res => setTimeout(res, 2500))]); } catch {}
+  location.replace(location.pathname + (code ? '?r=' + code : '') + location.hash);
+}
 
 function startHost(opts) {
   isHost = true;
@@ -1079,7 +1092,7 @@ function showRules() {
   <li><b>Ablage nehmen:</b> gegen eine eigene Karte (oder Zwillinge) tauschen; die neue Karte liegt verdeckt, die alte kommt offen auf die Ablage. Keine Aktion.</li>
   <li><b>Stapel ziehen:</b> ansehen, dann behalten (gegen Karte/Zwillinge tauschen, neue Karte verdeckt), abwerfen <i>oder</i> abwerfen und die Aktion nutzen.</li>
   <li><b>„Einhorn!“ rufen:</b> Jeder andere ist noch genau einmal dran, dann wird gewertet. Nur einmal pro Runde.</li></ul>
-  <h3>✨ Hausregel: Aktion von der Ablage</h3><ul><li>Liegt oben auf der Ablage eine Peek-, Spy- oder Swap-Karte, deren Aktion noch niemand genutzt hat (z. B. weil sie aus einer Hand getauscht wurde), darfst du sie antippen und ihre Aktion statt eines normalen Zugs nutzen. Danach ist sie verbraucht.</li></ul>
+  <h3>✨ Hausregel: Aktion von der Ablage</h3><ul><li>Liegt oben auf der Ablage eine Peek-, Spy- oder Swap-Karte, deren Aktion noch niemand genutzt hat (z. B. weil sie aus einer Hand getauscht wurde oder jemand die Aktion übersprungen hat), darfst du sie antippen und ihre Aktion statt eines normalen Zugs nutzen. Danach ist sie verbraucht.</li></ul>
   <h3>👯 Zwillinge (Satz gleicher Karten)</h3><ul><li>2, 3 oder 4 Karten gleichen Werts können gegen eine einzelne Karte getauscht werden – du hast danach weniger Karten. So geht es: Karte ziehen (Stapel oder Ablage), alle gleichen eigenen Karten antippen, dann die Karte darauf ziehen oder „Zwillinge tauschen“ tippen.</li>
   <li>Sind es doch keine Zwillinge, werden die Karten wieder verdeckt und du musst die gezogene Karte <b>zusätzlich</b> verdeckt auf die Hand nehmen – du hast dann eine Karte mehr (z. B. 5 statt 4).</li></ul>
   <h3>Wertung</h3><ul><li>Wer die kleinste Summe hat, gewinnt die Runde und bekommt 0 Punkte. Alle anderen bekommen ihre Summe.</li>
