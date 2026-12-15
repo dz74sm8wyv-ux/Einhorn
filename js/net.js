@@ -4,7 +4,7 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=37';
+import * as E from './engine.js?v=38';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -165,7 +165,11 @@ export class Host {
       onMessage: (t, p) => { this.q = (this.q || Promise.resolve()).then(() => this.onMsg(t, p)).catch(() => {}); },
       onChange: () => this.onConn(),
     });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.mesh.wake(); });
+    document.addEventListener('visibilitychange', () => {
+      if (this.closed) return;
+      if (document.visibilityState === 'visible') { this.mesh.wake(); this.mesh.publish(this.base + '/hp', '1', true); }
+      else this.mesh.publish(this.base + '/hp', '0', true);
+    });
     this.push();
   }
   onConn() {
@@ -349,7 +353,12 @@ export class Client {
       onMessage: (t, p) => this.onMsg(t, p),
       onChange: () => this.onConn(),
     });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !this.closed) this.mesh.wake(); });
+    document.addEventListener('visibilitychange', () => {
+      if (this.closed) return;
+      // App im Hintergrund = für die anderen sofort „offline“, zurück = sofort „online“
+      if (document.visibilityState === 'visible') { this.mesh.wake(); this.mesh.publish(`${this.base}/pr/${this.id}`, '1', true); }
+      else this.mesh.publish(`${this.base}/pr/${this.id}`, '0', true);
+    });
     // Hinweis, falls kein Gastgeber antwortet
     setTimeout(() => {
       if (!this.closed && !this.gotState) {
@@ -372,6 +381,8 @@ export class Client {
     if (!this.hostPub || this.closed) return;
     this.mesh.publish(this.base + '/join', await enc(this.roomKey, { pub: pubOnly(this.ident.pub), name: this.name, prof: this.prof, ver: BUILD }));
   }
+  // der Gastgeber sitzt immer auf Platz 0; ob er wirklich da ist, wissen nur wir selbst (Anwesenheits-Signal)
+  withHost(v) { if (v?.online && this.hostOnline === false) { v = { ...v, online: [false, ...v.online.slice(1)] }; } return v; }
   async onMsg(topic, payload) {
     if (this.closed) return;
     const rest = topic.slice(this.base.length + 1);
@@ -390,6 +401,7 @@ export class Client {
     }
     if (rest === 'hp') {
       this.hostOnline = payload === '1';
+      if (this.lastView) this.h.onView?.(this.withHost(this.lastView));
       if (this.gotState) this.status(this.hostOnline ? 'online' : 'Gastgeber ist offline – warte …');
       if (this.hostOnline) this.sendJoin();
       return;
@@ -403,7 +415,7 @@ export class Client {
       if (!this.gotState) { this.gotState = true; this.status('online'); }
       if (m.ver !== BUILD && !this.warnedVer) { this.warnedVer = true; this.h.onHostOld?.(); }
       if (m.lobby) this.h.onLobby?.(m.lobby);
-      if (m.view) this.h.onView?.(m.view);
+      if (m.view) { this.lastView = m.view; this.h.onView?.(this.withHost(m.view)); }
       return;
     }
     if (m.eid) { if (this.seenReveal.has(m.eid)) return; this.seenReveal.add(m.eid); }

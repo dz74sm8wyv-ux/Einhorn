@@ -106,8 +106,12 @@ const B = () => window.einhornBoden || { toScreen: x => x, toGround: x => x, sca
 const vh = v => v * Math.max(innerHeight, document.getElementById('scene')?.clientHeight || 0) / 100;
 const actors = new Set();
 let loopOn = false, lastT = 0;
+let lastTick = 0;
 function tick(t) {
-  const dt = lastT ? Math.min(.05, (t - lastT) / 1000) : 0; lastT = t;
+  // im Takt der Landschaft (30 Bilder/s) – spart Akku, und die Figuren stehen exakt auf der Wiese
+  if (lastTick && t - lastTick < 31) { requestAnimationFrame(tick); return; }
+  lastTick = t;
+  const dt = lastT ? Math.min(.1, (t - lastT) / 1000) : 0; lastT = t;
   for (const a of actors) {
     a.step?.(dt, t);
     if (a.gx !== undefined) {
@@ -115,7 +119,7 @@ function tick(t) {
       a.el.style.transform = `translate3d(${sx.toFixed(2)}px,${(a.dy || 0).toFixed(2)}px,0)`;
     }
   }
-  if (actors.size) requestAnimationFrame(tick); else { loopOn = false; lastT = 0; }
+  if (actors.size) requestAnimationFrame(tick); else { loopOn = false; lastT = 0; lastTick = 0; }
 }
 function addActor(a) { actors.add(a); if (!loopOn) { loopOn = true; requestAnimationFrame(tick); } return a; }
 function dropActor(a) { actors.delete(a); a.el.remove(); }
@@ -587,7 +591,7 @@ export function initAmbient() {
   // zwei ruhige Spuren: Einhörner auf der Wiese, und Kleinigkeiten am Himmel bzw. im Gras – nie zu viel gleichzeitig
   const lane = (list, first, gap) => {
     let k = Math.random() * list.length | 0, busy = false;
-    const run = async () => { if (!document.hidden && !busy) { busy = true; try { await list[k++ % list.length](amb); } catch {} busy = false; } setTimeout(run, gap()); };
+    const run = async () => { if (!document.hidden && !busy && !document.documentElement.classList.contains('spar')) { busy = true; try { await list[k++ % list.length](amb); } catch {} busy = false; } setTimeout(run, gap()); };
     setTimeout(run, first);
   };
   // ruhig: lange Pausen, damit es nie überladen wirkt

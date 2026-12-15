@@ -2,8 +2,8 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { UNI_SVG } from './ambient.js?v=37';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=37';
+import { UNI_SVG } from './ambient.js?v=38';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=38';
 
 const LAYERS = [
   { id: 'far', f: .11, y0: .22, y1: .62 },
@@ -16,13 +16,18 @@ const SPEED = 17; // CSS-Pixel pro Sekunde auf der Wiesen-Ebene – gemächlich
 let cv, ctx, W = 0, H = 0, D = 1, cams = 0, lastT = 0, worker = null, gen = 0;
 const cache = new Map(), pending = new Set();
 let clouds = [], bowSprite = null, raySprite = null, fadeIn = 0;
+// Akku schonen: Hintergrund mit 30 Bildern/s statt 60–120; im Energiesparmodus 12 Bilder/s in einfacher Auflösung
+let SAVER = localStorage.getItem('ein-spar') === '1', skyCv = null, skyCtx = null, skyT = -1e9, lastDraw = 0;
+export function setSaver(on) { SAVER = !!on; localStorage.setItem('ein-spar', SAVER ? '1' : '0'); document.documentElement.classList.toggle('spar', SAVER); window.dispatchEvent(new Event('resize')); }
+export const isSaver = () => SAVER;
+document.documentElement.classList.toggle('spar', SAVER);
 
 export function initLandscape(canvas) {
   cv = canvas; ctx = cv.getContext('2d', { alpha: false });
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=37', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./landworker.js?v=38', import.meta.url), { type: 'module' });
     worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); };
     worker.onerror = () => { worker = null; pending.clear(); };
   } catch { worker = null; }
@@ -32,7 +37,8 @@ export function initLandscape(canvas) {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(UNI_SVG);
   makeSprites();
   const resize = () => {
-    W = innerWidth; H = Math.max(innerHeight, cv.parentElement?.clientHeight || 0); D = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = Math.max(innerHeight, cv.parentElement?.clientHeight || 0); D = SAVER ? 1 : Math.min(devicePixelRatio || 1, 2);
+    skyCv = null;
     TR = Math.min(D, W > 900 ? 1.5 : 2); // Kacheln in Geräteauflösung: gestochen scharf
     MAXC = 4 * (Math.ceil(W / CW) + 4) + 4;
     cv.width = Math.round(W * D); cv.height = Math.round(H * D); cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -49,9 +55,15 @@ export function initLandscape(canvas) {
   window.einhornReise = x => { cams = x; }; // zum Ausprobieren: an eine Stelle der Reise springen
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const loop = t => {
-    const dt = lastT ? Math.min(.05, (t - lastT) / 1000) : 0; lastT = t;
-    if (!document.hidden) { if (!reduced) cams += dt * SPEED; draw(t); }
     requestAnimationFrame(loop);
+    if (document.hidden) { lastT = 0; return; }
+    // Bildrate begrenzen: spart auf dem Handy den Großteil der Rechenarbeit, die Fahrt bleibt trotzdem fließend
+    const minGap = 1000 / (SAVER ? 12 : 30) - 2;
+    if (lastDraw && t - lastDraw < minGap) return;
+    lastDraw = t;
+    const dt = lastT ? Math.min(.1, (t - lastT) / 1000) : 0; lastT = t;
+    if (!reduced) cams += dt * SPEED * (SAVER ? .6 : 1);
+    draw(t);
   };
   requestAnimationFrame(loop);
 }
@@ -115,9 +127,15 @@ function makeSprites() {
 function draw(t) {
   const zoom = 1.035 + .025 * Math.sin(t / 52000); // kaum merkliches Hinein- und Hinauszoomen
   curZoom = zoom;
+  // Himmel, Sonne und Strahlen ändern sich kaum: nur alle paar hundert Millisekunden neu malen, sonst fertiges Bild nehmen
+  if (!skyCv || t - skyT > (SAVER ? 3000 : 600)) {
+    if (!skyCv) { skyCv = document.createElement('canvas'); skyCv.width = cv.width; skyCv.height = cv.height; skyCtx = skyCv.getContext('2d', { alpha: false }); }
+    skyT = t; skyCtx.setTransform(D, 0, 0, D, 0, 0); drawSkyBase(skyCtx, t);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(skyCv, 0, 0);
   ctx.setTransform(D * zoom, 0, 0, D * zoom, -(zoom - 1) * W * D / 2, -(zoom - 1) * H * D * .55);
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  drawSky(t);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = SAVER ? 'low' : 'high';
+  drawClouds(t);
   // Kacheln: erst wenn alle sichtbaren fertig sind, blendet die Landschaft sanft ein
   let ready = true;
   for (const L of LAYERS) {
@@ -138,7 +156,7 @@ function draw(t) {
   if (cache.size > MAXC + 6) [...cache.entries()].sort((a, b) => (a[1].used || 0) - (b[1].used || 0)).slice(0, cache.size - MAXC).forEach(([k, v]) => { v.img.close?.(); cache.delete(k); });
 }
 
-function drawSky(t) {
+function drawSkyBase(ctx, t) {
   const wx = cams + W / 2;
   const top = pal(wx, 'skyT'), bot = pal(wx, 'skyB');
   const g = ctx.createLinearGradient(0, 0, 0, H * .7);
@@ -151,6 +169,8 @@ function drawSky(t) {
   const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * .45);
   sg.addColorStop(0, 'rgba(255,253,240,1)'); sg.addColorStop(.06, 'rgba(255,248,215,.9)'); sg.addColorStop(.2, 'rgba(255,236,205,.4)'); sg.addColorStop(1, 'rgba(255,220,230,0)');
   ctx.fillStyle = sg; ctx.fillRect(-40, -40, W + 80, H + 80);
+}
+function drawClouds(t) {
   // Wolken in zwei Tiefen, die auch selbst gemächlich treiben
   for (const [f, s, seed] of [[.05, .7, 3], [.11, 1, 9]]) {
     const SEG = 700, off = cams * f + t / 1000 * 3 * s;
