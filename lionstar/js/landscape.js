@@ -2,8 +2,8 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { LION_SVG as UNI_SVG } from './ambient.js?v=1';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=1';
+import { LION_SVG as UNI_SVG } from './ambient.js?v=2';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=2';
 
 const LAYERS = [
   { id: 'far', f: .11, y0: .22, y1: .62 },
@@ -22,8 +22,8 @@ export function initLandscape(canvas) {
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=1', import.meta.url), { type: 'module' });
-    worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); };
+    worker = new Worker(new URL('./landworker.js?v=2', import.meta.url), { type: 'module' });
+    worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); window.lsLandKick?.(); };
     worker.onerror = () => { worker = null; pending.clear(); };
   } catch { worker = null; }
   // Einhorn-Bild für die grasenden Einhörner auf der Wiese
@@ -48,12 +48,27 @@ export function initLandscape(canvas) {
   };
   window.einhornReise = x => { cams = x; }; // zum Ausprobieren: an eine Stelle der Reise springen
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Akku: höchstens 30 Bilder/s, bei verstecktem Tab oder „Akku sparen“ steht die Schleife ganz
+  const FRAME = 1000 / 30;
+  let running = false, lastDraw = -1e9, dirty = true;
+  const still = () => reduced || document.documentElement.classList.contains('eco');
   const loop = t => {
-    const dt = lastT ? Math.min(.05, (t - lastT) / 1000) : 0; lastT = t;
-    if (!document.hidden) { if (!reduced) cams += dt * SPEED; draw(t); }
+    if (document.hidden) { running = false; lastT = 0; return; }
+    if (t - lastDraw >= FRAME - 2) {
+      const dt = lastT ? Math.min(.1, (t - lastT) / 1000) : 0; lastT = t; lastDraw = t;
+      if (!still()) cams += dt * SPEED;
+      draw(t); dirty = false;
+    }
+    // stehende Landschaft: nur weiterzeichnen, bis alle Kacheln fertig sind
+    if (still() && !dirty && pending.size === 0) { running = false; lastT = 0; return; }
     requestAnimationFrame(loop);
   };
-  requestAnimationFrame(loop);
+  const kick = () => { dirty = true; if (!running && !document.hidden) { running = true; requestAnimationFrame(loop); } };
+  window.lsLandKick = kick;
+  document.addEventListener('visibilitychange', kick);
+  addEventListener('resize', kick);
+  new MutationObserver(kick).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  kick();
 }
 
 // ---------- Kacheln ----------
@@ -65,7 +80,7 @@ function want(L, c, hh) {
   if (worker) { pending.add(key); worker.postMessage({ key, id: L.id, c, hh, f: L.f, R: TR }); return null; }
   // Notlösung ohne Hintergrund-Thread: im Leerlauf erzeugen
   pending.add(key);
-  const run = () => { const cnv = document.createElement('canvas'); cnv.width = Math.round(CW * TR); cnv.height = Math.round(hh * TR); const meta = genChunk(cnv.getContext('2d'), L.id, c, hh, L.f, TR); pending.delete(key); cache.set(key, { img: cnv, meta }); };
+  const run = () => { const cnv = document.createElement('canvas'); cnv.width = Math.round(CW * TR); cnv.height = Math.round(hh * TR); const meta = genChunk(cnv.getContext('2d'), L.id, c, hh, L.f, TR); pending.delete(key); cache.set(key, { img: cnv, meta }); window.lsLandKick?.(); };
   (window.requestIdleCallback || (f => setTimeout(f, 16)))(run);
   return null;
 }

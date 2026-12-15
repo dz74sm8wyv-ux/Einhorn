@@ -9,7 +9,14 @@ export const EASY_ROUNDS = 3;     // Runden im Einfach-Modus
 export const SKY_STARS = 6;       // Sternenhimmel im Advanced-Modus
 export const PENALTY = 7;         // falsch gebrüllt: +7
 export const MAGIC_KEYS = ['wunschruf', 'brueller', 'finsternis', 'komet', 'pranke'];
-export const EMOTES = ['😀', '😂', '😍', '😮', '😢', '😡', '👍', '👎', '🔥', '🦁'];
+// Reaktionen, nach Stimmung gruppiert: Freude, Liebe & süß, entsetzt, Sonstiges
+export const EMOTE_GROUPS = [
+  ['😀', '😂', '🥳', '🤩', '😎', '👏', '🙌', '🔥'],
+  ['😍', '🥰', '😘', '🤗', '💖', '🥺', '😻', '🦁'],
+  ['😮', '😱', '🙀', '😨', '🫣', '🤯', '😬', '🙈'],
+  ['🤔', '😏', '😴', '😢', '😡', '👍', '👎', '🌠'],
+]
+export const EMOTES = EMOTE_GROUPS.flat();
 
 // Aktionen der Zahlenkarten (nur Normal und Advanced), nur beim Abwerfen einer frisch gezogenen Stapelkarte
 export function abilityOf(v, mode) {

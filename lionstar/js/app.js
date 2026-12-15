@@ -1,9 +1,9 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=1';
-import { abilityOf, EMOTES, EASY_TURNS } from './engine.js?v=1';
-import { initAmbient } from './ambient.js?v=1';
-import { initLandscape } from './landscape.js?v=1';
-import { cardMarkup, cardName, lionHead } from './cards.js?v=1';
-import { T, getLang, setLang, LANGS } from './i18n.js?v=1';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=2';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=2';
+import { initAmbient } from './ambient.js?v=2';
+import { initLandscape } from './landscape.js?v=2';
+import { cardMarkup, cardName, lionHead } from './cards.js?v=2';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=2';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 const BASE_URL = location.origin + location.pathname;
@@ -87,9 +87,9 @@ const petOf = pr => { const p = PETS[pr?.pet | 0]; if (!p) return '';
 const mottoOf = pr => pr?.motto ? `<span class="motto">„${esc(pr.motto)}“</span>` : '';
 // aufgeräumtes Namensschild: Avatar-Blase (mit Online-Punkt und Begleiter-Plakette), Name, darunter der Spruch
 const petBadge = pr => { const p = PETS[pr?.pet | 0]; return p ? `<span class="pbadge" title="${esc(pr.petName || '')}">${petIcon(p)}</span>` : ''; };
-const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate">
+const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate${dot === false ? ' offl' : ''}">
   <span class="pav">${avOf(pr)}${petBadge(pr)}${dot !== undefined ? `<i class="pdot ${dot ? 'on' : ''}"></i>` : ''}</span>
-  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? `<em>${T('du')}</em>` : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}${T('mit {n}', { n: esc(pr.petName) })}` : ''}</span>` : ''}</span>
+  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? `<em>${T('du')}</em>` : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${dot !== undefined ? `<span class="onl ${dot ? 'on' : 'off'}">${dot ? T('online') : T('offline')}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}${T('mit {n}', { n: esc(pr.petName) })}` : ''}</span>` : ''}</span>
   ${pts !== undefined ? `<span class="ppts">${pts}</span>` : ''}</span>`;
 const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}${petOf(v.profs?.[pi])}`;
 // Voreinstellungen für bestimmte Mitspieler (Namen nur als Prüfsumme gespeichert); jeder kann sie danach ändern
@@ -163,6 +163,21 @@ function toast(msg, ms = 2600) {
   toast.t = setTimeout(() => $toast.classList.add('hidden'), ms);
 }
 
+// ---------- Große Schrift (Seniorenmodus): größere Zahlen und Texte, stärkerer Kontrast ----------
+const isBig = () => localStorage.getItem('ls-big') === '1';
+const applyBig = () => document.documentElement.classList.toggle('big', isBig());
+applyBig();
+const bigBtn = () => `<button class="sec bigbtn ${isBig() ? 'on' : ''}" data-big aria-pressed="${isBig()}">👓 ${T('Große Schrift')}: ${isBig() ? T('an') : T('aus')}</button>`;
+const toggleBig = () => { localStorage.setItem('ls-big', isBig() ? '0' : '1'); applyBig(); };
+// Akku sparen: Landschaft steht, keine Hintergrund-Szenen. Ohne eigene Wahl automatisch bei schwachem Akku (wo der Browser das verrät)
+let ecoAuto = false;
+const isEco = () => { const e = localStorage.getItem('ls-eco'); return e === null ? ecoAuto : e === '1'; };
+const applyEco = () => document.documentElement.classList.toggle('eco', isEco());
+applyEco();
+navigator.getBattery?.().then(b => { const chk = () => { ecoAuto = !b.charging && b.level <= .2; applyEco(); }; chk(); b.addEventListener('levelchange', chk); b.addEventListener('chargingchange', chk); }).catch(() => {});
+const ecoBtn = () => `<button class="sec ecobtn ${isEco() ? 'on' : ''}" data-eco aria-pressed="${isEco()}">🔋 ${T('Akku sparen')}: ${isEco() ? T('an') : T('aus')}</button>`;
+const toggleEco = () => { localStorage.setItem('ls-eco', isEco() ? '0' : '1'); applyEco(); };
+
 // ---------- Karten ----------
 const isFace = c => c && (c.v !== undefined && c.v !== null || c.m);
 function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
@@ -170,7 +185,7 @@ function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
   if (!c) return `<div class="card empty ${cls}" ${attrs}></div>`;
   let inner;
   if (!isFace(c)) inner = `<div class="card back ${cls}" ${attrs}>${cardMarkup(null)}</div>`;
-  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}</div>`;
+  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}${c.m ? '' : `<b class="bn" aria-hidden="true">${vn(c.v)}</b>`}</div>`;
   return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
 }
 const lionSVG = (mood = 'happy', s = 1.6) => `<svg viewBox="0 0 200 200" aria-hidden="true">${lionHead(100, 104, s, mood)}</svg>`;
@@ -205,9 +220,13 @@ function home(prefillCode = '') {
     ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button></div>` : ''}
     <button id="rules" class="sec">${T('Spielregeln')}</button>
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
+    ${bigBtn()}
+    ${ecoBtn()}
     <div class="muted" style="text-align:center">${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>
   </div>`;
   $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); reHome(); });
+  $app.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); reHome(); });
+  $app.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); reHome(); });
   $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
     localStorage.setItem('ls-mode', b.dataset.mode);
     $app.querySelectorAll('[data-mode]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
@@ -424,7 +443,7 @@ function impact(el) {
   }
 }
 const backImg = () => `<div class="card back" style="--card-w:100%;width:100%">${cardMarkup(null)}</div>`;
-const faceImg = c => !isFace(c) ? backImg() : `<div class="card face" style="--card-w:100%;width:100%">${cardMarkup(c)}</div>`;
+const faceImg = c => !isFace(c) ? backImg() : `<div class="card face" style="--card-w:100%;width:100%">${cardMarkup(c)}${c.m ? '' : `<b class="bn" aria-hidden="true">${vn(c.v)}</b>`}</div>`;
 // Karte fliegt im Bogen; optional dreht sie sich unterwegs um (endHtml) und zieht eine Glitzerspur
 function fly(from, to, html, ms = 800, { endHtml = null, arc = 1, delay = 0, hide = true } = {}) {
   const a = rectOf(from), b = rectOf(to);
@@ -902,7 +921,7 @@ function render() {
   snapRects();
   $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}">
     <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span>${roundLbl}</span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
-    <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${EMOTES.map((e, i) => `<button data-act="emote" data-e="${i}" aria-label="${e}">${e}</button>`).join('')}</div>
+    <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${(() => { let i = 0; return EMOTE_GROUPS.map(g => `<div class="emog">${g.map(e => `<button data-act="emote" data-e="${i++}" aria-label="${e}">${e}</button>`).join('')}</div>`).join(''); })()}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
       ${skyHTML}
@@ -1147,7 +1166,7 @@ function showReveals() {
   }).join('');
   openModal(`<h2>${T('Merk dir:')}</h2><div class="cards">${items}</div><div class="muted">${T('Nur du siehst das. Schließt sich gleich von selbst – oder tippen.')}</div><div class="timer"></div>`, 'reveal');
   const mb = $modal.querySelector('.mbox'); mb.addEventListener('click', closeModal);
-  clearTimeout(showReveals.t); showReveals.t = setTimeout(() => { if (modalKind === 'reveal') closeModal(); }, 4500);
+  clearTimeout(showReveals.t); showReveals.t = setTimeout(() => { if (modalKind === 'reveal') closeModal(); }, isBig() ? 9000 : 4500);
 }
 
 function roundTable(v) {
@@ -1225,8 +1244,12 @@ function showMenu() {
   openModal(`<h2>${T('Menü')}</h2><button class="sec" id="m-sc">${T('Punkteliste')}</button><button class="sec" id="m-ru">${T('Spielregeln')}</button>
     <button class="sec" id="m-sh">${T('Einladungslink teilen')}</button>
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
+    ${bigBtn()}
+    ${ecoBtn()}
     <button class="danger" id="m-lv">${T(isHost ? 'Raum schließen' : 'Spiel verlassen')}</button><button data-m="close">${T('Zurück')}</button>`);
   $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); closeModal(); render(); });
+  $modal.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); closeModal(); render(); });
+  $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); closeModal(); render(); });
   document.getElementById('m-sc').onclick = showScores;
   document.getElementById('m-ru').onclick = () => showRules(view?.mode);
   document.getElementById('m-sh').onclick = async () => {

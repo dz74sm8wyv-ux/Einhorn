@@ -333,7 +333,12 @@ const strings = {
  "{n} versucht ein Löwenpaar: {v} – nicht gleich. Die Karten bleiben offen, die gezogene Karte kommt dazu.": "{n} tries a Lion Pair: {v} – not equal. The cards stay face up and the drawn card is added.",
  "{n} versucht ein Rudel: {v} – nicht gleich. Die Karten bleiben offen, die gezogene Karte kommt dazu.": "{n} tries a Pride: {v} – not equal. The cards stay face up and the drawn card is added.",
  "Spielende! {w} gewinnen.": "Game over! {w} win.",
- "Spielende! {w} gewinnt.": "Game over! {w} wins."
+ "Spielende! {w} gewinnt.": "Game over! {w} wins.",
+ "Große Schrift": "Large text",
+ "an": "on",
+ "aus": "off",
+ "offline": "offline",
+ "Akku sparen": "Battery saver"
 };
 const rules = {
   base: `<h3>How to play</h3><ul>

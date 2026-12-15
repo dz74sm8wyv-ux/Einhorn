@@ -4,7 +4,7 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=1';
+import * as E from './engine.js?v=2';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -166,7 +166,14 @@ export class Host {
       onMessage: (t, p) => { this.q = (this.q || Promise.resolve()).then(() => this.onMsg(t, p)).catch(() => {}); },
       onChange: () => this.onConn(),
     });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.mesh.wake(); });
+    // Gastgeber im Hintergrund = für alle offline (Spiel wartet dann ohnehin auf ihn)
+    document.addEventListener('visibilitychange', () => {
+      if (this.closed) return;
+      const vis = document.visibilityState === 'visible';
+      if (vis) this.mesh.wake();
+      if (this.mesh.connected) this.mesh.publish(this.base + '/hp', vis ? '1' : '0', true);
+      this.push();
+    });
     this.push();
   }
   onConn() {
@@ -272,7 +279,7 @@ export class Host {
     this.push();
   }
   clearSeat(seat) { this.mesh?.publish(`${this.base}/dn/${seat.id}/s`, '', true); }
-  online(id) { return id === 'host' || !!this.presence[id]; }
+  online(id) { return id === 'host' ? document.visibilityState !== 'hidden' : !!this.presence[id]; }
   lobbyMsg() {
     return { code: this.code, started: !!this.state, opts: this.opts, players: this.seats.map(s => ({ name: s.name, online: this.online(s.id), token: s.id, prof: pubProf(s.prof) })) };
   }
@@ -352,7 +359,10 @@ export class Client {
       onMessage: (t, p) => this.onMsg(t, p),
       onChange: () => this.onConn(),
     });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !this.closed) this.mesh.wake(); });
+    // Online-Anzeige: wer die App verlässt oder in den Hintergrund legt, erscheint bei allen sofort als offline
+    const pres = on => { if (!this.closed && this.mesh?.connected) this.mesh.publish(`${this.base}/pr/${this.id}`, on ? '1' : '0', true); };
+    document.addEventListener('visibilitychange', () => { if (this.closed) return; if (document.visibilityState === 'visible') { this.mesh.wake(); pres(true); } else pres(false); });
+    addEventListener('pagehide', () => pres(false));
     // Hinweis, falls kein Gastgeber antwortet
     setTimeout(() => {
       if (!this.closed && !this.gotState) {
