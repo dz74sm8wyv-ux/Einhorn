@@ -83,11 +83,11 @@ h2 { margin: .2em 0; }
   background: linear-gradient(160deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 70%, rgba(255,255,255,.18) 100%); }
 
 /* ---------- Spieltisch: immer genau ein Bildschirm ---------- */
-.table { height: 100vh; height: 100dvh; overflow: hidden; max-width: 1400px; margin: 0 auto; padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+.table { height: 100vh; height: 100dvh; overflow: hidden; max-width: none; margin: 0 auto; padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
   display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "opps" "center" "mine" "actions";
-  --mw: calc(min(19vw, 12.5dvh, 120px) * var(--fit, 1)); --ow: calc(min(10vw, 6.4dvh, 58px) * var(--fit, 1)); --pw: calc(min(16vw, 10.5dvh, 96px) * var(--fit, 1)); }
-.table.opp3, .table.opp4 { --ow: calc(min(8.5vw, 5.4dvh, 50px) * var(--fit, 1)); }
+  --mw: calc(min(19vw, 12.5dvh) * var(--fit, 1)); --ow: calc(min(10vw, 6.4dvh) * var(--fit, 1)); --pw: calc(min(16vw, 10.5dvh) * var(--fit, 1)); }
+.table.opp3, .table.opp4 { --ow: calc(min(8.5vw, 5.4dvh) * var(--fit, 1)); }
 .topbar { grid-area: top; display: flex; justify-content: space-between; align-items: center; font-size: .85rem; color: var(--ink); font-weight: 700; gap: 6px; border-radius: 999px; padding: 4px 6px; }
 .topbar button { padding: 4px 12px; font-size: .9rem; min-height: 34px; }
 .opps { grid-area: opps; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-content: start; }
@@ -122,8 +122,8 @@ h2 { margin: .2em 0; }
 @media (orientation: landscape) and (min-width: 640px) {
   .table { grid-template-columns: minmax(180px, 30%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas: "top top" "opps center" "opps mine" "opps actions";
-    --mw: calc(min(10vw, 19dvh, 140px) * var(--fit, 1)); --ow: calc(min(4.6vw, 9dvh, 64px) * var(--fit, 1)); --pw: calc(min(8vw, 16dvh, 118px) * var(--fit, 1)); }
-  .table.opp3, .table.opp4 { --ow: calc(min(4.2vw, 7.4dvh, 56px) * var(--fit, 1)); }
+    --mw: calc(min(10vw, 19dvh) * var(--fit, 1)); --ow: calc(min(4.6vw, 9dvh) * var(--fit, 1)); --pw: calc(min(8vw, 16dvh) * var(--fit, 1)); }
+  .table.opp3, .table.opp4 { --ow: calc(min(4.2vw, 7.4dvh) * var(--fit, 1)); }
   .opps { flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: stretch; overflow: hidden; }
   .opp .hand { justify-content: flex-start; }
   .mine { justify-self: center; min-width: min(100%, 520px); }
@@ -773,3 +773,12 @@ html.gross .mbox { font-size: 1.1rem; }
 @keyframes emobeat { 0%,100% { transform: scale(1); } 30% { transform: scale(1.22); } 60% { transform: scale(.96); } }
 .emote.joy span { animation: emohop .45s cubic-bezier(.3,1.6,.5,1) .3s 4; }
 @keyframes emohop { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-18px) rotate(-8deg); } }
+/* Handy hoch: Platz für große eigene Karten – Mitspieler nebeneinander, Schritt-Leiste nur, wenn genug Höhe da ist */
+@media (orientation: portrait) and (max-width: 560px) {
+  .table.opp2 .opps, .table.opp3 .opps { flex-wrap: nowrap; }
+  .table.opp2 .opp, .table.opp3 .opp { flex: 1 1 0; min-width: 0; padding: 5px; }
+  .table.opp2 .opp .pinfo, .table.opp3 .opp .pinfo { min-width: 0; }
+  .table.opp2 .opp .hand, .table.opp3 .opp .hand { gap: 3px; }
+  .table.opp2 { --ow: calc(9.2vw * var(--fit, 1)); } .table.opp3 { --ow: calc(6vw * var(--fit, 1)); }
+}
+@media (orientation: portrait) and (max-height: 760px) { .steps { display: none; } }

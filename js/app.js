@@ -1,12 +1,12 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=38';
-import { abilityOf, EMOTES } from './engine.js?v=38';
-import { initAmbient } from './ambient.js?v=38';
-import { initLandscape, setSaver, isSaver } from './landscape.js?v=38';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=39';
+import { abilityOf, EMOTES } from './engine.js?v=39';
+import { initAmbient } from './ambient.js?v=39';
+import { initLandscape, setSaver, isSaver } from './landscape.js?v=39';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=38';
+import { cardSVG, cardBackSVG } from './cards.js?v=39';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -167,7 +167,7 @@ function home(prefillCode = '') {
   const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const saved = jget('ts-host'), last = jget('ts-last');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=38" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=39" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}${petOf(prof)}</div>
@@ -637,8 +637,14 @@ let renderHeld = false, renderPending = false;
 // Alles muss auf einen Bildschirm passen: wird es zu eng (kleines Handy, lange Namen, große Schrift), Karten stufenweise verkleinern
 function fitTable() {
   const t = $app.querySelector('.table'), c = t?.querySelector('.center'); if (!c) return;
-  let k = 1; t.style.setProperty('--fit', 1);
-  for (let i = 0; i < 8 && c.scrollHeight > c.clientHeight + 2; i++) { k *= .93; t.style.setProperty('--fit', k.toFixed(3)); }
+  const ok = () => c.scrollHeight <= c.clientHeight + 2 && t.scrollWidth <= t.clientWidth + 2
+    && [...t.querySelectorAll('.hand')].every(h => h.scrollWidth <= h.clientWidth + 2);
+  const set = k => t.style.setProperty('--fit', k.toFixed(3));
+  // so groß wie möglich (füllt iPad und Mac aus), aber nie so groß, dass sich etwas überlappt
+  let lo = .4, hi = innerWidth > 700 ? 2.2 : 1.35;
+  set(hi); if (ok()) return;
+  for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; set(m); if (ok()) lo = m; else hi = m; }
+  set(lo);
 }
 addEventListener('resize', () => fitTable());
 function render() { renderInner(); fitTable(); }
@@ -676,8 +682,8 @@ function renderInner() {
     if (myTurn) {
       const fromDeck = v.drawn.from === 'deck';
       const ab = fromDeck ? abilityOf(v.drawn.v) : null;
-      prompt = (fromDeck ? (ab ? `${AB[ab].icon} ${AB[ab].name}-Karte! Antippen, um sie zu nutzen – oder auf eine deiner Karten ziehen, um sie zu behalten.` : 'Auf eine deiner Karten ziehen = tauschen, auf die Ablage = abwerfen.') : 'Ziehe die Karte auf eine deiner Karten.')
-        + (sel.length > 1 ? ` 👯 ${sel.length} Zwillinge gewählt – jetzt die Karte darauf ziehen.` : v.round === 1 ? ' 👯 Zwillinge? Erst alle gleichen Karten antippen, dann tauschen – alle fliegen raus, du bekommst nur eine Karte zurück.' : '');
+      prompt = (fromDeck ? (ab ? `${AB[ab].icon} ${AB[ab].name}-Karte! Antippen = Aktion nutzen · auf eine deiner Karten ziehen = behalten.` : 'Auf eine deiner Karten ziehen = tauschen, auf die Ablage = abwerfen.') : 'Ziehe die Karte auf eine deiner Karten.')
+        + (sel.length > 1 ? ` 👯 ${sel.length} Zwillinge gewählt – jetzt die Karte darauf ziehen.` : v.round === 1 ? ' 👯 Tipp: gleiche Karten vorher antippen = Zwillinge.' : '');
       pickOwn = () => true;
       buttons = `${sel.length ? `<button data-act="exchange">${sel.length > 1 ? `👯 Zwillinge tauschen (${sel.length})` : `Mit Karte ${sel[0] + 1} tauschen`}</button>` : ''}
         ${fromDeck ? (ab ? `<button class="abil" data-act="discardDrawn">${AB[ab].icon} ${AB[ab].name} nutzen</button>` : `<button class="sec" data-act="discardDrawn">Abwerfen</button>`) : ''}`;
@@ -1099,11 +1105,21 @@ const GROSS = () => document.documentElement.classList.contains('gross');
 document.documentElement.classList.toggle('gross', localStorage.getItem('ein-gross') === '1');
 function optButtons() {
   return `<div class="opts"><button class="sec opt${GROSS() ? ' on' : ''}" id="o-gr">🔍 Große Zahlen &amp; Schrift: <b>${GROSS() ? 'an' : 'aus'}</b></button>
-    <button class="sec opt${isSaver() ? ' on' : ''}" id="o-sp">🔋 Energiesparmodus: <b>${isSaver() ? 'an' : 'aus'}</b></button></div>`;
+    <button class="sec opt${isSaver() ? ' on' : ''}" id="o-sp">🔋 Energiesparmodus: <b>${isSaver() ? 'an' : 'aus'}</b></button>
+    ${document.fullscreenEnabled || document.webkitFullscreenEnabled ? `<button class="sec opt" id="o-fs">⛶ ${document.fullscreenElement || document.webkitFullscreenElement ? 'Vollbild beenden' : 'Vollbild (ganzer Bildschirm)'}</button>` : ''}</div>`;
 }
 function bindOpts(again) {
   document.getElementById('o-gr').onclick = () => { const on = !GROSS(); document.documentElement.classList.toggle('gross', on); localStorage.setItem('ein-gross', on ? '1' : '0'); if (view) render(); again(); };
   document.getElementById('o-sp').onclick = () => { setSaver(!isSaver()); again(); };
+  const fs = document.getElementById('o-fs');
+  if (fs) fs.onclick = async () => {
+    const d = document, el = d.documentElement;
+    try {
+      if (d.fullscreenElement || d.webkitFullscreenElement) await (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      else await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
+    } catch {}
+    closeModal();
+  };
 }
 
 function showRules() {
