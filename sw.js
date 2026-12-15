@@ -1,5 +1,5 @@
 // Offline-Cache: Netzwerk zuerst (für Updates), sonst Cache.
-const CACHE = 'einhorn-v30';
+const CACHE = 'einhorn-v31';
 const ASSETS = ['./', 'index.html', 'css/style.css', 'js/ambient.js', 'js/landscape.js', 'js/landgen.js', 'js/landworker.js', 'js/app.js', 'js/net.js', 'js/engine.js', 'js/cards.js', 'js/vendor/mqtt.min.js', 
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });

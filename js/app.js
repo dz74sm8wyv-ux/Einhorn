@@ -1,12 +1,12 @@
-import { Host, Client, CODE_RE, AVATARS } from './net.js?v=30';
-import { abilityOf, EMOTES } from './engine.js?v=30';
-import { initAmbient } from './ambient.js?v=30';
-import { initLandscape } from './landscape.js?v=30';
+import { Host, Client, CODE_RE, AVATARS } from './net.js?v=31';
+import { abilityOf, EMOTES } from './engine.js?v=31';
+import { initAmbient } from './ambient.js?v=31';
+import { initLandscape } from './landscape.js?v=31';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=30';
+import { cardSVG, cardBackSVG } from './cards.js?v=31';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -125,7 +125,7 @@ function home(prefillCode = '') {
   const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const saved = jget('ts-host'), last = jget('ts-last');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=30" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=31" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}</div></div>
@@ -620,6 +620,16 @@ function render() {
   const drawnAnim = v.drawn && (!pv || !pv.drawn) ? 'flipin' : '';
   const promptNew = !pv || pv.phase !== v.phase || pv.turn !== v.turn || pv.ability !== v.ability;
 
+  // Übersprungen: wer zurück ist, kann sich mit einem Tipp wieder einreihen
+  if (me.away && ['peek', 'turn', 'drawn', 'ability'].includes(v.phase)) {
+    prompt = 'Du wirst gerade übersprungen, weil du weg warst. Deine Karten bleiben liegen.';
+    buttons = `<button data-act="back">👋 Wieder mitspielen</button>`;
+    pickOwn = () => false; pickOpp = () => false;
+  }
+  const live = ['peek', 'turn', 'drawn', 'ability'].includes(v.phase);
+  const awayTag = pi => v.players[pi].away ? ' <span class="badge away">💤 übersprungen</span>'
+    : (v.isHost && live && !v.online?.[pi] ? ` <button class="skipbtn" data-skip="${pi}" aria-label="${esc(v.players[pi].name)} überspringen">⏭ Überspringen</button>` : '');
+
   // Gegner im Uhrzeigersinn nach mir
   const opps = [];
   for (let k = 1; k < n; k++) opps.push((v.me + k) % n);
@@ -630,8 +640,8 @@ function render() {
       const drop = myTurn && v.phase === 'ability' && v.ability === 'swap' ? ` data-drop="opp" data-pi="${pi}" data-i="${ci}"` : '';
       return cardHTML(c, { cls: (can ? 'pick ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: (can ? `data-opp="${pi}" data-i="${ci}"` : '') + drop + ` data-p="${pi}" data-c="${ci}"` });
     }).join('');
-    return `<div data-p="${pi}" class="opp ${v.turn === pi && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}">
-      <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${who(v, pi)} ${v.caller === pi ? '<span class="badge">🦄 Einhorn</span>' : ''}</span><span>${p.total} P</span></div>
+    return `<div data-p="${pi}" class="opp ${v.turn === pi && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}${p.away ? ' away' : ''}">
+      <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${who(v, pi)} ${v.caller === pi ? '<span class="badge">🦄 Einhorn</span>' : ''}${awayTag(pi)}</span><span>${p.total} P</span></div>
       <div class="hand"${p.cards.length > 4 ? ` style="--card-w: calc(var(--ow) * ${(4 / p.cards.length).toFixed(3)})"` : ''}>${cards}</div></div>`;
   }).join('');
 
@@ -729,9 +739,13 @@ function render() {
 
 $app.addEventListener('click', e => {
   if (drag.suppress) { drag.suppress = false; return; }
-  const t = e.target.closest('[data-act],[data-own],[data-opp]');
+  const t = e.target.closest('[data-act],[data-own],[data-opp],[data-skip]');
   if (!t || !view) return;
   const v = view;
+  if (t.dataset.skip !== undefined) {
+    const P = v.players[+t.dataset.skip]; if (!P) return;
+    return confirmModal('Spieler überspringen?', `${esc(P.name)} ist nicht verbunden. Bis ${esc(P.name)} zurückkommt, geht der Zug an ${esc(P.name)} vorbei. Die Karten bleiben liegen und werden am Rundenende mitgezählt, gewinnen kann ${esc(P.name)} die Runde aber nicht.`, 'Überspringen', () => send({ type: 'skipPlayer', target: P.id }));
+  }
   if (t.dataset.own !== undefined) {
     const i = +t.dataset.own;
     if (v.phase === 'ability' && v.ability === 'peek') return send({ type: 'peek', i });

@@ -179,3 +179,42 @@ console.log('ALL OK');
   if (r.ok) throw new Error('verbrauchte Karte durfte erneut genutzt werden');
   console.log('Hausregel Aktion von der Ablage OK');
 }
+
+// Spieler überspringen
+{
+  const st = E.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }], () => 0);
+  st.turn = 0; st.startIdx = 0;
+  assert.equal(E.applyAction(st, 'a', { type: 'initPeek', idx: [0, 1] }).ok, true);
+  assert.equal(E.applyAction(st, 'a', { type: 'skipPlayer', target: 'b' }).ok, true);
+  assert.equal(E.applyAction(st, 'c', { type: 'initPeek', idx: [0, 1] }).ok, true);
+  assert.equal(st.phase, 'turn'); assert.equal(st.turn, 0);
+  // A zieht und wirft ab -> B wird übersprungen, C ist dran
+  E.applyAction(st, 'a', { type: 'drawDeck' });
+  if (st.phase === 'drawn') E.applyAction(st, 'a', { type: 'discardDrawn' });
+  if (st.phase === 'ability') E.applyAction(st, 'a', { type: 'skipAbility' });
+  assert.equal(st.turn, 2);
+  assert.equal(E.applyAction(st, 'b', { type: 'drawDeck' }).ok, false);
+  // nicht unter 2 aktive Spieler
+  assert.equal(E.applyAction(st, 'a', { type: 'skipPlayer', target: 'c' }).ok, false);
+  // C ruft Einhorn: nur A hat noch einen Zug, B zählt als gespielt
+  assert.equal(E.applyAction(st, 'c', { type: 'call' }).ok, true);
+  assert.equal(st.turn, 0);
+  E.applyAction(st, 'a', { type: 'drawDeck' });
+  if (st.phase === 'drawn') E.applyAction(st, 'a', { type: 'discardDrawn' });
+  if (st.phase === 'ability') E.applyAction(st, 'a', { type: 'skipAbility' });
+  assert.equal(st.phase, 'roundOver');
+  assert.equal(st.roundResult.rows[1].winner, false);
+  // B kommt zurück
+  assert.equal(E.applyAction(st, 'b', { type: 'back' }).ok, true);
+  assert.equal(st.players[1].away, false);
+  // Überspringen, während der Spieler am Zug ist und schon gezogen hat
+  E.applyAction(st, 'a', { type: 'nextRound' });
+  for (const id of ['a', 'b', 'c']) E.applyAction(st, id, { type: 'initPeek', idx: [0, 1] });
+  const cur = st.turn, id = st.players[cur].id, host = st.players[(cur + 1) % 3].id;
+  E.applyAction(st, id, { type: 'drawDeck' });
+  const d = st.discard.length;
+  assert.equal(E.applyAction(st, host, { type: 'skipPlayer', target: id }).ok, true);
+  assert.equal(st.discard.length, d + 1); assert.equal(st.drawn, null);
+  assert.notEqual(st.turn, cur); assert.equal(st.phase, 'turn');
+  console.log('Spieler überspringen OK');
+}

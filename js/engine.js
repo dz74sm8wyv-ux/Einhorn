@@ -74,7 +74,7 @@ export function startRound(state, startIdx) {
   state.discard = [];
   for (const p of state.players) {
     p.cards = state.deck.splice(0, 4);
-    p.peeked = false;
+    p.peeked = !!p.away; // übersprungene Spieler werden nicht abgewartet
   }
   const first = state.deck.shift();
   first.up = true;
@@ -136,9 +136,36 @@ export function applyAction(state, pid, a) {
     for (const i of idx) reveals.push({ to: pid, owner: pid, cardId: me.cards[i].id, v: me.cards[i].v, k: me.cards[i].k });
     me.peeked = true;
     log(state, `${name} hat sich 2 Karten angesehen.`);
-    if (state.players.every(p => p.peeked)) {
-      state.phase = 'turn';
-      log(state, `${state.players[state.turn].name} beginnt.`);
+    if (state.players.every(p => p.peeked)) beginTurns(state);
+    return done(state, reveals);
+  }
+
+  // Wieder mitspielen nach dem Überspringen
+  if (a.type === 'back') {
+    if (!me.away) return err('Nicht jetzt');
+    me.away = false;
+    log(state, `${name} spielt wieder mit. 👋`);
+    return done(state, reveals);
+  }
+
+  // Gastgeber überspringt einen Spieler, der das Spiel verlassen hat (Berechtigung prüft net.js)
+  if (a.type === 'skipPlayer') {
+    if (!['peek', 'turn', 'drawn', 'ability'].includes(state.phase)) return err('Nicht jetzt');
+    const ti = idxOf(state, a.target);
+    if (ti < 0 || ti === pi) return err('Unbekannter Spieler');
+    const t = state.players[ti];
+    if (t.away) return err('Wird schon übersprungen');
+    if (state.players.filter(p => !p.away).length <= 2) return err('Mindestens 2 Spieler müssen weiterspielen');
+    t.away = true;
+    log(state, `${t.name} wird übersprungen. ⏭`);
+    if (state.phase === 'peek') {
+      t.peeked = true;
+      if (state.players.every(p => p.peeked)) beginTurns(state);
+    } else if (state.turn === ti) {
+      // eine gezogene Karte landet offen auf der Ablage, ihre Aktion verfällt
+      if (state.drawn) { const c = state.drawn.card; c.up = true; c.used = true; state.discard.push(c); state.drawn = null; }
+      fx(state, { kind: 'skip', p: ti });
+      endTurn(state);
     }
     return done(state, reveals);
   }
@@ -148,6 +175,7 @@ export function applyAction(state, pid, a) {
     return done(state, reveals);
   }
 
+  if (me.away) return err('Du wirst gerade übersprungen');
   if (pi !== state.turn) return err('Du bist nicht am Zug');
 
   switch (a.type) {
@@ -193,7 +221,8 @@ export function applyAction(state, pid, a) {
       fx(state, { kind: 'call', p: pi });
       state.finalTurnsLeft = state.players.length - 1;
       log(state, `${name} ruft EINHORN! 🦄 Alle anderen haben noch einen Zug.`);
-      state.turn = (pi + 1) % state.players.length;
+      state.turn = pi;
+      advance(state);
       return done(state, reveals);
     }
     case 'discardDrawn': {
@@ -309,18 +338,31 @@ function reshuffle(state) {
 
 function endTurn(state) {
   state.ability = null;
-  const n = state.players.length;
   if (state.caller !== null) {
     state.finalTurnsLeft--;
     if (state.finalTurnsLeft <= 0) return endRound(state);
   }
-  state.turn = (state.turn + 1) % n;
   state.phase = 'turn';
+  advance(state);
+}
+// Zum nächsten Spieler, übersprungene auslassen (deren letzter Zug nach „Einhorn“ zählt als gespielt)
+function advance(state) {
+  const n = state.players.length;
+  for (let k = 0; k < n; k++) {
+    state.turn = (state.turn + 1) % n;
+    if (!state.players[state.turn].away) return;
+    if (state.caller !== null && --state.finalTurnsLeft <= 0) return endRound(state);
+  }
+}
+function beginTurns(state) {
+  state.phase = 'turn';
+  if (state.players[state.turn].away) { state.turn = (state.turn + state.players.length - 1) % state.players.length; advance(state); }
+  log(state, `${state.players[state.turn].name} beginnt.`);
 }
 
 export function scoreRound(players, caller) {
   const sums = players.map(p => handSum(p.cards));
-  const kami = players.findIndex(p => isKamikaze(p.cards));
+  const kami = players.findIndex(p => !p.away && isKamikaze(p.cards));
   const scores = sums.slice();
   const notes = players.map(() => []);
   let winners;
@@ -330,8 +372,10 @@ export function scoreRound(players, caller) {
     notes[kami].push('Kamikaze! Alle anderen 50');
     winners = [kami];
   } else {
-    const min = Math.min(...sums);
-    const tied = sums.map((v, i) => i).filter(i => sums[i] === min);
+    // übersprungene Spieler behalten ihre Kartensumme, können die Runde aber nicht gewinnen
+    const active = sums.map((v, i) => i).filter(i => !players[i].away);
+    const min = Math.min(...active.map(i => sums[i]));
+    const tied = active.filter(i => sums[i] === min);
     if (caller !== null && tied.includes(caller)) winners = [caller]; // Ansager im Gleichstand gewinnt allein
     else winners = tied;
     for (const i of winners) { scores[i] = 0; notes[i].push('Kleinste Summe → 0'); }
@@ -390,7 +434,7 @@ export function viewFor(state, pid) {
       ? { v: state.drawn.card.v, k: state.drawn.card.k, id: state.drawn.card.id, from: state.drawn.from }
       : { from: state.drawn.from }) : null,
     players: state.players.map(p => ({
-      id: p.id, name: p.name, total: p.total, peeked: p.peeked, resetUsed: p.resetUsed, history: p.history,
+      id: p.id, name: p.name, total: p.total, peeked: p.peeked, away: !!p.away, resetUsed: p.resetUsed, history: p.history,
       cards: p.cards.map(c => (c.up || showAll) ? { id: c.id, up: c.up, v: c.v, k: c.k } : { id: c.id, up: false }),
     })),
     log: state.log.slice(-8),

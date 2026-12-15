@@ -524,3 +524,8 @@ table.sheet .zero { color: #2fb89a; }
 @media (prefers-reduced-transparency: reduce) { .glass, .mbox, .slide .knob { background: rgba(255,255,255,.96) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; } }
 .pile.disc.useable .card { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #c9a7ff, 0 0 20px 6px rgba(201,167,255,.7); }
 .pile.disc.useable span { color: #fff; background: linear-gradient(135deg, #ff8fc7, #b98bff); padding: 1px 10px; border-radius: 999px; font-weight: 900; }
+
+/* Spieler überspringen */
+.badge.away { background: rgba(255,255,255,.55); color: #6b5a8e; }
+.skipbtn { font-size: 11px; padding: 2px 8px; min-height: 0; border-radius: 999px; margin-left: 4px; background: rgba(255,255,255,.7); color: #6b4fa0; box-shadow: none; }
+.opp.away .hand { opacity: .55; filter: grayscale(.4); }

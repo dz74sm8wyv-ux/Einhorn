@@ -4,7 +4,7 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=30';
+import * as E from './engine.js?v=31';
 
 const BROKERS = window.TS_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -216,7 +216,7 @@ export class Host {
   }
   act(id, action) {
     if (!this.state || !action || typeof action !== 'object') return;
-    if (action.type === 'nextRound' && id !== 'host') return; // nur der Gastgeber startet die nächste Runde
+    if ((action.type === 'nextRound' || action.type === 'skipPlayer') && id !== 'host') return; // nur der Gastgeber startet die nächste Runde oder überspringt Spieler
     const r = E.applyAction(this.state, id, action);
     if (!r.ok) return this.toSeat(id, { k: 'error', error: r.error });
     for (const rv of r.reveals) {
