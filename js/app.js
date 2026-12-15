@@ -1,12 +1,12 @@
-import { Host, Client, CODE_RE, AVATARS } from './net.js?v=28';
-import { abilityOf, EMOTES } from './engine.js?v=28';
-import { initAmbient } from './ambient.js?v=28';
-import { initLandscape } from './landscape.js?v=28';
+import { Host, Client, CODE_RE, AVATARS } from './net.js?v=29';
+import { abilityOf, EMOTES } from './engine.js?v=29';
+import { initAmbient } from './ambient.js?v=29';
+import { initLandscape } from './landscape.js?v=29';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=28';
+import { cardSVG, cardBackSVG } from './cards.js?v=29';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -125,7 +125,7 @@ function home(prefillCode = '') {
   const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const saved = jget('ts-host'), last = jget('ts-last');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=28" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=29" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}</div></div>
@@ -456,6 +456,9 @@ function playFx2(f, v, pv) {
         swap: mine ? 'Tausche blind mit einem Mitspieler' : `${P.name} tauscht blind mit jemandem` }[v.ability];
       if (!mine) { spotUntil = performance.now() + 650 + 1700; setTimeout(() => spotlight(disc, v.discardTop, v.discardTopK, v.ability, t), 650); }
     }
+  } else if (f.kind === 'useDiscard') {
+    glitter(disc, 12);
+    if (!mine && v.phase === 'ability') { spotUntil = performance.now() + 1700; spotlight(disc, v.discardTop, v.discardTopK, v.ability, `${P.name} nutzt die Karte von der Ablage`); }
   } else if (f.kind === 'exchange') {
     const src = f.from === 'deck' ? (old('drawn') || deck) : (old('drawn') || old('disc') || disc);
     const newHtml = f.from === 'discard' ? faceImg(pv?.drawn?.v ?? pv?.discardTop, pv?.drawn?.k ?? pv?.discardTopK) : (mine && pv?.drawn?.v !== undefined ? faceImg(pv.drawn.v, pv.drawn.k) : backImg());
@@ -566,6 +569,7 @@ function render() {
   } else if (v.phase === 'turn') {
     if (myTurn) {
       prompt = (v.caller !== null ? 'Dein letzter Zug! ' : '') + (v.round === 1 ? 'Stapel antippen oder runterwischen – oder die Ablage direkt auf eine deiner Karten ziehen.' : 'Ziehe vom Stapel oder nimm die Ablage.');
+      if (v.discardUsable) { const ab = abilityOf(v.discardTop); prompt += ` Oder tippe die ${AB[ab].icon} ${AB[ab].name}-Karte auf der Ablage an und nutze ihre Aktion.`; }
       buttons = `<button data-act="drawDeck">Stapel ziehen</button>
         <button class="sec" data-act="takeDiscard" ${v.discardTop === null ? 'disabled' : ''}>Ablage nehmen</button>
         ${v.caller === null ? `<div class="slide" data-slide="call" role="slider" aria-label="Zum Einhorn-Rufen nach rechts wischen"><span class="slt">Wischen für Einhorn ›››</span><span class="knob">🦄</span></div>` : ''}`;
@@ -642,7 +646,9 @@ function render() {
 
   const canTurn = myTurn && v.phase === 'turn';
   const deckCard = (v.deckCount || v.discardCount > 1) ? cardHTML({}, { cls: canTurn ? 'pick' : '', attrs: canTurn ? 'data-act="drawDeck" data-drag="deck"' : '' }) : cardHTML(null);
-  const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, k: v.discardTopK, up: false }, { cls: (myTurn && v.phase === 'turn' ? 'pick ' : '') + discAnim, attrs: canTurn ? 'data-act="takeDiscard" data-drag="discard"' : (myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '') }) : cardHTML(null, { attrs: myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '' });
+  // Hausregel: unbenutzte Aktionskarte auf der Ablage antippen = Aktion nutzen (ziehen auf die Hand = normal nehmen)
+  const discAb = v.discardUsable && v.discardTop !== null ? abilityOf(v.discardTop) : null;
+  const discCard = v.discardTop !== null ? cardHTML({ v: v.discardTop, k: v.discardTopK, up: false }, { cls: (myTurn && v.phase === 'turn' ? 'pick ' : '') + discAnim, attrs: canTurn ? `data-act="${discAb ? 'useDiscard' : 'takeDiscard'}" data-drag="discard"` : (myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '') }) : cardHTML(null, { attrs: myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' ? 'data-drop="discard"' : '' });
   // Gezogene Aktionskarte: einfach antippen (oder auf die Ablage ziehen), um sie abzuwerfen und die Aktion zu nutzen
   const drawnAb = myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' && v.drawn.v !== undefined ? abilityOf(v.drawn.v) : null;
   const drawn = v.drawn ? `<div class="drawnbox${drawnAb ? ' useable' : ''}">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, k: v.drawn.k, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: (myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '') + (drawnAb && !sel.length ? ' data-act="discardDrawn"' : '') })}<span>${drawnAb ? `Tippen: ${AB[drawnAb].icon} ${AB[drawnAb].name}` : myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
@@ -666,7 +672,7 @@ function render() {
       ${v.caller !== null && !['roundOver', 'gameOver'].includes(v.phase) ? `<div class="lastround">🦄 ${esc(v.players[v.caller].name)} hat Einhorn gerufen · noch ${v.finalLeft ?? '?'} ${v.finalLeft === 1 ? 'Zug' : 'Züge'}</div>` : ''}
       <div class="piles">
         <div class="pile deck">${deckCard}<span>Stapel</span></div>
-        <div class="pile disc">${discCard}<span>Ablage</span></div>
+        <div class="pile disc${discAb ? ' useable' : ''}">${discCard}<span>${discAb ? (canTurn ? `Tippen: ${AB[discAb].icon} ${AB[discAb].name}` : `${AB[discAb].icon} noch nutzbar`) : 'Ablage'}</span></div>
         ${drawn}
       </div>
       <div class="log">${v.log.slice(-1).reverse().map(l => `<div>${esc(l)}</div>`).join('')}</div>
@@ -988,6 +994,7 @@ function showRules() {
   <li><b>Ablage nehmen:</b> gegen eine eigene Karte (oder Zwillinge) tauschen; die neue Karte liegt verdeckt, die alte kommt offen auf die Ablage. Keine Aktion.</li>
   <li><b>Stapel ziehen:</b> ansehen, dann behalten (gegen Karte/Zwillinge tauschen, neue Karte verdeckt), abwerfen <i>oder</i> abwerfen und die Aktion nutzen.</li>
   <li><b>„Einhorn!“ rufen:</b> Jeder andere ist noch genau einmal dran, dann wird gewertet. Nur einmal pro Runde.</li></ul>
+  <h3>✨ Hausregel: Aktion von der Ablage</h3><ul><li>Liegt oben auf der Ablage eine Peek-, Spy- oder Swap-Karte, deren Aktion noch niemand genutzt hat (z. B. weil sie aus einer Hand getauscht wurde), darfst du sie antippen und ihre Aktion statt eines normalen Zugs nutzen. Danach ist sie verbraucht.</li></ul>
   <h3>👯 Zwillinge (Satz gleicher Karten)</h3><ul><li>2, 3 oder 4 Karten gleichen Werts können gegen eine einzelne Karte getauscht werden – du hast danach weniger Karten. So geht es: Karte ziehen (Stapel oder Ablage), alle gleichen eigenen Karten antippen, dann die Karte darauf ziehen oder „Zwillinge tauschen“ tippen.</li>
   <li>Sind es doch keine Zwillinge, werden die Karten wieder verdeckt und du musst die gezogene Karte <b>zusätzlich</b> verdeckt auf die Hand nehmen – du hast dann eine Karte mehr (z. B. 5 statt 4).</li></ul>
   <h3>Wertung</h3><ul><li>Wer die kleinste Summe hat, gewinnt die Runde und bekommt 0 Punkte. Alle anderen bekommen ihre Summe.</li>

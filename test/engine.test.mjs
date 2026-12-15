@@ -162,3 +162,20 @@ console.log('ALL OK');
   if (reused) throw new Error(reused + ' Karten-IDs nach dem Mischen wiederverwendet');
   console.log('Neue IDs nach dem Mischen OK');
 }
+
+// Hausregel: unbenutzte Aktionskarte von der Ablage nutzen, danach verbraucht
+{
+  const s = E.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]);
+  E.startRound(s, 0); s.phase = 'turn';
+  const t = s.players[s.turn].id;
+  if (E.viewFor(s, t).discardUsable) throw new Error('Startkarte der Ablage darf nicht nutzbar sein');
+  s.discard.push({ id: 'zz', v: 9, k: 0, up: true }); // aus einer Hand getauschte Spy-Karte
+  if (!E.viewFor(s, t).discardUsable) throw new Error('Spy auf der Ablage sollte nutzbar sein');
+  let r = E.applyAction(s, t, { type: 'useDiscard' });
+  if (!r.ok || s.phase !== 'ability' || s.ability !== 'spy') throw new Error('useDiscard: ' + (r.error || s.phase));
+  E.applyAction(s, t, { type: 'skipAbility' });
+  const t2 = s.players[s.turn].id;
+  r = E.applyAction(s, t2, { type: 'useDiscard' });
+  if (r.ok) throw new Error('verbrauchte Karte durfte erneut genutzt werden');
+  console.log('Hausregel Aktion von der Ablage OK');
+}

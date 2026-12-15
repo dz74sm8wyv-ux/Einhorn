@@ -78,7 +78,8 @@ export function startRound(state, startIdx) {
   }
   const first = state.deck.shift();
   first.up = true;
-  state.discard.push(first); // Fähigkeit dieser Karte gilt nicht
+  first.used = true; // Fähigkeit dieser Karte gilt nicht
+  state.discard.push(first);
   state.startIdx = startIdx;
   state.turn = startIdx;
   state.phase = 'peek';
@@ -173,6 +174,18 @@ export function applyAction(state, pid, a) {
       if (a.idx) return applyAction(state, pid, { type: 'exchange', idx: a.idx }); // Ablage direkt auf eigene Karte gezogen
       return done(state, reveals);
     }
+    case 'useDiscard': {
+      // Hausregel: unbenutzte Aktionskarte oben auf der Ablage statt eines normalen Zugs nutzen
+      if (state.phase !== 'turn') return err('Nicht jetzt');
+      const top = state.discard[state.discard.length - 1];
+      const ab = top && abilityOf(top.v);
+      if (!ab || top.used) return err('Diese Karte hat keine nutzbare Aktion');
+      top.used = true;
+      state.phase = 'ability'; state.ability = ab;
+      fx(state, { kind: 'useDiscard', p: pi });
+      log(state, `${name} nutzt die ${top.v} von der Ablage.`);
+      return done(state, reveals);
+    }
     case 'call': {
       if (state.phase !== 'turn') return err('Nicht jetzt');
       if (state.caller !== null) return err('Es wurde schon „Einhorn“ gerufen');
@@ -187,7 +200,7 @@ export function applyAction(state, pid, a) {
       if (state.phase !== 'drawn') return err('Nicht jetzt');
       if (state.drawn.from !== 'deck') return err('Karte von der Ablage muss getauscht werden');
       const c = state.drawn.card;
-      c.up = true;
+      c.up = true; c.used = true; // Aktion ist damit verbraucht (genutzt oder ausgelassen)
       state.discard.push(c);
       state.drawn = null;
       fx(state, { kind: 'discard', p: pi });
@@ -287,7 +300,7 @@ function done(state, reveals) {
 function reshuffle(state) {
   if (state.discard.length < 2) return;
   const top = state.discard.pop();
-  state.deck = shuffle(state.discard.map(c => { c.up = false; return c; }), state.rnd);
+  state.deck = shuffle(state.discard.map(c => { c.up = false; c.used = false; return c; }), state.rnd);
   // neue IDs: sonst ließen sich Karten wiedererkennen, deren Wert man auf der Ablage gesehen hat
   newIds(state);
   state.discard = [top];
@@ -372,6 +385,7 @@ export function viewFor(state, pid) {
     discardTop: state.discard.length ? state.discard[state.discard.length - 1].v : null,
     discardTopK: state.discard.length ? state.discard[state.discard.length - 1].k : null,
     discardCount: state.discard.length,
+    discardUsable: !!(state.discard.length && abilityOf(state.discard[state.discard.length - 1].v) && !state.discard[state.discard.length - 1].used),
     drawn: state.drawn ? (state.turn === me || state.drawn.from === 'discard'
       ? { v: state.drawn.card.v, k: state.drawn.card.k, id: state.drawn.card.id, from: state.drawn.from }
       : { from: state.drawn.from }) : null,
