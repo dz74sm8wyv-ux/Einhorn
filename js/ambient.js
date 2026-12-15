@@ -214,6 +214,50 @@ const MINIBOW = `<svg viewBox="0 0 40 24"><g fill="none" stroke-linecap="round" 
   <path d="M4 22 A16 16 0 0 1 36 22" stroke="#ff8fb0"/><path d="M8 22 A12 12 0 0 1 32 22" stroke="#ffd27a"/><path d="M12 22 A8 8 0 0 1 28 22" stroke="#8fe0a8"/><path d="M16 22 A4 4 0 0 1 24 22" stroke="#9fc8ff"/></g>
   <circle cx="5" cy="22" r="3.4" fill="#fff"/><circle cx="35" cy="22" r="3.4" fill="#fff"/></svg>`;
 
+
+// ---------- Einhorn frontal auf dem Sofa sitzend (Blick zum Spieler); Sitzfläche bei y = 0 ----------
+const SITTER = `<svg viewBox="-60 -152 120 192" overflow="visible">${DEFS}
+  <g class="stl" style="transform-origin:20px -14px"><path d="M18 -12 C40 -16 54 -34 50 -54 C60 -36 58 -10 40 0 C34 4 26 2 18 -2Z" fill="url(#uMane)"/></g>
+  <ellipse cx="0" cy="-34" rx="27" ry="33" fill="url(#uBody)"/><ellipse cx="0" cy="-26" rx="15" ry="19" fill="#fff" opacity=".8"/>
+  <g class="sleg l" style="transform-origin:-14px 2px"><ellipse cx="-14" cy="-4" rx="12" ry="9" fill="url(#uBody)"/><rect x="-20" y="-2" width="11" height="30" rx="5" fill="#f3ebfb"/><ellipse cx="-14.5" cy="31" rx="7.5" ry="4.5" fill="#cfb0ec"/></g>
+  <g class="sleg r" style="transform-origin:14px 2px"><ellipse cx="14" cy="-4" rx="12" ry="9" fill="url(#uBody)"/><rect x="9" y="-2" width="11" height="30" rx="5" fill="#f3ebfb"/><ellipse cx="14.5" cy="31" rx="7.5" ry="4.5" fill="#cfb0ec"/></g>
+  <g class="book"><g class="bk"><path d="M-22 -40 L0 -36 L0 -14 L-22 -18Z" fill="#ff9ec8"/><path d="M22 -40 L0 -36 L0 -14 L22 -18Z" fill="#c9a7ff"/>
+    <path d="M-19 -37 L-2 -34 L-2 -17 L-19 -20Z M19 -37 L2 -34 L2 -17 L19 -20Z" fill="#fffaf2"/>
+    <path d="M-16 -31 L-5 -29 M-16 -27 L-5 -25 M-16 -23 L-7 -21.5 M5 -29 L16 -31 M5 -25 L16 -27 M7 -21.5 L16 -23" stroke="#cdbbe6" stroke-width="1"/>
+    <g class="pg" style="transform-origin:0px -26px"><path d="M2 -34 L19 -37 L19 -20 L2 -17Z" fill="#fff"/></g></g></g>
+  <g class="sarm l" style="transform-origin:-19px -50px"><path d="M-25 -52 C-29 -40 -27 -26 -22 -16 L-13 -17 C-15 -28 -14 -40 -11 -50Z" fill="url(#uBody)"/><ellipse cx="-17.5" cy="-15" rx="6" ry="4" fill="#cfb0ec"/></g>
+  <g class="sarm r" style="transform-origin:19px -50px"><path d="M25 -52 C29 -40 27 -26 22 -16 L13 -17 C15 -28 14 -40 11 -50Z" fill="url(#uBody)"/><ellipse cx="17.5" cy="-15" rx="6" ry="4" fill="#cfb0ec"/></g>
+  <g class="shd" style="transform-origin:0px -62px">
+    <path d="M-12 -66 C-30 -70 -34 -50 -30 -36 C-26 -48 -22 -56 -14 -58Z M12 -66 C30 -70 34 -50 30 -36 C26 -48 22 -56 14 -58Z" fill="url(#uMane)"/>
+    <rect x="-11" y="-72" width="22" height="16" rx="8" fill="url(#uBody)"/>
+    <g transform="translate(-100 4)"><g class="hf on">
+      <path d="M86 -116 L84 -138 L96 -119Z M114 -116 L116 -138 L104 -119Z" fill="#fff"/><path d="M87 -119 L86 -132 L93 -120Z M113 -119 L114 -132 L107 -120Z" fill="#ffd6e8"/>
+      <path d="M100 -124 C117 -124 123 -110 121 -94 C119 -78 114 -64 100 -60 C86 -64 81 -78 79 -94 C77 -110 83 -124 100 -124Z" fill="#fff"/>
+      <ellipse cx="100" cy="-68" rx="13" ry="9" fill="#ffe3ef"/><ellipse cx="95" cy="-67" rx="1.8" ry="2.4" fill="#c99ab8"/><ellipse cx="105" cy="-67" rx="1.8" ry="2.4" fill="#c99ab8"/>
+      <path class="smile" d="M95 -61.5 Q100 -58 105 -61.5" stroke="#d9a3c0" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="86" cy="-84" rx="5" ry="3" fill="#ffc8de" opacity=".85"/><ellipse cx="114" cy="-84" rx="5" ry="3" fill="#ffc8de" opacity=".85"/>
+      <g class="ey2"><ellipse cx="90" cy="-97" rx="4.6" ry="5.6" fill="#4a3b6b"/><circle cx="91.6" cy="-99.4" r="1.7" fill="#fff"/>
+        <path d="M85.5 -101 L83 -104 M88 -102.6 L87 -106 M91 -102.8 L91.5 -106.3" stroke="#4a3b6b" stroke-width="1.1" stroke-linecap="round"/></g>
+      <g class="wo"><ellipse cx="110" cy="-97" rx="4.6" ry="5.6" fill="#4a3b6b"/><circle cx="111.6" cy="-99.4" r="1.7" fill="#fff"/>
+        <path d="M114.5 -101 L117 -104 M112 -102.6 L113 -106 M109 -102.8 L108.5 -106.3" stroke="#4a3b6b" stroke-width="1.1" stroke-linecap="round"/></g>
+      <path class="wc" d="M105 -97 Q110 -93 115.5 -97.5 M114.5 -97 L117.5 -99" stroke="#4a3b6b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M95 -122 L100 -172 L105 -122Z" fill="url(#uHorn)" stroke="#f0c070" stroke-width="1"/>
+      <path d="M96 -132 L104 -136 M97 -145 L103 -148 M98 -157 L102 -159" stroke="#e9b660" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M100 -123 C90 -122 84 -114 86 -104 C90 -110 96 -114 102 -114 C106 -114 112 -112 114 -106 C116 -114 110 -123 100 -123Z" fill="url(#uMane)"/>
+      <path class="gl" d="M124 -112 L126 -106 L132 -104 L126 -102 L124 -96 L122 -102 L116 -104 L122 -106Z" fill="#fff"/>
+      <circle class="bub" cx="100" cy="-62" r="7" fill="#ff9ec8" opacity=".85" stroke="#fff" stroke-width="1"/>
+    </g></g>
+  </g>
+</svg>`;
+const SIT_ACTS = ['wave', 'read', 'bubble', 'snack', 'wave', 'read'];
+async function sitDo(el, act) {
+  if (act === 'snack') {
+    const b = document.createElement('div'); b.className = 'minibow front'; b.innerHTML = MINIBOW; el.appendChild(b);
+    el.classList.add('nom2'); await wait(5200); el.classList.remove('nom2'); b.remove(); return;
+  }
+  el.classList.add(act); await wait(act === 'read' ? 7000 : act === 'bubble' ? 3600 : 3200); el.classList.remove(act); await wait(400);
+}
+
 // Sofa-Szene: das Sofa zieht mit der Wiese herein, ein oder zwei Einhörner kommen, hüpfen hinauf, chillen und naschen einen Mini-Regenbogen
 async function sofa(amb) {
   const two = Math.random() < .55, sz = 60, w = sz * ASPECT, top = 58 + Math.random() * 3, groundY = vh(top) + sz * .985;
@@ -244,19 +288,28 @@ async function sofa(amb) {
     u.el.classList.add('hopup');
     await new Promise(res => { u.step = () => { const k = Math.min(1, (performance.now() - t0) / D), e = k * k * (3 - 2 * k);
       u.gx = g0 + (g1 - g0) * e; u.dy = liftY * e - Math.sin(k * Math.PI) * sz * .35; if (k >= 1) { u.step = null; res(); } }; });
-    u.el.classList.remove('hopup'); gait(u, 'lie');
+    u.el.classList.remove('hopup'); gait(u, 'stand');
   }));
-  // Mini-Regenbogen naschen
-  await wait(1200);
-  for (const u of us) {
-    const b = document.createElement('div'); b.className = 'minibow'; b.innerHTML = MINIBOW; u.el.appendChild(b); u.el.classList.add('nom');
-    setTimeout(() => { b.remove(); u.el.classList.remove('nom'); }, 9000);
-  }
-  if (two) setTimeout(() => us.forEach(u => u.el.classList.add('snuggle')), 2500);
-  await wait(9500);
-  us.forEach(u => u.el.classList.remove('snuggle'));
-  await wink(us[us.length - 1]);
-  us.forEach(u => u.el.classList.remove('snuggle'));
+  // umdrehen zum Spieler: frontal aufs Polster setzen, die Beine baumeln lassen
+  const seatY = groundY + 2 - SH * .444, S = sz * 1.25;
+  const sitters = us.map((u, i) => {
+    const el = document.createElement('div'); el.className = 'sitter'; el.style.cssText = `height:${S}px;width:${S * 120 / 192}px;top:${seatY - S * 152 / 192}px;z-index:3`;
+    el.innerHTML = SITTER; amb.appendChild(el);
+    return addActor({ el, w: S * 120 / 192, ax: S * 60 / 192, gx: seats[i] });
+  });
+  await wait(200);
+  us.forEach(u => u.el.classList.add('vanish')); sitters.forEach(t => t.el.classList.add('appear'));
+  await wait(700);
+  // jeder macht ein paar lustige Dinge: winken, lesen, Kaugummiblase, Regenbogen naschen, zwinkern
+  await Promise.all(sitters.map(async (t, i) => {
+    await wait(i * 1300);
+    const acts = shuffleArr([...new Set(SIT_ACTS)]).slice(0, 2);
+    for (const a of acts) { await sitDo(t.el, a); await wait(600 + Math.random() * 900); }
+    t.el.classList.add('wink'); await wait(1100); t.el.classList.remove('wink'); await wait(500);
+  }));
+  // zurück in die Seitenansicht
+  sitters.forEach(t => t.el.classList.remove('appear')); us.forEach(u => u.el.classList.remove('vanish'));
+  await wait(600); sitters.forEach(dropActor);
   // aufstehen, runterhüpfen und weiterziehen
   for (const [i, u] of us.entries()) {
     await wait(i * 900);
@@ -401,6 +454,79 @@ async function balloon(amb) {
   });
 }
 
+
+// ---------- Rakete: ein Schacht öffnet sich in der Wiese, eine glitzernde Regenbogen-Rakete fährt hoch und startet ----------
+const ROCKET_SVG = `<svg viewBox="-14 0 68 104" overflow="visible"><defs>
+  <linearGradient id="rkB" x1="0" x2="1"><stop offset="0" stop-color="#ffa6d2"/><stop offset=".35" stop-color="#fff"/><stop offset=".6" stop-color="#ffd1ea"/><stop offset="1" stop-color="#c9a7ff"/></linearGradient>
+  <linearGradient id="rkN" x1="0" x2="1"><stop offset="0" stop-color="#ff7fb4"/><stop offset=".4" stop-color="#ffc2e0"/><stop offset="1" stop-color="#e07ad0"/></linearGradient>
+  <clipPath id="rkC"><path d="M20 2 C30 14 33 34 33 60 L33 78 L7 78 L7 60 C7 34 10 14 20 2Z"/></clipPath></defs>
+  <path d="M7 56 L-6 80 L-4 84 L7 77Z" fill="#c9a7ff"/><path d="M33 56 L46 80 L44 84 L33 77Z" fill="#a98cf0"/>
+  <path d="M20 2 C30 14 33 34 33 60 L33 78 L7 78 L7 60 C7 34 10 14 20 2Z" fill="url(#rkB)"/>
+  <g clip-path="url(#rkC)"><path d="M0 0 H40 V22 C30 18 10 18 0 22Z" fill="url(#rkN)"/>
+    <rect x="0" y="60" width="40" height="3" fill="#ff8fb0"/><rect x="0" y="63" width="40" height="3" fill="#ffc27a"/><rect x="0" y="66" width="40" height="3" fill="#ffe27a"/>
+    <rect x="0" y="69" width="40" height="3" fill="#9fe0a0"/><rect x="0" y="72" width="40" height="3" fill="#8fc8ff"/><rect x="0" y="75" width="40" height="3" fill="#b79cff"/>
+    <rect class="shine" x="-30" y="-10" width="10" height="120" fill="#fff" opacity=".7" transform="rotate(20)"/></g>
+  <circle cx="20" cy="40" r="7.5" fill="#fff"/><circle cx="20" cy="40" r="5.6" fill="#a9dcff"/><path d="M17 37 Q19 35 22 36" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M20 35.5 L21.4 41 L18.6 41Z" fill="#ffd98a"/>
+  <rect x="12" y="78" width="16" height="6" rx="2" fill="#b9a6d6"/>
+  <g class="gls" fill="#fff"><path d="M12 30 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1Z"/><path d="M28 52 l.8 2 2 .8 -2 .8 -.8 2 -.8 -2 -2 -.8 2 -.8Z"/><path d="M23 14 l.7 1.6 1.6 .7 -1.6 .7 -.7 1.6 -.7 -1.6 -1.6 -.7 1.6 -.7Z"/></g>
+</svg>`;
+const HATCH_SVG = `<svg viewBox="0 0 120 36" overflow="visible"><defs><radialGradient id="htH" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#7b5bb0"/><stop offset="1" stop-color="#2e2150"/></radialGradient>
+  <linearGradient id="htD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ad89c"/><stop offset="1" stop-color="#7cc48a"/></linearGradient></defs>
+  <ellipse cx="60" cy="18" rx="40" ry="10" fill="url(#htH)"/>
+  <ellipse class="glow" cx="60" cy="18" rx="40" ry="10" fill="none" stroke="#ffd1ec" stroke-width="2"/>
+  <g class="lights" fill="#fff6a8"><circle cx="22" cy="18" r="1.4"/><circle cx="36" cy="26" r="1.4"/><circle cx="60" cy="28.5" r="1.4"/><circle cx="84" cy="26" r="1.4"/><circle cx="98" cy="18" r="1.4"/></g>
+  <g class="dl"><path d="M20 18 A40 10 0 0 1 60 8 L60 28 A40 10 0 0 1 20 18Z" fill="url(#htD)"/><path d="M58 9 V27" stroke="#6fb07e" stroke-width="1.2"/></g>
+  <g class="dr"><path d="M100 18 A40 10 0 0 0 60 8 L60 28 A40 10 0 0 0 100 18Z" fill="url(#htD)"/><path d="M62 9 V27" stroke="#6fb07e" stroke-width="1.2"/></g>
+</svg>`;
+// Grasbüschel und Blümchen rund um den Schacht – sie wackeln im Luftstoß
+const TUFTS = `<svg viewBox="0 0 120 36" overflow="visible">${[[6, 20, '#ff9ec8'], [14, 30, null], [26, 33, '#fff'], [42, 35, null], [78, 35, '#ffd27a'], [94, 33, null], [106, 30, '#9fd2ff'], [114, 21, null], [50, 34, '#c9a7ff'], [70, 34.5, null]].map(([x, y, f], i) =>
+  `<g class="tuft" style="transform-origin:${x}px ${y}px;animation-delay:${(i % 4) * -.12}s"><path d="M${x} ${y} q-2 -7 -4 -9 M${x} ${y} q0 -8 1 -11 M${x} ${y} q2 -6 5 -8" stroke="#6fae7e" stroke-width="1.4" fill="none" stroke-linecap="round"/>${f ? `<circle cx="${x + 1}" cy="${y - 11}" r="2.4" fill="${f}"/><circle cx="${x + 1}" cy="${y - 11}" r=".9" fill="#ffe98a"/>` : ''}</g>`).join('')}</svg>`;
+async function rocket(amb) {
+  const top = 58.5 + Math.random() * 2, groundY = vh(top) + 50, HW = 120, HH = HW * .3, RW = 38, RH = RW * 104 / 68 * 1.04;
+  const gx = B().toGround(innerWidth * (.62 + Math.random() * .2));
+  const site = document.createElement('div'); site.className = 'rsite'; site.style.cssText = `width:${HW}px;height:${HH}px;top:${groundY - HH / 2}px`;
+  site.innerHTML = `${HATCH_SVG}<div class="rclip"><div class="rk"><div class="beam"></div>${ROCKET_SVG}</div></div><div class="tufts">${TUFTS}</div>`;
+  amb.appendChild(site);
+  const S = addActor({ el: site, w: HW, ax: HW / 2, gx });
+  const clip = site.querySelector('.rclip'), rk = site.querySelector('.rk');
+  clip.style.cssText = `left:${HW / 2 - RW}px;width:${RW * 2}px;bottom:${HH / 2}px;height:${RH + 400}px`;
+  rk.style.cssText = `width:${RW}px;height:${RH}px;left:${RW / 2}px;transform:translateY(${RH + 6}px)`;
+  requestAnimationFrame(() => site.classList.add('show'));
+  await wait(1400);
+  site.classList.add('open'); await wait(1600);
+  // langsam aus dem Schacht hochfahren
+  rk.style.transition = 'transform 4.2s cubic-bezier(.4,0,.3,1)'; rk.style.transform = 'translateY(0)';
+  await wait(4600);
+  // Zündung: Regenbogenstrahl, Luftstoß, Gras und Blumen wackeln
+  site.classList.add('ignite'); rk.classList.add('ignite');
+  const puff = () => { for (let i = 0; i < 7; i++) { const p = document.createElement('i'); p.className = 'puff2'; const a = (i / 6 - .5) * 2.6;
+    p.style.cssText = `left:${HW / 2}px;top:${HH / 2}px;--dx:${Math.sin(a) * (40 + Math.random() * 25)}px;--dy:${-Math.abs(Math.cos(a)) * 8 - 4}px;--s:${.7 + Math.random() * .8};animation-delay:${Math.random() * .25}s`;
+    site.appendChild(p); setTimeout(() => p.remove(), 2200); } };
+  puff(); setTimeout(puff, 700);
+  await wait(1700);
+  // Start: die Rakete löst sich vom Boden und fliegt in die Ferne
+  const r0 = rk.getBoundingClientRect();
+  const fly = document.createElement('div'); fly.className = 'rkfly ignite'; fly.innerHTML = rk.innerHTML; fly.style.cssText = `width:${RW}px;height:${RH}px`;
+  amb.appendChild(fly); rk.style.visibility = 'hidden'; site.classList.add('lifted');
+  const x0 = r0.left, y0 = r0.top, dir = Math.random() < .5 ? -1 : 1, T = 9000, t0 = performance.now();
+  let trailT = 0, hue = 0, last = t0;
+  await new Promise(res => {
+    const A = addActor({ el: fly, step() {
+      const now = performance.now(), k = Math.min(1, (now - t0) / T), dt = (now - last) / 1000; last = now;
+      const up = (k * k * .55 + k * .45) * (y0 + RH * 2), side = dir * Math.pow(k, 2.2) * innerWidth * .28;
+      const sc = 1 - .86 * Math.pow(k, .8), x = x0 + side, y = y0 - up;
+      fly.style.transform = `translate3d(${x}px,${y}px,0) rotate(${dir * k * 18}deg) scale(${sc})`;
+      fly.style.opacity = k > .85 ? (1 - k) / .15 : 1;
+      trailT += dt; if (trailT > .06 && k < .9) { trailT = 0; hue = (hue + 1) % BOWCOLS.length; spark(amb, x + RW / 2, y + RH * sc + 2, BOWCOLS[hue]); }
+      if (k >= 1) { A.step = null; dropActor(A); res(); }
+    } });
+  });
+  // ein letztes Funkeln weit oben, dann schließt sich der Schacht wieder
+  site.classList.remove('ignite'); site.classList.remove('open');
+  await wait(1800); site.classList.remove('show'); await wait(1200); dropActor(S);
+}
+
 // Löwen: zwei kommen angerannt, hüpfen übermütig, klatschen sich ab (High Five), zwinkern dir zu und rennen weiter
 const hop = (a, h, ms) => new Promise(res => { const t0 = performance.now(), prev = a.step;
   const tick = () => { const k = Math.min(1, (performance.now() - t0) / ms); a.dy = -Math.sin(k * Math.PI) * h; if (k < 1) requestAnimationFrame(tick); else { a.dy = 0; res(); } }; requestAnimationFrame(tick); });
@@ -430,7 +556,29 @@ async function lions(amb) {
   await Promise.all([goOff(L, 'gallop').then(() => dropActor(L)), goOff(R, 'gallop').then(() => dropActor(R))]);
 }
 
-const GROUND = { hopper, grazer, kiss, sofa, drink, lions };
+// Zwei Löwen schlendern herein, legen sich nebeneinander und kuscheln (kleine Herzchen), dann ziehen sie gemeinsam weiter
+async function lionCuddle(amb) {
+  const top = rndTop() + 1, sz = 52, w = sz * ASPECT;
+  const A = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, lion: true });
+  const Bq = unicorn(amb, { topVh: top + .9, sz: sz * .92, faceLeft: false, gait: 'walk', sx: innerWidth + w * 2.4, lion: true });
+  Bq.faceLeft = true; Bq.svg.classList.add('flip'); Bq.el.style.zIndex = 1;
+  const spot = B().toGround(innerWidth * (.66 + Math.random() * .14));
+  await Promise.all([goTo(A, 'walk', spot - w * .3), goTo(Bq, 'walk', spot + w * .5)]);
+  gait(A, 'stand'); gait(Bq, 'stand'); await wait(500);
+  await turn(A); // dreht sich zum Partner, jetzt liegen sie Kopf an Kopf
+  gait(A, 'lie'); await wait(500); gait(Bq, 'lie'); await wait(700);
+  A.el.classList.add('cuddle'); Bq.el.classList.add('cuddle');
+  const hearts = setInterval(() => { const h = document.createElement('div'); h.className = 'hanchor'; h.style.top = `calc(${top}vh + ${sz * .35}px)`; amb.appendChild(h);
+    h.innerHTML = `<i class="minih">${Math.random() < .5 ? '💗' : '💕'}</i>`; const ha = addActor({ el: h, w: 0, ax: 0, gx: spot + w * .12 + (Math.random() - .5) * 10 }); setTimeout(() => dropActor(ha), 2600); }, 1300);
+  await wait(7500); clearInterval(hearts);
+  await wink(Math.random() < .5 ? A : Bq);
+  await wait(1500);
+  A.el.classList.remove('cuddle'); Bq.el.classList.remove('cuddle');
+  gait(Bq, 'stand'); await wait(400); await turn(A);
+  await Promise.all([leave(A).then(() => dropActor(A)), (async () => { await wait(700); await leave(Bq); dropActor(Bq); })()]);
+}
+
+const GROUND = { hopper, grazer, kiss, sofa, drink, lions, rocket, lionCuddle };
 const AIR = { plane, balloon, bunny };
 export function initAmbient() {
   const amb = document.getElementById('amb');
@@ -443,7 +591,7 @@ export function initAmbient() {
     setTimeout(run, first);
   };
   // ruhig: lange Pausen, damit es nie überladen wirkt
-  lane(shuffleArr([hopper, kiss, grazer, sofa, drink, lions, grazer, sofa]), 8000, () => 24000 + Math.random() * 20000);
+  lane(shuffleArr([hopper, kiss, grazer, sofa, drink, lions, lionCuddle, rocket, sofa]), 8000, () => 24000 + Math.random() * 20000);
   lane(shuffleArr([plane, balloon, bunny]), 30000, () => 45000 + Math.random() * 35000);
 }
 function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }

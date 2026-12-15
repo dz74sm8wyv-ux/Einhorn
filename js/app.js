@@ -1,12 +1,12 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=34';
-import { abilityOf, EMOTES } from './engine.js?v=34';
-import { initAmbient } from './ambient.js?v=34';
-import { initLandscape } from './landscape.js?v=34';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=35';
+import { abilityOf, EMOTES } from './engine.js?v=35';
+import { initAmbient } from './ambient.js?v=35';
+import { initLandscape } from './landscape.js?v=35';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=34';
+import { cardSVG, cardBackSVG } from './cards.js?v=35';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -167,7 +167,7 @@ function home(prefillCode = '') {
   const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const saved = jget('ts-host'), last = jget('ts-last');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=34" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=35" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}${petOf(prof)}</div>
