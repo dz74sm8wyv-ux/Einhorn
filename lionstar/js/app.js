@@ -1,0 +1,1248 @@
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=1';
+import { abilityOf, pairedIdx, EMOTES, EASY_TURNS } from './engine.js?v=1';
+import { initAmbient } from './ambient.js?v=1';
+import { initLandscape } from './landscape.js?v=1';
+import { cardMarkup, cardName, lionHead } from './cards.js?v=1';
+
+// Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
+const BASE_URL = location.origin + location.pathname;
+const APP = 'Lionstar';
+
+const $app = document.getElementById('app');
+const $modal = document.getElementById('modal');
+const $toast = document.getElementById('toast');
+
+// Zauber: Zahlenkarten (Normal/Advanced) und Zauberkarten (Advanced)
+const AB = {
+  moon: { name: 'Mondlicht', icon: '🌙', text: 'eine verdeckte Karte am Tisch für alle aufdecken' },
+  wish: { name: 'Wunschzauber', icon: '🌠', text: '2 Karten ziehen, 1 behalten' },
+  leap: { name: 'Löwensprung', icon: '🐾', text: 'eine offene Karte gegen eine offene Karte tauschen' },
+  wunschruf: { name: 'Wunschruf', icon: '✨', text: 'Wert wünschen – wer ihn hat, gibt ihn dir' },
+  brueller: { name: 'Brüller', icon: '🦁', text: 'alle anderen decken eine Karte auf' },
+  finsternis: { name: 'Mondfinsternis', icon: '🌑', text: 'offene Karten einer Person werden verdeckt' },
+  komet: { name: 'Komet', icon: '💫', text: 'alle geben eine verdeckte Karte nach links' },
+  pranke: { name: 'Löwenpranke', icon: '🐾', text: 'später die frisch abgelegte Karte schnappen' },
+};
+const MODE = {
+  easy: { name: 'Einfach', who: 'Für Kinder und Großeltern', chips: ['👀 Eigene Karten offen', '💡 Tipps', '↩ Rückgängig', '6 Züge pro Runde'] },
+  normal: { name: 'Normal', who: 'Das Familienspiel', chips: ['🌙 3 Zauberkarten', '🦁 Löwenpaare', '„Brüll!“ beendet', '5 Nächte'] },
+  adv: { name: 'Advanced', who: 'Für Kartenhaie', chips: ['✨ +5 Zauberkarten', '⭐ Sternbild = 10', '🌌 Sternenhimmel-Uhr'] },
+};
+const vn = v => v < 0 ? '−' + (-v) : String(v);
+
+let net = null;          // Host oder Client
+let isHost = false;
+let lobby = null;
+let view = null;
+let status = '';
+let sel = [];            // ausgewählte eigene Kartenindizes
+let lastSeqModal = -1;   // für Rundenende-Modal
+let revealQueue = [];
+let revealTimer = null;
+let modalKind = null;
+let viewN = 0;
+if (window.TS_BROKERS) window.__ls = () => ({ viewN, view, modalKind, uiMode, sel, wishVal }); // nur für lokale Tests
+let prev = null;         // vorherige Sicht (für Animationen)
+let lastFx = null, lastEmote = null, emoOpen = false, prevAim = false;
+let uiMode = null;       // 'pranke' | 'constel' – lokale Auswahl-Modi
+let wishVal = null;      // gewählter Wert beim Wunschruf
+let tipOn = false;       // Einfach: Tipp anzeigen
+// ---------- Profil (bleibt auf dem Gerät) ----------
+function getProf() {
+  let p = null; try { p = JSON.parse(localStorage.getItem('ls-profile') || 'null'); } catch {}
+  if (!p || typeof p.pid !== 'string') {
+    // Avatar, Begleiter und Spruch einmalig aus dem Einhorn-Profil übernehmen (Siege zählen getrennt)
+    let old = null; try { old = JSON.parse(localStorage.getItem('ein-profile') || 'null'); } catch {}
+    p = { pid: (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36)).toLowerCase(), av: Math.floor(Math.random() * AVATARS.length), wins: 0, games: 0, lastGid: null };
+    if (old && typeof old === 'object') { for (const k of ['av', 'pet', 'petName', 'motto', 'preset']) if (old[k] !== undefined) p[k] = old[k]; }
+    localStorage.setItem('ls-profile', JSON.stringify(p));
+  }
+  return p;
+}
+const saveProf = p => localStorage.setItem('ls-profile', JSON.stringify(p));
+const avOf = pr => AVATARS[pr?.av ?? 0] || '🦁';
+const winsBadge = pr => pr && pr.wins ? ` <span class="wins" title="${+pr.wins | 0} Siege">🏆${+pr.wins | 0}</span>` : '';
+// lockiger, weiß-beiger Hund (Lagotto-Romagnolo-Art)
+const LAGOTTO = `<svg viewBox="0 0 44 36" aria-hidden="true"><g fill="#f4e8d4" stroke="#d9c39c" stroke-width=".7">
+  <circle cx="12" cy="22" r="6"/><circle cx="18" cy="19" r="6"/><circle cx="25" cy="20" r="6"/><circle cx="14" cy="27" r="5"/><circle cx="22" cy="26" r="6"/><circle cx="8" cy="18" r="3.5"/>
+  <rect x="10" y="26" width="5" height="9" rx="2.5"/><rect x="22" y="26" width="5" height="9" rx="2.5"/><circle cx="5" cy="15" r="3"/></g>
+  <g fill="#ecdcc0" stroke="#d4bb92" stroke-width=".7"><circle cx="31" cy="13" r="7.5"/><circle cx="36" cy="10" r="4.5"/><circle cx="27" cy="8" r="4.5"/><circle cx="33" cy="6" r="4"/></g>
+  <g fill="#e2cca8"><circle cx="26" cy="15" r="3.4"/><circle cx="25" cy="19" r="3"/></g>
+  <ellipse cx="38" cy="15.5" rx="4.6" ry="3.8" fill="#f7eedf"/><circle cx="41.5" cy="14.5" r="1.8" fill="#4a3528"/>
+  <circle cx="33.5" cy="11.5" r="1.4" fill="#3a2a20"/><circle cx="33.9" cy="11.1" r=".45" fill="#fff"/>
+  <path d="M38 18 q1.6 2.6 3 0" fill="#ff9ec8"/><g fill="#fbf3e6" opacity=".8"><circle cx="17" cy="17" r="1.6"/><circle cx="23" cy="17" r="1.4"/><circle cx="30" cy="9" r="1.3"/></g></svg>`;
+// kleiner Löwe (Begleiter)
+const LION = `<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#f08a5a">${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle cx="${(20 + Math.cos(a) * 12).toFixed(1)}" cy="${(21 + Math.sin(a) * 12).toFixed(1)}" r="6"/>`; }).join('')}<circle cx="20" cy="21" r="13"/></g>
+  <circle cx="11" cy="10" r="3.6" fill="#f7c47e"/><circle cx="29" cy="10" r="3.6" fill="#f7c47e"/><circle cx="20" cy="21" r="10.5" fill="#ffdca6"/>
+  <ellipse cx="20" cy="26" rx="5.5" ry="4" fill="#fff1dc"/><path d="M18 23.5 L22 23.5 L20 26Z" fill="#e88a9a"/>
+  <circle cx="16" cy="19" r="1.7" fill="#4a3220"/><circle cx="24" cy="19" r="1.7" fill="#4a3220"/><circle cx="16.5" cy="18.4" r=".6" fill="#fff"/><circle cx="24.5" cy="18.4" r=".6" fill="#fff"/>
+  <ellipse cx="13.5" cy="24" rx="2.2" ry="1.3" fill="#ffb8a8" opacity=".7"/><ellipse cx="26.5" cy="24" rx="2.2" ry="1.3" fill="#ffb8a8" opacity=".7"/></svg>`;
+const petIcon = p => p === 'lagotto' ? LAGOTTO : p === 'lion' ? LION : p;
+const petOf = pr => { const p = PETS[pr?.pet | 0]; if (!p) return '';
+  const t = pr.petName ? ` title="${esc(pr.petName)}"` : '';
+  return ` <span class="pet"${t}>${petIcon(p)}${pr.petName ? `<small>${esc(pr.petName)}</small>` : ''}</span>`; };
+const mottoOf = pr => pr?.motto ? `<span class="motto">„${esc(pr.motto)}“</span>` : '';
+// aufgeräumtes Namensschild: Avatar-Blase (mit Online-Punkt und Begleiter-Plakette), Name, darunter der Spruch
+const petBadge = pr => { const p = PETS[pr?.pet | 0]; return p ? `<span class="pbadge" title="${esc(pr.petName || '')}">${petIcon(p)}</span>` : ''; };
+const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate">
+  <span class="pav">${avOf(pr)}${petBadge(pr)}${dot !== undefined ? `<i class="pdot ${dot ? 'on' : ''}"></i>` : ''}</span>
+  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? '<em>du</em>' : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}mit ${esc(pr.petName)}` : ''}</span>` : ''}</span>
+  ${pts !== undefined ? `<span class="ppts">${pts}</span>` : ''}</span>`;
+const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}${petOf(v.profs?.[pi])}`;
+// Voreinstellungen für bestimmte Mitspieler (Namen nur als Prüfsumme gespeichert); jeder kann sie danach ändern
+const PRESETS = {
+  d5f326d43f9f694a: { pet: 1, petName: 'Flocke', motto: 'Beste Schwiegermutter der Welt', hello: 'Hallo! Flocke ist an deiner Seite 🐶' },
+  '57dfea2eca1e244d': { pet: PETS.indexOf('lion'), hello: 'Dein Löwe ist an deiner Seite 🦁' },
+  f57e385f1ce2d615: { pet: PETS.indexOf('lion'), hello: 'Dein Löwe ist an deiner Seite 🦁' },
+  '9258e73359fa2a87': { av: AVATARS.indexOf('👸'), motto: 'Die beste Gewinnerin aller Zeiten', hello: 'Hallo, Prinzessin! 👸✨' },
+};
+async function applyPreset(name) {
+  try {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('einhorn-gast|' + name.trim().toLowerCase()));
+    const h = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+    const pre = PRESETS[h], p = getProf();
+    if (!pre || p.preset === h) return false;
+    const { hello, ...fields } = pre; Object.assign(p, fields, { preset: h }); saveProf(p); toast(hello); return true;
+  } catch { return false; }
+}
+// Kurzes Vibrieren (Android per Vibration-API; iPhone ab iOS 18 über den Schalter-Trick, sonst stumm)
+let hapticEl = null;
+function buzz(ms = 40) {
+  try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch {}
+  try {
+    if (!hapticEl) {
+      hapticEl = document.createElement('label'); hapticEl.style.cssText = 'position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none';
+      hapticEl.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(hapticEl);
+    }
+    hapticEl.click();
+  } catch {}
+}
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const $fx = document.getElementById('fx');
+
+// ---------- Effekte ----------
+function fxBanner(text, kind = '') {
+  if (reduced.matches) return;
+  const b = document.createElement('div');
+  b.className = 'banner ' + kind; b.textContent = text;
+  $fx.appendChild(b); setTimeout(() => b.remove(), 2000);
+}
+function fxBurst() {
+  if (reduced.matches) return;
+  const b = document.createElement('div'); b.className = 'burst';
+  $fx.appendChild(b); setTimeout(() => b.remove(), 1200);
+}
+const PASTEL = ['#ffb3c7', '#ffcfa8', '#fff0a8', '#c4f0b8', '#b3e4f7', '#c3c3ff', '#e3c2ff', '#ff9ecf'];
+function fxConfetti(n = 70) {
+  if (reduced.matches) return;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('div');
+    const star = i % 7 === 0;
+    c.className = 'confetti' + (star ? ' star' : '');
+    if (star) c.textContent = ['✨', '⭐', '🌠', '🦁', '💛'][i % 5];
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = PASTEL[i % PASTEL.length];
+    c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
+    c.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+    c.style.animationDuration = (2.2 + Math.random() * 2) + 's';
+    c.style.animationDelay = Math.random() * .6 + 's';
+    $fx.appendChild(c); setTimeout(() => c.remove(), 5000);
+  }
+  document.body.classList.add('party'); setTimeout(() => document.body.classList.remove('party'), 2600);
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+function toast(msg, ms = 2600) {
+  $toast.textContent = msg;
+  $toast.classList.remove('hidden');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $toast.classList.add('hidden'), ms);
+}
+
+// ---------- Karten ----------
+const isFace = c => c && (c.v !== undefined && c.v !== null || c.m);
+function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
+  if (delay) attrs += ` style="animation-delay:${delay}ms"`;
+  if (!c) return `<div class="card empty ${cls}" ${attrs}></div>`;
+  let inner;
+  if (!isFace(c)) inner = `<div class="card back ${cls}" ${attrs}>${cardMarkup(null)}</div>`;
+  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} aria-label="${esc(c.m ? cardName(c) : 'Karte ' + vn(c.v))}">${cardMarkup(c)}</div>`;
+  return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
+}
+const lionSVG = (mood = 'happy', s = 1.6) => `<svg viewBox="0 0 200 200" aria-hidden="true">${lionHead(100, 104, s, mood)}</svg>`;
+
+// ---------- Startseite ----------
+function modeCards(cur, attr = 'data-mode') {
+  const ic = { easy: lionSVG('happy', 1.25), normal: lionSVG('wink', 1.45), adv: lionSVG('roar', 1.3) };
+  return Object.entries(MODE).map(([k, m]) => `<button class="mode glass ${k} ${cur === k ? 'on' : ''}" ${attr}="${k}" aria-pressed="${cur === k}">
+    <span class="mic ${k}">${ic[k]}</span><span class="mtx"><b>${m.name}</b><small>${m.who}</small><span class="chips">${m.chips.map(c => `<i>${c}</i>`).join('')}</span></span></button>`).join('');
+}
+const getMode = () => { const m = localStorage.getItem('ls-mode'); return MODE[m] ? m : 'normal'; };
+function home(prefillCode = '') {
+  view = null; lobby = null; net = null; isHost = false; closeModal(); uiMode = null;
+  const name = localStorage.getItem('ls-name') || localStorage.getItem('ts-name') || '';
+  const prof = getProf();
+  const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+  const saved = jget('ls-host'), last = jget('ls-last');
+  const mode = getMode();
+  $app.innerHTML = `<div class="home">
+    <div class="hero"><div class="hlogo">${lionSVG('wink', 1.35)}</div><h1 class="ltitle">Lionstar</h1><div class="claim">Wünsch dir was – und halt deine Summe tief.</div></div>
+    <div class="panel"><label class="muted" for="nm">Dein Profil</label>
+      <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
+      <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}${petOf(prof)}</div>
+      ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
+      <button class="sec small" id="pedit">✏️ Avatar, Begleiter und Spruch</button></div>
+    <div class="modes">${modeCards(mode)}</div>
+    <div class="panel"><button id="create" class="go">Raum erstellen · ${MODE[mode].name}</button></div>
+    <div class="panel"><label class="muted" for="code">Raumcode</label>
+      <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(prefillCode)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">Beitreten</button></div></div>
+    ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">Du warst Gastgeber von Raum <b>${esc(saved.code)}</b>.</div><button id="resume" class="sec">Spiel als Gastgeber fortsetzen</button></div>` : ''}
+    ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">Wieder Raum ${esc(last.code)} beitreten</button></div>` : ''}
+    <button id="rules" class="sec">Spielregeln</button>
+    <div class="muted" style="text-align:center">Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.</div>
+  </div>`;
+  $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    localStorage.setItem('ls-mode', b.dataset.mode);
+    $app.querySelectorAll('[data-mode]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    document.getElementById('create').textContent = `Raum erstellen · ${MODE[b.dataset.mode].name}`;
+  });
+  const getName = () => {
+    const n = document.getElementById('nm').value.trim();
+    if (!n) { toast('Bitte gib deinen Namen ein.'); return null; }
+    localStorage.setItem('ls-name', n); return n;
+  };
+  const reHome = () => { const n = document.getElementById('nm')?.value; home(prefillCode); if (n !== undefined) document.getElementById('nm').value = n; };
+  const editProf = () => {
+    const p = getProf();
+    openModal(`<h2>Dein Profil</h2>
+      <h3>Avatar</h3><div class="avgrid">${AVATARS.map((a, i) => `<button class="sec ${i === p.av ? 'on' : ''}" data-av="${i}">${a}</button>`).join('')}</div>
+      <h3>Begleiter an deiner Seite</h3><div class="avgrid pets">${PETS.map((a, i) => `<button class="sec ${i === (p.pet | 0) ? 'on' : ''}" data-pet="${i}" aria-label="${i ? 'Begleiter ' + i : 'Kein Begleiter'}">${i === 0 ? '–' : petIcon(a)}</button>`).join('')}</div>
+      <input id="petn" maxlength="16" placeholder="Name des Begleiters (z. B. Flocke)" value="${esc(p.petName || '')}">
+      <h3>Dein Spruch</h3><input id="mot" maxlength="44" placeholder="z. B. Unschlagbar seit 1999" value="${esc(p.motto || '')}">
+      <div class="chips">${['Die immer gewinnt', 'Glücksfee 🍀', 'Kartenhai 🦈', 'Löwenherz 🦁'].map(t => `<button class="sec chip" data-mot="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <button id="pdone">Fertig</button>`);
+    const mark = (sel, val, attr) => $modal.querySelectorAll(sel).forEach(x => x.classList.toggle('on', +x.dataset[attr] === val));
+    $modal.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { p.av = +b.dataset.av; mark('[data-av]', p.av, 'av'); });
+    $modal.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => { p.pet = +b.dataset.pet; mark('[data-pet]', p.pet, 'pet'); });
+    $modal.querySelectorAll('[data-mot]').forEach(b => b.onclick = () => { document.getElementById('mot').value = b.dataset.mot; });
+    document.getElementById('pdone').onclick = () => {
+      p.petName = document.getElementById('petn').value.trim().slice(0, 16); p.motto = document.getElementById('mot').value.trim().slice(0, 44);
+      saveProf(p); closeModal(); reHome();
+    };
+  };
+  document.getElementById('av').onclick = editProf;
+  document.getElementById('pedit').onclick = editProf;
+  let presetT = 0;
+  document.getElementById('nm').addEventListener('input', e => { clearTimeout(presetT); presetT = setTimeout(() => showPreset(e.target.value), 350); });
+  const showPreset = async val => {
+    if (!(await applyPreset(val))) return;
+    const p = getProf(), av = document.getElementById('av'); if (av) av.textContent = avOf(p);
+    const st = document.querySelector('.pstat'); if (st) st.innerHTML = `🏆 ${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${p.games} ${p.games === 1 ? 'Spiel' : 'Spiele'}${petOf(p)}`;
+    document.querySelector('.pmotto')?.remove(); if (p.motto) st?.insertAdjacentHTML('afterend', `<div class="pmotto">${mottoOf(p)}</div>`);
+  };
+  document.getElementById('create').onclick = async () => { const n = getName(); if (!n) return; await applyPreset(n); startHost({ name: n, prof: getProf(), opts: { mode: getMode(), nights: +(localStorage.getItem('ls-nights') || 5) } }); };
+  document.getElementById('join').onclick = async () => {
+    const n = getName(); if (!n) return; await applyPreset(n);
+    const code = document.getElementById('code').value.trim().toUpperCase();
+    if (!CODE_RE.test(code)) return toast('Ungültiger Code: 5 Zeichen, nur Buchstaben und Ziffern 2–9 (ohne I, L, O).');
+    startClient(code, n);
+  };
+  document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: getProf() }));
+  document.getElementById('rejoin')?.addEventListener('click', () => { const n = getName(); if (n) startClient(last.code, n); });
+  document.getElementById('rules').onclick = () => showRules();
+}
+
+const handlers = {
+  onStatus: s => { status = s; renderStatus(); },
+  onLobby: l => { if (!net) return; lobby = l; if (!l.started) renderLobby(); },
+  onView: v => { if (!net) return; view = v; viewN++; render(); },
+  onReveal: r => { revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
+  onError: e => toast(e),
+  onFatal: e => { toast(e, 4000); localStorage.removeItem('ls-last'); home(); },
+  onOutdated: (ver, code) => {
+    net = null; home();
+    openModal(`<h2>✨ Neue Version</h2><div>Der Gastgeber spielt mit einer neueren Version von Lionstar. Damit du alle Zauber und Animationen hast, lade kurz neu.</div>
+      <div class="row"><button id="mok">↻ Jetzt neu laden</button></div>`);
+    document.getElementById('mok').onclick = () => reloadFresh(code);
+  },
+  onHostOld: () => toast('Der Gastgeber hat eine ältere Version – bitte beim Gastgeber die Seite neu laden.', 6000),
+};
+
+async function reloadFresh(code) {
+  try { const r = await navigator.serviceWorker?.getRegistration(); await Promise.race([r?.update(), new Promise(res => setTimeout(res, 2500))]); } catch {}
+  location.replace(location.pathname + (code ? '?r=' + code : '') + location.hash);
+}
+
+function startHost(opts) {
+  isHost = true;
+  net = new Host(handlers, opts);
+  history.replaceState(null, '', location.pathname);
+  renderLobby();
+}
+function startClient(code, name) {
+  isHost = false;
+  localStorage.setItem('ls-last', JSON.stringify({ code }));
+  net = new Client(handlers, { code, name, prof: getProf(), fp: code === pre ? preFp : null });
+  history.replaceState(null, '', location.pathname);
+  $app.innerHTML = `<div class="home"><h2>Raum ${esc(code)}</h2><div class="statusline" id="st">Verbinde …</div><button class="sec" id="back">Zurück</button></div>`;
+  document.getElementById('back').onclick = leave;
+}
+
+function leave() {
+  const go = () => { if (isHost) net?.close(); else { net?.close(); localStorage.removeItem('ls-last'); } home(); };
+  if (isHost && view && view.phase !== 'gameOver') return confirmModal('Raum schließen?', 'Das Spiel endet für alle Mitspieler.', 'Schließen', go);
+  go();
+}
+
+function renderStatus() {
+  const el = document.getElementById('st');
+  if (el) { el.textContent = status === 'online' ? 'verbunden' : status; el.classList.toggle('bad', status !== 'online'); }
+}
+
+// ---------- Lobby ----------
+function renderLobby() {
+  if (view) return;
+  const code = lobby?.code || net?.code || '…';
+  const players = lobby?.players || [];
+  const opts = lobby?.opts || net?.opts || { mode: 'normal', nights: 5 };
+  const link = `${BASE_URL}?r=${code}${net?.fp ? '#h=' + net.fp : ''}`;
+  $app.innerHTML = `<div class="home">
+    <h2>Raum</h2>
+    <div class="panel"><div class="code">${esc(code)}</div>
+      <div class="muted" style="text-align:center">Code an deine Freunde schicken – oder den Link teilen.</div>
+      <button id="share" class="sec">Einladungslink teilen</button></div>
+    <div class="panel"><div class="muted">Spielart</div>
+      ${isHost ? `<div class="modes small">${modeCards(opts.mode, 'data-lmode')}</div>
+        ${opts.mode !== 'easy' ? `<div class="row nights"><span class="muted">Länge:</span><button class="sec ${opts.nights === 5 ? 'on' : ''}" data-nights="5">5 Nächte</button><button class="sec ${opts.nights === 8 ? 'on' : ''}" data-nights="8">8 Nächte</button></div>` : '<div class="muted">3 Runden, je 6 Züge</div>'}`
+      : `<div class="lmode"><b>${MODE[opts.mode].name}</b> · ${MODE[opts.mode].who}${opts.mode !== 'easy' ? ` · ${opts.nights} Nächte` : ' · 3 Runden'}</div>`}</div>
+    <div class="panel"><div class="muted">Spieler (${players.length}/5)</div>
+      <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? '<span class="host">Gastgeber</span>' : '' })}
+      ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
+    ${isHost ? `<button id="start" class="go" ${players.length < 2 ? 'disabled' : ''}>Spiel starten</button>` : `<div class="muted" style="text-align:center">Warte, bis der Gastgeber startet …</div>`}
+    <div class="statusline" id="st"></div>
+    <button class="sec" id="back">${isHost ? 'Raum schließen' : 'Raum verlassen'}</button>
+  </div>`;
+  renderStatus();
+  document.getElementById('share').onclick = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: APP, text: `Spiel Lionstar mit! Raumcode: ${code}`, url: link });
+      else { await navigator.clipboard.writeText(link); toast('Link kopiert'); }
+    } catch {}
+  };
+  $app.querySelectorAll('[data-lmode]').forEach(b => b.onclick = () => { localStorage.setItem('ls-mode', b.dataset.lmode); net.setOpts({ ...opts, mode: b.dataset.lmode }); });
+  $app.querySelectorAll('[data-nights]').forEach(b => b.onclick = () => { localStorage.setItem('ls-nights', b.dataset.nights); net.setOpts({ ...opts, nights: +b.dataset.nights }); });
+  document.getElementById('start')?.addEventListener('click', () => net.start());
+  document.getElementById('back').onclick = leave;
+  $app.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => net.kick(b.dataset.kick));
+}
+
+// ---------- Spieltisch ----------
+function send(action) { sel = []; net.send(action); }
+
+// ---------- Zauber-Effekte für Aktionen der Mitspieler ----------
+const $card = (p, c) => document.querySelector(`.card[data-p="${p}"][data-c="${c}"]`);
+const $seat = p => document.querySelector(`[data-p="${p}"].opp, [data-p="${p}"].mine`);
+// Positionen vor dem Neuzeichnen merken, damit Karten von ihrem alten Platz losfliegen können
+let oldRects = new Map();
+function snapRects() {
+  oldRects = new Map();
+  document.querySelectorAll('.card[data-p][data-c]').forEach(el => oldRects.set(`c${el.dataset.p}:${el.dataset.c}`, el.getBoundingClientRect()));
+  for (const [k, q] of [['deck', '.pile.deck .card'], ['disc', '.pile.disc .card'], ['drawn', '.drawnbox .card']]) { const el = document.querySelector(q); if (el) oldRects.set(k, el.getBoundingClientRect()); }
+}
+// Rechteck ohne laufende CSS-Transformationen (z. B. Einflip-Animation), Mittelpunkt bleibt
+const rectOf = x => {
+  if (!x) return null;
+  if (!(x instanceof Element)) return x;
+  const r = x.getBoundingClientRect(), w = x.offsetWidth || r.width, h = x.offsetHeight || r.height;
+  return { left: r.left + r.width / 2 - w / 2, top: r.top + r.height / 2 - h / 2, width: w, height: h };
+};
+const ctr = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+
+function glitter(el, n = 14, emoji = '') {
+  if (el instanceof Element && !el.isConnected) return;
+  const r = rectOf(el);
+  if (!r || reduced.matches) return;
+  if (el instanceof Element) { el.classList.remove('zap'); void el.offsetWidth; el.classList.add('zap'); setTimeout(() => el.classList.remove('zap'), 1600); }
+  const c = ctr(r);
+  n = Math.ceil(n * .6);
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('div'); s.className = 'spark';
+    s.textContent = ['✦', '✧', '⋆', '✨'][i % 4];
+    s.style.left = c.x + 'px'; s.style.top = c.y + 'px';
+    s.style.color = PASTEL[i % PASTEL.length];
+    const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * Math.max(40, r.width * .9);
+    s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+    s.style.animationDelay = Math.random() * .25 + 's';
+    $fx.appendChild(s); setTimeout(() => s.remove(), 1500);
+  }
+  if (emoji) fxIcon(c.x, c.y, emoji);
+}
+function fxIcon(x, y, emoji, cls = '') {
+  const b = document.createElement('div'); b.className = 'fxicon ' + cls; b.textContent = emoji;
+  b.style.left = x + 'px'; b.style.top = y + 'px';
+  $fx.appendChild(b); setTimeout(() => b.remove(), 2000);
+}
+// Zielkarte bis zur Landung ausblenden, dann mit Schwung erscheinen lassen
+function hideUntil(el, ms) {
+  if (!(el instanceof Element) || !el.classList.contains('card') || reduced.matches) return;
+  // nach einem Neuzeichnen dieselbe Karte im neuen DOM wiederfinden
+  const p = el.dataset.p, c = el.dataset.c, sel2 = el.closest('.pile.disc') ? '.pile.disc .card' : el.closest('.drawnbox') ? '.drawnbox .card' : null;
+  const find = () => el.isConnected ? el : p !== undefined ? $card(p, c) : sel2 ? document.querySelector(sel2) : null;
+  el.style.opacity = '0';
+  setTimeout(() => { el.style.opacity = ''; const n = find(); if (n) { n.style.opacity = ''; impact(n); } }, ms);
+}
+// Aufprall: Karte knallt auf ihren Platz, Druckwelle, Feenstaub wirbelt hoch, Nachbarkarten wackeln wie eine Welle
+function impact(el) {
+  if (!(el instanceof Element) || !el.isConnected || reduced.matches) return;
+  el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); setTimeout(() => el.classList.remove('land'), 700);
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, by = r.top + r.height * .85;
+  const ring = document.createElement('div'); ring.className = 'shock';
+  ring.style.left = cx + 'px'; ring.style.top = (r.top + r.height / 2) + 'px'; ring.style.width = ring.style.height = r.width * 1.1 + 'px';
+  $fx.appendChild(ring); setTimeout(() => ring.remove(), 800);
+  for (let i = 0; i < 12; i++) {
+    const d = document.createElement('div'); d.className = 'dust';
+    const side = i % 2 ? 1 : -1, sp = .3 + Math.random();
+    d.style.left = (cx + side * Math.random() * r.width * .3) + 'px'; d.style.top = by + 'px';
+    const c = RAINBOW[i % RAINBOW.length]; d.style.setProperty('--c', c);
+    d.style.setProperty('--dx', side * (20 + sp * r.width * .9) + 'px'); d.style.setProperty('--dy', -(10 + Math.random() * r.height * .7) + 'px');
+    d.style.setProperty('--s', (4 + Math.random() * 7) + 'px'); d.style.animationDelay = Math.random() * .08 + 's';
+    $fx.appendChild(d); setTimeout(() => d.remove(), 1200);
+  }
+  const hand = el.closest('.hand, .piles');
+  if (hand) {
+    const cards = [...hand.querySelectorAll('.card')], i0 = cards.indexOf(el);
+    cards.forEach((c, i) => { if (c === el) return; const k = Math.abs(i - i0);
+      c.style.setProperty('--wd', (k * 70) + 'ms'); c.style.setProperty('--wa', Math.max(1, 5 - k * 1.5) + 'px');
+      c.classList.remove('wave'); void c.offsetWidth; c.classList.add('wave'); setTimeout(() => c.classList.remove('wave'), 900 + k * 70); });
+  }
+}
+const backImg = () => `<div class="card back" style="--card-w:100%;width:100%">${cardMarkup(null)}</div>`;
+const faceImg = c => !isFace(c) ? backImg() : `<div class="card face" style="--card-w:100%;width:100%">${cardMarkup(c)}</div>`;
+// Karte fliegt im Bogen; optional dreht sie sich unterwegs um (endHtml) und zieht eine Glitzerspur
+function fly(from, to, html, ms = 800, { endHtml = null, arc = 1, delay = 0, hide = true } = {}) {
+  const a = rectOf(from), b = rectOf(to);
+  if (!a || !b || reduced.matches) return;
+  if (hide === true) hideUntil(to, delay + ms);
+  setTimeout(() => {
+    if (hide === 'late') hideUntil(to, ms);
+    const w = Math.min(Math.max(a.width, b.width), 96);
+    const g = document.createElement('div'); g.className = 'flyer';
+    g.innerHTML = `<div class="fin">${html}</div>`; g.style.width = w + 'px';
+    const ca = ctr(a), cb = ctr(b);
+    g.style.left = (ca.x - w / 2) + 'px'; g.style.top = (ca.y - w * .725) + 'px';
+    $fx.appendChild(g);
+    const dx = cb.x - ca.x, dy = cb.y - ca.y, dist = Math.hypot(dx, dy);
+    const lift = Math.min(120, 30 + dist * .25) * arc, sa = a.width / w, sb = b.width / w, rot = dx > 0 ? 14 : -14;
+    g.animate([
+      { transform: `translate(0,0) scale(${sa}) rotate(0)` },
+      { transform: `translate(0,-14px) scale(${sa * 1.12}) rotate(0)`, offset: .14 },
+      { transform: `translate(${dx * .5}px,${dy * .5 - lift}px) scale(1.25) rotate(${rot}deg)`, offset: .55 },
+      { transform: `translate(${dx}px,${dy}px) scale(${sb}) rotate(0)` }], { duration: ms, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+    if (endHtml) {
+      const fin = g.firstChild;
+      fin.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(1)', offset: .3 }, { transform: 'scaleX(0)', offset: .5 }, { transform: 'scaleX(1)', offset: .7 }, { transform: 'scaleX(1)' }], { duration: ms });
+      setTimeout(() => { fin.innerHTML = endHtml; }, ms * .5);
+    }
+    const trail = setInterval(() => {
+      const r = g.getBoundingClientRect(); const s = document.createElement('div');
+      s.className = 'trail'; s.textContent = ['✦', '✧', '⋆'][Math.random() * 3 | 0];
+      s.style.left = (r.left + r.width * (.2 + Math.random() * .6)) + 'px'; s.style.top = (r.top + r.height * (.3 + Math.random() * .5)) + 'px';
+      s.style.color = PASTEL[Math.random() * PASTEL.length | 0];
+      $fx.appendChild(s); setTimeout(() => s.remove(), 900);
+    }, 110);
+    setTimeout(() => { clearInterval(trail); g.remove(); glitter(to, 10); }, ms);
+  }, delay);
+}
+// Karte anheben und leuchten lassen (wird gerade angesehen / getauscht)
+function liftCard(el, ms = 1700, cls = 'lifted') {
+  if (!(el instanceof Element) || !el.isConnected || reduced.matches) return;
+  el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms);
+}
+// Aktionskarte groß in der Mitte zeigen
+// Zauberkarte groß in der Mitte zeigen
+function spotlight(fromRect, card, ab, sub) {
+  if (reduced.matches) return;
+  const d = document.createElement('div'); d.className = 'spot';
+  d.innerHTML = `<div class="rays"></div><div class="spotcard">${faceImg(card)}</div><div class="spott">${AB[ab]?.icon || '✨'} ${esc(AB[ab]?.name || '')}!</div><div class="spots">${esc(sub)}</div>`;
+  $fx.appendChild(d);
+  const c = d.querySelector('.spotcard');
+  const r = c.getBoundingClientRect(), f = rectOf(fromRect) || r;
+  const dx = ctr(f).x - ctr(r).x, dy = ctr(f).y - ctr(r).y, sc = f.width / r.width;
+  c.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sc}) rotateY(0)` }, { transform: 'translate(0,0) scale(1.08) rotateY(360deg)', offset: .3 },
+    { transform: 'translate(0,0) scale(1)', offset: .4 }, { transform: 'translate(0,0) scale(1)', offset: .82 }, { transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: .3 }],
+    { duration: 2000, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+  setTimeout(() => glitter(c, 10), 500);
+  setTimeout(() => d.remove(), 2000);
+}
+
+// ---------- Regenbogenbrücke: Karte oder Symbol schwebt magisch darüber ----------
+const RAINBOW = ['#ff6b8b', '#ffa05e', '#ffd84d', '#7fdc8a', '#5ec8f2', '#8b8bff', '#c77dff'];
+let rbId = 0;
+function rainbowBridge(from, to, ms = 2600) {
+  const a = rectOf(from), b = rectOf(to);
+  if (!a || !b || reduced.matches) return null;
+  const A = ctr(a), B = ctr(b);
+  const dist = Math.hypot(B.x - A.x, B.y - A.y);
+  const h = Math.min(innerHeight * .28, 50 + dist * .45);
+  const mx = (A.x + B.x) / 2, my = Math.min(A.y, B.y) - h;
+  const d = `M${A.x},${A.y} Q${mx},${my} ${B.x},${B.y}`;
+  const id = 'rb' + (++rbId);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'rainbow'); svg.setAttribute('width', innerWidth); svg.setAttribute('height', innerHeight);
+  const bands = RAINBOW.map((c, i) => `<path d="${d}" pathLength="1" stroke="${c}" stroke-width="${(RAINBOW.length - i) * 4.2}" />`).join('');
+  svg.innerHTML = `<defs><filter id="${id}g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g class="bands" filter="url(#${id}g)" fill="none" stroke-linecap="round">${bands}<path d="${d}" pathLength="1" stroke="#fff" stroke-width="2.5" opacity=".9"/></g>`;
+  svg.style.animationDuration = ms + 'ms';
+  $fx.appendChild(svg);
+  const path = svg.querySelector('path');
+  const len = path.getTotalLength();
+  // Wolken-Puffs an beiden Enden und Feenstaub entlang des Bogens
+  for (const P of [A, B]) { const c = document.createElement('div'); c.className = 'puff'; c.style.left = P.x + 'px'; c.style.top = P.y + 'px'; c.style.animationDuration = ms + 'ms'; $fx.appendChild(c); setTimeout(() => c.remove(), ms); }
+  const dust = setInterval(() => {
+    const pt = path.getPointAtLength(Math.random() * len);
+    fairy(pt.x + (Math.random() * 30 - 15), pt.y + (Math.random() * 30 - 15));
+  }, 110);
+  setTimeout(() => { clearInterval(dust); svg.remove(); }, ms);
+  return { at: t => path.getPointAtLength(Math.max(0, Math.min(1, t)) * len), len };
+}
+// einzelnes Feenstaub-Körnchen
+function fairy(x, y, big = false) {
+  const s = document.createElement('div'); s.className = 'fairy' + (big ? ' big' : '');
+  s.textContent = Math.random() < .35 ? ['✦', '✧', '⋆', '✨'][Math.random() * 4 | 0] : '';
+  s.style.left = x + 'px'; s.style.top = y + 'px';
+  const c = RAINBOW[Math.random() * RAINBOW.length | 0];
+  s.style.color = c; s.style.setProperty('--c', c);
+  s.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px'); s.style.setProperty('--dy', (Math.random() * 40 + 10) + 'px');
+  $fx.appendChild(s); setTimeout(() => s.remove(), 1300);
+}
+// Karte (oder Symbol) schwebt entlang der Brücke; reverse = von B nach A
+function floatAlong(br, html, { start = 500, ms = 1500, reverse = false, to = null, cls = '', w = 64 } = {}) {
+  if (!br) return;
+  if (to) hideUntil(to, start + ms);
+  setTimeout(() => {
+    const g = document.createElement('div'); g.className = 'floater ' + cls; g.innerHTML = html; g.style.width = w + 'px';
+    $fx.appendChild(g);
+    const t0 = performance.now();
+    const step = now => {
+      let t = (now - t0) / ms; if (t > 1) t = 1;
+      const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const p = br.at(reverse ? 1 - e : e);
+      const bob = Math.sin(t * Math.PI * 3) * 6, sc = 1 + Math.sin(t * Math.PI) * .35, rot = Math.sin(t * Math.PI * 2) * 10;
+      g.style.transform = `translate(${p.x}px, ${p.y + bob}px) translate(-50%, -50%) scale(${sc}) rotate(${rot}deg)`;
+      if (Math.random() < .22) fairy(p.x + (Math.random() * 24 - 12), p.y + (Math.random() * 24 - 12), true);
+      if (t < 1) requestAnimationFrame(step); else { g.remove(); if (to) glitter(to, 12); }
+    };
+    requestAnimationFrame(step);
+  }, start);
+}
+
+
+let spotUntil = 0;
+function playFx(f, v, pv) {
+  // Effekte erst, wenn das Rampenlicht fertig ist – nichts soll sich überschneiden
+  const wait = ['moon', 'leap', 'wunschruf', 'eclipse', 'brueller', 'komet'].includes(f.kind) ? Math.max(0, spotUntil - performance.now()) : 0;
+  if (wait > 30) { setTimeout(() => playFx2(f, v, pv), wait); return; }
+  playFx2(f, v, pv);
+}
+function playFx2(f, v, pv) {
+  const mine = f.p === v.me;
+  const P = v.players[f.p];
+  const deck = document.querySelector('.pile.deck .card'), disc = document.querySelector('.pile.disc .card');
+  const seat = $seat(f.p);
+  const drawnEl = document.querySelector('.drawnbox .card');
+  const old = k => oldRects.get(k);
+  const pubTop = v.discardTop;
+  if (f.kind === 'draw') {
+    const src = f.from === 'deck' ? deck : disc;
+    if (f.from === 'deck') fly(src, drawnEl || seat, backImg(), 850, v.drawn?.v !== undefined ? { endHtml: faceImg(v.drawn) } : {});
+    else fly(old('disc') || src, drawnEl || seat, faceImg(pv?.discardTop), 850);
+    glitter(src, 8);
+  } else if (f.kind === 'discard') {
+    const from = old('drawn') || (mine ? document.querySelector('.piles') : seat);
+    fly(from, disc, faceImg(pubTop), 750, { arc: .6 });
+    if (v.phase === 'ability' && v.turn === f.p && !mine) {
+      spotUntil = performance.now() + 650 + 2000;
+      setTimeout(() => spotlight(disc, pubTop, v.ability, `${P.name}: ${AB[v.ability].text}`), 650);
+    }
+  } else if (f.kind === 'magic') {
+    // Zauberkarte vom Stapel: für alle groß zeigen
+    spotUntil = performance.now() + 2000;
+    spotlight(deck, { m: f.m }, f.m, mine ? `Du: ${AB[f.m].text}` : `${P.name}: ${AB[f.m].text}`);
+    buzz(30);
+  } else if (f.kind === 'exchange') {
+    const src = f.from === 'deck' || f.from === 'wish' ? (old('drawn') || deck) : (old('drawn') || old('disc') || disc);
+    const tgt = $card(f.p, f.i);
+    const nc = v.players[f.p].cards[f.i];
+    const newHtml = isFace(nc) ? faceImg(nc) : (mine && pv?.drawn?.v !== undefined ? faceImg(pv.drawn) : backImg());
+    fly(old(`c${f.p}:${f.i}`) || tgt, disc, backImg(), 800, { endHtml: faceImg(pubTop), arc: -.7 });
+    fly(src, tgt, newHtml, 850, { endHtml: isFace(nc) || v.mode === 'easy' && mine ? null : backImg(), delay: 380 });
+  } else if (f.kind === 'startUp') {
+    setTimeout(() => glitter($card(f.p, f.i), 10), 200);
+  } else if (f.kind === 'moon') {
+    const c = $card(f.tp, f.ti);
+    const br = rainbowBridge(disc, c, 2600);
+    floatAlong(br, '<span>🌙</span>', { start: 450, ms: 1300, cls: 'orb' });
+    setTimeout(() => { liftCard(c, 1600, 'peeking'); glitter(c, 16); }, 1750);
+    if (!mine && f.tp === v.me) fxBanner(`🌙 ${P.name} deckt deine Karte ${f.ti + 1} auf`, 'soft');
+  } else if (f.kind === 'leap' || (f.kind === 'wunschruf' && !f.miss)) {
+    const a = $card(f.p, f.own), b = $card(f.tp, f.ti);
+    const ra = old(`c${f.p}:${f.own}`) || rectOf(a), rb2 = old(`c${f.tp}:${f.ti}`) || rectOf(b);
+    const br = rainbowBridge(ra, rb2, 3000);
+    const w = Math.min(ra?.width || 60, 80);
+    floatAlong(br, faceImg(v.players[f.tp].cards[f.ti]), { start: 500, ms: 1700, to: b, w, cls: 'cardfloat' });
+    floatAlong(br, faceImg(v.players[f.p].cards[f.own]), { start: 500, ms: 1700, reverse: true, to: a, w, cls: 'cardfloat' });
+    if (f.kind === 'wunschruf') fxBanner(`✨ ${mine ? 'Du bekommst' : P.name + ' bekommt'} die ${vn(f.val)} von ${v.players[f.tp].name}`, 'soft');
+    else if (!mine && f.tp === v.me) fxBanner(`🐾 ${P.name} tauscht mit deiner offenen Karte ${f.ti + 1}`, 'soft');
+  } else if (f.kind === 'wunschruf') {
+    fxBanner(`✨ ${mine ? 'Du wünschst' : P.name + ' wünscht'} dir eine ${vn(f.val)} – niemand hat sie`, 'soft');
+  } else if (f.kind === 'wish2') {
+    glitter(deck, 14, '🌠');
+    if (!mine) fxBanner(`🌠 ${P.name} zieht 2 Karten und behält eine`, 'soft');
+  } else if (f.kind === 'brueller') {
+    fxBanner('🦁 Alle decken eine Karte auf!');
+    for (const [pi, i] of Object.entries(f.picks || {})) setTimeout(() => { const c = $card(+pi, i); liftCard(c, 1400, 'peeking'); glitter(c, 12); }, 200);
+  } else if (f.kind === 'komet') {
+    fxBanner('💫 Komet! Jede Karte wandert eine Person weiter');
+    (f.ring || []).forEach((pi, k) => setTimeout(() => { const c = $card(pi, f.picks[k]); glitter(c, 12, '💫'); liftCard(c, 1200, 'peeking'); }, 150 + k * 180));
+  } else if (f.kind === 'eclipse') {
+    const s = $seat(f.tp);
+    s?.classList.add('eclipsed'); setTimeout(() => s?.classList.remove('eclipsed'), 2200);
+    fxBanner(`🌑 Mondfinsternis bei ${f.tp === v.me ? 'dir' : v.players[f.tp].name}!`, 'soft');
+  } else if (f.kind === 'pranke') {
+    const tgt = $card(f.p, f.i);
+    fly(old('disc') || disc, tgt, faceImg(v.players[f.p].cards[f.i]), 800);
+    fxBanner(`🐾 ${mine ? 'Du schnappst' : P.name + ' schnappt'} dir die Ablage!`, 'soft');
+  } else if (f.kind === 'constellation') {
+    if (f.ok) { fxBanner(`⭐ Sternbild! ${mine ? 'Du hast' : P.name + ' hat'} jetzt ${P.cards.length} Karten`); glitter(seat, 20, '⭐'); }
+    else { seat?.classList.add('shake'); fxBanner(`⭐ Kein Sternbild – die Karten bleiben offen`, 'soft'); }
+  } else if (f.kind === 'dark') {
+    fxBanner('🌌 Der Sternenhimmel ist dunkel – letzte Runde!', 'big');
+  } else if (f.kind === 'call') {
+    callShow(v);
+  }
+}
+const EMO_FX = ['✨', '💛', '⭐', '🌠', '💫'];
+// Große Ansage für alle, wenn jemand brüllt
+function callShow(v) {
+  buzz([80, 60, 80, 60, 160]);
+  const me = v.caller === v.me;
+  const d = document.createElement('div'); d.className = 'callfx';
+  d.innerHTML = `<div class="cuni lionroar">${lionSVG('roar', 1.5)}</div><div class="cwow">${me ? 'Du brüllst' : esc(v.players[v.caller].name) + ' brüllt'}</div><div class="cname">BRÜLL!</div>
+    <div class="csub">Jetzt hat ${me ? 'jeder andere' : 'jeder'} nur noch einen Zug ✨</div>`;
+  $fx.appendChild(d); setTimeout(() => d.remove(), 3800);
+  fxBurst(); fxConfetti(70);
+}
+function showEmote(em, v) {
+  const seat = $seat(em.p); if (!seat) return;
+  const r = seat.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 60);
+  const e = EMOTES[em.e] || '';
+  const b = document.createElement('div'); b.className = 'emote';
+  b.innerHTML = `<i class="halo"></i><span>${e}</span><small>${esc(v.players[em.p]?.name || '')}</small>`;
+  b.style.left = x + 'px'; b.style.top = y + 'px';
+  document.body.appendChild(b); setTimeout(() => b.remove(), 2800);
+  if (reduced.matches) return;
+  glitter({ left: x - 40, top: y - 40, width: 80, height: 80 }, 16);
+  // kleine Kopien steigen mit Glitzer auf
+  for (let i = 0; i < 6; i++) {
+    const m = document.createElement('div'); m.className = 'emomini';
+    m.textContent = i % 2 ? e : EMO_FX[i % EMO_FX.length];
+    m.style.left = (x + (Math.random() * 90 - 45)) + 'px'; m.style.top = y + 'px';
+    m.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); m.style.animationDelay = (.15 + i * .12) + 's';
+    document.body.appendChild(m); setTimeout(() => m.remove(), 2600);
+  }
+}
+
+// Tab-Titel blinkt, wenn man dran ist und die App im Hintergrund liegt
+function flashTitle() {
+  if (!document.hidden) return;
+  const base = 'Lionstar'; let on = false;
+  clearInterval(flashTitle.t);
+  flashTitle.t = setInterval(() => { document.title = (on = !on) ? '🦁 Du bist dran!' : base; }, 900);
+  const stop = () => { if (!document.hidden) { clearInterval(flashTitle.t); document.title = base; document.removeEventListener('visibilitychange', stop); } };
+  document.addEventListener('visibilitychange', stop);
+}
+
+
+// Einfach-Modus: bester Zug als Tipp (für Kinder und Großeltern)
+function easyTip(v) {
+  const me = v.players[v.me];
+  const vals = me.cards.map(c => c.v);
+  const maxI = vals.reduce((b, x, i) => x > vals[b] ? i : b, 0);
+  if (v.phase === 'drawn' && v.drawn?.v !== undefined) {
+    const d = v.drawn.v;
+    if (vals[maxI] > d) return { i: maxI, text: `Tausch deine ${vn(vals[maxI])} gegen die ${vn(d)} – dann hast du ${vals[maxI] - d} ${vals[maxI] - d === 1 ? 'Punkt' : 'Punkte'} weniger!` };
+    return { i: null, text: v.drawn.from === 'discard' ? 'Leg die Karte auf deine höchste Karte.' : `Die ${vn(d)} ist nicht besser als deine Karten. Wirf sie einfach ab.` };
+  }
+  if (v.phase === 'turn' && v.discardTop && v.discardTop.v !== undefined && v.discardTop.v !== null) {
+    const d = v.discardTop.v;
+    if (vals[maxI] - d >= 3) return { i: maxI, text: `Nimm die ${vn(d)} von der Ablage und tausch sie gegen deine ${vn(vals[maxI])}!` };
+    return { i: null, text: 'Zieh lieber eine neue Karte vom Stapel – vielleicht ist es eine kleine!' };
+  }
+  return null;
+}
+const canPranke = v => {
+  const me = v.players[v.me];
+  return v.mode === 'adv' && me.pranke > 0 && v.phase === 'turn' && v.turn !== v.me && v.topBy !== null && v.topBy !== v.me && v.discardTop && v.discardTop.m === undefined && !me.away;
+};
+
+let renderHeld = false, renderPending = false;
+function render() {
+  if (renderHeld) { renderPending = true; return; } // während Wischen/Ziehen nicht neu zeichnen
+  const v = view;
+  if (!v) return;
+  const me = v.players[v.me];
+  const myTurn = v.turn === v.me;
+  const n = v.players.length;
+  const easy = v.mode === 'easy', adv = v.mode === 'adv';
+  const live = ['start', 'turn', 'drawn', 'ability', 'choose', 'pending'].includes(v.phase);
+  sel = sel.filter(i => i < me.cards.length);
+  const pv0 = prev && prev.code === v.code ? prev : null;
+  if (pv0 && (pv0.phase !== v.phase || pv0.turn !== v.turn || pv0.ability !== v.ability)) { if (v.phase !== 'start') sel = []; if (pv0.phase !== v.phase) { wishVal = null; tipOn = false; } }
+  if (uiMode === 'pranke' && !canPranke(v)) uiMode = null;
+  if (uiMode === 'constel' && !(myTurn && v.phase === 'turn')) uiMode = null;
+  if (!live) { sel = []; uiMode = null; }
+
+  let prompt = '', buttons = '';
+  let pickOwn = () => false;
+  let aimHTML = '';
+  const turnName = v.players[v.turn].name;
+  const upCount = me.cards.filter(c => c.up).length;
+  const tip = easy && myTurn && tipOn ? easyTip(v) : null;
+
+  if (v.phase === 'start') {
+    if (!me.ready) {
+      prompt = sel.length === 0 ? '✨ Tippe die Karte an, die du <b>für alle aufdeckst</b>.' : '👀 Jetzt eine <b>andere</b> Karte, die du dir <b>heimlich ansiehst</b> – merk sie dir!';
+      pickOwn = (c, i) => !sel.includes(i);
+    } else prompt = 'Warte, bis alle gewählt haben …';
+  } else if (v.phase === 'turn') {
+    if (myTurn && uiMode === 'constel') {
+      prompt = `⭐ Sternbild: Wähle 2 deiner Karten, die zusammen genau 10 ergeben (${sel.length}/2). Verdeckte werden dabei aufgedeckt.`;
+      pickOwn = () => true;
+      buttons = `<button class="sec" data-act="constelOff">Abbrechen</button>${sel.length === 2 ? `<button data-act="constelGo">⭐ Sternbild legen</button>` : ''}`;
+    } else if (myTurn) {
+      prompt = (v.finalBy !== null ? 'Dein letzter Zug! ' : '') + (easy ? 'Ziehe eine Karte vom Stapel oder nimm die Ablage.' : 'Ziehe vom Stapel oder nimm die Ablage (sie bleibt dann offen liegen).');
+      if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
+      const topMagic = v.discardTop?.m !== undefined;
+      buttons = `<button data-act="drawDeck">Stapel ziehen</button>
+        <button class="sec" data-act="takeDiscard" ${!v.discardTop || topMagic ? 'disabled' : ''}>Ablage nehmen</button>
+        ${adv && me.cards.length >= 2 ? `<button class="sec" data-act="constel">⭐ Sternbild</button>` : ''}
+        ${easy ? `<button class="sec" data-act="tip">💡 Tipp</button>` : ''}
+        ${!easy && v.caller === null && v.finalBy === null ? `<div class="slide ${upCount < 2 ? 'locked' : ''}" data-slide="call" role="slider" aria-label="Zum Brüllen nach rechts wischen"><span class="slt">${upCount < 2 ? 'Brüll! ab 2 offenen Karten' : 'Wischen für Brüll! ›››'}</span><span class="knob">${lionSVG('roar', 1.55)}</span></div>` : ''}`;
+    } else {
+      prompt = `${esc(turnName)} ist am Zug …`;
+      if (uiMode === 'pranke') { prompt = `🐾 Löwenpranke: Tippe die eigene Karte an, die du gegen die ${vn(v.discardTop.v)} tauschst.`; pickOwn = () => true; buttons = `<button class="sec" data-act="prankeOff">Abbrechen</button>`; }
+      else if (canPranke(v)) buttons = `<button data-act="pranke">🐾 Pranke: die ${vn(v.discardTop.v)} schnappen</button>`;
+    }
+  } else if (v.phase === 'drawn') {
+    if (myTurn) {
+      const fromDeck = v.drawn.from === 'deck', fromDisc = v.drawn.from === 'discard';
+      const ab = fromDeck ? abilityOf(v.drawn.v, v.mode) : null;
+      prompt = fromDisc ? 'Tippe die Karte an, gegen die du tauschst (oder zieh die Karte darauf).'
+        : (ab ? `${AB[ab].icon} <b>${AB[ab].name}</b>! Abwerfen = ${AB[ab].text}. Oder behalten: tippe eine deiner Karten an.` : 'Tippe eine deiner Karten zum Tauschen an – oder wirf die Karte ab.');
+      if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
+      pickOwn = () => true;
+      buttons = `${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}Mit Karte ${sel[0] + 1} tauschen</button>` : ''}
+        ${!fromDisc ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].icon} ${AB[ab].name}` : ''}</button>` : ''}
+        ${easy && sel.length ? `<button class="sec" data-act="undo">↩ Rückgängig</button>` : ''}
+        ${easy ? `<button class="sec" data-act="tip">💡 Tipp</button>` : ''}`;
+    } else prompt = `${esc(turnName)} hat ${v.drawn.from === 'discard' ? 'die Ablage genommen' : 'eine Karte gezogen'} …`;
+  } else if (v.phase === 'choose') {
+    if (myTurn) {
+      prompt = '🌠 Wunschzauber: Welche der beiden Karten behältst du? Die andere kommt auf die Ablage.';
+      aimHTML = `<div class="aim glass n1 choose"><div class="aimt">🌠 Wähle eine Karte</div><div class="hand">${v.wish2.map((c, k) => cardHTML({ ...c, up: false }, { cls: 'pick', attrs: `data-act="choose" data-k="${k}"` })).join('')}</div></div>`;
+    } else prompt = `🌠 ${esc(turnName)} wählt eine von zwei Karten …`;
+  } else if (v.phase === 'ability') {
+    const ab = v.ability;
+    if (myTurn) {
+      const skip = ['wunschruf', 'finsternis'].includes(ab) ? '' : `<button class="sec" data-act="skipAbility">Zauber auslassen</button>`;
+      if (ab === 'moon') {
+        prompt = '🌙 Mondlicht: Tippe eine verdeckte Karte an – sie wird für alle aufgedeckt.';
+        const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => !x.p.away && x.p.cards.some(c => !c.up));
+        aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🌙 Welche Karte soll ans Licht?</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${pi === v.me ? '✨ Du' : who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: c.up ? 'dim' : 'pick', attrs: c.up ? '' : `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
+      } else if (ab === 'wish') {
+        prompt = '🌠 Wunschzauber: Ziehe 2 Karten und behalte die bessere.';
+        buttons = `<button data-act="useAbility">🌠 2 Karten ziehen</button>`;
+      } else if (ab === 'leap') {
+        if (sel.length !== 1) { prompt = '🐾 Löwensprung: Tippe zuerst eine deiner <b>offenen</b> Karten an.'; pickOwn = c => c.up; }
+        else {
+          prompt = `🐾 … und jetzt die offene Karte eines Mitspielers, die zu dir springt.`; pickOwn = c => c.up;
+          const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => x.pi !== v.me && !x.p.away && x.p.cards.some(c => c.up));
+          aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🐾 Gegen welche offene Karte tauschst du deine ${vn(me.cards[sel[0]].v)}?</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: c.up ? 'pick' : 'dim', attrs: c.up ? `data-tp="${pi}" data-i="${ci}"` : '' })).join('')}</div></div>`).join('')}</div>`;
+        }
+      } else if (ab === 'wunschruf') {
+        if (wishVal === null) {
+          prompt = '✨ Wunschruf: Welchen Wert wünschst du dir? Die nächste Person im Uhrzeigersinn, die ihn hat, gibt ihn dir.';
+          aimHTML = `<div class="aim glass n1 wish"><div class="aimt">✨ Wünsch dir einen Wert</div><div class="vgrid">${[-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(x => `<button class="sec" data-wv="${x}">${vn(x)}</button>`).join('')}</div></div>`;
+        } else {
+          prompt = `✨ Du wünschst dir eine <b>${vn(wishVal)}</b>. Tippe die eigene Karte an, die du dafür hergibst.`;
+          pickOwn = () => true;
+          buttons = `<button class="sec" data-act="wishBack">Anderer Wert</button>`;
+        }
+      } else if (ab === 'finsternis') {
+        prompt = '🌑 Mondfinsternis: Bei wem sollen alle offenen Karten wieder verdeckt werden?';
+        aimHTML = `<div class="aim glass n1"><div class="aimt">🌑 Wähle eine Person</div><div class="plbtns">${v.players.map((p, pi) => pi === v.me || p.away ? '' : `<button class="sec" data-eclipse="${pi}">${who(v, pi)} <small>${p.cards.filter(c => c.up).length} offen</small></button>`).join('')}</div></div>`;
+      }
+      buttons += skip;
+    } else prompt = `${esc(turnName)} zaubert: ${AB[ab].icon} ${AB[ab].name} …`;
+  } else if (v.phase === 'pending') {
+    const pd = v.pending, need = pd.need[v.me] && !pd.done[v.me];
+    const waitFor = v.players.filter((p, i) => pd.need[i] && !pd.done[i]).map(p => esc(p.name)).join(', ');
+    if (need) {
+      prompt = pd.kind === 'brueller' ? `🦁 Brüller von ${esc(v.players[pd.by].name)}! Tippe eine deiner verdeckten Karten an – sie wird für alle aufgedeckt.`
+        : '💫 Komet! Tippe eine deiner verdeckten Karten an – sie wandert zur nächsten Person im Uhrzeigersinn.';
+      pickOwn = c => !c.up;
+    } else prompt = `${pd.kind === 'brueller' ? '🦁' : '💫'} Warte auf: ${waitFor} …`;
+  } else if (v.phase === 'roundOver') {
+    prompt = `${easy ? 'Runde' : 'Nacht'} vorbei – alle Karten aufgedeckt.`;
+    buttons = `<button class="sec" data-act="showRound">Wertung</button>` + (v.isHost ? `<button data-act="nextRound">${easy ? 'Nächste Runde' : 'Nächste Nacht'}</button>` : '');
+  } else if (v.phase === 'gameOver') {
+    const ws = v.gameResult.ranking.filter(r => r.winner).map(r => r.name);
+    prompt = `🏆 Spielende – ${esc(ws.join(' & '))} ${ws.length > 1 ? 'gewinnen' : 'gewinnt'}!`;
+    buttons = `<button class="sec" data-act="showRound">Ergebnis</button>` + (v.isHost ? `<button data-act="newGame">Neues Spiel</button>` : '');
+  }
+  if (uiMode === 'pranke') pickOwn = () => true;
+
+  // ---- Animationen bestimmen (nur Änderungen seit der letzten Sicht) ----
+  const pv = pv0;
+  const newRound = !pv || pv.round !== v.round || pv.gid !== v.gid;
+  const reveal = pv && !['roundOver', 'gameOver'].includes(pv.phase) && ['roundOver', 'gameOver'].includes(v.phase);
+  const oldPos = new Map();
+  if (pv) pv.players.forEach((p, pi) => p.cards.forEach((c, ci) => oldPos.set(c.id, pi + ':' + ci)));
+  const animCls = (c, pi, ci) => {
+    if (newRound) return 'deal';
+    if (reveal) return 'revealflip';
+    if (pv && oldPos.get(c.id) !== pi + ':' + ci && !(oldPos.get(c.id) || '').startsWith(pi + ':')) return 'pop';
+    return '';
+  };
+  const animDelay = (pi, ci) => newRound ? (ci * n + ((pi - v.turn + n) % n)) * 70 : reveal ? (pi * 4 + ci) * 90 : 0;
+  const discAnim = pv && !newRound && (pv.discardCount !== v.discardCount || JSON.stringify(pv.discardTop) !== JSON.stringify(v.discardTop)) ? 'drop' : '';
+  const drawnAnim = v.drawn && (!pv || !pv.drawn) ? 'flipin' : '';
+  const promptNew = !pv || pv.phase !== v.phase || pv.turn !== v.turn || pv.ability !== v.ability;
+
+  if (me.away && live) {
+    prompt = 'Du wirst gerade übersprungen, weil du weg warst. Deine Karten bleiben liegen.';
+    buttons = `<button data-act="back">👋 Wieder mitspielen</button>`;
+    pickOwn = () => false; aimHTML = '';
+  }
+  const awayTag = pi => v.players[pi].away ? '<span class="badge away" title="übersprungen">💤 weg</span>'
+    : (v.isHost && live && !v.online?.[pi] ? ` <button class="skipbtn" data-skip="${pi}" aria-label="${esc(v.players[pi].name)} überspringen">⏭ Überspringen</button>` : '');
+  // Löwenpaare (offene Karten gleichen Werts ab 1) leuchten golden
+  const pairsOf = p => pairedIdx(p.cards, v.mode, c => c.up);
+  const pendTag = pi => v.pending && v.pending.need[pi] ? (v.pending.done[pi] ? '<span class="badge">✓</span>' : '<span class="badge wait">…</span>') : '';
+  const prTag = pi => adv && v.players[pi].pranke ? `<span class="badge paw" title="Löwenpranke">🐾${v.players[pi].pranke > 1 ? '×' + v.players[pi].pranke : ''}</span>` : '';
+  const startTag = pi => v.phase === 'start' ? (v.players[pi].ready ? '<span class="badge">✓</span>' : '<span class="badge wait">…</span>') : '';
+  const ptsOf = p => easy ? `${'🌠'.repeat(p.stars) || '0 🌠'}` : `${p.total} P`;
+
+  // Gegner im Uhrzeigersinn nach mir
+  const opps = [];
+  for (let k = 1; k < n; k++) opps.push((v.me + k) % n);
+  const oppHTML = opps.map(pi => {
+    const p = v.players[pi], pr = pairsOf(p);
+    const cards = p.cards.map((c, ci) => cardHTML(c, { cls: (pr.has(ci) ? 'pair ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: ` data-p="${pi}" data-c="${ci}"` })).join('');
+    return `<div data-p="${pi}" class="opp ${v.turn === pi && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}${p.away ? ' away' : ''}">
+      <div class="nm">${plate(v.profs?.[pi], p.name, { dot: !!v.online?.[pi], extra: (v.caller === pi ? '<span class="badge">🦁</span>' : '') + prTag(pi) + startTag(pi) + pendTag(pi) + awayTag(pi), pts: ptsOf(p) })}</div>
+      <div class="hand"${p.cards.length > 4 ? ` style="--card-w: calc(var(--ow) * ${(4 / p.cards.length).toFixed(3)})"` : ''}>${cards}</div></div>`;
+  }).join('');
+
+  const myPairs = pairsOf(me);
+  const myCards = me.cards.map((c, i) => {
+    const can = myTurn || v.phase === 'start' || v.phase === 'pending' || uiMode === 'pranke' ? pickOwn(c, i) : false;
+    const cls = (sel.includes(i) ? 'sel ' : '') + (can ? 'pick ' : '') + (myPairs.has(i) ? 'pair ' : '') + (tip && tip.i === i ? 'tipglow ' : '') + (sel.includes(i) ? '' : animCls(c, v.me, i));
+    const dropOwn = myTurn && (v.phase === 'drawn' || v.phase === 'turn') ? ` data-drop="own" data-i="${i}"` : '';
+    const lbl = v.phase === 'start' && sel[0] === i ? '✨ für alle' : c.up ? 'offen' : c.mine ? '👀 nur du' : String(i + 1);
+    return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: (can ? `data-own="${i}"` : '') + dropOwn + ` data-p="${v.me}" data-c="${i}"`, label: lbl });
+  }).join('');
+
+  const canTurn = myTurn && v.phase === 'turn' && uiMode !== 'constel';
+  const deckCard = (v.deckCount || v.discardCount > 1) ? cardHTML({}, { cls: canTurn ? 'pick' : '', attrs: canTurn ? 'data-act="drawDeck" data-drag="deck"' : '' }) : cardHTML(null);
+  const topTakable = v.discardTop && v.discardTop.m === undefined;
+  const dropDisc = myTurn && v.phase === 'drawn' && v.drawn?.from !== 'discard' ? 'data-drop="discard"' : '';
+  const discCard = v.discardTop ? cardHTML({ ...v.discardTop, up: false }, { cls: (canTurn && topTakable ? 'pick ' : '') + discAnim, attrs: canTurn && topTakable ? `data-act="takeDiscard" data-drag="discard"` : dropDisc }) : cardHTML(null, { attrs: dropDisc });
+  const drawnAb = myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' && v.drawn.v !== undefined ? abilityOf(v.drawn.v, v.mode) : null;
+  const drawn = v.drawn ? `<div class="drawnbox${drawnAb ? ' useable' : ''}">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, m: v.drawn.m, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: (myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '') })}<span>${drawnAb ? `${AB[drawnAb].icon} ${AB[drawnAb].name}` : myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
+
+  const aiming = !!aimHTML;
+  if (aiming && !prevAim) buzz(15);
+  prevAim = aiming;
+
+  // Zug-Anzeige
+  const stepNo = { turn: 1, drawn: 2, choose: 2, ability: 3, pending: 3 }[v.phase] || 0;
+  const stepsHTML = stepNo ? `<div class="steps"><span class="who">${myTurn ? '✨ Du' : who(v, v.turn)}</span>${['Ziehen', 'Tauschen / Abwerfen', 'Zauber'].map((t, i) => `<b class="${i + 1 === stepNo ? 'on' : i + 1 < stepNo ? 'done' : ''}">${i + 1 < stepNo ? '✓' : i + 1} ${t}</b>`).join('')}</div>` : '';
+  // Advanced: Sternenhimmel; Einfach: Pfoten-Zähler
+  const skyHTML = adv && live ? `<div class="sky" aria-label="Sternenhimmel: noch ${v.sky} Sterne">Sternenhimmel ${Array.from({ length: v.skyMax }, (_, i) => `<b class="${i < v.sky ? '' : 'off'}">★</b>`).join('')} <span>noch ${v.sky}</span></div>` : '';
+  const myTurnNo = Math.min(v.easyTurns, me.turns + (myTurn && live ? 1 : 0));
+  const pawsHTML = easy && live ? `<div class="paws">${myTurn ? 'Dein Zug' : 'Züge'} ${myTurnNo} von ${v.easyTurns} ${Array.from({ length: v.easyTurns }, (_, i) => `<span class="${i < myTurnNo ? 'on' : ''}">🐾</span>`).join('')}</div>` : '';
+  const finalHTML = v.finalBy !== null && live ? `<div class="lastround">${v.finalBy === 'sky' ? '🌌 Der Himmel ist dunkel' : `🦁 ${esc(v.players[v.caller].name)} hat gebrüllt`} · noch ${v.finalLeft ?? '?'} ${v.finalLeft === 1 ? 'Zug' : 'Züge'}</div>` : '';
+  const easySum = easy && live ? `<div class="esum">Deine Summe: <b>${me.cards.reduce((s, c) => s + (c.v ?? 0), 0)}</b> <small>👀 nur du siehst deine Karten</small></div>` : '';
+  const roundLbl = easy ? `Runde ${v.round} von ${v.rounds}` : `Nacht ${v.round} von ${v.rounds}`;
+  snapRects();
+  $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}">
+    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="Menü">☰</button><span>${roundLbl}</span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="Reaktion senden">😀</button></span></header>
+    <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${EMOTES.map((e, i) => `<button data-act="emote" data-e="${i}" aria-label="${e}">${e}</button>`).join('')}</div>
+    <section class="opps">${oppHTML}</section>
+    <section class="center">
+      ${skyHTML}
+      ${aimHTML}
+      ${finalHTML}${pawsHTML}
+      <div class="piles">
+        <div class="pile deck">${deckCard}<span>Stapel</span></div>
+        <div class="pile disc">${discCard}<span>Ablage</span></div>
+        ${drawn}
+      </div>
+      <div class="log">${v.log.slice(-1).map(l => `<div>${esc(l)}</div>`).join('')}</div>
+      <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${prompt}</div></div>
+    </section>
+    <section data-p="${v.me}" class="mine glass ${myTurn && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
+      <div class="nm">${plate(v.profs?.[v.me], me.name, { me: true, extra: (v.caller === v.me ? '<span class="badge">🦁 Brüll</span>' : '') + prTag(v.me), pts: ptsOf(me) })}</div>
+      <div class="hand"${me.cards.length > 4 ? ` style="--card-w: calc(var(--mw) * ${(4 / me.cards.length).toFixed(3)})"` : ''}>${myCards}</div>
+      ${easySum}
+    </section>
+    <div class="actions">${buttons}</div>
+  </div>`;
+  renderStatus();
+
+  // ---- Ereignis-Effekte ----
+  if (pv && !newRound) {
+    if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) {
+      const busy = v.fx && v.fx.n !== lastFx ? (({ moon: 2600, leap: 2700, wunschruf: 2700, magic: 2000, exchange: 1700, call: 3000 })[v.fx.kind] || 0) : 0;
+      setTimeout(() => fxBanner(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'), busy); buzz([60, 60, 60]); flashTitle();
+    }
+    if (v.phase === 'pending' && v.pending.need[v.me] && !v.pending.done[v.me] && pv.phase !== 'pending') { buzz([60, 60, 60]); flashTitle(); }
+  }
+  if (pv && newRound && pv.gid === v.gid) fxBanner(easy ? `Runde ${v.round} 🌠` : `Nacht ${v.round} 🌙`);
+  if (v.phase === 'gameOver' && v.gameResult && v.gid) {
+    const pr = getProf();
+    if (pr.lastGid !== v.gid) {
+      pr.lastGid = v.gid; pr.games++;
+      if (v.gameResult.ranking.find(r => r.i === v.me)?.winner) pr.wins++;
+      saveProf(pr); net?.updateProf?.(pr);
+    }
+  }
+  if (reveal) {
+    const rr = v.roundResult;
+    setTimeout(() => {
+      if (v.phase === 'gameOver') { fxConfetti(110); fxBanner('🏆 Spielende!', 'big'); }
+      else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner(easy ? 'Sternschnuppe für dich! 🌠' : 'Nachtsieg! 🦁'); }
+    }, 900);
+  }
+  if (lastFx === null || !pv) lastFx = v.fx?.n ?? 0;
+  else if (v.fx && v.fx.n !== lastFx) { lastFx = v.fx.n; if (!newRound) playFx(v.fx, v, pv); }
+  if (lastEmote === null || !pv) lastEmote = v.emote?.n ?? 0;
+  else if (v.emote && v.emote.n !== lastEmote) { lastEmote = v.emote.n; showEmote(v.emote, v); }
+  prev = v;
+
+  if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== v.gid + ':' + v.seq) {
+    lastSeqModal = v.gid + ':' + v.seq;
+    setTimeout(() => { if (view === v || (view && view.seq === v.seq)) showRound(); }, reveal && !reduced.matches ? 3000 : 0);
+  }
+  if (v.phase !== 'roundOver' && v.phase !== 'gameOver' && modalKind === 'round') closeModal();
+}
+
+$app.addEventListener('click', e => {
+  if (drag.suppress) { drag.suppress = false; return; }
+  const t = e.target.closest('[data-act],[data-own],[data-tp],[data-skip],[data-wv],[data-eclipse]');
+  if (!t || !view) return;
+  const v = view;
+  const me = v.players[v.me];
+  if (t.dataset.skip !== undefined) {
+    const P = v.players[+t.dataset.skip]; if (!P) return;
+    return confirmModal('Spieler überspringen?', `${esc(P.name)} ist nicht verbunden. Bis ${esc(P.name)} zurückkommt, geht der Zug an ${esc(P.name)} vorbei. Die Karten bleiben liegen und werden am Ende mitgezählt, gewinnen kann ${esc(P.name)} die Runde aber nicht.`, 'Überspringen', () => send({ type: 'skipPlayer', target: P.id }));
+  }
+  if (t.dataset.wv !== undefined) { wishVal = +t.dataset.wv; return render(); }
+  if (t.dataset.eclipse !== undefined) return send({ type: 'eclipse', target: v.players[+t.dataset.eclipse].id });
+  if (t.dataset.own !== undefined) {
+    const i = +t.dataset.own;
+    if (uiMode === 'pranke') { uiMode = null; return send({ type: 'pranke', i }); }
+    if (v.phase === 'start') {
+      if (sel[0] === i) { sel = []; return render(); }
+      if (!sel.length) { sel = [i]; return render(); }
+      const up = sel[0]; sel = [];
+      return send({ type: 'startPick', up, peek: i });
+    }
+    if (v.phase === 'pending') return send({ type: 'pendingPick', i });
+    if (v.phase === 'ability' && v.ability === 'leap') { sel = sel[0] === i ? [] : [i]; return render(); }
+    if (v.phase === 'ability' && v.ability === 'wunschruf' && wishVal !== null) { const val = wishVal; wishVal = null; return send({ type: 'wishcall', val, own: i }); }
+    if (uiMode === 'constel') { sel = sel.includes(i) ? sel.filter(x => x !== i) : sel.length < 2 ? [...sel, i] : [sel[1], i]; return render(); }
+    if (v.phase === 'drawn') { sel = sel[0] === i ? [] : [i]; return render(); }
+    return;
+  }
+  if (t.dataset.tp !== undefined) {
+    const pi = +t.dataset.tp, i = +t.dataset.i, target = v.players[pi].id;
+    if (v.ability === 'moon') return send({ type: 'moon', target, i });
+    if (v.ability === 'leap' && sel.length === 1) return send({ type: 'leap', own: sel[0], target, i });
+    return;
+  }
+  const act = t.dataset.act;
+  switch (act) {
+    case 'exchange': { const i = sel[0]; return sel.length ? send({ type: 'exchange', i }) : undefined; }
+    case 'choose': return send({ type: 'choose', k: +t.dataset.k });
+    case 'call': return callConfirm();
+    case 'constel': uiMode = 'constel'; sel = []; return render();
+    case 'constelOff': uiMode = null; sel = []; return render();
+    case 'constelGo': { const idx = sel.slice(); uiMode = null; return send({ type: 'constellation', idx }); }
+    case 'pranke': uiMode = 'pranke'; return render();
+    case 'prankeOff': uiMode = null; return render();
+    case 'wishBack': wishVal = null; return render();
+    case 'tip': tipOn = !tipOn; { const tp = easyTip(v); if (tipOn && tp?.i !== null && tp?.i !== undefined && v.phase === 'drawn') sel = [tp.i]; } return render();
+    case 'undo': sel = []; tipOn = false; return render();
+    case 'nextRound': closeModal(); return send({ type: 'nextRound' });
+    case 'newGame': closeModal(); sel = []; lastSeqModal = -1; return net.newGame();
+    case 'showRound': return showRound();
+    case 'menu': return showMenu();
+    case 'emo': emoOpen = !emoOpen; document.querySelector('.emobar')?.classList.toggle('hidden', !emoOpen); return;
+    case 'emote': emoOpen = false; document.querySelector('.emobar')?.classList.add('hidden'); return net.send({ type: 'emote', e: +t.dataset.e });
+    default: return send({ type: act });
+  }
+});
+
+// ---------- Wischregler „Brüll!“ (wie Entsperren) ----------
+$app.addEventListener('pointerdown', e => {
+  const sl = e.target.closest('[data-slide]'); if (!sl || e.button > 0) return;
+  if (sl.classList.contains('locked')) { toast('Brüllen geht erst, wenn mindestens 2 deiner Karten offen liegen.'); return; }
+  const knob = sl.querySelector('.knob'), max = sl.clientWidth - knob.offsetWidth - 8;
+  const x0 = e.clientX; let x = 0, id = e.pointerId;
+  sl.setPointerCapture?.(id); sl.classList.add('active'); e.preventDefault(); renderHeld = true;
+  const move = ev => { if (ev.pointerId !== id) return; x = Math.max(0, Math.min(max, ev.clientX - x0));
+    knob.style.transform = `translateX(${x}px) rotate(${x / max * 360}deg)`; sl.style.setProperty('--p', (x / max).toFixed(3));
+    if (Math.random() < .5) { const r = knob.getBoundingClientRect(); fairy(r.left + r.width / 2, r.top + r.height / 2, true); } };
+  const up = ev => { if (ev.pointerId !== id) return;
+    sl.removeEventListener('pointermove', move); sl.removeEventListener('pointerup', up); sl.removeEventListener('pointercancel', up);
+    sl.classList.remove('active'); releaseRender();
+    if (x >= max * .88) { knob.style.transform = `translateX(${max}px)`; buzz(30); glitter(knob, 18); setTimeout(callConfirm, 250); setTimeout(() => { knob.style.transform = ''; sl.style.setProperty('--p', 0); }, 600); }
+    else { knob.style.transition = 'transform .35s cubic-bezier(.2,1.5,.4,1)'; knob.style.transform = ''; sl.style.setProperty('--p', 0); setTimeout(() => knob.style.transition = '', 400); } };
+  sl.addEventListener('pointermove', move); sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
+});
+
+// ---------- Wischgesten / Ziehen & Ablegen ----------
+const drag = { el: null, kind: null, i: null, x0: 0, y0: 0, ghost: null, active: false, suppress: false };
+$app.addEventListener('pointerdown', e => {
+  const t = e.target.closest('[data-drag]');
+  if (!t || !view || e.button > 0) return;
+  drag.el = t; drag.kind = t.dataset.drag; drag.i = t.dataset.i !== undefined ? +t.dataset.i : null;
+  drag.x0 = e.clientX; drag.y0 = e.clientY; drag.active = false; drag.pid = e.pointerId;
+});
+window.addEventListener('pointermove', e => {
+  if (!drag.el || e.pointerId !== drag.pid) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.active && Math.hypot(dx, dy) < 10) return;
+  if (!drag.active) {
+    drag.active = true; renderHeld = true; buzz(8); // kleiner Haptik-Stups beim Greifen
+    const r = drag.el.getBoundingClientRect();
+    const g = drag.el.cloneNode(true);
+    g.classList.add('ghost'); g.classList.remove('pick', 'deal', 'pop', 'drop', 'flipin');
+    g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:50;pointer-events:none;`;
+    document.body.appendChild(g); drag.ghost = g; drag.ox = r.left; drag.oy = r.top;
+    drag.el.classList.add('dragging');
+    document.body.classList.add('is-dragging', 'drag-' + drag.kind);
+  }
+  drag.ghost.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.max(-12, Math.min(12, dx / 12))}deg) scale(1.08)`;
+  const over = dropAt(e.clientX, e.clientY);
+  document.querySelectorAll('.over').forEach(n => n !== over && n.classList.remove('over'));
+  if (over) over.classList.add('over');
+});
+function dropAt(x, y) {
+  const n = document.elementFromPoint(x, y);
+  return n ? n.closest('[data-drop]') : null;
+}
+function releaseRender() { renderHeld = false; if (renderPending) { renderPending = false; setTimeout(render, 0); } }
+function endDrag(e) {
+  if (!drag.el || e.pointerId !== drag.pid) return;
+  if (drag.active) setTimeout(releaseRender, 0);
+  const wasActive = drag.active;
+  const dy = e.clientY - drag.y0;
+  const target = wasActive ? dropAt(e.clientX, e.clientY) : null;
+  // Karte rastet magnetisch am Ziel ein oder gleitet zurück an ihren Platz
+  const gh = drag.ghost;
+  if (gh) {
+    const to = (target || drag.el).getBoundingClientRect(), from = gh.getBoundingClientRect();
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy2 = to.top + to.height / 2 - (from.top + from.height / 2);
+    const cur = gh.style.transform || '';
+    const a = gh.animate([{ transform: cur }, { transform: `${cur} translate(${dx}px, ${dy2}px) scale(${target ? .92 : 1})`, opacity: target ? .4 : .6 }], { duration: target ? 140 : 220, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    a.onfinish = () => gh.remove(); setTimeout(() => gh.remove(), 400);
+  }
+  drag.el.classList.remove('dragging');
+  document.body.classList.remove('is-dragging', 'drag-deck', 'drag-discard', 'drag-drawn', 'drag-own');
+  document.querySelectorAll('.over').forEach(n => n.classList.remove('over'));
+  const kind = drag.kind, i = drag.i;
+  drag.el = null; drag.ghost = null;
+  if (!wasActive || e.type === 'pointercancel') return;
+  drag.suppress = true; setTimeout(() => { drag.suppress = false; }, 350);
+  const v = view; if (!v) return;
+  const tk = target?.dataset.drop, ti = target?.dataset.i !== undefined ? +target.dataset.i : null;
+  if (kind === 'deck') {
+    if (tk === 'own' || tk === 'mine' || dy > 40) send({ type: 'drawDeck' });
+  } else if (kind === 'discard') {
+    if (tk === 'own') send({ type: 'takeDiscard', i: ti });
+    else if (tk === 'mine' || dy > 40) send({ type: 'takeDiscard' });
+  } else if (kind === 'drawn') {
+    if (tk === 'own') send({ type: 'exchange', i: ti });
+    else if (tk === 'discard' || (!target && dy < -50)) { if (v.drawn?.from !== 'discard') send({ type: 'discardDrawn' }); }
+  }
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+
+// ---------- Modals ----------
+function openModal(html, kind = 'x') {
+  modalKind = kind;
+  $modal.innerHTML = `<div class="mbox">${html}</div>`;
+  $modal.classList.remove('hidden');
+}
+function closeModal() { modalKind = null; $modal.classList.add('hidden'); $modal.innerHTML = ''; }
+$modal.addEventListener('click', e => {
+  if (e.target === $modal) closeModal();
+  const b = e.target.closest('[data-m]');
+  if (b) b.dataset.m === 'close' && closeModal();
+});
+
+
+function callConfirm() {
+  const v = view; if (!v) return;
+  openModal(`<div class="callq"><div class="cu">${lionSVG('roar', 1.5)}</div><h2>Wirklich brüllen?</h2><div>Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.</div>
+    <div class="muted">Brüll-Wette: Hast du danach allein die kleinste Summe, bekommst du −5. Sonst +5.</div></div>
+    <div class="row"><button class="sec" data-m="close">Abbrechen</button><button id="mok" class="danger">🦁 Ja, Brüll!</button></div>`);
+  document.getElementById('mok').onclick = () => { closeModal(); send({ type: 'call' }); };
+}
+function confirmModal(title, text, ok, fn) {
+  openModal(`<h2>${title}</h2><div>${text}</div><div class="row"><button class="sec" data-m="close">Abbrechen</button><button id="mok" class="danger">${ok}</button></div>`);
+  document.getElementById('mok').onclick = () => { closeModal(); fn(); };
+}
+
+function showReveals() {
+  const rs = revealQueue; revealQueue = [];
+  if (!rs.length || !view) return;
+  const items = rs.map(r => {
+    const owner = view.players.find(p => p.id === r.owner);
+    const idx = owner ? owner.cards.findIndex(c => c.id === r.cardId) : -1;
+    const mine = owner && view.players[view.me].id === owner.id;
+    const lbl = mine ? `Deine Karte ${idx + 1}` : `${esc(r.ownerName || owner?.name)}: Karte ${idx + 1}`;
+    return `<div class="slot bigcard">${cardHTML({ v: r.v, up: false })}<span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
+  }).join('');
+  openModal(`<h2>Merk dir:</h2><div class="cards">${items}</div><div class="muted">Nur du siehst das. Schließt sich gleich von selbst – oder tippen.</div><div class="timer"></div>`, 'reveal');
+  const mb = $modal.querySelector('.mbox'); mb.addEventListener('click', closeModal);
+  clearTimeout(showReveals.t); showReveals.t = setTimeout(() => { if (modalKind === 'reveal') closeModal(); }, 4500);
+}
+
+function roundTable(v) {
+  const rounds = Math.max(0, ...v.players.map(p => p.history.length));
+  let body = '';
+  for (let r = 0; r < rounds; r++) {
+    body += `<tr><td>${v.mode === 'easy' ? 'R' : 'N'}${r + 1}</td>${v.players.map(p => { const sc = p.history[r]; return `<td>${sc === undefined ? '' : sc <= 0 ? `<b class="zero">${vn(sc)}</b>` : sc}</td>`; }).join('')}</tr>`;
+  }
+  const foot = v.mode === 'easy' ? `<tr class="sum"><td>🌠</td>${v.players.map(p => `<td><b>${p.stars}</b></td>`).join('')}</tr><tr><td>Σ</td>${v.players.map(p => `<td>${vn(p.total)}</td>`).join('')}</tr>`
+    : `<tr class="sum"><td>Σ</td>${v.players.map(p => `<td><b>${vn(p.total)}</b></td>`).join('')}</tr>`;
+  return `<table class="score sheet"><tr><th></th>${v.players.map((p, i) => `<th>${avOf(v.profs?.[i])}<br>${esc(p.name)}</th>`).join('')}</tr>${body}${foot}</table>`;
+}
+function seriesTable(v) {
+  const se = v.series; if (!se || se.games.length < 2) return '';
+  const wins = v.players.map((p, i) => se.games.filter(g => g.res[i]?.win).length);
+  const losses = v.players.map((p, i) => se.games.filter(g => g.res[i]?.lose).length);
+  const rows = se.games.map((g, n) => `<tr><td>Spiel ${n + 1}</td>${v.players.map((p, i) => { const r = g.res[i]; return `<td>${r ? (r.win ? '👑 ' : r.lose ? '🐌 ' : '') + vn(r.total) : '–'}</td>`; }).join('')}</tr>`).join('');
+  return `<h3>🌠 Eure Serie (gleiche Runde)</h3><table class="score sheet"><tr><th></th>${v.players.map((p, i) => `<th>${avOf(v.profs?.[i])}<br>${esc(p.name)}</th>`).join('')}</tr>${rows}
+    <tr class="sum"><td>Siege</td>${wins.map(w => `<td><b>${w}</b></td>`).join('')}</tr><tr><td>Letzte</td>${losses.map(w => `<td>${w}</td>`).join('')}</tr></table>`;
+}
+function showRound() {
+  const v = view; if (!v || !v.roundResult) return;
+  const rr = v.roundResult, go = v.gameResult, easy = v.mode === 'easy';
+  const actions = `<div class="row"><button class="sec" data-m="close">Tisch ansehen</button>${v.isHost ? (go ? `<button data-act2="newGame">Neues Spiel</button>` : `<button data-act2="nextRound">${easy ? 'Nächste Runde' : 'Nächste Nacht'}</button>`) : ''}</div>`;
+  if (go) {
+    const winners = go.ranking.filter(r => r.winner), losers = go.ranking.filter(r => r.loser);
+    const medal = k => ['🥇', '🥈', '🥉'][k] || `${k + 1}.`;
+    const keyOf = r => easy ? r.stars + '|' + r.total : String(r.total);
+    let place = 0, lastK = null;
+    const list = go.ranking.map((r, k) => { if (keyOf(r) !== lastK) { place = k; lastK = keyOf(r); } return `<li class="${r.winner ? 'w' : r.loser ? 'l' : ''}" style="animation-delay:${.25 + k * .18}s"><span class="md">${r.loser ? '🐌' : medal(place)}</span><span class="av">${avOf(v.profs?.[r.i])}</span><span class="nmx">${esc(r.name)}</span><b>${easy ? r.stars + ' 🌠' : vn(r.total)}</b></li>`; }).join('');
+    openModal(`<div class="final">
+      <div class="crownbig">${lionSVG('wink', 1.5)}</div>
+      <h2>${winners.map(r => `${avOf(v.profs?.[r.i])} ${esc(r.name)}`).join(' & ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}!</h2>
+      <div class="muted">${easy ? `mit ${winners[0].stars} ${winners[0].stars === 1 ? 'Sternschnuppe' : 'Sternschnuppen'} nach ${v.rounds} Runden` : `mit ${vn(winners[0].total)} Punkten nach ${v.rounds} Nächten`}</div>
+      <ol class="podium">${list}</ol>
+      ${losers.length && !easy ? `<div class="loser">🐌 ${losers.map(r => esc(r.name)).join(' & ')} ${losers.length > 1 ? 'haben' : 'hat'} mit ${vn(losers[0].total)} Punkten die meisten.</div>` : ''}
+      <details open><summary>Alle ${easy ? 'Runden' : 'Nächte'}</summary>${roundTable(v)}</details>
+      ${seriesTable(v)}
+      ${actions}</div>`, 'round');
+  } else {
+    const order = rr.rows.map((r, i) => i).sort((a, b) => rr.rows[a].sum - rr.rows[b].sum || rr.rows[a].score - rr.rows[b].score);
+    const cards = rr.rows.map((r, i) => {
+      const cs = (v.players[i].cards || []).filter(c => c.v !== undefined);
+      const pr = new Set(r.pairs || []);
+      const bet = r.notes.find(x => x.startsWith('Brüll-Wette'));
+      const calc = easy ? `Summe <b>${vn(r.sum)}</b>${r.winner ? ' → 🌠 Sternschnuppe' : ''}`
+        : `Summe ${vn(r.sum)}${bet ? ` ${r.score < r.sum ? '− 5' : '+ 5'} Wette` : ''} = <b>${vn(r.score)}</b>`;
+      const why = [r.winner ? (easy ? '🌠 kleinste Summe' : '👑 kleinste Summe dieser Nacht') : '', ...r.notes.filter(x => !x.startsWith('Brüll-Wette')).map(x => '🦁 ' + x), bet ? '🦁 ' + bet : ''].filter(Boolean).join(' · ') || 'Summe der Karten';
+      return `<div class="sc ${r.winner ? 'win' : ''}" style="animation-delay:${order.indexOf(i) * .12}s">
+        <div class="sch"><span>${r.winner ? '👑 ' : ''}${avOf(v.profs?.[i])} <b>${esc(r.name)}</b>${rr.caller === i ? ' <span class="badge">🦁 Brüll</span>' : ''}</span><span class="pts">${easy ? (r.winner ? '+1 🌠' : '') : (r.score >= 0 ? '+' : '') + vn(r.score)}</span></div>
+        <div class="scc">${cs.map((c, k) => `<span class="mini${pr.has(k) ? ' pr' : ''}${r.wasUp?.[k] ? ' wu' : ''}">${pr.has(k) ? `<s>${vn(c.v)}</s>` : vn(c.v)}</span>`).join('<i>+</i>')}<i>=</i><span class="sum">${vn(r.sum)}</span></div>
+        <div class="scl"><span>${calc}</span><small>${why}</small></div>
+        ${easy ? `<div class="sct">Sternschnuppen: <b>${r.stars}</b></div>` : `<div class="sct">Gesamt: ${vn(r.before)} ${r.score < 0 ? '−' : '+'} ${Math.abs(r.score)} = <b>${vn(r.total)}</b></div>`}
+      </div>`;
+    });
+    openModal(`<h2>${easy ? 'Runde' : 'Nacht'} ${v.round} – Wertung</h2>
+      <div class="muted">${easy ? 'Die kleinste Summe bekommt eine Sternschnuppe.' : `Jede Person bekommt ihre Kartensumme, Löwenpaare zählen 0.${rr.caller !== null ? ' Brüll-Wette: allein die kleinste Summe −5, sonst +5.' : ''}${rr.finalBy === 'sky' ? ' Der Sternenhimmel war dunkel.' : ''}`}</div>
+      <div class="scs">${order.map(i => cards[i]).join('')}</div>
+      <div class="muted">Es beginnt: ${esc(v.players[rr.nextStart].name)}</div>
+      ${actions}`, 'round');
+  }
+  $modal.querySelector('[data-act2]')?.addEventListener('click', ev => {
+    const a = ev.target.dataset.act2; closeModal();
+    if (a === 'newGame') { lastSeqModal = -1; net.newGame(); } else send({ type: 'nextRound' });
+  });
+}
+
+function showScores() {
+  const v = view; if (!v) return;
+  openModal(`<h2>Punkte</h2>${roundTable(v)}${seriesTable(v)}<button data-m="close">OK</button>`);
+}
+
+function showMenu() {
+  openModal(`<h2>Menü</h2><button class="sec" id="m-sc">Punkteliste</button><button class="sec" id="m-ru">Spielregeln</button>
+    <button class="sec" id="m-sh">Einladungslink teilen</button>
+    <button class="danger" id="m-lv">${isHost ? 'Raum schließen' : 'Spiel verlassen'}</button><button data-m="close">Zurück</button>`);
+  document.getElementById('m-sc').onclick = showScores;
+  document.getElementById('m-ru').onclick = () => showRules(view?.mode);
+  document.getElementById('m-sh').onclick = async () => {
+    const link = `${BASE_URL}?r=${net.code}${net.fp ? '#h=' + net.fp : ''}`;
+    try { if (navigator.share) await navigator.share({ title: APP, url: link }); else { await navigator.clipboard.writeText(link); toast('Link kopiert'); } } catch {}
+  };
+  document.getElementById('m-lv').onclick = () => { closeModal(); leave(); };
+}
+
+const RULES = {
+  base: `<h3>So geht's</h3><ul>
+    <li>Jede Person hat 4 Karten vor sich. Am Ende zählt die Summe – <b>so wenig wie möglich</b>. Werte von −2 bis 12, die −2 ist die beste Karte.</li>
+    <li><b>Dein Zug:</b> Ziehe vom Stapel <i>oder</i> nimm die oberste Karte der Ablage. Tausche sie gegen eine eigene Karte (die alte kommt offen auf die Ablage) oder wirf eine Stapelkarte direkt ab. Die Ablage musst du tauschen.</li>
+    <li>Ist der Stapel leer, wird die Ablage (bis auf die oberste Karte) neu gemischt.</li></ul>`,
+  easy: `<h3>🧸 Einfach</h3><ul><li>Du siehst deine eigenen Karten immer – niemand muss sich etwas merken. Die anderen sehen sie nicht.</li>
+    <li>Keine Zauber: Alle Karten zählen nur als Zahl.</li><li>Jede Person hat <b>6 Züge</b>, dann endet die Runde von selbst.</li>
+    <li>💡 Tipp zeigt dir den besten Zug, ↩ nimmt eine Auswahl zurück. Erst „Tauschen“ bestätigt.</li>
+    <li>Die kleinste Summe bekommt eine 🌠 Sternschnuppe (bei Gleichstand alle). Nach 3 Runden gewinnen die meisten Sternschnuppen, bei Gleichstand die kleinere Gesamtsumme.</li></ul>`,
+  normal: `<h3>🦁 Normal</h3><ul><li><b>Start:</b> Jede Person deckt 1 Karte für alle auf und schaut sich 1 weitere heimlich an.</li>
+    <li><b>Offene Karten:</b> Was du von der Ablage nimmst, bleibt offen liegen. Stapelkarten liegen verdeckt.</li>
+    <li><b>Löwenpaar:</b> Zwei <i>offene</i> Karten mit gleichem Wert (ab 1) zählen zusammen 0.</li>
+    <li><b>Zauber</b> (nur wenn du die Karte direkt vom Stapel abwirfst):<br>5 🌙 <b>Mondlicht</b> – eine verdeckte Karte am Tisch für alle aufdecken.<br>8 🌠 <b>Wunschzauber</b> – 2 Karten ziehen, 1 behalten, die andere ablegen.<br>11 🐾 <b>Löwensprung</b> – eine deiner offenen Karten gegen eine offene Karte eines Mitspielers tauschen.</li>
+    <li><b>Brüll!</b> Mit mindestens 2 offenen Karten darfst du zu Beginn deines Zugs brüllen. Alle anderen haben noch einen Zug.</li>
+    <li><b>Wertung:</b> Jede Person bekommt ihre Summe (negative zählen). Brüll-Wette: Hat die brüllende Person <i>allein</i> die kleinste Summe −5, sonst +5.</li>
+    <li>Nach 5 Nächten (oder 8) gewinnt die kleinste Gesamtsumme.</li></ul>`,
+  adv: `<h3>🌠 Advanced</h3><ul><li>Alles wie Normal, dazu 10 <b>Zauberkarten</b> ohne Wert. Wer eine vom Stapel zieht, führt sie sofort aus, der Zug endet.<br>
+    ✨ <b>Wunschruf</b> – nenne einen Wert. Die nächste Person im Uhrzeigersinn, die ihn hat, gibt ihn dir; du gibst eine eigene Karte dafür. Beide liegen danach offen.<br>
+    🦁 <b>Brüller</b> – alle anderen decken eine verdeckte Karte ihrer Wahl auf.<br>
+    🌑 <b>Mondfinsternis</b> – alle offenen Karten einer Person werden wieder verdeckt.<br>
+    💫 <b>Komet</b> – alle geben gleichzeitig eine verdeckte Karte an die nächste Person weiter.<br>
+    🐾 <b>Löwenpranke</b> – bleibt als Marke bei dir. Einmal außerhalb deines Zugs darfst du die gerade abgelegte Karte gegen eine eigene tauschen.</li>
+    <li>⭐ <b>Sternbild:</b> Statt zu ziehen zwei eigene Karten zeigen. Ergeben sie genau 10, kommen beide weg und du ziehst nur eine nach. Sonst bleiben beide offen.</li>
+    <li>🌌 <b>Sternenhimmel:</b> 6 Sterne. Nach jeder Tischrunde und bei jeder abgelegten −2, −1 oder 0 erlischt einer. Ist der Himmel dunkel, haben alle anderen noch einen Zug. Brüllen geht weiterhin.</li></ul>`,
+};
+function showRules(mode) {
+  const order = mode ? [mode, ...['easy', 'normal', 'adv'].filter(m => m !== mode)] : ['easy', 'normal', 'adv'];
+  openModal(`<div class="rules"><h2>Spielregeln 🦁</h2>${RULES.base}${order.map(m => RULES[m]).join('')}</div><button data-m="close">Schließen</button>`);
+}
+
+// ---------- Start ----------
+initLandscape(document.getElementById('land'));
+initAmbient();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const params = new URLSearchParams(location.search);
+const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
+const preFp = (new URLSearchParams(location.hash.slice(1)).get('h') || '').toLowerCase();
+home(CODE_RE.test(pre) ? pre : '');

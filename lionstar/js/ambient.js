@@ -1,0 +1,601 @@
+// Ruhige Hintergrund-Szenen: Ab und zu galoppiert ein Einhorn über die Wiese, eines bleibt zum Grasen stehen,
+// oder zwei Einhörner treffen sich zum Kuss. Langsam und dezent, hinter dem Spieltisch.
+// Die Einhörner sind gelenkig gebaut (Schulter/Hüfte und Knie/Sprunggelenk), damit Schritt und Galopp natürlich wirken.
+
+// ---------- Einhorn (Seitenansicht, Blick nach rechts, Boden bei y = 96) ----------
+const DEFS = `<defs>
+<linearGradient id="uMane" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3d9"/><stop offset=".3" stop-color="#ffd3a8"/><stop offset=".55" stop-color="#bfeccf"/><stop offset=".8" stop-color="#b8c8ff"/><stop offset="1" stop-color="#e0b8ff"/></linearGradient>
+<linearGradient id="uBody" gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="96"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#fbf6ff"/><stop offset="1" stop-color="#eadcf8"/></linearGradient>
+<linearGradient id="uFar" gradientUnits="userSpaceOnUse" x1="0" y1="-40" x2="0" y2="96"><stop offset="0" stop-color="#f1e9fb"/><stop offset="1" stop-color="#dccbf2"/></linearGradient>
+<linearGradient id="uHorn" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#fff4cf"/></linearGradient>
+</defs>`;
+// Bein: Oberteil dreht um Schulter/Hüfte, Unterteil um Knie/Sprunggelenk (runde Gelenke, schlanke Röhren, Fesselgelenk, Huf)
+const lower = (x, fill, hoof = '#cfb0ec') => `<path d="M${x - 4.6} 48 L${x + 4.6} 48 L${x + 3.6} 79 Q${x + 4.4} 85 ${x + 6} 88 L${x - 6} 88 Q${x - 4.2} 85 ${x - 3.6} 79 Z" fill="${fill}"/>
+  <ellipse cx="${x + .5}" cy="82" rx="5.4" ry="4.4" fill="${fill}"/><path d="M${x - 6.5} 87.5 L${x + 6.5} 87.5 Q${x + 8.5} 92 ${x + 8.5} 96 L${x - 7} 96 Q${x - 7.5} 92 ${x - 6.5} 87.5 Z" fill="${hoof}"/>
+  <path d="M${x - 6} 88 Q${x + 1} 86 ${x + 7} 88" stroke="#fff" stroke-width="1.6" opacity=".7" fill="none"/>`;
+const frontLeg = (cls, dx, fill, hoof) => `<g class="up ${cls}" style="transform-origin:${44 + dx}px 4px"><path d="M${32 + dx} -6 C${29 + dx} 16 ${36 + dx} 36 ${38 + dx} 50 Q${43 + dx} 56 ${48 + dx} 50 C${50 + dx} 34 ${57 + dx} 16 ${57 + dx} -6 Z" fill="${fill}"/>
+  <g class="lo" style="transform-origin:${43 + dx}px 50px"><circle cx="${43 + dx}" cy="50" r="5.6" fill="${fill}"/>${lower(43 + dx, fill, hoof)}</g></g>`;
+const backLeg = (cls, dx, fill, hoof) => `<g class="up ${cls}" style="transform-origin:${-46 + dx}px 0px"><path d="M${-70 + dx} -10 C${-74 + dx} 18 ${-60 + dx} 38 ${-48 + dx} 47 Q${-42 + dx} 51 ${-37 + dx} 45 C${-34 + dx} 30 ${-28 + dx} 10 ${-24 + dx} -8 Z" fill="${fill}"/>
+  <g class="lo" style="transform-origin:${-43 + dx}px 46px"><circle cx="${-43 + dx}" cy="46" r="5.8" fill="${fill}"/>${lower(-43 + dx, fill, hoof)}</g></g>`;
+const HEAD = `<g class="nk" style="transform-origin:50px -14px">
+  <path d="M24 -30 C30 -64 50 -90 76 -106 L100 -96 C94 -74 90 -46 80 -14 C76 0 66 8 56 10 Z" fill="url(#uBody)"/>
+  <g class="hd" style="transform-origin:84px -96px">
+    <path d="M72 -102 C80 -117 100 -117 108 -105 L131 -79 C135 -71 129 -64 120 -66 L100 -74 C88 -80 76 -88 72 -102Z" fill="#fff"/>
+    <ellipse cx="123" cy="-72" rx="10" ry="7.5" fill="#ffe3ef"/><circle cx="127" cy="-75" r="1.6" fill="#c99ab8"/>
+    <path d="M110 -66 C114 -64 118 -64 121 -66" stroke="#d9b3cc" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <g class="ey"><ellipse cx="96" cy="-97" rx="4.6" ry="3.8" fill="#4a3b6b"/><circle cx="97.4" cy="-98.4" r="1.4" fill="#fff"/>
+    <path d="M91 -100 L88 -103 M93 -101.5 L91 -105 M96 -101.8 L95.5 -105.5" stroke="#4a3b6b" stroke-width="1.1" stroke-linecap="round"/></g>
+    <ellipse cx="104" cy="-86" rx="6" ry="3.5" fill="#ffd6e8" opacity=".8"/>
+    <g class="er"><path d="M79 -108 L79 -130 L92 -110Z" fill="#fff"/><path d="M81 -111 L81 -124 L88 -111Z" fill="#ffd6e8"/></g>
+    <path d="M86 -112 L101 -164 L96 -110Z" fill="url(#uHorn)" stroke="#f0c070" stroke-width="1"/>
+    <path d="M89 -120 L97 -124 M91 -132 L99 -136 M94 -144 L100 -147" stroke="#e9b660" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M84 -113 C93 -110 98 -100 95 -91 C91 -98 86 -103 78 -105Z" fill="url(#uMane)"/>
+  </g>
+  <path d="M80 -112 C62 -112 54 -90 48 -68 C42 -46 38 -30 30 -12 C44 -20 50 -34 56 -48 C52 -30 47 -16 44 -2 C58 -22 64 -44 70 -64 C74 -80 82 -96 92 -106 Z" fill="url(#uMane)"/>
+  <g class="hf">
+    <path d="M86 -116 L84 -138 L96 -119Z M114 -116 L116 -138 L104 -119Z" fill="#fff"/><path d="M87 -119 L86 -132 L93 -120Z M113 -119 L114 -132 L107 -120Z" fill="#ffd6e8"/>
+    <path d="M100 -124 C117 -124 123 -110 121 -94 C119 -78 114 -64 100 -60 C86 -64 81 -78 79 -94 C77 -110 83 -124 100 -124Z" fill="#fff"/>
+    <path d="M84 -100 C82 -84 86 -70 92 -64" stroke="#ece0f8" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="100" cy="-68" rx="13" ry="9" fill="#ffe3ef"/><ellipse cx="95" cy="-67" rx="1.8" ry="2.4" fill="#c99ab8"/><ellipse cx="105" cy="-67" rx="1.8" ry="2.4" fill="#c99ab8"/>
+    <path d="M96 -61.5 Q100 -59 104 -61.5" stroke="#d9a3c0" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="86" cy="-84" rx="5" ry="3" fill="#ffc8de" opacity=".85"/><ellipse cx="114" cy="-84" rx="5" ry="3" fill="#ffc8de" opacity=".85"/>
+    <g><ellipse cx="90" cy="-97" rx="4.6" ry="5.6" fill="#4a3b6b"/><circle cx="91.6" cy="-99.4" r="1.7" fill="#fff"/><circle cx="88.6" cy="-94.6" r=".8" fill="#fff"/>
+      <path d="M85.5 -101 L83 -104 M88 -102.6 L87 -106 M91 -102.8 L91.5 -106.3" stroke="#4a3b6b" stroke-width="1.1" stroke-linecap="round"/></g>
+    <g class="wo"><ellipse cx="110" cy="-97" rx="4.6" ry="5.6" fill="#4a3b6b"/><circle cx="111.6" cy="-99.4" r="1.7" fill="#fff"/><circle cx="108.6" cy="-94.6" r=".8" fill="#fff"/>
+      <path d="M114.5 -101 L117 -104 M112 -102.6 L113 -106 M109 -102.8 L108.5 -106.3" stroke="#4a3b6b" stroke-width="1.1" stroke-linecap="round"/></g>
+    <path class="wc" d="M105 -97 Q110 -93 115.5 -97.5 M114.5 -97 L117.5 -99" stroke="#4a3b6b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M95 -122 L100 -172 L105 -122Z" fill="url(#uHorn)" stroke="#f0c070" stroke-width="1"/>
+    <path d="M96 -132 L104 -136 M97 -145 L103 -148 M98 -157 L102 -159" stroke="#e9b660" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M100 -123 C90 -122 84 -114 86 -104 C90 -110 96 -114 102 -114 C106 -114 112 -112 114 -106 C116 -114 110 -123 100 -123Z" fill="url(#uMane)"/>
+    <path class="gl" d="M124 -112 L126 -106 L132 -104 L126 -102 L124 -96 L122 -102 L116 -104 L122 -106Z" fill="#fff"/>
+  </g>
+</g>`;
+const TAIL = `<g class="tl" style="transform-origin:-64px -14px"><path d="M-62 -18 C-90 -22 -106 0 -108 24 C-110 50 -98 72 -82 84 C-92 62 -94 42 -88 24 C-86 42 -80 58 -68 68 C-76 46 -76 22 -60 -2 Z" fill="url(#uMane)"/></g>`;
+const BODY = `<path d="M-66 -8 C-70 -30 -46 -40 -10 -38 C20 -40 46 -36 60 -22 C70 -10 68 10 56 22 C40 32 -30 34 -54 24 C-66 18 -64 4 -66 -8Z" fill="url(#uBody)"/>
+  <path d="M-40 -30 C-10 -36 24 -36 44 -28" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9" fill="none"/>
+  <path d="M-58 -4 C-50 -26 -26 -24 -24 4" stroke="#d9c6f0" stroke-width="2" opacity=".6" fill="none" stroke-linecap="round"/>
+  <path d="M34 -24 C46 -12 50 6 44 18" stroke="#d9c6f0" stroke-width="2" opacity=".55" fill="none" stroke-linecap="round"/>
+  <path d="M-40 26 C-10 32 24 30 44 22" stroke="#d6c2ee" stroke-width="4" opacity=".5" fill="none" stroke-linecap="round"/>`;
+const RIG = backLeg('b2', 8, 'url(#uFar)') + frontLeg('f2', -8, 'url(#uFar)') + TAIL + BODY + backLeg('b1', 0, 'url(#uBody)') + frontLeg('f1', 0, 'url(#uBody)') + HEAD;
+const VB = 'viewBox="-140 -175 300 275"';
+// Standbild für die grasenden Einhörner in der Landschaft
+export const UNI_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="275" ${VB}><style>.hf{display:none}</style>${DEFS}<g>${RIG}</g></svg>`;
+// ---------- Löwe: gleicher Gelenk-Aufbau wie das Einhorn, damit Schritt, Galopp und Posen passen ----------
+const LDEFS = `<defs>
+<linearGradient id="lBody" gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="96"><stop offset="0" stop-color="#ffdca6"/><stop offset=".6" stop-color="#f7c47e"/><stop offset="1" stop-color="#e9ad68"/></linearGradient>
+<linearGradient id="lFar" gradientUnits="userSpaceOnUse" x1="0" y1="-40" x2="0" y2="96"><stop offset="0" stop-color="#efc58e"/><stop offset="1" stop-color="#d99b5b"/></linearGradient>
+<radialGradient id="lMane" cx=".45" cy=".45" r=".6"><stop offset="0" stop-color="#ffb07a"/><stop offset=".7" stop-color="#f08a5a"/><stop offset="1" stop-color="#e06f55"/></radialGradient>
+</defs>`;
+const maneRing = (cx, cy, R) => Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<circle cx="${(cx + Math.cos(a) * R).toFixed(1)}" cy="${(cy + Math.sin(a) * R).toFixed(1)}" r="${(R * .42).toFixed(1)}"/>`; }).join('');
+const LHEAD = `<g class="nk" style="transform-origin:50px -14px">
+  <path d="M28 -26 C38 -46 58 -56 76 -54 L88 -30 C82 -8 68 4 54 8 Z" fill="url(#lBody)"/>
+  <g class="hd" style="transform-origin:84px -58px"><g transform="translate(84 -50) scale(1.3) translate(-84 50)">
+    <g fill="url(#lMane)">${maneRing(80, -60, 24)}<circle cx="80" cy="-60" r="27"/></g>
+    <g class="er"><circle cx="86" cy="-86" r="7" fill="#f7c47e"/><circle cx="86" cy="-86" r="3.6" fill="#ffd0c0"/></g>
+    <ellipse cx="96" cy="-58" rx="22" ry="20" fill="#ffdca6"/>
+    <ellipse cx="111" cy="-49" rx="12" ry="9" fill="#fff1dc"/><path d="M115 -58 L122 -57 L118 -52Z" fill="#e88a9a"/>
+    <path d="M118 -52 Q117 -46 112 -45 M118 -52 Q120 -46 124 -46" stroke="#a86a4a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <g class="ey"><ellipse cx="102" cy="-65" rx="3.8" ry="4.4" fill="#4a3220"/><circle cx="103.2" cy="-66.4" r="1.3" fill="#fff"/></g>
+    <ellipse cx="104" cy="-52" rx="5" ry="3" fill="#ffb8a8" opacity=".7"/><circle cx="108" cy="-47" r=".8" fill="#a86a4a"/><circle cx="112" cy="-46" r=".8" fill="#a86a4a"/>
+  </g></g>
+  <g class="hf"><g transform="translate(100 -52) scale(1.3) translate(-100 52)">
+    <g fill="url(#lMane)">${maneRing(100, -60, 26)}<circle cx="100" cy="-60" r="29"/></g>
+    <circle cx="80" cy="-84" r="7" fill="#f7c47e"/><circle cx="120" cy="-84" r="7" fill="#f7c47e"/><circle cx="80" cy="-84" r="3.6" fill="#ffd0c0"/><circle cx="120" cy="-84" r="3.6" fill="#ffd0c0"/>
+    <ellipse cx="100" cy="-58" rx="22" ry="21" fill="#ffdca6"/>
+    <ellipse cx="100" cy="-46" rx="11" ry="8" fill="#fff1dc"/><path d="M96 -52 L104 -52 L100 -47Z" fill="#e88a9a"/>
+    <path d="M100 -47 Q99 -42 95 -42 M100 -47 Q101 -42 105 -42" stroke="#a86a4a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="88" cy="-50" rx="4.5" ry="2.6" fill="#ffb8a8" opacity=".7"/><ellipse cx="112" cy="-50" rx="4.5" ry="2.6" fill="#ffb8a8" opacity=".7"/>
+    <g><ellipse cx="92" cy="-63" rx="3.8" ry="4.6" fill="#4a3220"/><circle cx="93.2" cy="-64.6" r="1.4" fill="#fff"/></g>
+    <g class="wo"><ellipse cx="108" cy="-63" rx="3.8" ry="4.6" fill="#4a3220"/><circle cx="109.2" cy="-64.6" r="1.4" fill="#fff"/></g>
+    <path class="wc" d="M103.5 -63 Q108 -59.5 112.5 -63.5" stroke="#4a3220" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path class="gl" d="M122 -76 L124 -70 L130 -68 L124 -66 L122 -60 L120 -66 L114 -68 L120 -70Z" fill="#fff"/>
+  </g></g>
+</g>`;
+const LTAIL = `<g class="tl" style="transform-origin:-60px -12px"><path d="M-60 -14 C-84 -12 -96 8 -98 32" stroke="#efb874" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="-99" cy="38" rx="6.5" ry="9" fill="url(#lMane)"/></g>`;
+const LBODY = `<path d="M-64 -6 C-68 -28 -44 -34 -10 -32 C20 -34 44 -30 56 -18 C66 -6 64 14 52 22 C36 30 -30 32 -54 24 C-66 18 -62 6 -64 -6Z" fill="url(#lBody)"/>
+  <path d="M-40 24 C-10 30 24 28 44 20" stroke="#fff1dc" stroke-width="6" opacity=".6" fill="none" stroke-linecap="round"/>
+  <path d="M-36 -26 C-6 -32 24 -32 42 -24" stroke="#ffe8c4" stroke-width="5" stroke-linecap="round" opacity=".8" fill="none"/>`;
+const LRIG_ = backLeg('b2', 8, 'url(#lFar)', '#e8b07a') + frontLeg('f2', -8, 'url(#lFar)', '#e8b07a') + LTAIL + LBODY + backLeg('b1', 0, 'url(#lBody)', '#fff1dc') + frontLeg('f1', 0, 'url(#lBody)', '#fff1dc') + LHEAD;
+const LRIG = LRIG_;
+// Lionstar: auf der Wiese leben Löwen statt Einhörner
+export const LION_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="275" ${VB}><style>.hf{display:none}</style>${LDEFS}<g>${LRIG}</g></svg>`;
+const rigSVG = (flip, gait, lion) => `<svg class="uni ${gait}${flip ? ' flip' : ''}${lion ? ' lion' : ''}" ${VB} overflow="visible">${lion ? LDEFS : DEFS}<ellipse class="sh" cx="-2" cy="97" rx="80" ry="6.5" fill="#5a4a8c" opacity=".16"/><g class="bd">${lion ? LRIG : RIG}</g></svg>`;
+const ASPECT = 300 / 275;
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---------- Boden: Figuren leben in Wiesen-Koordinaten und wandern mit der Landschaft mit ----------
+const B = () => window.einhornBoden || { toScreen: x => x, toGround: x => x, scale: () => 1 };
+const vh = v => v * Math.max(innerHeight, document.getElementById('scene')?.clientHeight || 0) / 100;
+const actors = new Set();
+let loopOn = false, lastT = 0;
+function tick(t) {
+  const dt = lastT ? Math.min(.05, (t - lastT) / 1000) : 0; lastT = t;
+  for (const a of actors) {
+    a.step?.(dt, t);
+    if (a.gx !== undefined) {
+      const sx = B().toScreen(a.gx) - a.ax;
+      a.el.style.transform = `translate3d(${sx.toFixed(2)}px,${(a.dy || 0).toFixed(2)}px,0)`;
+    }
+  }
+  if (actors.size) requestAnimationFrame(tick); else { loopOn = false; lastT = 0; }
+}
+function addActor(a) { actors.add(a); if (!loopOn) { loopOn = true; requestAnimationFrame(tick); } return a; }
+function dropActor(a) { actors.delete(a); a.el.remove(); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const offLeft = a => B().toScreen(a.gx) - a.ax + a.w < -30;
+const offRight = a => B().toScreen(a.gx) - a.ax > innerWidth + 30;
+
+// Einhorn als Figur: gx = Bodenposition der Körpermitte, Gangart als CSS-Klasse
+const GAITS = ['walk', 'gallop', 'stand', 'graze', 'drink', 'lie', 'rear'];
+function unicorn(amb, { topVh, sz, faceLeft, gait, sx, lion }) {
+  lion = true; // Lionstar: alle Figuren sind Löwen
+  const el = document.createElement('div'); el.className = 'walker'; el.style.top = topVh + 'vh'; el.style.setProperty('--sz', sz + 'px');
+  el.innerHTML = rigSVG(faceLeft, gait, lion); amb.appendChild(el);
+  const w = sz * ASPECT;
+  const a = addActor({ el, w, ax: w / 2, gx: B().toGround(sx), v: 0, faceLeft, sz, groundY: vh(topVh) + sz * .985 });
+  a.svg = el.querySelector('.uni');
+  return a;
+}
+const SPEED = { walk: 30, gallop: 115 };
+function gait(a, g) { a.svg.classList.remove(...GAITS); a.svg.classList.add(g); a.v = SPEED[g] || 0; }
+// in Blickrichtung laufen, bis cond() erfüllt ist
+function go(a, g, cond) {
+  gait(a, g);
+  return new Promise(res => { a.step = dt => { a.gx += (a.faceLeft ? -1 : 1) * a.v * dt; if (cond()) { a.step = null; res(); } }; });
+}
+const goTo = (a, g, gx) => go(a, g, () => a.faceLeft ? a.gx <= gx : a.gx >= gx);
+const goOff = (a, g) => go(a, g, () => a.faceLeft ? offLeft(a) : offRight(a));
+// umdrehen: anhalten, dann dreht sich das Einhorn sichtbar in die andere Richtung
+async function turn(a) { gait(a, 'stand'); await wait(400); a.faceLeft = !a.faceLeft; a.svg.classList.toggle('flip', a.faceLeft); await wait(750); }
+// wer nach rechts weg will, trabt erst ein Stück und galoppiert dann davon (die Landschaft zieht ja nach links)
+async function leave(a) { if (a.faceLeft) return goOff(a, 'walk'); await go(a, 'walk', (() => { const g0 = a.gx; return () => a.gx > g0 + 30; })()); return goOff(a, 'gallop'); }
+const rndTop = () => 57 + Math.random() * 5;
+// schaut zum Spieler, zwinkert mit Glanz und dreht den Kopf wieder weg
+async function wink(a) {
+  const keep = [...a.svg.classList].find(c => GAITS.includes(c)); if (keep !== 'lie') gait(a, 'stand');
+  a.el.classList.add('look'); await wait(900);
+  a.el.classList.add('wink'); await wait(900);
+  a.el.classList.remove('wink'); await wait(700);
+  a.el.classList.remove('look'); await wait(600);
+}
+
+// Ein Einhorn galoppiert fröhlich über die Wiese
+async function hopper(amb) {
+  const ltr = Math.random() < .5, sz = 60 + Math.random() * 16, w = sz * ASPECT;
+  const a = unicorn(amb, { topVh: rndTop(), sz, faceLeft: !ltr, gait: 'gallop', sx: ltr ? -w : innerWidth + w });
+  await goOff(a, 'gallop'); dropActor(a);
+}
+
+// Ein Einhorn schlendert herein, grast in Ruhe (und wandert dabei mit der Wiese mit) und zieht dann weiter
+async function grazer(amb) {
+  const sz = 64, w = sz * ASPECT;
+  const a = unicorn(amb, { topVh: rndTop(), sz, faceLeft: true, gait: 'walk', sx: innerWidth + w });
+  await goTo(a, 'walk', B().toGround(innerWidth * (.45 + Math.random() * .35)));
+  gait(a, 'graze'); await wait(6200);
+  if (Math.random() < .7) await wink(a);
+  if (Math.random() < .5) await turn(a);
+  await leave(a); dropActor(a);
+}
+
+// Zwei Einhörner laufen aufeinander zu, Kuss mit großem Herz, dann drehen sie sich um und gehen ihrer Wege
+async function kiss(amb) {
+  const top = rndTop(), sz = 66, w = sz * ASPECT;
+  const R = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w });
+  const L = unicorn(amb, { topVh: top, sz, faceLeft: false, gait: 'gallop', sx: -w });
+  const meet = B().toGround(innerWidth * .62);
+  // Nasen treffen sich: Maul liegt bei 0,41·Breite vor der Körpermitte
+  const pR = goTo(R, 'walk', meet + .41 * w).then(() => gait(R, 'stand'));
+  const pL = (async () => { await goTo(L, 'gallop', meet - .41 * w - 70); await goTo(L, 'walk', meet - .41 * w); gait(L, 'stand'); })();
+  await Promise.all([pR, pL]);
+  for (const u of [L, R]) u.el.classList.add('kissing');
+  const h = document.createElement('div'); h.className = 'hanchor'; h.style.top = `calc(${top}vh - 30px)`; amb.appendChild(h);
+  h.innerHTML = '<div class="bigheart"><span>💗</span><i>💕</i><i>💖</i><i>💞</i></div>';
+  const ha = addActor({ el: h, w: 0, ax: 0, gx: meet }); setTimeout(() => dropActor(ha), 7000);
+  await wait(5200);
+  for (const u of [L, R]) u.el.classList.remove('kissing');
+  if (Math.random() < .5) await wink(Math.random() < .5 ? L : R);
+  await Promise.all([turn(L), turn(R)]);
+  await Promise.all([leave(L).then(() => dropActor(L)), leave(R).then(() => dropActor(R))]);
+}
+
+// Requisite am Boden (Sofa, Teich): wandert mit der Wiese
+function prop(amb, html, cls, w, h, groundY, gx, z = 0) {
+  const el = document.createElement('div'); el.className = 'prop ' + cls; el.style.cssText = `width:${w}px;height:${h}px;top:${groundY - h}px;z-index:${z}`;
+  el.innerHTML = html; amb.appendChild(el);
+  return addActor({ el, w, ax: w / 2, gx });
+}
+const SOFA_BACK = `<svg viewBox="0 0 200 90"><defs><linearGradient id="sfB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc4e1"/><stop offset="1" stop-color="#f59cc8"/></linearGradient></defs>
+  <rect x="12" y="6" width="176" height="56" rx="22" fill="url(#sfB)"/><path d="M58 12 v44 M100 12 v44 M142 12 v44" stroke="#e98bbb" stroke-width="2" opacity=".6"/>
+  <circle cx="36" cy="30" r="2.4" fill="#e98bbb"/><circle cx="79" cy="30" r="2.4" fill="#e98bbb"/><circle cx="121" cy="30" r="2.4" fill="#e98bbb"/><circle cx="164" cy="30" r="2.4" fill="#e98bbb"/></svg>`;
+const SOFA_FRONT = `<svg viewBox="0 0 200 90"><defs><linearGradient id="sfF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6ea"/><stop offset="1" stop-color="#f7a8cf"/></linearGradient></defs>
+  <rect x="14" y="50" width="172" height="26" rx="10" fill="url(#sfF)"/><path d="M20 52 Q100 46 180 52" stroke="#fff" stroke-width="3" opacity=".7" fill="none"/>
+  <rect x="0" y="36" width="30" height="42" rx="14" fill="#f9b3d6"/><rect x="170" y="36" width="30" height="42" rx="14" fill="#f9b3d6"/>
+  <ellipse cx="15" cy="40" rx="13" ry="6" fill="#ffd9ec"/><ellipse cx="185" cy="40" rx="13" ry="6" fill="#ffd9ec"/>
+  <rect x="22" y="76" width="7" height="12" rx="3" fill="#d9a36f"/><rect x="171" y="76" width="7" height="12" rx="3" fill="#d9a36f"/>
+  <circle cx="54" cy="62" r="2" fill="#fff" opacity=".8"/><circle cx="148" cy="62" r="2" fill="#fff" opacity=".8"/></svg>`;
+const MINIBOW = `<svg viewBox="0 0 40 24"><g fill="none" stroke-linecap="round" stroke-width="3.2">
+  <path d="M4 22 A16 16 0 0 1 36 22" stroke="#ff8fb0"/><path d="M8 22 A12 12 0 0 1 32 22" stroke="#ffd27a"/><path d="M12 22 A8 8 0 0 1 28 22" stroke="#8fe0a8"/><path d="M16 22 A4 4 0 0 1 24 22" stroke="#9fc8ff"/></g>
+  <circle cx="5" cy="22" r="3.4" fill="#fff"/><circle cx="35" cy="22" r="3.4" fill="#fff"/></svg>`;
+
+
+// ---------- Einhorn frontal auf dem Sofa sitzend (Blick zum Spieler); Sitzfläche bei y = 0 ----------
+const SITTER = `<svg viewBox="-60 -152 120 192" overflow="visible">${DEFS}
+  <g class="stl" style="transform-origin:20px -14px"><path d="M18 -12 C40 -16 54 -34 50 -54 C60 -36 58 -10 40 0 C34 4 26 2 18 -2Z" fill="url(#uMane)"/></g>
+  <ellipse cx="0" cy="-34" rx="27" ry="33" fill="url(#uBody)"/><ellipse cx="0" cy="-26" rx="15" ry="19" fill="#fff" opacity=".8"/>
+  <g class="sleg l" style="transform-origin:-14px 2px"><ellipse cx="-14" cy="-4" rx="12" ry="9" fill="url(#uBody)"/><rect x="-20" y="-2" width="11" height="30" rx="5" fill="#f3ebfb"/><ellipse cx="-14.5" cy="31" rx="7.5" ry="4.5" fill="#cfb0ec"/></g>
+  <g class="sleg r" style="transform-origin:14px 2px"><ellipse cx="14" cy="-4" rx="12" ry="9" fill="url(#uBody)"/><rect x="9" y="-2" width="11" height="30" rx="5" fill="#f3ebfb"/><ellipse cx="14.5" cy="31" rx="7.5" ry="4.5" fill="#cfb0ec"/></g>
+  <g class="book"><g class="bk"><path d="M-22 -40 L0 -36 L0 -14 L-22 -18Z" fill="#ff9ec8"/><path d="M22 -40 L0 -36 L0 -14 L22 -18Z" fill="#c9a7ff"/>
+    <path d="M-19 -37 L-2 -34 L-2 -17 L-19 -20Z M19 -37 L2 -34 L2 -17 L19 -20Z" fill="#fffaf2"/>
+    <path d="M-16 -31 L-5 -29 M-16 -27 L-5 -25 M-16 -23 L-7 -21.5 M5 -29 L16 -31 M5 -25 L16 -27 M7 -21.5 L16 -23" stroke="#cdbbe6" stroke-width="1"/>
+    <g class="pg" style="transform-origin:0px -26px"><path d="M2 -34 L19 -37 L19 -20 L2 -17Z" fill="#fff"/></g></g></g>
+  <g class="sarm l" style="transform-origin:-19px -50px"><path d="M-25 -52 C-29 -40 -27 -26 -22 -16 L-13 -17 C-15 -28 -14 -40 -11 -50Z" fill="url(#uBody)"/><ellipse cx="-17.5" cy="-15" rx="6" ry="4" fill="#cfb0ec"/></g>
+  <g class="sarm r" style="transform-origin:19px -50px"><path d="M25 -52 C29 -40 27 -26 22 -16 L13 -17 C15 -28 14 -40 11 -50Z" fill="url(#uBody)"/><ellipse cx="17.5" cy="-15" rx="6" ry="4" fill="#cfb0ec"/></g>
+  <g class="shd" style="transform-origin:0px -62px">
+    <path d="M-12 -66 C-30 -70 -34 -50 -30 -36 C-26 -48 -22 -56 -14 -58Z M12 -66 C30 -70 34 -50 30 -36 C26 -48 22 -56 14 -58Z" fill="url(#uMane)"/>
+    <rect x="-11" y="-72" width="22" height="16" rx="8" fill="url(#uBody)"/>
+    <g transform="translate(-100 4)"><g class="hf on">
+      <path d="M86 -116 L84 -138 L96 -119Z M114 -116 L116 -138 L104 -119Z" fill="#fff"/><path d="M87 -119 L86 -132 L93 -120Z M113 -119 L114 -132 L107 -120Z" fill="#ffd6e8"/>
+      <path d="M100 -124 C117 -124 123 -110 121 -94 C119 -78 114 -64 100 -60 C86 -64 81 -78 79 -94 C77 -110 83 -124 100 -124Z" fill="#fff"/>
+      <ellipse cx="100" cy="-68" rx="13" ry="9" fill="#ffe3ef"/><ellipse cx="95" cy="-67" rx="1.8" ry="2.4" fill="#c99ab8"/><ellipse cx="105" cy="-67" rx="1.8" ry="2.4" fill="#c99ab8"/>
+      <path class="smile" d="M95 -61.5 Q100 -58 105 -61.5" stroke="#d9a3c0" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="86" cy="-84" rx="5" ry="3" fill="#ffc8de" opacity=".85"/><ellipse cx="114" cy="-84" rx="5" ry="3" fill="#ffc8de" opacity=".85"/>
+      <g class="ey2"><ellipse cx="90" cy="-97" rx="4.6" ry="5.6" fill="#4a3b6b"/><circle cx="91.6" cy="-99.4" r="1.7" fill="#fff"/>
+        <path d="M85.5 -101 L83 -104 M88 -102.6 L87 -106 M91 -102.8 L91.5 -106.3" stroke="#4a3b6b" stroke-width="1.1" stroke-linecap="round"/></g>
+      <g class="wo"><ellipse cx="110" cy="-97" rx="4.6" ry="5.6" fill="#4a3b6b"/><circle cx="111.6" cy="-99.4" r="1.7" fill="#fff"/>
+        <path d="M114.5 -101 L117 -104 M112 -102.6 L113 -106 M109 -102.8 L108.5 -106.3" stroke="#4a3b6b" stroke-width="1.1" stroke-linecap="round"/></g>
+      <path class="wc" d="M105 -97 Q110 -93 115.5 -97.5 M114.5 -97 L117.5 -99" stroke="#4a3b6b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M95 -122 L100 -172 L105 -122Z" fill="url(#uHorn)" stroke="#f0c070" stroke-width="1"/>
+      <path d="M96 -132 L104 -136 M97 -145 L103 -148 M98 -157 L102 -159" stroke="#e9b660" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M100 -123 C90 -122 84 -114 86 -104 C90 -110 96 -114 102 -114 C106 -114 112 -112 114 -106 C116 -114 110 -123 100 -123Z" fill="url(#uMane)"/>
+      <path class="gl" d="M124 -112 L126 -106 L132 -104 L126 -102 L124 -96 L122 -102 L116 -104 L122 -106Z" fill="#fff"/>
+      <circle class="bub" cx="100" cy="-62" r="7" fill="#ff9ec8" opacity=".85" stroke="#fff" stroke-width="1"/>
+    </g></g>
+  </g>
+</svg>`;
+const SIT_ACTS = ['wave', 'read', 'bubble', 'snack', 'wave', 'read'];
+async function sitDo(el, act) {
+  if (act === 'snack') {
+    const b = document.createElement('div'); b.className = 'minibow front'; b.innerHTML = MINIBOW; el.appendChild(b);
+    el.classList.add('nom2'); await wait(5200); el.classList.remove('nom2'); b.remove(); return;
+  }
+  el.classList.add(act); await wait(act === 'read' ? 7000 : act === 'bubble' ? 3600 : 3200); el.classList.remove(act); await wait(400);
+}
+
+// Sofa-Szene: das Sofa zieht mit der Wiese herein, ein oder zwei Einhörner kommen, hüpfen hinauf, chillen und naschen einen Mini-Regenbogen
+async function sofa(amb) {
+  const two = Math.random() < .55, sz = 60, w = sz * ASPECT, top = 58 + Math.random() * 3, groundY = vh(top) + sz * .985;
+  const SW = two ? w * 1.75 : w * 1.25, SH = SW * .45;
+  const gx = B().toGround(innerWidth + SW / 2 + 10);
+  const back = prop(amb, SOFA_BACK, 'sofa', SW, SH, groundY + 2, gx, 0);
+  await wait(4500); // erst wenn das Sofa ein Stück zu sehen ist, kommen die Einhörner
+  const us = [];
+  const seats = two ? [gx - SW * .2, gx + SW * .22] : [gx];
+  for (let i = 0; i < seats.length; i++) {
+    const u = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + SW + w * (1 + i * 1.1) });
+    u.el.style.zIndex = 1; us.push(u);
+  }
+  const front = prop(amb, SOFA_FRONT, 'sofa', SW, SH, groundY + 2, gx, 2);
+  // manchmal liegt ein Löwe gemütlich vor dem Sofa
+  let leo = null;
+  if (Math.random() < .5) {
+    const lz = sz * .85, lw = lz * ASPECT;
+    leo = unicorn(amb, { topVh: top + 2.2, sz: lz, faceLeft: true, gait: 'walk', sx: innerWidth + SW + w * 2.6, lion: true });
+    leo.el.style.zIndex = 3;
+    goTo(leo, 'walk', gx - SW * .1).then(async () => { gait(leo, 'stand'); await wait(500); gait(leo, 'lie'); await wait(6000); await wink(leo); });
+  }
+  // hinlaufen, kurz vor dem Sofa stehen bleiben, mit einem Hüpfer hinauf
+  await Promise.all(us.map(async (u, i) => {
+    await goTo(u, 'walk', seats[i] + w * .55 + 6);
+    gait(u, 'stand'); await wait(500 + i * 700);
+    const g0 = u.gx, g1 = seats[i], liftY = -SH * .42; const t0 = performance.now(), D = 900;
+    u.el.classList.add('hopup');
+    await new Promise(res => { u.step = () => { const k = Math.min(1, (performance.now() - t0) / D), e = k * k * (3 - 2 * k);
+      u.gx = g0 + (g1 - g0) * e; u.dy = liftY * e - Math.sin(k * Math.PI) * sz * .35; if (k >= 1) { u.step = null; res(); } }; });
+    u.el.classList.remove('hopup'); gait(u, 'stand');
+  }));
+  // umdrehen zum Spieler: frontal aufs Polster setzen, die Beine baumeln lassen
+  const seatY = groundY + 2 - SH * .444, S = sz * 1.25;
+  const sitters = us.map((u, i) => {
+    const el = document.createElement('div'); el.className = 'sitter'; el.style.cssText = `height:${S}px;width:${S * 120 / 192}px;top:${seatY - S * 152 / 192}px;z-index:3`;
+    el.innerHTML = SITTER; amb.appendChild(el);
+    return addActor({ el, w: S * 120 / 192, ax: S * 60 / 192, gx: seats[i] });
+  });
+  await wait(200);
+  us.forEach(u => u.el.classList.add('vanish')); sitters.forEach(t => t.el.classList.add('appear'));
+  await wait(700);
+  // jeder macht ein paar lustige Dinge: winken, lesen, Kaugummiblase, Regenbogen naschen, zwinkern
+  await Promise.all(sitters.map(async (t, i) => {
+    await wait(i * 1300);
+    const acts = shuffleArr([...new Set(SIT_ACTS)]).slice(0, 2);
+    for (const a of acts) { await sitDo(t.el, a); await wait(600 + Math.random() * 900); }
+    t.el.classList.add('wink'); await wait(1100); t.el.classList.remove('wink'); await wait(500);
+  }));
+  // zurück in die Seitenansicht
+  sitters.forEach(t => t.el.classList.remove('appear')); us.forEach(u => u.el.classList.remove('vanish'));
+  await wait(600); sitters.forEach(dropActor);
+  // aufstehen, runterhüpfen und weiterziehen
+  for (const [i, u] of us.entries()) {
+    await wait(i * 900);
+    gait(u, 'stand');
+    const g0 = u.gx, g1 = seats[0] - SW * .5 - w * .4 - i * 8, y0 = u.dy; const t0 = performance.now(), D = 900;
+    await new Promise(res => { u.step = () => { const k = Math.min(1, (performance.now() - t0) / D), e = k * k * (3 - 2 * k);
+      u.gx = g0 + (g1 - g0) * e; u.dy = y0 * (1 - e) - Math.sin(k * Math.PI) * sz * .3; if (k >= 1) { u.step = null; u.dy = 0; res(); } }; });
+    leave(u).then(() => dropActor(u));
+  }
+  if (leo) { await wait(800); gait(leo, 'stand'); await wait(600); leave(leo).then(() => dropActor(leo)); }
+  // Sofa zieht mit der Wiese hinaus
+  await new Promise(res => { back.step = () => { if (offLeft(back)) { back.step = null; res(); } }; });
+  dropActor(back); dropActor(front);
+}
+
+// Trink-Szene: ein kleiner Teich zieht herein, ein Einhorn kommt und schlürft ein bisschen Wasser
+const POND = `<svg viewBox="0 0 160 40"><defs><radialGradient id="pdW" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#e8f7ff"/><stop offset=".7" stop-color="#a9d8f7"/><stop offset="1" stop-color="#8cc4ee"/></radialGradient></defs>
+  <ellipse cx="80" cy="22" rx="78" ry="16" fill="#8fcf9a"/><ellipse cx="80" cy="21" rx="70" ry="12.5" fill="url(#pdW)"/>
+  <path d="M40 17 Q60 14 74 17 M92 24 Q108 21 122 24" stroke="#fff" stroke-width="1.6" opacity=".8" fill="none" stroke-linecap="round"/>
+  <g class="rip"><ellipse cx="0" cy="0" rx="8" ry="2.4" fill="none" stroke="#fff" stroke-width="1.2"/></g>
+  <path d="M10 22 q-2 -14 2 -20 M14 23 q0 -12 5 -16 M150 22 q2 -14 -2 -20" stroke="#6fae7e" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="12" cy="4" rx="2.2" ry="5" fill="#b98a6a"/><circle cx="128" cy="14" r="3" fill="#fff"/><circle cx="128" cy="14" r="1.2" fill="#ffd27a"/></svg>`;
+async function drink(amb) {
+  const sz = 64, w = sz * ASPECT, top = 58 + Math.random() * 3, groundY = vh(top) + sz * .985;
+  const PW = w * 1.1, PH = PW * .25;
+  const gx = B().toGround(innerWidth + PW / 2 + 10);
+  const pond = prop(amb, POND, 'pond', PW, PH, groundY + PH * .55, gx, 2);
+  await wait(4000);
+  const u = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w * .6 });
+  u.el.style.zIndex = 1;
+  // Maul über der rechten Teichhälfte
+  await goTo(u, 'walk', gx + PW * .2 + w * .41);
+  gait(u, 'stand'); await wait(600);
+  gait(u, 'drink'); pond.el.classList.add('sip');
+  pond.el.querySelector('.rip').setAttribute('transform', 'translate(112 19)');
+  await wait(7000);
+  pond.el.classList.remove('sip'); gait(u, 'stand'); await wait(900);
+  if (Math.random() < .6) await wink(u);
+  if (Math.random() < .4) await turn(u);
+  leave(u).then(() => dropActor(u));
+  await new Promise(res => { pond.step = () => { if (offLeft(pond)) { pond.step = null; res(); } }; });
+  dropActor(pond);
+}
+
+// Häschen hoppelt über die Wiese, macht Pausen und schnuppert
+const BUNNY = `<svg viewBox="0 0 60 50" overflow="visible"><defs><radialGradient id="bnF" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#f7f1fc"/><stop offset="1" stop-color="#e4d8f3"/></radialGradient></defs>
+  <ellipse cx="30" cy="47.5" rx="20" ry="2.6" fill="#5a4a8c" opacity=".16"/>
+  <g class="bb"><ellipse cx="20" cy="44" rx="8" ry="3.4" fill="#efe6f8"/>
+  <path d="M12 36 C10 24 20 18 32 20 C42 22 46 30 44 38 C42 44 34 46 24 45 C16 44 13 41 12 36Z" fill="url(#bnF)"/>
+  <circle cx="11" cy="32" r="5.2" fill="#fff"/><circle cx="10" cy="31" r="2.6" fill="#fff" opacity=".9"/>
+  <path d="M18 26 C22 22 30 21 36 23" stroke="#fff" stroke-width="2.4" opacity=".9" fill="none" stroke-linecap="round"/>
+  <g class="be" style="transform-origin:44px 18px"><ellipse cx="42" cy="8" rx="3.6" ry="10.5" fill="url(#bnF)" transform="rotate(-14 42 8)"/><ellipse cx="48.5" cy="9" rx="3.4" ry="10" fill="url(#bnF)" transform="rotate(12 48.5 9)"/>
+  <ellipse cx="48.5" cy="9.5" rx="1.7" ry="7.2" fill="#ffcfe2" transform="rotate(12 48.5 9.5)"/></g>
+  <path d="M36 22 C38 14 50 13 54 20 C57 25 55 31 49 32 C42 33 36 29 36 22Z" fill="url(#bnF)"/>
+  <circle cx="47.5" cy="21.5" r="2" fill="#3f3260"/><circle cx="48.2" cy="20.8" r=".7" fill="#fff"/>
+  <g class="nz"><ellipse cx="54.6" cy="25.6" rx="1.6" ry="1.2" fill="#ff9ec8"/></g>
+  <path d="M54 27 L60 26 M54 27.5 L59.5 29 M53.5 28 L58 31" stroke="#cbbbe0" stroke-width=".5"/>
+  <ellipse cx="50" cy="27.5" rx="2.6" ry="1.4" fill="#ffd6e8" opacity=".8"/>
+  <ellipse cx="38" cy="44.5" rx="5.5" ry="2.6" fill="#f3ecfb"/></g></svg>`;
+async function bunny(amb) {
+  const s = 26, gy = vh(66 + Math.random() * 10);
+  const el = document.createElement('div'); el.className = 'bunny'; el.style.cssText = `top:${gy - s}px;width:${s * 1.2}px;height:${s}px`;
+  el.innerHTML = `<div class="bn">${BUNNY}</div>`; amb.appendChild(el);
+  const a = addActor({ el, w: s * 1.2, ax: s * .6, gx: B().toGround(innerWidth + 20) });
+  const bn = el.firstChild; bn.style.transform = 'scaleX(-1)'; bn.style.transformOrigin = '50% 95%'; bn.style.transition = 'transform .09s';
+  while (!offLeft(a)) {
+    const hops = 2 + (Math.random() * 3 | 0);
+    for (let i = 0; i < hops; i++) {
+      const g0 = a.gx, t0 = performance.now(), D = 380;
+      // Absprung: strecken und nach vorn kippen, Landung: kurz zusammenstauchen
+      await new Promise(res => { a.step = () => { const k = Math.min(1, (performance.now() - t0) / D), up = Math.sin(k * Math.PI);
+        a.gx = g0 - 34 * k; a.dy = -up * 12;
+        bn.style.transform = `scaleX(-1) rotate(${(k < .5 ? -14 : 12) * up}deg) scale(${1 + .14 * up}, ${1 - .08 * up})`;
+        if (k >= 1) { a.step = null; a.dy = 0; res(); } }; });
+      bn.style.transform = 'scaleX(-1) scale(1.08,.9)'; await wait(90); bn.style.transform = 'scaleX(-1)';
+    }
+    el.classList.add('sniff'); await wait(1200 + Math.random() * 2200); el.classList.remove('sniff');
+  }
+  dropActor(a);
+}
+
+// ---------- Himmel: kleiner bunter Doppeldecker mit Regenbogenspur und Looping, Heißluftballon ----------
+const PLANE = `<svg viewBox="0 0 80 44"><g class="pl">
+  <rect x="22" y="6" width="34" height="5" rx="2.5" fill="#ff9ec8"/><path d="M30 11 L28 24 M48 11 L50 24" stroke="#b98aff" stroke-width="1.6"/>
+  <path d="M10 20 Q12 14 26 15 L58 16 Q66 17 68 22 Q66 28 58 28 L24 28 Q12 27 10 20Z" fill="#ffe27a"/>
+  <path d="M10 20 L4 12 L12 13 L16 18Z" fill="#8fd3ff"/><path d="M8 21 L2 24 L12 24Z" fill="#b38bff"/>
+  <rect x="20" y="25" width="38" height="5" rx="2.5" fill="#ff9ec8"/><circle cx="34" cy="33" r="3.2" fill="#7a6aa8"/><path d="M34 28 L34 32" stroke="#7a6aa8" stroke-width="1.4"/>
+  <path d="M38 15 Q41 8 46 15Z" fill="#cfefff" opacity=".9"/><path d="M41 12 L45 3 L44 12Z" fill="#ffd98a"/><path d="M39 13 Q38 8 42 7" stroke="#ff9ec8" stroke-width="2" fill="none"/>
+  <circle cx="69" cy="22" r="2.6" fill="#fff"/><ellipse class="prp" cx="71" cy="22" rx="1.6" ry="9" fill="#ffffff" opacity=".75"/>
+  <circle cx="26" cy="21" r="2" fill="#ff8fb0"/><circle cx="50" cy="21" r="2" fill="#8fe0a8"/></g></svg>`;
+const BOWCOLS = ['#ff9ab0', '#ffc28a', '#ffe98a', '#a8e6a0', '#9fd2ff', '#c4a8ff'];
+async function plane(amb) {
+  const el = document.createElement('div'); el.className = 'plane'; el.innerHTML = PLANE; amb.appendChild(el);
+  const ltr = Math.random() < .5, W = innerWidth, sp = 70; // px/s
+  let y0 = vh(10 + Math.random() * 14);
+  const loopAt = W * (.3 + Math.random() * .4), R = 34;
+  let x = ltr ? -90 : W + 90, phase = 0, ang = 0, lt = performance.now(), trailT = 0, hue = 0, loopA = 0, t0 = lt;
+  let dir = ltr ? 1 : -1, back = false;
+  await new Promise(res => {
+    const a = addActor({ el, step() {
+      const now = performance.now(), dt = Math.min(.05, (now - lt) / 1000); lt = now;
+      let y, rot;
+      if (phase === 0 || phase === 2) {
+        x += dir * sp * dt; y = y0 + Math.sin((now - t0) / 1400) * 10; rot = Math.cos((now - t0) / 1400) * 6 * dir;
+        if (phase === 0 && (ltr ? x >= loopAt : x <= loopAt)) { phase = 1; loopA = 0; }
+        if (phase === 2 && (x < -100 || x > W + 100)) {
+          // manchmal dreht der kleine Flieger draußen um und kommt noch einmal zurück, etwas tiefer
+          if (!back && Math.random() < .6) { back = true; dir = -dir; y0 += vh(6); x = dir > 0 ? -95 : W + 95; }
+          else { a.step = null; dropActor(a); res(); return; }
+        }
+      } else {
+        // Looping: einmal rundherum, nach oben
+        loopA += dt * sp / R; const k = Math.min(loopA, Math.PI * 2);
+        x = loopAt + dir * Math.sin(k) * R; y = y0 + Math.sin((now - t0) / 1400) * 10 - (1 - Math.cos(k)) * R; rot = -k * 180 / Math.PI * dir;
+        if (loopA >= Math.PI * 2) phase = 2;
+      }
+      el.style.transform = `translate3d(${x - 30}px,${y - 16}px,0) rotate(${rot}deg) scaleX(${dir})`;
+      trailT += dt;
+      if (trailT > .07) { trailT = 0; hue = (hue + 1) % BOWCOLS.length; spark(amb, x - dir * 22, y + 4, BOWCOLS[hue]); }
+    } });
+  });
+}
+function spark(amb, x, y, col) {
+  const d = document.createElement('i'); d.className = Math.random() < .15 ? 'trail star' : 'trail'; d.style.cssText = `left:${x}px;top:${y}px;--c:${col}`;
+  if (d.className.includes('star')) d.textContent = '✦';
+  amb.appendChild(d); setTimeout(() => d.remove(), 1800);
+}
+const BALLOON = `<svg viewBox="0 0 60 90"><defs><clipPath id="bc"><path d="M30 2 C8 2 2 20 4 34 C6 48 20 58 24 66 L36 66 C40 58 54 48 56 34 C58 20 52 2 30 2Z"/></clipPath></defs>
+  <g clip-path="url(#bc)"><rect x="0" y="0" width="60" height="70" fill="#ffd6e8"/><rect x="10" y="0" width="9" height="70" fill="#c9b6ff"/><rect x="26" y="0" width="9" height="70" fill="#fff3b0"/><rect x="42" y="0" width="9" height="70" fill="#b8ecd0"/></g>
+  <path d="M14 14 Q20 8 28 7" stroke="#fff" stroke-width="3" opacity=".7" fill="none" stroke-linecap="round"/>
+  <path d="M24 66 L25 76 M36 66 L35 76" stroke="#b39a7a" stroke-width="1"/><rect x="23" y="76" width="14" height="10" rx="2" fill="#d9a36f"/><path d="M23 79 H37" stroke="#b8865a" stroke-width="1"/>
+  <circle cx="30" cy="74" r="2.4" fill="#fff"/><path d="M30 72 L31.5 67 L31 72Z" fill="#ffd98a"/></svg>`;
+async function balloon(amb) {
+  const el = document.createElement('div'); el.className = 'balloon'; el.innerHTML = `<div class="bl">${BALLOON}</div>`; amb.appendChild(el);
+  const ltr = Math.random() < .5, y0 = vh(18 + Math.random() * 12), D = 70000, t0 = performance.now();
+  await new Promise(res => {
+    const a = addActor({ el, step() {
+      const k = (performance.now() - t0) / D; if (k >= 1) { a.step = null; dropActor(a); res(); return; }
+      const x = ltr ? -60 + (innerWidth + 120) * k : innerWidth + 60 - (innerWidth + 120) * k;
+      el.style.transform = `translate3d(${x - 20}px,${y0 - k * vh(10)}px,0)`;
+    } });
+  });
+}
+
+
+// ---------- Rakete: ein Schacht öffnet sich in der Wiese, eine glitzernde Regenbogen-Rakete fährt hoch und startet ----------
+const ROCKET_SVG = `<svg viewBox="-14 0 68 104" overflow="visible"><defs>
+  <linearGradient id="rkB" x1="0" x2="1"><stop offset="0" stop-color="#ffa6d2"/><stop offset=".35" stop-color="#fff"/><stop offset=".6" stop-color="#ffd1ea"/><stop offset="1" stop-color="#c9a7ff"/></linearGradient>
+  <linearGradient id="rkN" x1="0" x2="1"><stop offset="0" stop-color="#ff7fb4"/><stop offset=".4" stop-color="#ffc2e0"/><stop offset="1" stop-color="#e07ad0"/></linearGradient>
+  <clipPath id="rkC"><path d="M20 2 C30 14 33 34 33 60 L33 78 L7 78 L7 60 C7 34 10 14 20 2Z"/></clipPath></defs>
+  <path d="M7 56 L-6 80 L-4 84 L7 77Z" fill="#c9a7ff"/><path d="M33 56 L46 80 L44 84 L33 77Z" fill="#a98cf0"/>
+  <path d="M20 2 C30 14 33 34 33 60 L33 78 L7 78 L7 60 C7 34 10 14 20 2Z" fill="url(#rkB)"/>
+  <g clip-path="url(#rkC)"><path d="M0 0 H40 V22 C30 18 10 18 0 22Z" fill="url(#rkN)"/>
+    <rect x="0" y="60" width="40" height="3" fill="#ff8fb0"/><rect x="0" y="63" width="40" height="3" fill="#ffc27a"/><rect x="0" y="66" width="40" height="3" fill="#ffe27a"/>
+    <rect x="0" y="69" width="40" height="3" fill="#9fe0a0"/><rect x="0" y="72" width="40" height="3" fill="#8fc8ff"/><rect x="0" y="75" width="40" height="3" fill="#b79cff"/>
+    <rect class="shine" x="-30" y="-10" width="10" height="120" fill="#fff" opacity=".7" transform="rotate(20)"/></g>
+  <circle cx="20" cy="40" r="7.5" fill="#fff"/><circle cx="20" cy="40" r="5.6" fill="#a9dcff"/><path d="M17 37 Q19 35 22 36" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M20 35.5 L21.4 41 L18.6 41Z" fill="#ffd98a"/>
+  <rect x="12" y="78" width="16" height="6" rx="2" fill="#b9a6d6"/>
+  <g class="gls" fill="#fff"><path d="M12 30 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1Z"/><path d="M28 52 l.8 2 2 .8 -2 .8 -.8 2 -.8 -2 -2 -.8 2 -.8Z"/><path d="M23 14 l.7 1.6 1.6 .7 -1.6 .7 -.7 1.6 -.7 -1.6 -1.6 -.7 1.6 -.7Z"/></g>
+</svg>`;
+const HATCH_SVG = `<svg viewBox="0 0 120 36" overflow="visible"><defs><radialGradient id="htH" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#7b5bb0"/><stop offset="1" stop-color="#2e2150"/></radialGradient>
+  <linearGradient id="htD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ad89c"/><stop offset="1" stop-color="#7cc48a"/></linearGradient></defs>
+  <ellipse cx="60" cy="18" rx="40" ry="10" fill="url(#htH)"/>
+  <ellipse class="glow" cx="60" cy="18" rx="40" ry="10" fill="none" stroke="#ffd1ec" stroke-width="2"/>
+  <g class="lights" fill="#fff6a8"><circle cx="22" cy="18" r="1.4"/><circle cx="36" cy="26" r="1.4"/><circle cx="60" cy="28.5" r="1.4"/><circle cx="84" cy="26" r="1.4"/><circle cx="98" cy="18" r="1.4"/></g>
+  <g class="dl"><path d="M20 18 A40 10 0 0 1 60 8 L60 28 A40 10 0 0 1 20 18Z" fill="url(#htD)"/><path d="M58 9 V27" stroke="#6fb07e" stroke-width="1.2"/></g>
+  <g class="dr"><path d="M100 18 A40 10 0 0 0 60 8 L60 28 A40 10 0 0 0 100 18Z" fill="url(#htD)"/><path d="M62 9 V27" stroke="#6fb07e" stroke-width="1.2"/></g>
+</svg>`;
+// Grasbüschel und Blümchen rund um den Schacht – sie wackeln im Luftstoß
+const TUFTS = `<svg viewBox="0 0 120 36" overflow="visible">${[[6, 20, '#ff9ec8'], [14, 30, null], [26, 33, '#fff'], [42, 35, null], [78, 35, '#ffd27a'], [94, 33, null], [106, 30, '#9fd2ff'], [114, 21, null], [50, 34, '#c9a7ff'], [70, 34.5, null]].map(([x, y, f], i) =>
+  `<g class="tuft" style="transform-origin:${x}px ${y}px;animation-delay:${(i % 4) * -.12}s"><path d="M${x} ${y} q-2 -7 -4 -9 M${x} ${y} q0 -8 1 -11 M${x} ${y} q2 -6 5 -8" stroke="#6fae7e" stroke-width="1.4" fill="none" stroke-linecap="round"/>${f ? `<circle cx="${x + 1}" cy="${y - 11}" r="2.4" fill="${f}"/><circle cx="${x + 1}" cy="${y - 11}" r=".9" fill="#ffe98a"/>` : ''}</g>`).join('')}</svg>`;
+async function rocket(amb) {
+  const top = 58.5 + Math.random() * 2, groundY = vh(top) + 50, HW = 120, HH = HW * .3, RW = 38, RH = RW * 104 / 68 * 1.04;
+  const gx = B().toGround(innerWidth * (.62 + Math.random() * .2));
+  const site = document.createElement('div'); site.className = 'rsite'; site.style.cssText = `width:${HW}px;height:${HH}px;top:${groundY - HH / 2}px`;
+  site.innerHTML = `${HATCH_SVG}<div class="rclip"><div class="rk"><div class="beam"></div>${ROCKET_SVG}</div></div><div class="tufts">${TUFTS}</div>`;
+  amb.appendChild(site);
+  const S = addActor({ el: site, w: HW, ax: HW / 2, gx });
+  const clip = site.querySelector('.rclip'), rk = site.querySelector('.rk');
+  clip.style.cssText = `left:${HW / 2 - RW}px;width:${RW * 2}px;bottom:${HH / 2}px;height:${RH + 400}px`;
+  rk.style.cssText = `width:${RW}px;height:${RH}px;left:${RW / 2}px;transform:translateY(${RH + 6}px)`;
+  requestAnimationFrame(() => site.classList.add('show'));
+  await wait(1400);
+  site.classList.add('open'); await wait(1600);
+  // langsam aus dem Schacht hochfahren
+  rk.style.transition = 'transform 4.2s cubic-bezier(.4,0,.3,1)'; rk.style.transform = 'translateY(0)';
+  await wait(4600);
+  // Zündung: Regenbogenstrahl, Luftstoß, Gras und Blumen wackeln
+  site.classList.add('ignite'); rk.classList.add('ignite');
+  const puff = () => { for (let i = 0; i < 7; i++) { const p = document.createElement('i'); p.className = 'puff2'; const a = (i / 6 - .5) * 2.6;
+    p.style.cssText = `left:${HW / 2}px;top:${HH / 2}px;--dx:${Math.sin(a) * (40 + Math.random() * 25)}px;--dy:${-Math.abs(Math.cos(a)) * 8 - 4}px;--s:${.7 + Math.random() * .8};animation-delay:${Math.random() * .25}s`;
+    site.appendChild(p); setTimeout(() => p.remove(), 2200); } };
+  puff(); setTimeout(puff, 700);
+  await wait(1700);
+  // Start: die Rakete löst sich vom Boden und fliegt in die Ferne
+  const r0 = rk.getBoundingClientRect();
+  const fly = document.createElement('div'); fly.className = 'rkfly ignite'; fly.innerHTML = rk.innerHTML; fly.style.cssText = `width:${RW}px;height:${RH}px`;
+  amb.appendChild(fly); rk.style.visibility = 'hidden'; site.classList.add('lifted');
+  const x0 = r0.left, y0 = r0.top, dir = Math.random() < .5 ? -1 : 1, T = 9000, t0 = performance.now();
+  let trailT = 0, hue = 0, last = t0;
+  await new Promise(res => {
+    const A = addActor({ el: fly, step() {
+      const now = performance.now(), k = Math.min(1, (now - t0) / T), dt = (now - last) / 1000; last = now;
+      const up = (k * k * .55 + k * .45) * (y0 + RH * 2), side = dir * Math.pow(k, 2.2) * innerWidth * .28;
+      const sc = 1 - .86 * Math.pow(k, .8), x = x0 + side, y = y0 - up;
+      fly.style.transform = `translate3d(${x}px,${y}px,0) rotate(${dir * k * 18}deg) scale(${sc})`;
+      fly.style.opacity = k > .85 ? (1 - k) / .15 : 1;
+      trailT += dt; if (trailT > .06 && k < .9) { trailT = 0; hue = (hue + 1) % BOWCOLS.length; spark(amb, x + RW / 2, y + RH * sc + 2, BOWCOLS[hue]); }
+      if (k >= 1) { A.step = null; dropActor(A); res(); }
+    } });
+  });
+  // ein letztes Funkeln weit oben, dann schließt sich der Schacht wieder
+  site.classList.remove('ignite'); site.classList.remove('open');
+  await wait(1800); site.classList.remove('show'); await wait(1200); dropActor(S);
+}
+
+// Löwen: zwei kommen angerannt, hüpfen übermütig, klatschen sich ab (High Five), zwinkern dir zu und rennen weiter
+const hop = (a, h, ms) => new Promise(res => { const t0 = performance.now(), prev = a.step;
+  const tick = () => { const k = Math.min(1, (performance.now() - t0) / ms); a.dy = -Math.sin(k * Math.PI) * h; if (k < 1) requestAnimationFrame(tick); else { a.dy = 0; res(); } }; requestAnimationFrame(tick); });
+const slide = (a, dx, ms) => new Promise(res => { const g0 = a.gx, t0 = performance.now();
+  a.step = () => { const k = Math.min(1, (performance.now() - t0) / ms); a.gx = g0 + dx * k * k * (3 - 2 * k); if (k >= 1) { a.step = null; res(); } }; });
+async function lions(amb) {
+  const top = rndTop(), sz = 56, w = sz * ASPECT;
+  const L = unicorn(amb, { topVh: top, sz, faceLeft: false, gait: 'gallop', sx: -w, lion: true });
+  const R = unicorn(amb, { topVh: top + .8, sz, faceLeft: true, gait: 'gallop', sx: innerWidth + w, lion: true });
+  R.el.style.zIndex = 1;
+  const meet = B().toGround(innerWidth * .55), gap = w * .44;
+  // unterwegs ein, zwei Freudensprünge
+  setTimeout(() => hop(L, sz * .5, 520), 900); setTimeout(() => hop(R, sz * .45, 520), 1500);
+  await Promise.all([goTo(L, 'gallop', meet - gap).then(() => gait(L, 'stand')), goTo(R, 'gallop', meet + gap).then(() => gait(R, 'stand'))]);
+  await wait(300);
+  // aufrichten und Pfoten abklatschen
+  gait(L, 'rear'); gait(R, 'rear');
+  // beim Aufrichten aufeinander zu, damit sich die Pfoten treffen
+  await Promise.all([slide(L, w * .2, 450), slide(R, -w * .2, 450)]); await wait(200);
+  const s = document.createElement('div'); s.className = 'hanchor'; s.style.top = `calc(${top}vh + ${sz * .05}px)`; amb.appendChild(s);
+  s.innerHTML = '<div class="hifive"><b>✦</b><i>✨</i><i>⭐</i><i>✨</i></div>';
+  const sa = addActor({ el: s, w: 0, ax: 0, gx: meet }); setTimeout(() => dropActor(sa), 1800);
+  await wait(900);
+  gait(L, 'stand'); gait(R, 'stand'); await Promise.all([slide(L, -w * .2, 450), slide(R, w * .2, 450)]);
+  await Promise.all([wink(L), (async () => { await wait(250); await wink(R); })()]);
+  // weiterrennen, jeder in seine Richtung (aneinander vorbei)
+  await Promise.all([goOff(L, 'gallop').then(() => dropActor(L)), goOff(R, 'gallop').then(() => dropActor(R))]);
+}
+
+// Zwei Löwen schlendern herein, legen sich nebeneinander und kuscheln (kleine Herzchen), dann ziehen sie gemeinsam weiter
+async function lionCuddle(amb) {
+  const top = rndTop() + 1, sz = 52, w = sz * ASPECT;
+  const A = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, lion: true });
+  const Bq = unicorn(amb, { topVh: top + .9, sz: sz * .92, faceLeft: false, gait: 'walk', sx: innerWidth + w * 2.4, lion: true });
+  Bq.faceLeft = true; Bq.svg.classList.add('flip'); Bq.el.style.zIndex = 1;
+  const spot = B().toGround(innerWidth * (.66 + Math.random() * .14));
+  await Promise.all([goTo(A, 'walk', spot - w * .3), goTo(Bq, 'walk', spot + w * .5)]);
+  gait(A, 'stand'); gait(Bq, 'stand'); await wait(500);
+  await turn(A); // dreht sich zum Partner, jetzt liegen sie Kopf an Kopf
+  gait(A, 'lie'); await wait(500); gait(Bq, 'lie'); await wait(700);
+  A.el.classList.add('cuddle'); Bq.el.classList.add('cuddle');
+  const hearts = setInterval(() => { const h = document.createElement('div'); h.className = 'hanchor'; h.style.top = `calc(${top}vh + ${sz * .35}px)`; amb.appendChild(h);
+    h.innerHTML = `<i class="minih">${Math.random() < .5 ? '💗' : '💕'}</i>`; const ha = addActor({ el: h, w: 0, ax: 0, gx: spot + w * .12 + (Math.random() - .5) * 10 }); setTimeout(() => dropActor(ha), 2600); }, 1300);
+  await wait(7500); clearInterval(hearts);
+  await wink(Math.random() < .5 ? A : Bq);
+  await wait(1500);
+  A.el.classList.remove('cuddle'); Bq.el.classList.remove('cuddle');
+  gait(Bq, 'stand'); await wait(400); await turn(A);
+  await Promise.all([leave(A).then(() => dropActor(A)), (async () => { await wait(700); await leave(Bq); dropActor(Bq); })()]);
+}
+
+const GROUND = { hopper, grazer, kiss, sofa, drink, lions, rocket, lionCuddle };
+const AIR = { plane, balloon, bunny };
+export function initAmbient() {
+  const amb = document.getElementById('amb');
+  if (!amb || reduced.matches) return;
+  window.einhornSzene = n => (GROUND[n] || AIR[n])?.(amb); // zum Ausprobieren in der Konsole
+  // zwei ruhige Spuren: Einhörner auf der Wiese, und Kleinigkeiten am Himmel bzw. im Gras – nie zu viel gleichzeitig
+  const lane = (list, first, gap) => {
+    let k = Math.random() * list.length | 0, busy = false;
+    const run = async () => { if (!document.hidden && !busy) { busy = true; try { await list[k++ % list.length](amb); } catch {} busy = false; } setTimeout(run, gap()); };
+    setTimeout(run, first);
+  };
+  // ruhig: lange Pausen, damit es nie überladen wirkt
+  lane(shuffleArr([hopper, kiss, grazer, lions, drink, lionCuddle, rocket, lions]), 8000, () => 24000 + Math.random() * 20000);
+  lane(shuffleArr([plane, balloon, bunny]), 30000, () => 45000 + Math.random() * 35000);
+}
+function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
