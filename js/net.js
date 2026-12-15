@@ -4,21 +4,24 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=32';
+import * as E from './engine.js?v=33';
 
 const BROKERS = window.TS_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const te = new TextEncoder(), td = new TextDecoder();
 const ECDH = { name: 'ECDH', namedCurve: 'P-256' };
 // Profil (lokal gespeichert, beim Beitreten mitgeschickt): Avatar-Index, Siege, Spiele, zufällige Profil-ID
-export const AVATARS = ['🦄', '🐉', '🦊', '🐼', '🐸', '🐙', '🦉', '🐯', '🐨', '🦋', '🐳', '🌈', '⭐', '🍄', '👑', '🔥'];
+export const AVATARS = ['🦄', '🐉', '🦊', '🐼', '🐸', '🐙', '🦉', '🐯', '🐨', '🦋', '🐳', '🌈', '⭐', '🍄', '👑', '🔥', '👸', '🤴', '🧚', '🐶', '🐱', '🌸'];
+// Begleiter neben dem Namen: 0 = keiner, 1 = lockiger Hund (eigene Zeichnung), sonst Emoji
+export const PETS = ['', 'lagotto', '🐶', '🐩', '🐱', '🐰', '🐹', '🦜', '🐢', '🐴', '🐷', '🦔'];
+const txt = (x, n) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n) : '';
 const int = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
 export function sanProf(p) {
   if (!p || typeof p !== 'object') return null;
   const pid = typeof p.pid === 'string' && /^[a-z0-9-]{8,40}$/.test(p.pid) ? p.pid : null;
-  return { pid, av: int(p.av, AVATARS.length - 1), wins: int(p.wins, 99999), games: int(p.games, 99999) };
+  return { pid, av: int(p.av, AVATARS.length - 1), wins: int(p.wins, 99999), games: int(p.games, 99999), pet: int(p.pet, PETS.length - 1), petName: txt(p.petName, 16), motto: txt(p.motto, 44) };
 }
-const pubProf = p => p ? { av: p.av, wins: p.wins, games: p.games } : null;
+const pubProf = p => p ? { av: p.av, wins: p.wins, games: p.games, pet: p.pet, petName: p.petName, motto: p.motto } : null;
 
 export const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/;
 

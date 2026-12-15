@@ -2,8 +2,8 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { UNI_SVG } from './ambient.js?v=32';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=32';
+import { UNI_SVG } from './ambient.js?v=33';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=33';
 
 const LAYERS = [
   { id: 'far', f: .11, y0: .22, y1: .62 },
@@ -11,7 +11,7 @@ const LAYERS = [
   { id: 'hill', f: .42, y0: .44, y1: .74 },
   { id: 'meadow', f: 1, y0: .58, y1: 1.0 },
 ];
-let curZoom = 1.035;
+let curZoom = 1.035, TR = 1, MAXC = 40;
 const SPEED = 17; // CSS-Pixel pro Sekunde auf der Wiesen-Ebene – gemächlich
 let cv, ctx, W = 0, H = 0, D = 1, cams = 0, lastT = 0, worker = null, gen = 0;
 const cache = new Map(), pending = new Set();
@@ -22,17 +22,19 @@ export function initLandscape(canvas) {
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=32', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./landworker.js?v=33', import.meta.url), { type: 'module' });
     worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); };
     worker.onerror = () => { worker = null; pending.clear(); };
   } catch { worker = null; }
   // Einhorn-Bild für die grasenden Einhörner auf der Wiese
   const img = new Image();
-  img.onload = async () => { if (worker) { try { const b = await createImageBitmap(img, { resizeWidth: 196, resizeHeight: 180 }); worker.postMessage({ uni: b }, [b]); } catch {} } else setUnicorn(img); };
+  img.onload = async () => { if (worker) { try { const b = await createImageBitmap(img, { resizeWidth: 392, resizeHeight: 360 }); worker.postMessage({ uni: b }, [b]); } catch {} } else setUnicorn(img); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(UNI_SVG);
   makeSprites();
   const resize = () => {
     W = innerWidth; H = innerHeight; D = Math.min(devicePixelRatio || 1, 2);
+    TR = Math.min(D, W > 900 ? 1.5 : 2); // Kacheln in Geräteauflösung: gestochen scharf
+    MAXC = 4 * (Math.ceil(W / CW) + 4) + 4;
     cv.width = Math.round(W * D); cv.height = Math.round(H * D); cv.style.width = W + 'px'; cv.style.height = H + 'px';
     for (const v of cache.values()) v.img.close?.();
     cache.clear(); pending.clear(); gen++;
@@ -60,10 +62,10 @@ function want(L, c, hh) {
   const v = cache.get(key);
   if (v) { v.used = performance.now(); return v; }
   if (pending.has(key)) return null;
-  if (worker) { pending.add(key); worker.postMessage({ key, id: L.id, c, hh, f: L.f }); return null; }
+  if (worker) { pending.add(key); worker.postMessage({ key, id: L.id, c, hh, f: L.f, R: TR }); return null; }
   // Notlösung ohne Hintergrund-Thread: im Leerlauf erzeugen
   pending.add(key);
-  const run = () => { const cnv = document.createElement('canvas'); cnv.width = CW; cnv.height = hh; const meta = genChunk(cnv.getContext('2d'), L.id, c, hh, L.f); pending.delete(key); cache.set(key, { img: cnv, meta }); };
+  const run = () => { const cnv = document.createElement('canvas'); cnv.width = Math.round(CW * TR); cnv.height = Math.round(hh * TR); const meta = genChunk(cnv.getContext('2d'), L.id, c, hh, L.f, TR); pending.delete(key); cache.set(key, { img: cnv, meta }); };
   (window.requestIdleCallback || (f => setTimeout(f, 16)))(run);
   return null;
 }
@@ -133,7 +135,7 @@ function draw(t) {
   }
   if (ready) fadeIn = Math.min(1, fadeIn + .02);
   // alte Kacheln aufräumen
-  if (cache.size > 48) [...cache.entries()].sort((a, b) => (a[1].used || 0) - (b[1].used || 0)).slice(0, cache.size - 40).forEach(([k, v]) => { v.img.close?.(); cache.delete(k); });
+  if (cache.size > MAXC + 6) [...cache.entries()].sort((a, b) => (a[1].used || 0) - (b[1].used || 0)).slice(0, cache.size - MAXC).forEach(([k, v]) => { v.img.close?.(); cache.delete(k); });
 }
 
 function drawSky(t) {

@@ -13,7 +13,7 @@ for (let k = 0; k < 2; k++) {
   const p = await ctx.newPage(); p.on('pageerror', e => console.log(k, 'PAGEERROR', e.message)); pages.push(p);
 }
 const [h, c] = pages;
-await h.goto(URL); await h.click('#av'); await h.click('[data-av="4"]'); await h.fill('#nm', 'Flo'); await h.click('#create');
+await h.goto(URL); await h.click('#av'); await h.click('[data-av="4"]'); await h.click('#pdone'); await h.fill('#nm', 'Flo'); await h.click('#create');
 await h.waitForFunction(() => /^[A-Z0-9]{5}$/.test(document.querySelector('.code')?.textContent || ''));
 const code = await h.textContent('.code');
 await c.goto(URL + '?r=' + code); await c.fill('#nm', 'Mia'); await c.click('#join');

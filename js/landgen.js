@@ -35,7 +35,8 @@ let uniImg = null;
 export function setUnicorn(img) { uniImg = img; }
 const DRAW = { far: drawFar, mtn: drawMtn, hill: drawHill, meadow: drawMeadow };
 // Liefert die Kachel und Zusatzinfos (z. B. Seen für das Glitzern)
-export function genChunk(g, id, c, hh, f) { const meta = { lakes: [] }; DRAW[id](g, c, hh, 0, f, meta); return meta; }
+let RES = 1; // Auflösung der Kachel: Gerätepixel je CSS-Pixel (scharf auf Retina-Bildschirmen)
+export function genChunk(g, id, c, hh, f, R = 1) { RES = R; g.setTransform(R, 0, 0, R, 0, 0); g.imageSmoothingQuality = 'high'; const meta = { lakes: [] }; DRAW[id](g, c, hh, 0, f, meta); return meta; }
 // Hilfsfunktion: Höhe (0..1 im Band) je Ebene
 const hFar = wx => .22 + .62 * ridged(wx / 520, 11, 4);
 const hMtn = wx => .12 + .7 * ridged(wx / 380, 23, 4) * (.55 + .45 * fbm(wx / 1600, 29, 2));
@@ -53,19 +54,21 @@ function rock(x, y, seed) { let a = 0, amp = .5, fr = 1; for (let o = 0; o < 3; 
 function drawRange(g, c, hh, f, hfun, colKey, snowLine, haze, shade) {
   // verträumtes Alpenglühen: Licht pfirsich-rosa, Schatten lavendel, Dunst rosa
   const sun = [255, 218, 230], shadow = [150, 128, 200], glow = [255, 188, 220], mist = [255, 232, 244];
-  const hs = new Float32Array(CW + 160);
-  for (let i = 0; i < CW + 160; i++) hs[i] = hfun(c * CW + i - 80);
-  const img = g.createImageData(CW, hh), D = img.data;
+  const R = RES, PW = CW * R, PH = Math.round(hh * R), PAD = 80 * R;
+  const hs = new Float32Array(PW + 2 * PAD);
+  for (let i = 0; i < hs.length; i++) hs[i] = hfun(c * CW + (i - PAD) / R);
+  const img = g.createImageData(PW, PH), D = img.data;
   const pals = [];
   for (let x = 0; x < CW; x += 16) { const wx = (c * CW + x) / f; pals.push([pal(wx, colKey), pal(wx, 'skyB'), mix(pal(wx, 'snow'), [255, 222, 238], .3)]); }
-  for (let x = 0; x < CW; x++) {
-    const h = hs[x + 80], top = Math.floor((1 - h) * hh);
+  const s3 = Math.round(3 * R);
+  for (let X = 0; X < PW; X++) {
+    const x = X / R, h = hs[X + PAD], topF = (1 - h) * PH, top = Math.floor(topF);
     const [base, sky, snowC] = pals[x >> 4];
-    for (let y = Math.max(0, top); y < hh; y++) {
-      const d = (y - top) / hh; // Tiefe unter dem Grat
+    for (let Y = Math.max(0, top); Y < PH; Y++) {
+      const y = Y / R, d = (Y - topF) / PH; // Tiefe unter dem Grat
       // Flanken verlaufen schräg: Neigung an einer nach unten versetzten Stelle des Grats, nur zarte Felsstruktur
-      const off = Math.min(78, d * hh * .9);
-      const sl = (hs[x + 80 + Math.round(off * .5) + 3] - hs[x + 80 + Math.round(off * .5) - 3]) * 26
+      const off = Math.round(Math.min(78, d * hh * .9) * .5 * R);
+      const sl = (hs[X + PAD + off + s3] - hs[X + PAD + off - s3]) * 26
         + (rock((c * CW + x) / 30 + d * 3, d * hh / 22, 7) - .55) * .45;
       const lit = Math.max(-1, Math.min(1, sl));
       let col = lit > 0 ? mix(base, sun, lit * shade) : mix(base, shadow, -lit * shade * .5);
@@ -77,11 +80,12 @@ function drawRange(g, c, hh, f, hfun, colKey, snowLine, haze, shade) {
       // Schnee: nahe am Grat und nur bei hohen Gipfeln, zart rosa angehaucht
       if (h > snowLine) { const sd = (h - snowLine) * 1.2; if (d < sd * (.65 + .35 * rock((c * CW + x) / 11, y / 11, 3))) col = mix(snowC, col, lit > 0 ? .08 : .3); }
       // Lichtsaum direkt am Grat
-      const rimY = y - top; if (rimY < 3) col = mix(col, [255, 246, 250], (3 - rimY) * .16);
-      const k = (y * CW + x) * 4; D[k] = col[0]; D[k + 1] = col[1]; D[k + 2] = col[2]; D[k + 3] = 255;
+      const rimY = (Y - topF) / R; if (rimY < 3) col = mix(col, [255, 246, 250], (3 - rimY) * .16);
+      // Kante weich ausblenden (Kantenglättung)
+      const k = (Y * PW + X) * 4; D[k] = col[0]; D[k + 1] = col[1]; D[k + 2] = col[2]; D[k + 3] = Y === top ? Math.round(255 * (1 - (topF - top))) : 255;
     }
     // weiche Kante am Grat
-    if (top > 0 && top < hh) { const k = ((top - 1) * CW + x) * 4; const col = mix([255, 240, 248], sky, .4); D[k] = col[0]; D[k + 1] = col[1]; D[k + 2] = col[2]; D[k + 3] = 120; }
+    if (top > 0 && top < PH) { const k = ((top - 1) * PW + X) * 4; const col = mix([255, 240, 248], sky, .4); D[k] = col[0]; D[k + 1] = col[1]; D[k + 2] = col[2]; D[k + 3] = 70; }
   }
   g.putImageData(img, 0, 0);
 }
@@ -115,6 +119,31 @@ function drawHill(g, c, hh, h0, f) {
     g.fillStyle = lg; g.beginPath(); g.ellipse(lx, ly, lw / 2, hh * .06, 0, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1;
     for (let i = 0; i < 7; i++) { const y = ly - hh * .03 + i * hh * .01; g.beginPath(); g.moveTo(lx - lw * .3 + r() * 20, y); g.lineTo(lx + lw * .2 + r() * 30, y); g.stroke(); }
+  }
+  // ab und zu ein Blumenfeld in Herzform, rosa oder babyblau (in leichter Draufsicht)
+  if (r() < .38) {
+    const x0 = 70 + r() * (CW - 140), top = (1 - hHill(c * CW + x0)) * hh;
+    const w = 52 + r() * 32, sy = .6, y0 = top + w * .3 + r() * Math.max(0, hh * .5 - top - w * .55); // knapp unter der Kuppe, damit die Wiese davor es nicht verdeckt
+    const kind = r() * 3 | 0;
+    const PINK = ['#ff9ec8', '#ffb3d6', '#ff86b8', '#ffd1e6', '#ffffff'], BLUE = ['#a9d8ff', '#c6e7ff', '#8cc8ff', '#e2f3ff', '#ffffff'];
+    const inner = kind === 1 ? BLUE : PINK, rim = kind === 2 ? BLUE : kind === 1 ? ['#ffffff', '#e2f3ff'] : ['#ffffff', '#ffd1e6'];
+    // Herzkurve: x = 16 sin³t, y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t
+    const hx = t => 16 * Math.sin(t) ** 3, hy = t => -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+    const k = w / 34, P = new Path2D();
+    for (let i = 0; i <= 64; i++) { const t = i / 64 * Math.PI * 2, X = x0 + hx(t) * k, Y = y0 + hy(t) * k * sy; i ? P.lineTo(X, Y) : P.moveTo(X, Y); }
+    P.closePath();
+    // weicher Grund, dann viele kleine Blüten
+    g.save(); g.fillStyle = kind === 1 ? 'rgba(170,215,255,.55)' : 'rgba(255,170,210,.5)'; g.shadowColor = 'rgba(255,255,255,.7)'; g.shadowBlur = 4; g.fill(P); g.restore();
+    const inside = (X, Y) => g.isPointInPath(P, X * RES, Y * RES);
+    for (let i = 0; i < 900; i++) {
+      const X = x0 + (r() * 2 - 1) * w * .5, Y = y0 + (r() * .95 - .4) * w * sy;
+      if (!inside(X, Y)) continue;
+      const e = 2.2, edge = !inside(X + e, Y) || !inside(X - e, Y) || !inside(X, Y + e) || !inside(X, Y - e);
+      const rad = .6 + r() * .7;
+      const set = edge ? rim : inner;
+      g.fillStyle = set[r() * set.length | 0]; g.beginPath(); g.arc(X, Y, Math.max(.4, rad), 0, 7); g.fill();
+      if (r() < .25) { g.fillStyle = 'rgba(255,240,170,.95)'; g.beginPath(); g.arc(X, Y, rad * .35, 0, 7); g.fill(); }
+    }
   }
   // Bäume (rund oder Tannen) auf den Hügeln
   const n = 3 + (r() * 9 | 0);
