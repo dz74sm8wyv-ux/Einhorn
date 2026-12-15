@@ -13,11 +13,11 @@ export const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16
 export const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 export const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 const BIOMES = [
-  { name: 'Frühlingswiese', skyT: '#9fb8f0', skyB: '#ffe1ec', far: '#a9a6e0', mtn: '#8c86c9', snow: '#fff8ff', hill: '#8fd3a6', hill2: '#b5e7a8', grass: '#86cf8f', flowers: ['#ff8fc7', '#ffffff', '#9fd8ff', '#ffd1f0', '#c9a7ff', '#ffe98a'], trees: '#6fbf8a' },
-  { name: 'Lavendeltal', skyT: '#b7a8f0', skyB: '#ffd9e6', far: '#b6a3df', mtn: '#9a85c8', snow: '#fff6ff', hill: '#a6c99a', hill2: '#c2a6e8', grass: '#97c98e', flowers: ['#b38bff', '#d6b8ff', '#ffffff', '#ff9fd6', '#8fc6ff', '#c9a7ff'], trees: '#7fb592' },
-  { name: 'Kirschblütenhain', skyT: '#a9c4f5', skyB: '#fff0f3', far: '#b3b0e6', mtn: '#958fcf', snow: '#ffffff', hill: '#9edab0', hill2: '#c7ecb2', grass: '#8fd49a', flowers: ['#ffb3d1', '#ff7fb4', '#ffffff', '#ffd6e8', '#a8dcff', '#fff0a8'], trees: '#ffb8d6' },
-  { name: 'Bergsee', skyT: '#8fb7ef', skyB: '#e8f4ff', far: '#9eb0dc', mtn: '#7d8fc4', snow: '#ffffff', hill: '#86cfa9', hill2: '#a9e3b8', grass: '#7fcb94', flowers: ['#8fd3ff', '#ffffff', '#ff9ccd', '#c3e8ff', '#ffe28a', '#b9a3ff'], trees: '#5fae86' },
-  { name: 'Abendgold', skyT: '#c4a4e6', skyB: '#ffd9b8', far: '#c3a3d6', mtn: '#a587c0', snow: '#fff3ea', hill: '#b4d39a', hill2: '#cfe0a0', grass: '#a3cf8a', flowers: ['#ff9f8f', '#ffc38a', '#ffffff', '#ff8fc7', '#ffe08a', '#a8d0ff'], trees: '#8ab87e' },
+  { name: 'Frühlingswiese', skyT: '#9fb8f0', skyB: '#ffe1ec', far: '#d6b6e8', mtn: '#b89ddb', snow: '#fff8ff', hill: '#8fd3a6', hill2: '#b5e7a8', grass: '#86cf8f', flowers: ['#ff8fc7', '#ffffff', '#9fd8ff', '#ffd1f0', '#c9a7ff', '#ffe98a'], trees: '#6fbf8a' },
+  { name: 'Lavendeltal', skyT: '#b7a8f0', skyB: '#ffd9e6', far: '#d4b2ea', mtn: '#b599d8', snow: '#fff6ff', hill: '#a6c99a', hill2: '#c2a6e8', grass: '#97c98e', flowers: ['#b38bff', '#d6b8ff', '#ffffff', '#ff9fd6', '#8fc6ff', '#c9a7ff'], trees: '#7fb592' },
+  { name: 'Kirschblütenhain', skyT: '#a9c4f5', skyB: '#fff0f3', far: '#ebbbdd', mtn: '#cba0d4', snow: '#ffffff', hill: '#9edab0', hill2: '#c7ecb2', grass: '#8fd49a', flowers: ['#ffb3d1', '#ff7fb4', '#ffffff', '#ffd6e8', '#a8dcff', '#fff0a8'], trees: '#ffb8d6' },
+  { name: 'Bergsee', skyT: '#8fb7ef', skyB: '#e8f4ff', far: '#c4bbea', mtn: '#a7a2da', snow: '#ffffff', hill: '#86cfa9', hill2: '#a9e3b8', grass: '#7fcb94', flowers: ['#8fd3ff', '#ffffff', '#ff9ccd', '#c3e8ff', '#ffe28a', '#b9a3ff'], trees: '#5fae86' },
+  { name: 'Abendgold', skyT: '#c4a4e6', skyB: '#ffd9b8', far: '#efb8d0', mtn: '#cc9cc6', snow: '#fff3ea', hill: '#b4d39a', hill2: '#cfe0a0', grass: '#a3cf8a', flowers: ['#ff9f8f', '#ffc38a', '#ffffff', '#ff8fc7', '#ffe08a', '#a8d0ff'], trees: '#8ab87e' },
 ].map(b => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, typeof v === 'string' && v[0] === '#' ? hex(v) : Array.isArray(v) ? v.map(hex) : v])));
 // Biom-Gewichtung entlang der Welt (sehr langsam wechselnd)
 const BIOME_LEN = 2600; // Welt-Pixel (Wiesen-Ebene) je Stimmung
@@ -51,36 +51,42 @@ function rock(x, y, seed) { let a = 0, amp = .5, fr = 1; for (let o = 0; o < 3; 
 
 // Bergkette pixelweise: Grate werfen schräge Flanken, Licht von rechts, Schnee auf den Gipfeln, Dunst nach unten
 function drawRange(g, c, hh, f, hfun, colKey, snowLine, haze, shade) {
-  const sun = [255, 244, 230], shadow = [92, 80, 150];
+  // verträumtes Alpenglühen: Licht pfirsich-rosa, Schatten lavendel, Dunst rosa
+  const sun = [255, 218, 230], shadow = [150, 128, 200], glow = [255, 188, 220], mist = [255, 232, 244];
   const hs = new Float32Array(CW + 160);
   for (let i = 0; i < CW + 160; i++) hs[i] = hfun(c * CW + i - 80);
   const img = g.createImageData(CW, hh), D = img.data;
   const pals = [];
-  for (let x = 0; x < CW; x += 16) { const wx = (c * CW + x) / f; pals.push([pal(wx, colKey), pal(wx, 'skyB'), pal(wx, 'snow')]); }
+  for (let x = 0; x < CW; x += 16) { const wx = (c * CW + x) / f; pals.push([pal(wx, colKey), pal(wx, 'skyB'), mix(pal(wx, 'snow'), [255, 222, 238], .3)]); }
   for (let x = 0; x < CW; x++) {
     const h = hs[x + 80], top = Math.floor((1 - h) * hh);
     const [base, sky, snowC] = pals[x >> 4];
     for (let y = Math.max(0, top); y < hh; y++) {
       const d = (y - top) / hh; // Tiefe unter dem Grat
-      // Flanken verlaufen schräg: Neigung an einer nach unten versetzten Stelle des Grats
+      // Flanken verlaufen schräg: Neigung an einer nach unten versetzten Stelle des Grats, nur zarte Felsstruktur
       const off = Math.min(78, d * hh * .9);
-      const sl = (hs[x + 80 + Math.round(off * .5) + 3] - hs[x + 80 + Math.round(off * .5) - 3]) * 30
-        + (rock((c * CW + x) / 26 + d * 3, d * hh / 18, 7) - .55) * 1.1;
+      const sl = (hs[x + 80 + Math.round(off * .5) + 3] - hs[x + 80 + Math.round(off * .5) - 3]) * 26
+        + (rock((c * CW + x) / 30 + d * 3, d * hh / 22, 7) - .55) * .45;
       const lit = Math.max(-1, Math.min(1, sl));
-      let col = lit > 0 ? mix(base, sun, lit * shade) : mix(base, shadow, -lit * shade * .65);
-      const hz = Math.min(1, d * 1.6) * haze;
-      col = mix(col, mix(sky, [255, 250, 252], .5), hz);
-      // Schnee: nahe am Grat und nur bei hohen Gipfeln
-      if (h > snowLine) { const sd = (h - snowLine) * 1.2; if (d < sd * (.6 + .4 * rock((c * CW + x) / 9, y / 9, 3))) col = mix(snowC, col, lit > 0 ? .05 : .35); }
+      let col = lit > 0 ? mix(base, sun, lit * shade) : mix(base, shadow, -lit * shade * .5);
+      // rosa Leuchten an den Gipfeln
+      const gl = Math.max(0, 1 - d * 4) * (.28 + .22 * Math.max(0, lit));
+      col = mix(col, glow, gl);
+      const hz = Math.min(1, d * 1.5) * haze;
+      col = mix(col, mix(sky, mist, .6), hz);
+      // Schnee: nahe am Grat und nur bei hohen Gipfeln, zart rosa angehaucht
+      if (h > snowLine) { const sd = (h - snowLine) * 1.2; if (d < sd * (.65 + .35 * rock((c * CW + x) / 11, y / 11, 3))) col = mix(snowC, col, lit > 0 ? .08 : .3); }
+      // Lichtsaum direkt am Grat
+      const rimY = y - top; if (rimY < 3) col = mix(col, [255, 246, 250], (3 - rimY) * .16);
       const k = (y * CW + x) * 4; D[k] = col[0]; D[k + 1] = col[1]; D[k + 2] = col[2]; D[k + 3] = 255;
     }
     // weiche Kante am Grat
-    if (top > 0 && top < hh) { const k = ((top - 1) * CW + x) * 4; const col = mix(base, sky, .5); D[k] = col[0]; D[k + 1] = col[1]; D[k + 2] = col[2]; D[k + 3] = 110; }
+    if (top > 0 && top < hh) { const k = ((top - 1) * CW + x) * 4; const col = mix([255, 240, 248], sky, .4); D[k] = col[0]; D[k + 1] = col[1]; D[k + 2] = col[2]; D[k + 3] = 120; }
   }
   g.putImageData(img, 0, 0);
 }
 function drawFar(g, c, hh, h0, f) {
-  drawRange(g, c, hh, f, hFar, 'far', .66, .7, .3);
+  drawRange(g, c, hh, f, hFar, 'far', .66, .62, .32);
   // ab und zu ein zarter Regenbogen hinter den Bergen
   const r = rng(c * 977 + 3);
   if (r() < .12) {
@@ -89,7 +95,7 @@ function drawFar(g, c, hh, h0, f) {
     g.globalAlpha = 1;
   }
 }
-function drawMtn(g, c, hh, h0, f) { drawRange(g, c, hh, f, hMtn, 'mtn', .6, .55, .45); }
+function drawMtn(g, c, hh, h0, f) { drawRange(g, c, hh, f, hMtn, 'mtn', .6, .45, .42); }
 
 function drawHill(g, c, hh, h0, f) {
   const r = rng(c * 131 + 7);
@@ -215,8 +221,8 @@ function drawMeadow(g, c, hh, h0, f, meta) {
   if (r() < .3 && uniImg) {
     const x = 60 + r() * (CW - 120), yy = groundTop(x) + hh * (.14 + r() * .14), s = 40 + (yy / hh) * 36;
     g.fillStyle = 'rgba(60,90,80,.18)'; g.beginPath(); g.ellipse(x, yy, s * .55, s * .09, 0, 0, 7); g.fill();
-    g.save(); g.translate(x, yy - s * .92); if (r() < .5) g.scale(-1, 1);
-    g.drawImage(uniImg, -s * .56, 0, s * 1.125, s); g.restore();
+    g.save(); g.translate(x, yy - s * .985); if (r() < .5) g.scale(-1, 1);
+    g.drawImage(uniImg, -s * .545, 0, s * 1.09, s); g.restore();
   }
 }
 function flower(g, x, y, s, col, r) {

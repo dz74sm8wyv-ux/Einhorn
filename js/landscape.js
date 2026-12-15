@@ -2,16 +2,16 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { UNI_SVG } from './ambient.js?v=29';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=29';
+import { UNI_SVG } from './ambient.js?v=30';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=30';
 
 const LAYERS = [
-  { id: 'far', f: .07, y0: .22, y1: .62 },
-  { id: 'mtn', f: .18, y0: .3, y1: .66 },
+  { id: 'far', f: .11, y0: .22, y1: .62 },
+  { id: 'mtn', f: .27, y0: .3, y1: .66 },
   { id: 'hill', f: .42, y0: .44, y1: .74 },
   { id: 'meadow', f: 1, y0: .58, y1: 1.0 },
 ];
-const SPEED = 15; // CSS-Pixel pro Sekunde auf der Wiesen-Ebene – gemächlich
+const SPEED = 17; // CSS-Pixel pro Sekunde auf der Wiesen-Ebene – gemächlich
 let cv, ctx, W = 0, H = 0, D = 1, cams = 0, lastT = 0, worker = null, gen = 0;
 const cache = new Map(), pending = new Set();
 let clouds = [], bowSprite = null, raySprite = null, fadeIn = 0;
@@ -21,13 +21,13 @@ export function initLandscape(canvas) {
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=29', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./landworker.js?v=30', import.meta.url), { type: 'module' });
     worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); };
     worker.onerror = () => { worker = null; pending.clear(); };
   } catch { worker = null; }
   // Einhorn-Bild für die grasenden Einhörner auf der Wiese
   const img = new Image();
-  img.onload = async () => { if (worker) { try { const b = await createImageBitmap(img, { resizeWidth: 180, resizeHeight: 160 }); worker.postMessage({ uni: b }, [b]); } catch {} } else setUnicorn(img); };
+  img.onload = async () => { if (worker) { try { const b = await createImageBitmap(img, { resizeWidth: 196, resizeHeight: 180 }); worker.postMessage({ uni: b }, [b]); } catch {} } else setUnicorn(img); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(UNI_SVG);
   makeSprites();
   const resize = () => {
