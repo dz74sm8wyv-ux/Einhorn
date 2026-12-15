@@ -13,7 +13,7 @@ await h.goto(URL); await h.fill('#nm', 'Anna'); await h.click('#create');
 await h.waitForFunction(() => /^[A-Z0-9]{5}$/.test(document.querySelector('.code')?.textContent || ''));
 const code = await h.textContent('.code');
 for (const [p, n] of [[b, 'Ben'], [c, 'Cleo']]) { await p.goto(URL + '?r=' + code); await p.fill('#nm', n); await p.click('#join'); }
-await h.waitForFunction(() => document.querySelectorAll('.plist .dot.on').length === 3, null, { timeout: 20000 });
+await h.waitForFunction(() => document.querySelectorAll('.plist .pdot.on').length === 3, null, { timeout: 20000 });
 await h.click('#start');
 for (const p of pages) { await p.waitForSelector('[data-own="0"]'); await p.click('[data-own="0"]'); await p.click('[data-own="2"]'); await p.waitForSelector('.mbox h2:has-text("Merk dir")'); await p.click('.mbox'); }
 // Cleo geht

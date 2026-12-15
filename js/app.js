@@ -1,12 +1,12 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=33';
-import { abilityOf, EMOTES } from './engine.js?v=33';
-import { initAmbient } from './ambient.js?v=33';
-import { initLandscape } from './landscape.js?v=33';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=34';
+import { abilityOf, EMOTES } from './engine.js?v=34';
+import { initAmbient } from './ambient.js?v=34';
+import { initLandscape } from './landscape.js?v=34';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=33';
+import { cardSVG, cardBackSVG } from './cards.js?v=34';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -51,14 +51,29 @@ const LAGOTTO = `<svg viewBox="0 0 44 36" aria-hidden="true"><g fill="#f4e8d4" s
   <ellipse cx="38" cy="15.5" rx="4.6" ry="3.8" fill="#f7eedf"/><circle cx="41.5" cy="14.5" r="1.8" fill="#4a3528"/>
   <circle cx="33.5" cy="11.5" r="1.4" fill="#3a2a20"/><circle cx="33.9" cy="11.1" r=".45" fill="#fff"/>
   <path d="M38 18 q1.6 2.6 3 0" fill="#ff9ec8"/><g fill="#fbf3e6" opacity=".8"><circle cx="17" cy="17" r="1.6"/><circle cx="23" cy="17" r="1.4"/><circle cx="30" cy="9" r="1.3"/></g></svg>`;
+// kleiner Löwe (Begleiter)
+const LION = `<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#f08a5a">${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle cx="${(20 + Math.cos(a) * 12).toFixed(1)}" cy="${(21 + Math.sin(a) * 12).toFixed(1)}" r="6"/>`; }).join('')}<circle cx="20" cy="21" r="13"/></g>
+  <circle cx="11" cy="10" r="3.6" fill="#f7c47e"/><circle cx="29" cy="10" r="3.6" fill="#f7c47e"/><circle cx="20" cy="21" r="10.5" fill="#ffdca6"/>
+  <ellipse cx="20" cy="26" rx="5.5" ry="4" fill="#fff1dc"/><path d="M18 23.5 L22 23.5 L20 26Z" fill="#e88a9a"/>
+  <circle cx="16" cy="19" r="1.7" fill="#4a3220"/><circle cx="24" cy="19" r="1.7" fill="#4a3220"/><circle cx="16.5" cy="18.4" r=".6" fill="#fff"/><circle cx="24.5" cy="18.4" r=".6" fill="#fff"/>
+  <ellipse cx="13.5" cy="24" rx="2.2" ry="1.3" fill="#ffb8a8" opacity=".7"/><ellipse cx="26.5" cy="24" rx="2.2" ry="1.3" fill="#ffb8a8" opacity=".7"/></svg>`;
+const petIcon = p => p === 'lagotto' ? LAGOTTO : p === 'lion' ? LION : p;
 const petOf = pr => { const p = PETS[pr?.pet | 0]; if (!p) return '';
   const t = pr.petName ? ` title="${esc(pr.petName)}"` : '';
-  return ` <span class="pet"${t}>${p === 'lagotto' ? LAGOTTO : p}${pr.petName ? `<small>${esc(pr.petName)}</small>` : ''}</span>`; };
+  return ` <span class="pet"${t}>${petIcon(p)}${pr.petName ? `<small>${esc(pr.petName)}</small>` : ''}</span>`; };
 const mottoOf = pr => pr?.motto ? `<span class="motto">„${esc(pr.motto)}“</span>` : '';
+// aufgeräumtes Namensschild: Avatar-Blase (mit Online-Punkt und Begleiter-Plakette), Name, darunter der Spruch
+const petBadge = pr => { const p = PETS[pr?.pet | 0]; return p ? `<span class="pbadge" title="${esc(pr.petName || '')}">${petIcon(p)}</span>` : ''; };
+const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate">
+  <span class="pav">${avOf(pr)}${petBadge(pr)}${dot !== undefined ? `<i class="pdot ${dot ? 'on' : ''}"></i>` : ''}</span>
+  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? '<em>du</em>' : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}mit ${esc(pr.petName)}` : ''}</span>` : ''}</span>
+  ${pts !== undefined ? `<span class="ppts">${pts}</span>` : ''}</span>`;
 const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}${petOf(v.profs?.[pi])}`;
 // Voreinstellungen für bestimmte Mitspieler (Namen nur als Prüfsumme gespeichert); jeder kann sie danach ändern
 const PRESETS = {
   d5f326d43f9f694a: { pet: 1, petName: 'Flocke', motto: 'Beste Schwiegermutter der Welt', hello: 'Hallo! Flocke ist an deiner Seite 🐶' },
+  '57dfea2eca1e244d': { pet: PETS.indexOf('lion'), hello: 'Dein Löwe ist an deiner Seite 🦁' },
+  f57e385f1ce2d615: { pet: PETS.indexOf('lion'), hello: 'Dein Löwe ist an deiner Seite 🦁' },
   '9258e73359fa2a87': { av: AVATARS.indexOf('👸'), motto: 'Die beste Einhorn-Gewinnerin aller Zeiten', hello: 'Hallo, Prinzessin! 👸✨' },
 };
 async function applyPreset(name) {
@@ -152,7 +167,7 @@ function home(prefillCode = '') {
   const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const saved = jget('ts-host'), last = jget('ts-last');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=33" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=34" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}${petOf(prof)}</div>
@@ -176,7 +191,7 @@ function home(prefillCode = '') {
     const p = getProf();
     openModal(`<h2>Dein Profil</h2>
       <h3>Avatar</h3><div class="avgrid">${AVATARS.map((a, i) => `<button class="sec ${i === p.av ? 'on' : ''}" data-av="${i}">${a}</button>`).join('')}</div>
-      <h3>Begleiter an deiner Seite</h3><div class="avgrid pets">${PETS.map((a, i) => `<button class="sec ${i === (p.pet | 0) ? 'on' : ''}" data-pet="${i}" aria-label="${i ? 'Begleiter ' + i : 'Kein Begleiter'}">${i === 0 ? '–' : a === 'lagotto' ? LAGOTTO : a}</button>`).join('')}</div>
+      <h3>Begleiter an deiner Seite</h3><div class="avgrid pets">${PETS.map((a, i) => `<button class="sec ${i === (p.pet | 0) ? 'on' : ''}" data-pet="${i}" aria-label="${i ? 'Begleiter ' + i : 'Kein Begleiter'}">${i === 0 ? '–' : petIcon(a)}</button>`).join('')}</div>
       <input id="petn" maxlength="16" placeholder="Name des Begleiters (z. B. Flocke)" value="${esc(p.petName || '')}">
       <h3>Dein Spruch</h3><input id="mot" maxlength="44" placeholder="z. B. Unschlagbar seit 1999" value="${esc(p.motto || '')}">
       <div class="chips">${['Die immer gewinnt', 'Glücksfee 🍀', 'Kartenhai 🦈', 'Einhorn-Flüsterer'].map(t => `<button class="sec chip" data-mot="${esc(t)}">${esc(t)}</button>`).join('')}</div>
@@ -261,7 +276,7 @@ function renderLobby() {
       <div class="muted" style="text-align:center">Code an deine Freunde schicken – oder den Link teilen.</div>
       <button id="share" class="sec">Einladungslink teilen</button></div>
     <div class="panel"><div class="muted">Spieler (${players.length}/5)</div>
-      <ul class="plist">${players.map(p => `<li><span><span class="dot ${p.online ? 'on' : ''}"></span><span class="av">${avOf(p.prof)}</span>${esc(p.name)}${winsBadge(p.prof)}${petOf(p.prof)}${p.token === 'host' ? ' <span class="muted">(Gastgeber)</span>' : ''}${mottoOf(p.prof)}</span>
+      <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? '<span class="host">Gastgeber</span>' : '' })}
       ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
     ${isHost ? `<button id="start" ${players.length < 2 ? 'disabled' : ''}>Spiel starten</button>` : `<div class="muted" style="text-align:center">Warte, bis der Gastgeber startet …</div>`}
     <div class="statusline" id="st"></div>
@@ -683,7 +698,7 @@ function render() {
     pickOwn = () => false; pickOpp = () => false;
   }
   const live = ['peek', 'turn', 'drawn', 'ability'].includes(v.phase);
-  const awayTag = pi => v.players[pi].away ? ' <span class="badge away">💤 übersprungen</span>'
+  const awayTag = pi => v.players[pi].away ? '<span class="badge away" title="übersprungen">💤 weg</span>'
     : (v.isHost && live && !v.online?.[pi] ? ` <button class="skipbtn" data-skip="${pi}" aria-label="${esc(v.players[pi].name)} überspringen">⏭ Überspringen</button>` : '');
 
   // Gegner im Uhrzeigersinn nach mir
@@ -697,7 +712,7 @@ function render() {
       return cardHTML(c, { cls: (can ? 'pick ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: (can ? `data-opp="${pi}" data-i="${ci}"` : '') + drop + ` data-p="${pi}" data-c="${ci}"` });
     }).join('');
     return `<div data-p="${pi}" class="opp ${v.turn === pi && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}${p.away ? ' away' : ''}">
-      <div class="nm"><span><span class="dot ${v.online?.[pi] ? 'on' : ''}"></span>${who(v, pi)} ${v.caller === pi ? '<span class="badge">🦄 Einhorn</span>' : ''}${awayTag(pi)}${mottoOf(v.profs?.[pi])}</span><span>${p.total} P</span></div>
+      <div class="nm">${plate(v.profs?.[pi], p.name, { dot: !!v.online?.[pi], extra: (v.caller === pi ? '<span class="badge">🦄</span>' : '') + awayTag(pi), pts: `${p.total} P` })}</div>
       <div class="hand"${p.cards.length > 4 ? ` style="--card-w: calc(var(--ow) * ${(4 / p.cards.length).toFixed(3)})"` : ''}>${cards}</div></div>`;
   }).join('');
 
@@ -745,7 +760,7 @@ function render() {
       <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${prompt}</div></div>
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['peek', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
-      <div class="nm"><span>${who(v, v.me)} (du) ${v.caller === v.me ? '<span class="badge">🦄 Einhorn</span>' : ''}${mottoOf(v.profs?.[v.me])}</span><span>${me.total} Punkte</span></div>
+      <div class="nm">${plate(v.profs?.[v.me], me.name, { me: true, extra: v.caller === v.me ? '<span class="badge">🦄 Einhorn</span>' : '', pts: `${me.total} P` })}</div>
       <div class="hand"${me.cards.length > 4 ? ` style="--card-w: calc(var(--mw) * ${(4 / me.cards.length).toFixed(3)})"` : ''}>${myCards}</div>
     </section>
     <div class="actions">${buttons}</div>

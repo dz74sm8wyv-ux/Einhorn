@@ -10,13 +10,13 @@ const DEFS = `<defs>
 <linearGradient id="uHorn" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#fff4cf"/></linearGradient>
 </defs>`;
 // Bein: Oberteil dreht um Schulter/Hüfte, Unterteil um Knie/Sprunggelenk (runde Gelenke, schlanke Röhren, Fesselgelenk, Huf)
-const lower = (x, fill) => `<path d="M${x - 4.6} 48 L${x + 4.6} 48 L${x + 3.6} 79 Q${x + 4.4} 85 ${x + 6} 88 L${x - 6} 88 Q${x - 4.2} 85 ${x - 3.6} 79 Z" fill="${fill}"/>
-  <ellipse cx="${x + .5}" cy="82" rx="5.4" ry="4.4" fill="${fill}"/><path d="M${x - 6.5} 87.5 L${x + 6.5} 87.5 Q${x + 8.5} 92 ${x + 8.5} 96 L${x - 7} 96 Q${x - 7.5} 92 ${x - 6.5} 87.5 Z" fill="#cfb0ec"/>
+const lower = (x, fill, hoof = '#cfb0ec') => `<path d="M${x - 4.6} 48 L${x + 4.6} 48 L${x + 3.6} 79 Q${x + 4.4} 85 ${x + 6} 88 L${x - 6} 88 Q${x - 4.2} 85 ${x - 3.6} 79 Z" fill="${fill}"/>
+  <ellipse cx="${x + .5}" cy="82" rx="5.4" ry="4.4" fill="${fill}"/><path d="M${x - 6.5} 87.5 L${x + 6.5} 87.5 Q${x + 8.5} 92 ${x + 8.5} 96 L${x - 7} 96 Q${x - 7.5} 92 ${x - 6.5} 87.5 Z" fill="${hoof}"/>
   <path d="M${x - 6} 88 Q${x + 1} 86 ${x + 7} 88" stroke="#fff" stroke-width="1.6" opacity=".7" fill="none"/>`;
-const frontLeg = (cls, dx, fill) => `<g class="up ${cls}" style="transform-origin:${44 + dx}px 4px"><path d="M${32 + dx} -6 C${29 + dx} 16 ${36 + dx} 36 ${38 + dx} 50 Q${43 + dx} 56 ${48 + dx} 50 C${50 + dx} 34 ${57 + dx} 16 ${57 + dx} -6 Z" fill="${fill}"/>
-  <g class="lo" style="transform-origin:${43 + dx}px 50px"><circle cx="${43 + dx}" cy="50" r="5.6" fill="${fill}"/>${lower(43 + dx, fill)}</g></g>`;
-const backLeg = (cls, dx, fill) => `<g class="up ${cls}" style="transform-origin:${-46 + dx}px 0px"><path d="M${-70 + dx} -10 C${-74 + dx} 18 ${-60 + dx} 38 ${-48 + dx} 47 Q${-42 + dx} 51 ${-37 + dx} 45 C${-34 + dx} 30 ${-28 + dx} 10 ${-24 + dx} -8 Z" fill="${fill}"/>
-  <g class="lo" style="transform-origin:${-43 + dx}px 46px"><circle cx="${-43 + dx}" cy="46" r="5.8" fill="${fill}"/>${lower(-43 + dx, fill)}</g></g>`;
+const frontLeg = (cls, dx, fill, hoof) => `<g class="up ${cls}" style="transform-origin:${44 + dx}px 4px"><path d="M${32 + dx} -6 C${29 + dx} 16 ${36 + dx} 36 ${38 + dx} 50 Q${43 + dx} 56 ${48 + dx} 50 C${50 + dx} 34 ${57 + dx} 16 ${57 + dx} -6 Z" fill="${fill}"/>
+  <g class="lo" style="transform-origin:${43 + dx}px 50px"><circle cx="${43 + dx}" cy="50" r="5.6" fill="${fill}"/>${lower(43 + dx, fill, hoof)}</g></g>`;
+const backLeg = (cls, dx, fill, hoof) => `<g class="up ${cls}" style="transform-origin:${-46 + dx}px 0px"><path d="M${-70 + dx} -10 C${-74 + dx} 18 ${-60 + dx} 38 ${-48 + dx} 47 Q${-42 + dx} 51 ${-37 + dx} 45 C${-34 + dx} 30 ${-28 + dx} 10 ${-24 + dx} -8 Z" fill="${fill}"/>
+  <g class="lo" style="transform-origin:${-43 + dx}px 46px"><circle cx="${-43 + dx}" cy="46" r="5.8" fill="${fill}"/>${lower(-43 + dx, fill, hoof)}</g></g>`;
 const HEAD = `<g class="nk" style="transform-origin:50px -14px">
   <path d="M24 -30 C30 -64 50 -90 76 -106 L100 -96 C94 -74 90 -46 80 -14 C76 0 66 8 56 10 Z" fill="url(#uBody)"/>
   <g class="hd" style="transform-origin:84px -96px">
@@ -60,7 +60,43 @@ const RIG = backLeg('b2', 8, 'url(#uFar)') + frontLeg('f2', -8, 'url(#uFar)') + 
 const VB = 'viewBox="-140 -175 300 275"';
 // Standbild für die grasenden Einhörner in der Landschaft
 export const UNI_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="275" ${VB}><style>.hf{display:none}</style>${DEFS}<g>${RIG}</g></svg>`;
-const rigSVG = (flip, gait) => `<svg class="uni ${gait}${flip ? ' flip' : ''}" ${VB} overflow="visible">${DEFS}<ellipse class="sh" cx="-2" cy="97" rx="80" ry="6.5" fill="#5a4a8c" opacity=".16"/><g class="bd">${RIG}</g></svg>`;
+// ---------- Löwe: gleicher Gelenk-Aufbau wie das Einhorn, damit Schritt, Galopp und Posen passen ----------
+const LDEFS = `<defs>
+<linearGradient id="lBody" gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="96"><stop offset="0" stop-color="#ffdca6"/><stop offset=".6" stop-color="#f7c47e"/><stop offset="1" stop-color="#e9ad68"/></linearGradient>
+<linearGradient id="lFar" gradientUnits="userSpaceOnUse" x1="0" y1="-40" x2="0" y2="96"><stop offset="0" stop-color="#efc58e"/><stop offset="1" stop-color="#d99b5b"/></linearGradient>
+<radialGradient id="lMane" cx=".45" cy=".45" r=".6"><stop offset="0" stop-color="#ffb07a"/><stop offset=".7" stop-color="#f08a5a"/><stop offset="1" stop-color="#e06f55"/></radialGradient>
+</defs>`;
+const maneRing = (cx, cy, R) => Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<circle cx="${(cx + Math.cos(a) * R).toFixed(1)}" cy="${(cy + Math.sin(a) * R).toFixed(1)}" r="${(R * .42).toFixed(1)}"/>`; }).join('');
+const LHEAD = `<g class="nk" style="transform-origin:50px -14px">
+  <path d="M28 -26 C38 -46 58 -56 76 -54 L88 -30 C82 -8 68 4 54 8 Z" fill="url(#lBody)"/>
+  <g class="hd" style="transform-origin:84px -58px"><g transform="translate(84 -50) scale(1.3) translate(-84 50)">
+    <g fill="url(#lMane)">${maneRing(80, -60, 24)}<circle cx="80" cy="-60" r="27"/></g>
+    <g class="er"><circle cx="86" cy="-86" r="7" fill="#f7c47e"/><circle cx="86" cy="-86" r="3.6" fill="#ffd0c0"/></g>
+    <ellipse cx="96" cy="-58" rx="22" ry="20" fill="#ffdca6"/>
+    <ellipse cx="111" cy="-49" rx="12" ry="9" fill="#fff1dc"/><path d="M115 -58 L122 -57 L118 -52Z" fill="#e88a9a"/>
+    <path d="M118 -52 Q117 -46 112 -45 M118 -52 Q120 -46 124 -46" stroke="#a86a4a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <g class="ey"><ellipse cx="102" cy="-65" rx="3.8" ry="4.4" fill="#4a3220"/><circle cx="103.2" cy="-66.4" r="1.3" fill="#fff"/></g>
+    <ellipse cx="104" cy="-52" rx="5" ry="3" fill="#ffb8a8" opacity=".7"/><circle cx="108" cy="-47" r=".8" fill="#a86a4a"/><circle cx="112" cy="-46" r=".8" fill="#a86a4a"/>
+  </g></g>
+  <g class="hf"><g transform="translate(100 -52) scale(1.3) translate(-100 52)">
+    <g fill="url(#lMane)">${maneRing(100, -60, 26)}<circle cx="100" cy="-60" r="29"/></g>
+    <circle cx="80" cy="-84" r="7" fill="#f7c47e"/><circle cx="120" cy="-84" r="7" fill="#f7c47e"/><circle cx="80" cy="-84" r="3.6" fill="#ffd0c0"/><circle cx="120" cy="-84" r="3.6" fill="#ffd0c0"/>
+    <ellipse cx="100" cy="-58" rx="22" ry="21" fill="#ffdca6"/>
+    <ellipse cx="100" cy="-46" rx="11" ry="8" fill="#fff1dc"/><path d="M96 -52 L104 -52 L100 -47Z" fill="#e88a9a"/>
+    <path d="M100 -47 Q99 -42 95 -42 M100 -47 Q101 -42 105 -42" stroke="#a86a4a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="88" cy="-50" rx="4.5" ry="2.6" fill="#ffb8a8" opacity=".7"/><ellipse cx="112" cy="-50" rx="4.5" ry="2.6" fill="#ffb8a8" opacity=".7"/>
+    <g><ellipse cx="92" cy="-63" rx="3.8" ry="4.6" fill="#4a3220"/><circle cx="93.2" cy="-64.6" r="1.4" fill="#fff"/></g>
+    <g class="wo"><ellipse cx="108" cy="-63" rx="3.8" ry="4.6" fill="#4a3220"/><circle cx="109.2" cy="-64.6" r="1.4" fill="#fff"/></g>
+    <path class="wc" d="M103.5 -63 Q108 -59.5 112.5 -63.5" stroke="#4a3220" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path class="gl" d="M122 -76 L124 -70 L130 -68 L124 -66 L122 -60 L120 -66 L114 -68 L120 -70Z" fill="#fff"/>
+  </g></g>
+</g>`;
+const LTAIL = `<g class="tl" style="transform-origin:-60px -12px"><path d="M-60 -14 C-84 -12 -96 8 -98 32" stroke="#efb874" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="-99" cy="38" rx="6.5" ry="9" fill="url(#lMane)"/></g>`;
+const LBODY = `<path d="M-64 -6 C-68 -28 -44 -34 -10 -32 C20 -34 44 -30 56 -18 C66 -6 64 14 52 22 C36 30 -30 32 -54 24 C-66 18 -62 6 -64 -6Z" fill="url(#lBody)"/>
+  <path d="M-40 24 C-10 30 24 28 44 20" stroke="#fff1dc" stroke-width="6" opacity=".6" fill="none" stroke-linecap="round"/>
+  <path d="M-36 -26 C-6 -32 24 -32 42 -24" stroke="#ffe8c4" stroke-width="5" stroke-linecap="round" opacity=".8" fill="none"/>`;
+const LRIG = backLeg('b2', 8, 'url(#lFar)', '#e8b07a') + frontLeg('f2', -8, 'url(#lFar)', '#e8b07a') + LTAIL + LBODY + backLeg('b1', 0, 'url(#lBody)', '#fff1dc') + frontLeg('f1', 0, 'url(#lBody)', '#fff1dc') + LHEAD;
+const rigSVG = (flip, gait, lion) => `<svg class="uni ${gait}${flip ? ' flip' : ''}${lion ? ' lion' : ''}" ${VB} overflow="visible">${lion ? LDEFS : DEFS}<ellipse class="sh" cx="-2" cy="97" rx="80" ry="6.5" fill="#5a4a8c" opacity=".16"/><g class="bd">${lion ? LRIG : RIG}</g></svg>`;
 const ASPECT = 300 / 275;
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -88,10 +124,10 @@ const offLeft = a => B().toScreen(a.gx) - a.ax + a.w < -30;
 const offRight = a => B().toScreen(a.gx) - a.ax > innerWidth + 30;
 
 // Einhorn als Figur: gx = Bodenposition der Körpermitte, Gangart als CSS-Klasse
-const GAITS = ['walk', 'gallop', 'stand', 'graze', 'drink', 'lie'];
-function unicorn(amb, { topVh, sz, faceLeft, gait, sx }) {
+const GAITS = ['walk', 'gallop', 'stand', 'graze', 'drink', 'lie', 'rear'];
+function unicorn(amb, { topVh, sz, faceLeft, gait, sx, lion }) {
   const el = document.createElement('div'); el.className = 'walker'; el.style.top = topVh + 'vh'; el.style.setProperty('--sz', sz + 'px');
-  el.innerHTML = rigSVG(faceLeft, gait); amb.appendChild(el);
+  el.innerHTML = rigSVG(faceLeft, gait, lion); amb.appendChild(el);
   const w = sz * ASPECT;
   const a = addActor({ el, w, ax: w / 2, gx: B().toGround(sx), v: 0, faceLeft, sz, groundY: vh(topVh) + sz * .985 });
   a.svg = el.querySelector('.uni');
@@ -192,6 +228,14 @@ async function sofa(amb) {
     u.el.style.zIndex = 1; us.push(u);
   }
   const front = prop(amb, SOFA_FRONT, 'sofa', SW, SH, groundY + 2, gx, 2);
+  // manchmal liegt ein Löwe gemütlich vor dem Sofa
+  let leo = null;
+  if (Math.random() < .5) {
+    const lz = sz * .85, lw = lz * ASPECT;
+    leo = unicorn(amb, { topVh: top + 2.2, sz: lz, faceLeft: true, gait: 'walk', sx: innerWidth + SW + w * 2.6, lion: true });
+    leo.el.style.zIndex = 3;
+    goTo(leo, 'walk', gx - SW * .1).then(async () => { gait(leo, 'stand'); await wait(500); gait(leo, 'lie'); await wait(6000); await wink(leo); });
+  }
   // hinlaufen, kurz vor dem Sofa stehen bleiben, mit einem Hüpfer hinauf
   await Promise.all(us.map(async (u, i) => {
     await goTo(u, 'walk', seats[i] + w * .55 + 6);
@@ -222,6 +266,7 @@ async function sofa(amb) {
       u.gx = g0 + (g1 - g0) * e; u.dy = y0 * (1 - e) - Math.sin(k * Math.PI) * sz * .3; if (k >= 1) { u.step = null; u.dy = 0; res(); } }; });
     leave(u).then(() => dropActor(u));
   }
+  if (leo) { await wait(800); gait(leo, 'stand'); await wait(600); leave(leo).then(() => dropActor(leo)); }
   // Sofa zieht mit der Wiese hinaus
   await new Promise(res => { back.step = () => { if (offLeft(back)) { back.step = null; res(); } }; });
   dropActor(back); dropActor(front);
@@ -356,7 +401,36 @@ async function balloon(amb) {
   });
 }
 
-const GROUND = { hopper, grazer, kiss, sofa, drink };
+// Löwen: zwei kommen angerannt, hüpfen übermütig, klatschen sich ab (High Five), zwinkern dir zu und rennen weiter
+const hop = (a, h, ms) => new Promise(res => { const t0 = performance.now(), prev = a.step;
+  const tick = () => { const k = Math.min(1, (performance.now() - t0) / ms); a.dy = -Math.sin(k * Math.PI) * h; if (k < 1) requestAnimationFrame(tick); else { a.dy = 0; res(); } }; requestAnimationFrame(tick); });
+const slide = (a, dx, ms) => new Promise(res => { const g0 = a.gx, t0 = performance.now();
+  a.step = () => { const k = Math.min(1, (performance.now() - t0) / ms); a.gx = g0 + dx * k * k * (3 - 2 * k); if (k >= 1) { a.step = null; res(); } }; });
+async function lions(amb) {
+  const top = rndTop(), sz = 56, w = sz * ASPECT;
+  const L = unicorn(amb, { topVh: top, sz, faceLeft: false, gait: 'gallop', sx: -w, lion: true });
+  const R = unicorn(amb, { topVh: top + .8, sz, faceLeft: true, gait: 'gallop', sx: innerWidth + w, lion: true });
+  R.el.style.zIndex = 1;
+  const meet = B().toGround(innerWidth * .55), gap = w * .44;
+  // unterwegs ein, zwei Freudensprünge
+  setTimeout(() => hop(L, sz * .5, 520), 900); setTimeout(() => hop(R, sz * .45, 520), 1500);
+  await Promise.all([goTo(L, 'gallop', meet - gap).then(() => gait(L, 'stand')), goTo(R, 'gallop', meet + gap).then(() => gait(R, 'stand'))]);
+  await wait(300);
+  // aufrichten und Pfoten abklatschen
+  gait(L, 'rear'); gait(R, 'rear');
+  // beim Aufrichten aufeinander zu, damit sich die Pfoten treffen
+  await Promise.all([slide(L, w * .2, 450), slide(R, -w * .2, 450)]); await wait(200);
+  const s = document.createElement('div'); s.className = 'hanchor'; s.style.top = `calc(${top}vh + ${sz * .05}px)`; amb.appendChild(s);
+  s.innerHTML = '<div class="hifive"><b>✦</b><i>✨</i><i>⭐</i><i>✨</i></div>';
+  const sa = addActor({ el: s, w: 0, ax: 0, gx: meet }); setTimeout(() => dropActor(sa), 1800);
+  await wait(900);
+  gait(L, 'stand'); gait(R, 'stand'); await Promise.all([slide(L, -w * .2, 450), slide(R, w * .2, 450)]);
+  await Promise.all([wink(L), (async () => { await wait(250); await wink(R); })()]);
+  // weiterrennen, jeder in seine Richtung (aneinander vorbei)
+  await Promise.all([goOff(L, 'gallop').then(() => dropActor(L)), goOff(R, 'gallop').then(() => dropActor(R))]);
+}
+
+const GROUND = { hopper, grazer, kiss, sofa, drink, lions };
 const AIR = { plane, balloon, bunny };
 export function initAmbient() {
   const amb = document.getElementById('amb');
@@ -368,7 +442,8 @@ export function initAmbient() {
     const run = async () => { if (!document.hidden && !busy) { busy = true; try { await list[k++ % list.length](amb); } catch {} busy = false; } setTimeout(run, gap()); };
     setTimeout(run, first);
   };
-  lane(shuffleArr([hopper, kiss, grazer, sofa, drink, sofa, drink]), 8000, () => 16000 + Math.random() * 16000);
-  lane(shuffleArr([plane, balloon, bunny, plane]), 22000, () => 30000 + Math.random() * 30000);
+  // ruhig: lange Pausen, damit es nie überladen wirkt
+  lane(shuffleArr([hopper, kiss, grazer, sofa, drink, lions, grazer, sofa]), 8000, () => 24000 + Math.random() * 20000);
+  lane(shuffleArr([plane, balloon, bunny]), 30000, () => 45000 + Math.random() * 35000);
 }
 function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }

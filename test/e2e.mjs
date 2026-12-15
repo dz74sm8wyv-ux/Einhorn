@@ -30,7 +30,7 @@ for (const [p, n] of [[b, 'Ben'], [c, 'Cleo']]) {
   await p.goto(URL + '?r=' + code); await p.fill('#nm', n); await p.click('#join');
 }
 await h.waitForFunction(() => document.querySelectorAll('.plist li').length === 3, null, { timeout: 20000 });
-await h.waitForFunction(() => document.querySelectorAll('.plist .dot.on').length === 3, null, { timeout: 20000 });
+await h.waitForFunction(() => document.querySelectorAll('.plist .pdot.on').length === 3, null, { timeout: 20000 });
 await h.screenshot({ path: SHOTS + '/02-lobby.png' });
 await h.click('#start');
 for (const p of pages) {
@@ -100,7 +100,7 @@ await c.reload(); await c.click('#rejoin'); await c.waitForSelector('.table', { 
 console.log('Cleo rejoined OK');
 // Gastgeber lädt neu und setzt fort; Cleo muss automatisch wieder verbunden werden
 await h.reload(); await h.click('#resume'); await h.waitForSelector('.table', { timeout: 20000 });
-await h.waitForFunction(() => document.querySelectorAll('.opp .dot.on').length === 2, null, { timeout: 30000 });
+await h.waitForFunction(() => document.querySelectorAll('.opp .pdot.on').length === 2, null, { timeout: 30000 });
 console.log('Host resumed, all reconnected');
 await h.screenshot({ path: SHOTS + '/10-final.png' });
 // Gastgeber schließt den Raum -> alle landen auf der Startseite

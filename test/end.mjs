@@ -26,7 +26,7 @@ async function toEndgame() {
   await h.waitForSelector('.table');
   await h.evaluate(() => { const s = JSON.parse(localStorage.getItem('ts-host')); const st = JSON.parse(s.state); st.players.forEach(p => { p.total = 99; p.history = [30, 40, 29]; }); s.state = JSON.stringify(st); localStorage.setItem('ts-host', JSON.stringify(s)); });
   await h.reload(); await h.click('#resume'); await h.waitForSelector('.table', { timeout: 20000 });
-  await h.waitForFunction(() => document.querySelectorAll('.opp .dot.on').length === 1, null, { timeout: 30000 });
+  await h.waitForFunction(() => document.querySelectorAll('.opp .pdot.on').length === 1, null, { timeout: 30000 });
 }
 async function playOut() {
   let called = false;

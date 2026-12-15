@@ -120,30 +120,11 @@ function drawHill(g, c, hh, h0, f) {
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1;
     for (let i = 0; i < 7; i++) { const y = ly - hh * .03 + i * hh * .01; g.beginPath(); g.moveTo(lx - lw * .3 + r() * 20, y); g.lineTo(lx + lw * .2 + r() * 30, y); g.stroke(); }
   }
-  // ab und zu ein Blumenfeld in Herzform, rosa oder babyblau (in leichter Draufsicht)
-  if (r() < .38) {
+  // ab und zu ein angelegtes Blumenbeet: Herz (pink), Stern, Blüte, Regenbogen oder Lavendelreihen
+  if (r() < .3) {
     const x0 = 70 + r() * (CW - 140), top = (1 - hHill(c * CW + x0)) * hh;
     const w = 52 + r() * 32, sy = .6, y0 = top + w * .3 + r() * Math.max(0, hh * .5 - top - w * .55); // knapp unter der Kuppe, damit die Wiese davor es nicht verdeckt
-    const kind = r() * 3 | 0;
-    const PINK = ['#ff9ec8', '#ffb3d6', '#ff86b8', '#ffd1e6', '#ffffff'], BLUE = ['#a9d8ff', '#c6e7ff', '#8cc8ff', '#e2f3ff', '#ffffff'];
-    const inner = kind === 1 ? BLUE : PINK, rim = kind === 2 ? BLUE : kind === 1 ? ['#ffffff', '#e2f3ff'] : ['#ffffff', '#ffd1e6'];
-    // Herzkurve: x = 16 sin³t, y = 13 cos t − 5 cos 2t − 2 cos 3t − cos 4t
-    const hx = t => 16 * Math.sin(t) ** 3, hy = t => -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-    const k = w / 34, P = new Path2D();
-    for (let i = 0; i <= 64; i++) { const t = i / 64 * Math.PI * 2, X = x0 + hx(t) * k, Y = y0 + hy(t) * k * sy; i ? P.lineTo(X, Y) : P.moveTo(X, Y); }
-    P.closePath();
-    // weicher Grund, dann viele kleine Blüten
-    g.save(); g.fillStyle = kind === 1 ? 'rgba(170,215,255,.55)' : 'rgba(255,170,210,.5)'; g.shadowColor = 'rgba(255,255,255,.7)'; g.shadowBlur = 4; g.fill(P); g.restore();
-    const inside = (X, Y) => g.isPointInPath(P, X * RES, Y * RES);
-    for (let i = 0; i < 900; i++) {
-      const X = x0 + (r() * 2 - 1) * w * .5, Y = y0 + (r() * .95 - .4) * w * sy;
-      if (!inside(X, Y)) continue;
-      const e = 2.2, edge = !inside(X + e, Y) || !inside(X - e, Y) || !inside(X, Y + e) || !inside(X, Y - e);
-      const rad = .6 + r() * .7;
-      const set = edge ? rim : inner;
-      g.fillStyle = set[r() * set.length | 0]; g.beginPath(); g.arc(X, Y, Math.max(.4, rad), 0, 7); g.fill();
-      if (r() < .25) { g.fillStyle = 'rgba(255,240,170,.95)'; g.beginPath(); g.arc(X, Y, rad * .35, 0, 7); g.fill(); }
-    }
+    flowerBed(g, r, x0, y0, w, sy, ['heart', 'star', 'bloom', 'rainbow', 'rows'][r() * 5 | 0]);
   }
   // Bäume (rund oder Tannen) auf den Hügeln
   const n = 3 + (r() * 9 | 0);
@@ -166,6 +147,48 @@ function drawHill(g, c, hh, h0, f) {
     const tw = (x, w, h, col) => { g.fillStyle = col; g.fillRect(x - w / 2, y - h, w, h); g.fillStyle = '#c792d9'; g.beginPath(); g.moveTo(x - w * .7, y - h); g.lineTo(x, y - h - w * 1.3); g.lineTo(x + w * .7, y - h); g.fill(); };
     tw(bx - 9, 6, 18, '#fbeef8'); tw(bx + 9, 6, 16, '#fbeef8'); tw(bx, 9, 24, '#fff6fb');
     g.fillStyle = '#f2c9e6'; g.fillRect(bx - 12, y - 10, 24, 10); bh;
+  }
+}
+
+// Blumenbeet in einer Form; Blüten werden innerhalb der Form gestreut, am Rand heller
+function flowerBed(g, r, x0, y0, w, sy, kind) {
+  const P = new Path2D(), k = w / 34;
+  const pt = (X, Y, i) => i ? P.lineTo(x0 + X, y0 + Y * sy) : P.moveTo(x0 + X, y0 + Y * sy);
+  let inner, rim, base, color = null;
+  if (kind === 'heart') {
+    for (let i = 0; i <= 64; i++) { const t = i / 64 * Math.PI * 2; pt(16 * Math.sin(t) ** 3 * k, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * k, i); }
+    inner = ['#ff8fc0', '#ffa6cf', '#ff78b2', '#ffc2de', '#ff9ec8']; rim = ['#ffffff', '#ffd1e6', '#ffe4f0']; base = 'rgba(255,170,210,.5)';
+  } else if (kind === 'star') {
+    for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, R = (i % 2 ? .2 : .5) * w; pt(Math.cos(a) * R, Math.sin(a) * R + w * .05, i); }
+    inner = ['#ffe27a', '#ffd35c', '#fff0a8', '#ffc94d']; rim = ['#ffffff', '#fff6cc']; base = 'rgba(255,225,120,.45)';
+  } else if (kind === 'bloom') {
+    for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, R = w * (.3 + .17 * Math.abs(Math.cos(a * 3))); pt(Math.cos(a) * R, Math.sin(a) * R, i); }
+    inner = ['#c9a7ff', '#b38bff', '#dcc6ff', '#a88cf0']; rim = ['#ffffff', '#efe4ff']; base = 'rgba(200,170,255,.45)';
+  } else if (kind === 'rainbow') {
+    // Halbkreis-Band, die Farbe hängt vom Abstand zur Mitte ab
+    const R1 = w * .55, R0 = w * .22;
+    for (let i = 0; i <= 40; i++) { const a = Math.PI + i / 40 * Math.PI; pt(Math.cos(a) * R1, Math.sin(a) * R1 + w * .25, i); }
+    for (let i = 40; i >= 0; i--) { const a = Math.PI + i / 40 * Math.PI; P.lineTo(x0 + Math.cos(a) * R0, y0 + (Math.sin(a) * R0 + w * .25) * sy); }
+    const bands = ['#ff8fb0', '#ffb27a', '#ffe27a', '#9fe0a0', '#8fc8ff', '#b79cff'];
+    color = (X, Y) => { const d = Math.hypot(X - x0, (Y - y0) / sy - w * .25); return bands[Math.min(5, Math.max(0, Math.floor((R1 - d) / (R1 - R0) * 6)))]; };
+    base = 'rgba(255,255,255,.25)';
+  } else { // Lavendelreihen in einem abgerundeten Feld
+    P.roundRect ? P.roundRect(x0 - w * .5, y0 - w * .22 * sy, w, w * .5 * sy, 8) : P.rect(x0 - w * .5, y0 - w * .22 * sy, w, w * .5 * sy);
+    color = (X, Y) => (Math.floor(((X - x0) * .35 + (Y - y0) / sy) / 5) % 2 ? '#b38bff' : 'rgba(150,200,140,.0)');
+    base = 'rgba(160,140,220,.25)';
+  }
+  P.closePath();
+  g.save(); g.fillStyle = base; g.shadowColor = 'rgba(255,255,255,.7)'; g.shadowBlur = 4; g.fill(P); g.restore();
+  const inside = (X, Y) => g.isPointInPath(P, X * RES, Y * RES);
+  for (let i = 0; i < 950; i++) {
+    const X = x0 + (r() * 2 - 1) * w * .55, Y = y0 + (r() * 1.1 - .55) * w * sy;
+    if (!inside(X, Y)) continue;
+    let col;
+    if (color) { col = color(X, Y); if (col.endsWith(',.0)')) continue; }
+    else { const e = 2.2, edge = !inside(X + e, Y) || !inside(X - e, Y) || !inside(X, Y + e) || !inside(X, Y - e); const set = edge ? rim : inner; col = set[r() * set.length | 0]; }
+    const rad = .6 + r() * .7;
+    g.fillStyle = col; g.beginPath(); g.arc(X, Y, rad, 0, 7); g.fill();
+    if (r() < .22) { g.fillStyle = 'rgba(255,250,220,.95)'; g.beginPath(); g.arc(X, Y, rad * .35, 0, 7); g.fill(); }
   }
 }
 
