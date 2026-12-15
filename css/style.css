@@ -728,3 +728,5 @@ body { background: transparent; }
 #scene, #amb { inset: 0 0 auto 0; height: 100vh; height: 100lvh; }
 body:has(.table) { padding-top: 0; padding-bottom: 0; }
 #app .table { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+/* Aktion nutzen: deutlich sichtbarer Knopf (Peek/Spy/Swap) */
+button.abil { background: linear-gradient(135deg, #ff9ad5, #b98bff 55%, #7fc8ff); color: #fff; font-weight: 800; box-shadow: 0 4px 14px rgba(185,139,255,.45), inset 0 1px 0 rgba(255,255,255,.5); text-shadow: 0 1px 2px rgba(90,60,160,.35); }

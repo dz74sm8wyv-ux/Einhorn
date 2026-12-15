@@ -1,12 +1,12 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=36';
-import { abilityOf, EMOTES } from './engine.js?v=36';
-import { initAmbient } from './ambient.js?v=36';
-import { initLandscape } from './landscape.js?v=36';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=37';
+import { abilityOf, EMOTES } from './engine.js?v=37';
+import { initAmbient } from './ambient.js?v=37';
+import { initLandscape } from './landscape.js?v=37';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=36';
+import { cardSVG, cardBackSVG } from './cards.js?v=37';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -167,7 +167,7 @@ function home(prefillCode = '') {
   const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const saved = jget('ts-host'), last = jget('ts-last');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=36" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=37" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}${petOf(prof)}</div>
@@ -654,7 +654,8 @@ function render() {
     if (myTurn) {
       prompt = (v.caller !== null ? 'Dein letzter Zug! ' : '') + (v.round === 1 ? 'Stapel antippen oder runterwischen – oder die Ablage direkt auf eine deiner Karten ziehen.' : 'Ziehe vom Stapel oder nimm die Ablage.');
       if (v.discardUsable) { const ab = abilityOf(v.discardTop); prompt += ` Oder tippe die ${AB[ab].icon} ${AB[ab].name}-Karte auf der Ablage an und nutze ihre Aktion.`; }
-      buttons = `<button data-act="drawDeck">Stapel ziehen</button>
+      const dab = v.discardUsable ? abilityOf(v.discardTop) : null;
+      buttons = `${dab ? `<button class="abil" data-act="useDiscard">${AB[dab].icon} ${AB[dab].name} von der Ablage nutzen</button>` : ''}<button data-act="drawDeck">Stapel ziehen</button>
         <button class="sec" data-act="takeDiscard" ${v.discardTop === null ? 'disabled' : ''}>Ablage nehmen</button>
         ${v.caller === null ? `<div class="slide" data-slide="call" role="slider" aria-label="Zum Einhorn-Rufen nach rechts wischen"><span class="slt">Wischen für Einhorn ›››</span><span class="knob">🦄</span></div>` : ''}`;
     } else prompt = `${esc(turnName)} ist am Zug${v.caller !== null && v.caller === v.turn ? '' : ''} …`;
@@ -666,7 +667,7 @@ function render() {
         + (sel.length > 1 ? ` 👯 ${sel.length} Zwillinge gewählt – jetzt die Karte darauf ziehen.` : v.round === 1 ? ' 👯 Zwillinge? Erst alle gleichen Karten antippen, dann tauschen – alle fliegen raus, du bekommst nur eine Karte zurück.' : '');
       pickOwn = () => true;
       buttons = `${sel.length ? `<button data-act="exchange">${sel.length > 1 ? `👯 Zwillinge tauschen (${sel.length})` : `Mit Karte ${sel[0] + 1} tauschen`}</button>` : ''}
-        ${fromDeck ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].name}` : ''}</button>` : ''}`;
+        ${fromDeck ? (ab ? `<button class="abil" data-act="discardDrawn">${AB[ab].icon} ${AB[ab].name} nutzen</button>` : `<button class="sec" data-act="discardDrawn">Abwerfen</button>`) : ''}`;
     } else prompt = `${esc(turnName)} hat ${v.drawn.from === 'deck' ? 'vom Stapel gezogen' : 'die Ablage genommen'} …`;
   } else if (v.phase === 'ability') {
     if (myTurn) {
