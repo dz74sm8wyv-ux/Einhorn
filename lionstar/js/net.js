@@ -4,7 +4,7 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=2';
+import * as E from './engine.js?v=3';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -13,7 +13,7 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const te = new TextEncoder(), td = new TextDecoder();
 const ECDH = { name: 'ECDH', namedCurve: 'P-256' };
 // Profil (lokal gespeichert, beim Beitreten mitgeschickt): Avatar-Index, Siege, Spiele, zufällige Profil-ID
-export const AVATARS = ['🦄', '🐉', '🦊', '🐼', '🐸', '🐙', '🦉', '🐯', '🐨', '🦋', '🐳', '🌈', '⭐', '🍄', '👑', '🔥', '👸', '🤴', '🧚', '🐶', '🐱', '🌸'];
+export const AVATARS = ['🦁', '🐉', '🦊', '🐼', '🐸', '🐙', '🦉', '🐯', '🐨', '🦋', '🐳', '🌈', '⭐', '🍄', '👑', '🔥', '👸', '🤴', '🧚', '🐶', '🐱', '🌸'];
 // Begleiter neben dem Namen: 0 = keiner, 1 = lockiger Hund (eigene Zeichnung), sonst Emoji
 export const PETS = ['', 'lagotto', '🐶', '🐩', '🐱', '🐰', '🐹', '🦜', '🐢', '🐴', '🐷', '🦔', 'lion'];
 const txt = (x, n) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n) : '';

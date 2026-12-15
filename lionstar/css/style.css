@@ -83,10 +83,10 @@ h2 { margin: .2em 0; }
   background: linear-gradient(160deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 70%, rgba(255,255,255,.18) 100%); }
 
 /* ---------- Spieltisch: immer genau ein Bildschirm ---------- */
-.table { height: 100vh; height: 100dvh; overflow: hidden; max-width: 1400px; margin: 0 auto; padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+.table { height: 100vh; height: 100dvh; overflow: hidden; max-width: 2000px; margin: 0 auto; padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
   display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "opps" "center" "mine" "actions";
-  --mw: min(19vw, 12.5dvh, 120px); --ow: min(10vw, 6.4dvh, 58px); --pw: min(16vw, 10.5dvh, 96px); }
+  --mw: min(20vw, 13.5dvh, 200px); --ow: min(10vw, 7dvh, 96px); --pw: min(22vw, 11.5dvh, 160px); }
 .table.opp3, .table.opp4 { --ow: min(8.5vw, 5.4dvh, 50px); }
 .topbar { grid-area: top; display: flex; justify-content: space-between; align-items: center; font-size: .85rem; color: var(--ink); font-weight: 700; gap: 6px; border-radius: 999px; padding: 4px 6px; }
 .topbar button { padding: 4px 12px; font-size: .9rem; min-height: 34px; }
@@ -122,8 +122,8 @@ h2 { margin: .2em 0; }
 @media (orientation: landscape) and (min-width: 640px) {
   .table { grid-template-columns: minmax(180px, 30%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas: "top top" "opps center" "opps mine" "opps actions";
-    --mw: min(10vw, 19dvh, 140px); --ow: min(4.6vw, 9dvh, 64px); --pw: min(8vw, 16dvh, 118px); }
-  .table.opp3, .table.opp4 { --ow: min(4.2vw, 7.4dvh, 56px); }
+    --mw: min(11vw, 21dvh, 210px); --ow: min(5vw, 10dvh, 96px); --pw: min(9vw, 18dvh, 175px); }
+  .table.opp3, .table.opp4 { --ow: min(4.4vw, 8dvh, 80px); }
   .opps { flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: stretch; overflow: hidden; }
   .opp .hand { justify-content: flex-start; }
   .mine { justify-self: center; min-width: min(100%, 520px); }
@@ -849,3 +849,46 @@ html.eco *, html.eco *::before, html.eco *::after { animation-iteration-count: 1
 .emobar.glass { background: rgba(255,250,255,.97); }
 .emog { display: grid; grid-template-columns: repeat(8, 1fr); }
 .emobar button { background: transparent; }
+
+/* ---------- Löwen-Szenen ---------- */
+#amb .starball { position: absolute; left: 0; font-size: 18px; filter: none; text-shadow: 0 0 8px #fff6b0; }
+#amb .tumble .uni { animation: tumble .9s ease-in-out; transform-origin: 50% 70%; }
+@keyframes tumble { 50% { rotate: 1turn; translate: 0 -10px; } 100% { rotate: 1turn; } }
+#amb .roaring .nk { transform: rotate(-22deg); transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
+#amb .roaring .roarm { opacity: 1; transition: opacity .2s; }
+#amb .roaring .ey { transform: scaleY(.25); transform-box: fill-box; transform-origin: center; }
+#amb .roarfx { position: absolute; left: 0; top: 0; }
+#amb .roarfx i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85);
+  opacity: 0; animation: roarring 1.4s ease-out forwards; }
+#amb .roarfx i:nth-child(2) { animation-delay: .3s; } #amb .roarfx i:nth-child(3) { animation-delay: .6s; }
+@keyframes roarring { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: scale(3.2) translate(-6px, -10px); } }
+#amb .zzz { position: absolute; left: 0; top: 0; font: 900 15px Fredoka, Nunito, sans-serif; color: #fff; text-shadow: 0 1px 3px rgba(90,60,150,.5);
+  animation: zzz 2.6s ease-out forwards; }
+@keyframes zzz { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-18px, -40px) scale(1.3); } }
+#amb .sleep .ey, #amb .sleep .hf { transform: scaleY(.15); transform-box: fill-box; transform-origin: center; }
+#amb .lion .twk { animation: twk 2.4s ease-in-out infinite; }
+#amb .lion .twk:nth-of-type(2n) { animation-delay: -1.2s; }
+@keyframes twk { 50% { opacity: .35; } }
+#amb .k-star .bd { filter: none; }
+/* Sternschnuppe */
+#amb .shoot { position: absolute; width: 0; height: 0; animation: shoot 1.5s cubic-bezier(.35,.1,.4,1) forwards; }
+#amb .shoot i { position: absolute; right: 0; top: -2px; width: 170px; height: 4px; border-radius: 4px;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,214,245,.55) 55%, rgba(255,246,200,.9) 88%, #fff);
+  transform: rotate(22deg); transform-origin: right center; }
+#amb .shoot i::after { content: ''; position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, #fff 30%, rgba(255,240,180,.6) 60%, rgba(255,240,180,0) 72%); }
+#amb .shoot.left i { transform: rotate(158deg); }
+@keyframes shoot { 0% { opacity: 0; transform: translate(0, 0); } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(34vw, 14vh); } }
+#amb .shoot.left { animation-name: shootl; }
+@keyframes shootl { 0% { opacity: 0; transform: translate(0, 0); } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-34vw, 14vh); } }
+/* Sternbild Löwe */
+#amb .leo { position: absolute; width: min(42vw, 240px); transition: opacity 2.5s; }
+#amb .leo.out { opacity: 0; }
+#amb .leo circle { fill: #fff; opacity: 0; animation: leostar 1s ease-out forwards; filter: drop-shadow(0 0 3px #fff6c8); }
+#amb .leo line { stroke: rgba(255,255,255,.75); stroke-width: .8; stroke-dasharray: 60; stroke-dashoffset: 60; animation: leoline 1.2s ease-out forwards; }
+@keyframes leostar { 0% { opacity: 0; transform: scale(.2); } 60% { opacity: 1; transform: scale(1.6); } 100% { opacity: .95; transform: scale(1); } }
+#amb .leo circle { transform-box: fill-box; transform-origin: center; }
+@keyframes leoline { to { stroke-dashoffset: 0; } }
+
+/* Große Bildschirme (iPad, Mac): alles mitwachsen lassen, damit der ganze Bildschirm genutzt wird */
+@media (min-width: 760px) and (min-height: 760px) { html { font-size: 118%; } .topbar { font-size: 1rem; } .opp .nm { font-size: .9rem; } .mine .nm { font-size: 1.05rem; } .steps { font-size: .85rem; } .log { font-size: .85rem; } }
+@media (min-width: 1300px) and (min-height: 900px) { html { font-size: 132%; } }

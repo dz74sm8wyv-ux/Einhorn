@@ -2,8 +2,8 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { LION_SVG as UNI_SVG } from './ambient.js?v=2';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=2';
+import { lionStill } from './ambient.js?v=3';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=3';
 
 const LAYERS = [
   { id: 'far', f: .11, y0: .22, y1: .62 },
@@ -22,14 +22,17 @@ export function initLandscape(canvas) {
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=2', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./landworker.js?v=3', import.meta.url), { type: 'module' });
     worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); window.lsLandKick?.(); };
     worker.onerror = () => { worker = null; pending.clear(); };
   } catch { worker = null; }
   // Einhorn-Bild für die grasenden Einhörner auf der Wiese
-  const img = new Image();
-  img.onload = async () => { if (worker) { try { const b = await createImageBitmap(img, { resizeWidth: 392, resizeHeight: 360 }); worker.postMessage({ uni: b }, [b]); } catch {} } else setUnicorn(img); };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(UNI_SVG);
+  // Löwen verschiedener Arten als Standbilder für die Wiese und den Löwenfelsen
+  for (const kind of ['gold', 'lioness', 'white', 'rose', 'dusk', 'star', 'cub']) {
+    const img = new Image();
+    img.onload = async () => { if (worker) { try { const b = await createImageBitmap(img, { resizeWidth: 392, resizeHeight: 360 }); worker.postMessage({ uni: b, kind }, [b]); } catch {} } else setUnicorn(img, kind); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(lionStill(kind));
+  }
   makeSprites();
   const resize = () => {
     W = innerWidth; H = Math.max(innerHeight, cv.parentElement?.clientHeight || 0); D = Math.min(devicePixelRatio || 1, 2);

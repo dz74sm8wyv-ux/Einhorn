@@ -17,13 +17,15 @@ const BIOMES = [
   { name: 'Lavendeltal', skyT: '#b7a8f0', skyB: '#ffd9e6', far: '#d4b2ea', mtn: '#b599d8', snow: '#fff6ff', hill: '#a6c99a', hill2: '#c2a6e8', grass: '#97c98e', flowers: ['#b38bff', '#d6b8ff', '#ffffff', '#ff9fd6', '#8fc6ff', '#c9a7ff'], trees: '#7fb592' },
   { name: 'Kirschblütenhain', skyT: '#a9c4f5', skyB: '#fff0f3', far: '#ebbbdd', mtn: '#cba0d4', snow: '#ffffff', hill: '#9edab0', hill2: '#c7ecb2', grass: '#8fd49a', flowers: ['#ffb3d1', '#ff7fb4', '#ffffff', '#ffd6e8', '#a8dcff', '#fff0a8'], trees: '#ffb8d6' },
   { name: 'Bergsee', skyT: '#8fb7ef', skyB: '#e8f4ff', far: '#c4bbea', mtn: '#a7a2da', snow: '#ffffff', hill: '#86cfa9', hill2: '#a9e3b8', grass: '#7fcb94', flowers: ['#8fd3ff', '#ffffff', '#ff9ccd', '#c3e8ff', '#ffe28a', '#b9a3ff'], trees: '#5fae86' },
+  { name: 'Goldene Savanne', skyT: '#b4a6f0', skyB: '#ffe2c4', far: '#f1bccd', mtn: '#d9a3c2', snow: '#fff6ec', hill: '#e2c983', hill2: '#ecd79c', grass: '#d6c47e', flowers: ['#ffb27a', '#ffd88a', '#ffffff', '#ff9fb8', '#f6c1ff', '#fff3b0'], trees: '#a9c27a' },
+  { name: 'Sternendämmerung', skyT: '#8f86dc', skyB: '#ffcfe0', far: '#c9a6e6', mtn: '#a68ad4', snow: '#fff4ff', hill: '#a6c4a6', hill2: '#c4b4e6', grass: '#9cc29a', flowers: ['#fff3b0', '#ffffff', '#c9b6ff', '#ffb3d9', '#9fd8ff', '#ffe08a'], trees: '#7fa894' },
   { name: 'Abendgold', skyT: '#c4a4e6', skyB: '#ffd9b8', far: '#efb8d0', mtn: '#cc9cc6', snow: '#fff3ea', hill: '#b4d39a', hill2: '#cfe0a0', grass: '#a3cf8a', flowers: ['#ff9f8f', '#ffc38a', '#ffffff', '#ff8fc7', '#ffe08a', '#a8d0ff'], trees: '#8ab87e' },
 ].map(b => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, typeof v === 'string' && v[0] === '#' ? hex(v) : Array.isArray(v) ? v.map(hex) : v])));
 // Biom-Gewichtung entlang der Welt (sehr langsam wechselnd)
 const BIOME_LEN = 2600; // Welt-Pixel (Wiesen-Ebene) je Stimmung
 export function biomeAt(wx) {
   const p = wx / BIOME_LEN, i = Math.floor(p), f = smooth(Math.min(1, Math.max(0, (p - i - .7) / .3)));
-  const bi = k => (Math.floor(hash(k * 13 + 5) * (BIOMES.length - 1)) + k) % BIOMES.length; // nie zweimal dieselbe Stimmung hintereinander
+  const bi = k => (((Math.floor(hash(k * 13 + 5) * (BIOMES.length - 1)) + k) % BIOMES.length) + BIOMES.length) % BIOMES.length; // nie zweimal dieselbe Stimmung hintereinander
   const a = bi(i), b = bi(i + 1);
   return { a: BIOMES[a], b: BIOMES[b], f, ai: a, bi: b };
 }
@@ -31,8 +33,10 @@ export const pal = (wx, key) => { const { a, b, f } = biomeAt(wx); return mix(a[
 
 
 export const CW = 512;
-let uniImg = null;
-export function setUnicorn(img) { uniImg = img; }
+// Löwen-Standbilder je Art (kommen nach und nach aus dem Haupt-Thread)
+const lionImg = {};
+export function setUnicorn(img, kind = 'gold') { lionImg[kind] = img; }
+const pickLion = (r, kinds) => { const ok = kinds.filter(k => lionImg[k]); return ok.length ? lionImg[ok[r() * ok.length | 0]] : null; };
 const DRAW = { far: drawFar, mtn: drawMtn, hill: drawHill, meadow: drawMeadow };
 // Liefert die Kachel und Zusatzinfos (z. B. Seen für das Glitzern)
 let RES = 1; // Auflösung der Kachel: Gerätepixel je CSS-Pixel (scharf auf Retina-Bildschirmen)
@@ -132,7 +136,11 @@ function drawHill(g, c, hh, h0, f) {
     const x = r() * CW, lx = c * CW + x, wx = lx / f, top = (1 - hHill(lx)) * hh;
     const s = 6 + r() * 9, y = top + 2 + r() * hh * .18;
     const col = pal(wx, 'trees');
-    if (r() < .5) { // Laubbaum
+    const tk = r();
+    if (tk < .3) { // Schirmakazie (Savanne der Löwen): schlanker Stamm, flache, breite Krone
+      g.strokeStyle = '#9b7aa8'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x - s * .08, y - s * .9); g.moveTo(x - s * .04, y - s * .5); g.lineTo(x + s * .4, y - s * 1.05); g.stroke();
+      for (let k = 0; k < 3; k++) { g.fillStyle = rgb(mix(col, [255, 255, 255], k * .14)); g.beginPath(); g.ellipse(x + s * .12 + (k - 1) * s * .1, y - s * 1.05 - k * s * .08, s * (1.05 - k * .2), s * (.26 - k * .04), 0, 0, 7); g.fill(); }
+    } else if (tk < .65) { // Laubbaum
       g.fillStyle = '#9b7aa8'; g.fillRect(x - 1, y - s * .2, 2, s * .9);
       for (let k = 0; k < 4; k++) { g.fillStyle = rgb(mix(col, [255, 255, 255], k * .12)); g.beginPath(); g.arc(x + (k - 1.5) * s * .28, y - s * .5 - (k % 2) * s * .25, s * .55, 0, Math.PI * 2); g.fill(); }
     } else { // Tanne
@@ -140,13 +148,15 @@ function drawHill(g, c, hh, h0, f) {
       g.fillStyle = rgb(mix(col, [255, 255, 255], .25)); g.beginPath(); g.moveTo(x, y - s * 1.9); g.lineTo(x + s * .1, y); g.lineTo(x + s * .55, y); g.fill();
     }
   }
-  // selten: kleines Märchenschloss auf einer Kuppe
-  if (r() < .08) {
-    let bx = 0, bh = 1; for (let x = 20; x < CW - 20; x += 4) { const h = hHill(c * CW + x); if (h > hHill(c * CW + bx) || bx === 0) bx = x; }
-    const y = (1 - hHill(c * CW + bx)) * hh + 3;
-    const tw = (x, w, h, col) => { g.fillStyle = col; g.fillRect(x - w / 2, y - h, w, h); g.fillStyle = '#c792d9'; g.beginPath(); g.moveTo(x - w * .7, y - h); g.lineTo(x, y - h - w * 1.3); g.lineTo(x + w * .7, y - h); g.fill(); };
-    tw(bx - 9, 6, 18, '#fbeef8'); tw(bx + 9, 6, 16, '#fbeef8'); tw(bx, 9, 24, '#fff6fb');
-    g.fillStyle = '#f2c9e6'; g.fillRect(bx - 12, y - 10, 24, 10); bh;
+  // selten: Löwenfelsen auf einer Kuppe – runde, warme Steine, oben sitzt ein kleiner Löwe und hält Ausschau
+  if (r() < .1) {
+    let bx = 0; for (let x = 24; x < CW - 24; x += 4) { const h = hHill(c * CW + x); if (bx === 0 || h > hHill(c * CW + bx)) bx = x; }
+    const y = (1 - hHill(c * CW + bx)) * hh + 4, col = pal(bx / f + c * CW / f, 'far');
+    const stone = (x, yy, rx, ry, k) => { g.fillStyle = rgb(mix(col, [255, 236, 214], k)); g.beginPath(); g.ellipse(x, yy, rx, ry, 0, Math.PI, 0); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(x - rx * .25, yy - ry * .55, rx * .45, ry * .18, 0, 0, 7); g.fill(); };
+    stone(bx - 12, y, 15, 12, .35); stone(bx + 13, y, 13, 10, .45); stone(bx, y - 7, 14, 16, .55);
+    const img = pickLion(r, ['gold', 'white', 'star', 'rose']);
+    if (img) { const s = 20; g.save(); g.translate(bx, y - 23 - s * .985); if (r() < .5) g.scale(-1, 1); g.drawImage(img, -s * .545, 0, s * 1.09, s); g.restore(); }
   }
 }
 
@@ -269,12 +279,17 @@ function drawMeadow(g, c, hh, h0, f, meta) {
     g.fillStyle = r() < .5 ? '#ff8fb0' : '#ff9e7a'; g.beginPath(); g.ellipse(x, yy - s * .9, s * .8, s * .55, 0, Math.PI, 0); g.fill();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(x - s * .3, yy - s * 1.1, s * .12, 0, 7); g.arc(x + s * .25, yy - s * 1.2, s * .1, 0, 7); g.fill();
   }
-  // grasende Einhörner (selten)
-  if (r() < .3 && uniImg) {
-    const x = 60 + r() * (CW - 120), yy = groundTop(x) + hh * (.14 + r() * .14), s = 40 + (yy / hh) * 36;
-    g.fillStyle = 'rgba(60,90,80,.18)'; g.beginPath(); g.ellipse(x, yy, s * .55, s * .09, 0, 0, 7); g.fill();
-    g.save(); g.translate(x, yy - s * .985); if (r() < .5) g.scale(-1, 1);
-    g.drawImage(uniImg, -s * .545, 0, s * 1.09, s); g.restore();
+  // Löwen auf der Wiese: einzeln oder als kleines Rudel mit Jungen (verschiedene Arten)
+  if (r() < .34) {
+    const x0 = 70 + r() * (CW - 140), yy = groundTop(x0) + hh * (.14 + r() * .14), s = 40 + (yy / hh) * 36, flip = r() < .5;
+    const group = r() < .45 ? [[0, 1, ['gold', 'dusk', 'white', 'rose', 'star']], [s * .62, .9, ['lioness']], [s * 1.05, .5, ['cub']]] : [[0, 1, ['gold', 'lioness', 'white', 'rose', 'dusk', 'star']]];
+    for (const [dx, k, kinds] of group) {
+      const img = pickLion(r, kinds); if (!img) continue;
+      const x = x0 + (flip ? dx : -dx), ss = s * k, y = yy + (k < 1 ? 3 : 0);
+      g.fillStyle = 'rgba(60,90,80,.18)'; g.beginPath(); g.ellipse(x, y, ss * .55, ss * .09, 0, 0, 7); g.fill();
+      g.save(); g.translate(x, y - ss * .985); if (flip) g.scale(-1, 1);
+      g.drawImage(img, -ss * .545, 0, ss * 1.09, ss); g.restore();
+    }
   }
 }
 function flower(g, x, y, s, col, r) {

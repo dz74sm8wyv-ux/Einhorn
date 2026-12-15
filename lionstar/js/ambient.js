@@ -60,46 +60,71 @@ const RIG = backLeg('b2', 8, 'url(#uFar)') + frontLeg('f2', -8, 'url(#uFar)') + 
 const VB = 'viewBox="-140 -175 300 275"';
 // Standbild für die grasenden Einhörner in der Landschaft
 export const UNI_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="275" ${VB}><style>.hf{display:none}</style>${DEFS}<g>${RIG}</g></svg>`;
-// ---------- Löwe: gleicher Gelenk-Aufbau wie das Einhorn, damit Schritt, Galopp und Posen passen ----------
-const LDEFS = `<defs>
-<linearGradient id="lBody" gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="96"><stop offset="0" stop-color="#ffdca6"/><stop offset=".6" stop-color="#f7c47e"/><stop offset="1" stop-color="#e9ad68"/></linearGradient>
-<linearGradient id="lFar" gradientUnits="userSpaceOnUse" x1="0" y1="-40" x2="0" y2="96"><stop offset="0" stop-color="#efc58e"/><stop offset="1" stop-color="#d99b5b"/></linearGradient>
-<radialGradient id="lMane" cx=".45" cy=".45" r=".6"><stop offset="0" stop-color="#ffb07a"/><stop offset=".7" stop-color="#f08a5a"/><stop offset="1" stop-color="#e06f55"/></radialGradient>
-</defs>`;
+// ---------- Löwen: gleicher Gelenk-Aufbau wie das Einhorn, damit Schritt, Galopp und Posen passen ----------
+// Verschiedene Löwenarten: Farben, Mähne, Kopfgröße, Flecken (Junge) oder Sterne im Fell (Sternenlöwe)
+export const LION_KINDS = {
+  gold:    { body: ['#ffdca6', '#f7c47e', '#e9ad68'], far: ['#efc58e', '#d99b5b'], mane: ['#ffb07a', '#f08a5a', '#e06f55'], face: '#ffdca6', muzzle: '#fff1dc', eye: '#4a3220', paw: '#fff1dc', mane_: 1 },
+  lioness: { body: ['#f6d6a4', '#e8bb7f', '#d6a066'], far: ['#e4b882', '#c98f55'], mane: ['#f6d6a4', '#e8bb7f', '#d6a066'], face: '#f3cf98', muzzle: '#fff3e0', eye: '#4a3220', paw: '#fff3e0', mane_: 0 },
+  cub:     { body: ['#ffe3b8', '#f8cc8e', '#ebb478'], far: ['#f2cf9c', '#dfa868'], mane: ['#ffe3b8', '#f8cc8e', '#ebb478'], face: '#ffe1b0', muzzle: '#fff6e8', eye: '#3a2a1c', paw: '#fff6e8', mane_: 0, head: 1.75, spots: 1 },
+  white:   { body: ['#fffdf8', '#f5eee4', '#e6dccd'], far: ['#ece3d6', '#d8cbb8'], mane: ['#ffffff', '#f6ede2', '#e9dccb'], face: '#fffaf2', muzzle: '#ffffff', eye: '#4f7fc4', paw: '#ffffff', mane_: 1 },
+  star:    { body: ['#8e84e6', '#6d63c8', '#5249a8'], far: ['#7a70d0', '#4b4296'], mane: ['#fff1b8', '#ffd27a', '#f6a85a'], face: '#9a90ee', muzzle: '#c9c2ff', eye: '#2a2060', paw: '#c9c2ff', mane_: 1, stars: 1 },
+  rose:    { body: ['#ffe2d6', '#f9c9bb', '#eeb2a6'], far: ['#f2c6bc', '#dea69c'], mane: ['#ffc8e6', '#f59ccc', '#d987c9'], face: '#ffe0d2', muzzle: '#fff4ee', eye: '#5a2f4a', paw: '#fff4ee', mane_: 1 },
+  dusk:    { body: ['#f4cf98', '#e2ae70', '#cf955a'], far: ['#d9a874', '#bb8250'], mane: ['#b86a3e', '#8e4a2a', '#6a341e'], face: '#f2cc94', muzzle: '#fff0da', eye: '#3a2414', paw: '#fff0da', mane_: 1 },
+};
+const lDefs = k => { const K = LION_KINDS[k]; return `<defs>
+<linearGradient id="lBody-${k}" gradientUnits="userSpaceOnUse" x1="0" y1="-60" x2="0" y2="96"><stop offset="0" stop-color="${K.body[0]}"/><stop offset=".6" stop-color="${K.body[1]}"/><stop offset="1" stop-color="${K.body[2]}"/></linearGradient>
+<linearGradient id="lFar-${k}" gradientUnits="userSpaceOnUse" x1="0" y1="-40" x2="0" y2="96"><stop offset="0" stop-color="${K.far[0]}"/><stop offset="1" stop-color="${K.far[1]}"/></linearGradient>
+<radialGradient id="lMane-${k}" cx=".45" cy=".45" r=".6"><stop offset="0" stop-color="${K.mane[0]}"/><stop offset=".7" stop-color="${K.mane[1]}"/><stop offset="1" stop-color="${K.mane[2]}"/></radialGradient>
+</defs>`; };
 const maneRing = (cx, cy, R) => Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<circle cx="${(cx + Math.cos(a) * R).toFixed(1)}" cy="${(cy + Math.sin(a) * R).toFixed(1)}" r="${(R * .42).toFixed(1)}"/>`; }).join('');
-const LHEAD = `<g class="nk" style="transform-origin:50px -14px">
-  <path d="M28 -26 C38 -46 58 -56 76 -54 L88 -30 C82 -8 68 4 54 8 Z" fill="url(#lBody)"/>
-  <g class="hd" style="transform-origin:84px -58px"><g transform="translate(84 -50) scale(1.3) translate(-84 50)">
-    <g fill="url(#lMane)">${maneRing(80, -60, 24)}<circle cx="80" cy="-60" r="27"/></g>
-    <g class="er"><circle cx="86" cy="-86" r="7" fill="#f7c47e"/><circle cx="86" cy="-86" r="3.6" fill="#ffd0c0"/></g>
-    <ellipse cx="96" cy="-58" rx="22" ry="20" fill="#ffdca6"/>
-    <ellipse cx="111" cy="-49" rx="12" ry="9" fill="#fff1dc"/><path d="M115 -58 L122 -57 L118 -52Z" fill="#e88a9a"/>
+const lHead = k => { const K = LION_KINDS[k], hs = K.head || 1.3, M = `url(#lMane-${k})`, mane = K.mane_;
+  // ohne Mähne (Löwin, Junges): runder Kopf mit großen Ohren
+  const sideMane = mane ? `<g fill="${M}">${maneRing(80, -60, 24)}<circle cx="80" cy="-60" r="27"/></g>` : '';
+  const frontMane = mane ? `<g fill="${M}">${maneRing(100, -60, 26)}<circle cx="100" cy="-60" r="29"/></g>` : '';
+  const ear = (x, y) => `<circle cx="${x}" cy="${y}" r="${mane ? 7 : 8}" fill="${K.body[1]}"/><circle cx="${x}" cy="${y}" r="${mane ? 3.6 : 4.4}" fill="#ffd0c0"/>`;
+  return `<g class="nk" style="transform-origin:50px -14px">
+  <path d="M28 -26 C38 -46 58 -56 76 -54 L88 -30 C82 -8 68 4 54 8 Z" fill="url(#lBody-${k})"/>
+  <g class="hd" style="transform-origin:84px -58px"><g transform="translate(84 -50) scale(${hs}) translate(-84 50)">
+    ${sideMane}
+    <g class="er">${ear(mane ? 86 : 88, mane ? -86 : -78)}</g>
+    <ellipse cx="96" cy="-58" rx="22" ry="20" fill="${K.face}"/>
+    <ellipse cx="111" cy="-49" rx="12" ry="9" fill="${K.muzzle}"/><path d="M115 -58 L122 -57 L118 -52Z" fill="#e88a9a"/>
     <path d="M118 -52 Q117 -46 112 -45 M118 -52 Q120 -46 124 -46" stroke="#a86a4a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-    <g class="ey"><ellipse cx="102" cy="-65" rx="3.8" ry="4.4" fill="#4a3220"/><circle cx="103.2" cy="-66.4" r="1.3" fill="#fff"/></g>
+    <g class="ey"><ellipse cx="102" cy="-65" rx="${K.head ? 4.6 : 3.8}" ry="${K.head ? 5.4 : 4.4}" fill="${K.eye}"/><circle cx="103.2" cy="-66.4" r="1.4" fill="#fff"/></g>
     <ellipse cx="104" cy="-52" rx="5" ry="3" fill="#ffb8a8" opacity=".7"/><circle cx="108" cy="-47" r=".8" fill="#a86a4a"/><circle cx="112" cy="-46" r=".8" fill="#a86a4a"/>
+    <path class="roarm" d="M108 -44 Q114 -36 122 -42 Z" fill="#c0505e" opacity="0"/>
   </g></g>
-  <g class="hf"><g transform="translate(100 -52) scale(1.3) translate(-100 52)">
-    <g fill="url(#lMane)">${maneRing(100, -60, 26)}<circle cx="100" cy="-60" r="29"/></g>
-    <circle cx="80" cy="-84" r="7" fill="#f7c47e"/><circle cx="120" cy="-84" r="7" fill="#f7c47e"/><circle cx="80" cy="-84" r="3.6" fill="#ffd0c0"/><circle cx="120" cy="-84" r="3.6" fill="#ffd0c0"/>
-    <ellipse cx="100" cy="-58" rx="22" ry="21" fill="#ffdca6"/>
-    <ellipse cx="100" cy="-46" rx="11" ry="8" fill="#fff1dc"/><path d="M96 -52 L104 -52 L100 -47Z" fill="#e88a9a"/>
+  <g class="hf"><g transform="translate(100 -52) scale(${hs}) translate(-100 52)">
+    ${frontMane}
+    ${ear(mane ? 80 : 81, mane ? -84 : -76)}${ear(mane ? 120 : 119, mane ? -84 : -76)}
+    <ellipse cx="100" cy="-58" rx="22" ry="21" fill="${K.face}"/>
+    <ellipse cx="100" cy="-46" rx="11" ry="8" fill="${K.muzzle}"/><path d="M96 -52 L104 -52 L100 -47Z" fill="#e88a9a"/>
     <path d="M100 -47 Q99 -42 95 -42 M100 -47 Q101 -42 105 -42" stroke="#a86a4a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
     <ellipse cx="88" cy="-50" rx="4.5" ry="2.6" fill="#ffb8a8" opacity=".7"/><ellipse cx="112" cy="-50" rx="4.5" ry="2.6" fill="#ffb8a8" opacity=".7"/>
-    <g><ellipse cx="92" cy="-63" rx="3.8" ry="4.6" fill="#4a3220"/><circle cx="93.2" cy="-64.6" r="1.4" fill="#fff"/></g>
-    <g class="wo"><ellipse cx="108" cy="-63" rx="3.8" ry="4.6" fill="#4a3220"/><circle cx="109.2" cy="-64.6" r="1.4" fill="#fff"/></g>
-    <path class="wc" d="M103.5 -63 Q108 -59.5 112.5 -63.5" stroke="#4a3220" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <g><ellipse cx="92" cy="-63" rx="3.8" ry="4.6" fill="${K.eye}"/><circle cx="93.2" cy="-64.6" r="1.4" fill="#fff"/></g>
+    <g class="wo"><ellipse cx="108" cy="-63" rx="3.8" ry="4.6" fill="${K.eye}"/><circle cx="109.2" cy="-64.6" r="1.4" fill="#fff"/></g>
+    <path class="wc" d="M103.5 -63 Q108 -59.5 112.5 -63.5" stroke="${K.eye}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
     <path class="gl" d="M122 -76 L124 -70 L130 -68 L124 -66 L122 -60 L120 -66 L114 -68 L120 -70Z" fill="#fff"/>
   </g></g>
-</g>`;
-const LTAIL = `<g class="tl" style="transform-origin:-60px -12px"><path d="M-60 -14 C-84 -12 -96 8 -98 32" stroke="#efb874" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="-99" cy="38" rx="6.5" ry="9" fill="url(#lMane)"/></g>`;
-const LBODY = `<path d="M-64 -6 C-68 -28 -44 -34 -10 -32 C20 -34 44 -30 56 -18 C66 -6 64 14 52 22 C36 30 -30 32 -54 24 C-66 18 -62 6 -64 -6Z" fill="url(#lBody)"/>
-  <path d="M-40 24 C-10 30 24 28 44 20" stroke="#fff1dc" stroke-width="6" opacity=".6" fill="none" stroke-linecap="round"/>
-  <path d="M-36 -26 C-6 -32 24 -32 42 -24" stroke="#ffe8c4" stroke-width="5" stroke-linecap="round" opacity=".8" fill="none"/>`;
-const LRIG_ = backLeg('b2', 8, 'url(#lFar)', '#e8b07a') + frontLeg('f2', -8, 'url(#lFar)', '#e8b07a') + LTAIL + LBODY + backLeg('b1', 0, 'url(#lBody)', '#fff1dc') + frontLeg('f1', 0, 'url(#lBody)', '#fff1dc') + LHEAD;
-const LRIG = LRIG_;
-// Lionstar: auf der Wiese leben Löwen statt Einhörner
-export const LION_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="275" ${VB}><style>.hf{display:none}</style>${LDEFS}<g>${LRIG}</g></svg>`;
-const rigSVG = (flip, gait, lion) => `<svg class="uni ${gait}${flip ? ' flip' : ''}${lion ? ' lion' : ''}" ${VB} overflow="visible">${lion ? LDEFS : DEFS}<ellipse class="sh" cx="-2" cy="97" rx="80" ry="6.5" fill="#5a4a8c" opacity=".16"/><g class="bd">${lion ? LRIG : RIG}</g></svg>`;
+</g>`; };
+const lTail = k => `<g class="tl" style="transform-origin:-60px -12px"><path d="M-60 -14 C-84 -12 -96 8 -98 32" stroke="${LION_KINDS[k].body[1]}" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="-99" cy="38" rx="6.5" ry="9" fill="${LION_KINDS[k].mane_ ? `url(#lMane-${k})` : LION_KINDS[k].mane[2]}"/></g>`;
+const lBody = k => { const K = LION_KINDS[k];
+  // Flecken beim Jungen, Sterne beim Sternenlöwen
+  const spots = K.spots ? [[-40, -10], [-22, 4], [-4, -14], [14, 2], [30, -12], [-30, 14]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="3.2" fill="${K.body[2]}" opacity=".45"/>`).join('') : '';
+  const stars = K.stars ? [[-44, -14, 2.4], [-26, 2, 1.6], [-10, -20, 2], [8, -4, 2.6], [26, -18, 1.6], [36, 6, 2], [-50, 8, 1.4], [16, 14, 1.4]].map(([x, y, r]) => `<circle class="twk" cx="${x}" cy="${y}" r="${r}" fill="#fff8d0"/>`).join('')
+    + '<path d="M-44 -14 L-26 2 L-10 -20 L8 -4 L26 -18" stroke="#fff8d0" stroke-width=".8" opacity=".55" fill="none"/>' : '';
+  return `<path d="M-64 -6 C-68 -28 -44 -34 -10 -32 C20 -34 44 -30 56 -18 C66 -6 64 14 52 22 C36 30 -30 32 -54 24 C-66 18 -62 6 -64 -6Z" fill="url(#lBody-${k})"/>
+  <path d="M-40 24 C-10 30 24 28 44 20" stroke="${K.muzzle}" stroke-width="6" opacity=".6" fill="none" stroke-linecap="round"/>
+  <path d="M-36 -26 C-6 -32 24 -32 42 -24" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".35" fill="none"/>${spots}${stars}`; };
+const lRig = k => backLeg('b2', 8, `url(#lFar-${k})`, LION_KINDS[k].far[0]) + frontLeg('f2', -8, `url(#lFar-${k})`, LION_KINDS[k].far[0]) + lTail(k) + lBody(k)
+  + backLeg('b1', 0, `url(#lBody-${k})`, LION_KINDS[k].paw) + frontLeg('f1', 0, `url(#lBody-${k})`, LION_KINDS[k].paw) + lHead(k);
+// Standbilder für die Löwen in der Landschaft (alle Arten)
+export const lionStill = k => `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="275" ${VB}><style>.hf,.roarm{display:none}</style>${lDefs(k)}<g>${lRig(k)}</g></svg>`;
+export const LION_SVG = lionStill('gold');
+const rigSVG = (flip, gait, kind = 'gold') => `<svg class="uni lion k-${kind} ${gait}${flip ? ' flip' : ''}" ${VB} overflow="visible">${lDefs(kind)}<ellipse class="sh" cx="-2" cy="97" rx="80" ry="6.5" fill="#5a4a8c" opacity=".16"/><g class="bd">${lRig(kind)}</g></svg>`;
+// zufällige erwachsene Löwenart (Junge kommen nur in Familienszenen vor)
+const ADULTS = ['gold', 'gold', 'lioness', 'lioness', 'white', 'rose', 'dusk', 'star'];
+const anyLion = () => ADULTS[Math.random() * ADULTS.length | 0];
 const ASPECT = 300 / 275;
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -132,10 +157,10 @@ const offRight = a => B().toScreen(a.gx) - a.ax > innerWidth + 30;
 
 // Einhorn als Figur: gx = Bodenposition der Körpermitte, Gangart als CSS-Klasse
 const GAITS = ['walk', 'gallop', 'stand', 'graze', 'drink', 'lie', 'rear'];
-function unicorn(amb, { topVh, sz, faceLeft, gait, sx, lion }) {
-  lion = true; // Lionstar: alle Figuren sind Löwen
+function unicorn(amb, { topVh, sz, faceLeft, gait, sx, kind }) {
+  kind = kind || anyLion(); // Lionstar: alle Figuren sind Löwen verschiedener Arten
   const el = document.createElement('div'); el.className = 'walker'; el.style.top = topVh + 'vh'; el.style.setProperty('--sz', sz + 'px');
-  el.innerHTML = rigSVG(faceLeft, gait, lion); amb.appendChild(el);
+  el.innerHTML = rigSVG(faceLeft, gait, kind); amb.appendChild(el);
   const w = sz * ASPECT;
   const a = addActor({ el, w, ax: w / 2, gx: B().toGround(sx), v: 0, faceLeft, sz, groundY: vh(topVh) + sz * .985 });
   a.svg = el.querySelector('.uni');
@@ -176,7 +201,7 @@ async function grazer(amb) {
   const sz = 64, w = sz * ASPECT;
   const a = unicorn(amb, { topVh: rndTop(), sz, faceLeft: true, gait: 'walk', sx: innerWidth + w });
   await goTo(a, 'walk', B().toGround(innerWidth * (.45 + Math.random() * .35)));
-  gait(a, 'graze'); await wait(6200);
+  gait(a, 'stand'); await wait(500); gait(a, 'lie'); await wait(6200); gait(a, 'stand'); await wait(500);
   if (Math.random() < .7) await wink(a);
   if (Math.random() < .5) await turn(a);
   await leave(a); dropActor(a);
@@ -284,7 +309,7 @@ async function sofa(amb) {
   let leo = null;
   if (Math.random() < .5) {
     const lz = sz * .85, lw = lz * ASPECT;
-    leo = unicorn(amb, { topVh: top + 2.2, sz: lz, faceLeft: true, gait: 'walk', sx: innerWidth + SW + w * 2.6, lion: true });
+    leo = unicorn(amb, { topVh: top + 2.2, sz: lz, faceLeft: true, gait: 'walk', sx: innerWidth + SW + w * 2.6 });
     leo.el.style.zIndex = 3;
     goTo(leo, 'walk', gx - SW * .1).then(async () => { gait(leo, 'stand'); await wait(500); gait(leo, 'lie'); await wait(6000); await wink(leo); });
   }
@@ -542,8 +567,8 @@ const slide = (a, dx, ms) => new Promise(res => { const g0 = a.gx, t0 = performa
   a.step = () => { const k = Math.min(1, (performance.now() - t0) / ms); a.gx = g0 + dx * k * k * (3 - 2 * k); if (k >= 1) { a.step = null; res(); } }; });
 async function lions(amb) {
   const top = rndTop(), sz = 56, w = sz * ASPECT;
-  const L = unicorn(amb, { topVh: top, sz, faceLeft: false, gait: 'gallop', sx: -w, lion: true });
-  const R = unicorn(amb, { topVh: top + .8, sz, faceLeft: true, gait: 'gallop', sx: innerWidth + w, lion: true });
+  const L = unicorn(amb, { topVh: top, sz, faceLeft: false, gait: 'gallop', sx: -w });
+  const R = unicorn(amb, { topVh: top + .8, sz, faceLeft: true, gait: 'gallop', sx: innerWidth + w });
   R.el.style.zIndex = 1;
   const meet = B().toGround(innerWidth * .55), gap = w * .44;
   // unterwegs ein, zwei Freudensprünge
@@ -567,8 +592,8 @@ async function lions(amb) {
 // Zwei Löwen schlendern herein, legen sich nebeneinander und kuscheln (kleine Herzchen), dann ziehen sie gemeinsam weiter
 async function lionCuddle(amb) {
   const top = rndTop() + 1, sz = 52, w = sz * ASPECT;
-  const A = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, lion: true });
-  const Bq = unicorn(amb, { topVh: top + .9, sz: sz * .92, faceLeft: false, gait: 'walk', sx: innerWidth + w * 2.4, lion: true });
+  const A = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, kind: Math.random() < .5 ? 'gold' : 'dusk' });
+  const Bq = unicorn(amb, { topVh: top + .9, sz: sz * .92, faceLeft: false, gait: 'walk', sx: innerWidth + w * 2.4, kind: 'lioness' });
   Bq.faceLeft = true; Bq.svg.classList.add('flip'); Bq.el.style.zIndex = 1;
   const spot = B().toGround(innerWidth * (.66 + Math.random() * .14));
   await Promise.all([goTo(A, 'walk', spot - w * .3), goTo(Bq, 'walk', spot + w * .5)]);
@@ -586,8 +611,109 @@ async function lionCuddle(amb) {
   await Promise.all([leave(A).then(() => dropActor(A)), (async () => { await wait(700); await leave(Bq); dropActor(Bq); })()]);
 }
 
-const GROUND = { hopper, grazer, kiss, sofa, drink, lions, rocket, lionCuddle };
-const AIR = { plane, balloon, bunny };
+
+// ---------- Neue Löwen-Szenen ----------
+const addFx = (amb, cls, html, top, gx, ms) => { const h = document.createElement('div'); h.className = 'hanchor'; h.style.top = top; amb.appendChild(h);
+  h.innerHTML = `<div class="${cls}">${html}</div>`; const a = addActor({ el: h, w: 0, ax: 0, gx }); setTimeout(() => dropActor(a), ms); return a; };
+
+// Löwenfamilie: Vater, Mutter und zwei Junge ziehen gemächlich vorbei; die Kleinen hüpfen und trödeln
+async function pride(amb) {
+  const top = rndTop(), sz = 60, w = sz * ASPECT, ltr = Math.random() < .5;
+  const sx = i => ltr ? -w - i * w * .85 : innerWidth + w + i * w * .85;
+  const fam = [
+    unicorn(amb, { topVh: top, sz, faceLeft: !ltr, gait: 'walk', sx: sx(0), kind: Math.random() < .6 ? 'gold' : 'dusk' }),
+    unicorn(amb, { topVh: top + .6, sz: sz * .9, faceLeft: !ltr, gait: 'walk', sx: sx(1), kind: 'lioness' }),
+    unicorn(amb, { topVh: top + 2.2, sz: sz * .5, faceLeft: !ltr, gait: 'walk', sx: sx(1.7), kind: 'cub' }),
+    unicorn(amb, { topVh: top + 2.6, sz: sz * .46, faceLeft: !ltr, gait: 'walk', sx: sx(2.3), kind: 'cub' }),
+  ];
+  fam.forEach((a, i) => { a.el.style.zIndex = i; });
+  const hops = setInterval(() => { const c = fam[2 + (Math.random() * 2 | 0)]; if (c.el.isConnected) hop(c, sz * .22, 420); }, 1300);
+  // in der Mitte bleibt die Familie kurz stehen, ein Junges schaut zum Spieler
+  const mid = B().toGround(innerWidth * (ltr ? .62 : .38));
+  await goTo(fam[0], 'walk', mid); fam.forEach(a => gait(a, 'stand'));
+  await wait(1200); await wink(fam[2]); await wait(600);
+  await Promise.all(fam.map((a, i) => (async () => { await wait(i * 250); await goOff(a, 'walk'); dropActor(a); })()));
+  clearInterval(hops);
+}
+
+// Zwei Löwenjunge jagen einem kleinen Stern hinterher, der über die Wiese hüpft
+async function cubPlay(amb) {
+  const top = rndTop() + 1.5, sz = 34, w = sz * ASPECT;
+  const ball = document.createElement('div'); ball.className = 'starball'; ball.textContent = '⭐'; ball.style.top = `calc(${top}vh + ${sz * .55}px)`; amb.appendChild(ball);
+  const b = addActor({ el: ball, w: 20, ax: 10, gx: B().toGround(-30) });
+  const c1 = unicorn(amb, { topVh: top, sz, faceLeft: false, gait: 'gallop', sx: -w * 1.6, kind: 'cub' });
+  const c2 = unicorn(amb, { topVh: top + .5, sz: sz * .92, faceLeft: false, gait: 'gallop', sx: -w * 2.8, kind: 'cub' });
+  c1.v = 70; c2.v = 66; b.v = 74;
+  // der Stern rollt und springt voraus, die Jungen hinterher (mit Sprüngen)
+  b.step = (dt, t) => { b.gx += b.v * dt; b.dy = -Math.abs(Math.sin(t / 260)) * 26; };
+  const chase = a => new Promise(res => { a.step = dt => { a.gx += a.v * dt; if (offRight(a)) { a.step = null; res(); } }; });
+  const jumps = setInterval(() => { for (const c of [c1, c2]) if (Math.random() < .5 && c.el.isConnected) hop(c, sz * .5, 480); }, 900);
+  // kurz vor der Mitte stolpert der Kleinere und purzelt (dreht sich einmal)
+  setTimeout(() => { c2.el.classList.add('tumble'); setTimeout(() => c2.el.classList.remove('tumble'), 900); }, 3800);
+  await Promise.all([chase(c1), chase(c2)]); clearInterval(jumps);
+  dropActor(c1); dropActor(c2); dropActor(b);
+}
+
+// Ein Löwe bleibt stehen, schaut zum Himmel und brüllt einer Sternschnuppe hinterher
+async function roarStar(amb) {
+  const sz = 66, w = sz * ASPECT, top = rndTop();
+  const a = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, kind: Math.random() < .5 ? 'gold' : anyLion() });
+  const spot = B().toGround(innerWidth * (.5 + Math.random() * .25));
+  await goTo(a, 'walk', spot); gait(a, 'stand'); await wait(800);
+  shootingStar(amb, true);
+  await wait(900);
+  a.el.classList.add('roaring');
+  const fx = addFx(amb, 'roarfx', '<i></i><i></i><i></i>', `calc(${top}vh + ${sz * .08}px)`, a.gx - w * .46, 2400);
+  await wait(1900); a.el.classList.remove('roaring'); await wait(700);
+  if (Math.random() < .6) await wink(a);
+  await leave(a); dropActor(a); void fx;
+}
+
+// Sternenlöwe: galoppiert mit Glitzerspur über die Wiese
+async function starRun(amb) {
+  const ltr = Math.random() < .5, sz = 62, w = sz * ASPECT;
+  const a = unicorn(amb, { topVh: rndTop(), sz, faceLeft: !ltr, gait: 'gallop', sx: ltr ? -w : innerWidth + w, kind: 'star' });
+  const tr = setInterval(() => { const r = a.el.getBoundingClientRect(); if (r.width) spark(amb, r.left + r.width * (ltr ? .15 : .85), r.top + r.height * (.35 + Math.random() * .3), Math.random() < .5 ? '#fff3b0' : '#c9c2ff'); }, 110);
+  await goOff(a, 'gallop'); clearInterval(tr); dropActor(a);
+}
+
+// Mittagsschlaf: ein Löwe legt sich hin und schnarcht (Zzz), ein Junges kuschelt sich dazu
+async function nap(amb) {
+  const sz = 62, w = sz * ASPECT, top = rndTop() + .5;
+  const a = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, kind: anyLion() });
+  const spot = B().toGround(innerWidth * (.55 + Math.random() * .2));
+  await goTo(a, 'walk', spot); gait(a, 'stand'); await wait(500); gait(a, 'lie'); a.el.classList.add('sleep');
+  const zz = setInterval(() => addFx(amb, 'zzz', 'z', `calc(${top}vh + ${sz * .25}px)`, a.gx - w * .4, 2600), 1400);
+  await wait(2500);
+  const c = unicorn(amb, { topVh: top + 1.4, sz: sz * .5, faceLeft: true, gait: 'walk', sx: innerWidth + w * .6, kind: 'cub' }); c.el.style.zIndex = 2;
+  await goTo(c, 'walk', spot + w * .55); gait(c, 'stand'); await wait(400); gait(c, 'lie'); c.el.classList.add('sleep');
+  await wait(6500); clearInterval(zz);
+  a.el.classList.remove('sleep'); c.el.classList.remove('sleep'); gait(c, 'stand'); await wait(300); gait(a, 'stand'); await wait(600);
+  await wink(c);
+  await Promise.all([leave(a).then(() => dropActor(a)), (async () => { await wait(500); await leave(c); dropActor(c); })()]);
+}
+
+// ---------- Himmel ----------
+// Sternschnuppe: leuchtender Kopf mit langem, zart regenbogenfarbenem Schweif
+function shootingStar(amb, toLeft = Math.random() < .5) {
+  const el = document.createElement('div'); el.className = 'shoot' + (toLeft ? ' left' : '');
+  el.style.top = (4 + Math.random() * 18) + 'vh'; el.style.left = (toLeft ? 55 + Math.random() * 35 : 5 + Math.random() * 35) + 'vw';
+  el.innerHTML = '<i></i>'; amb.appendChild(el); setTimeout(() => el.remove(), 2600);
+}
+async function shooting(amb) { const n = 1 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) { shootingStar(amb); await wait(900 + Math.random() * 1800); } await wait(1500); }
+// Sternbild Löwe: Sterne leuchten nacheinander auf, Linien verbinden sie, dann verblasst alles langsam
+const LEO = [[8, 64], [22, 50], [34, 54], [40, 40], [32, 26], [20, 22], [44, 66], [70, 60], [86, 72], [78, 48]];
+const LEO_LINES = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [6, 7], [7, 8], [7, 9], [9, 3]];
+async function leo(amb) {
+  const el = document.createElement('div'); el.className = 'leo';
+  el.style.top = (3 + Math.random() * 8) + 'vh'; el.style.left = (8 + Math.random() * 50) + 'vw';
+  el.innerHTML = `<svg viewBox="0 0 100 90">${LEO_LINES.map(([a, b], i) => `<line x1="${LEO[a][0]}" y1="${LEO[a][1]}" x2="${LEO[b][0]}" y2="${LEO[b][1]}" style="animation-delay:${2 + i * .25}s"/>`).join('')}
+    ${LEO.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 2 || i === 8 ? 2.6 : 1.8}" style="animation-delay:${i * .18}s"/>`).join('')}</svg>`;
+  amb.appendChild(el); await wait(11000); el.classList.add('out'); await wait(2500); el.remove();
+}
+
+const GROUND = { hopper, grazer, kiss, sofa, drink, lions, rocket, lionCuddle, pride, cubPlay, roarStar, starRun, nap };
+const AIR = { plane, balloon, bunny, shooting, leo };
 export function initAmbient() {
   const amb = document.getElementById('amb');
   if (!amb || reduced.matches) return;
@@ -599,7 +725,7 @@ export function initAmbient() {
     setTimeout(run, first);
   };
   // ruhig: lange Pausen, damit es nie überladen wirkt
-  lane(shuffleArr([hopper, kiss, grazer, lions, drink, lionCuddle, rocket, lions]), 8000, () => 24000 + Math.random() * 20000);
-  lane(shuffleArr([plane, balloon, bunny]), 30000, () => 45000 + Math.random() * 35000);
+  lane(shuffleArr([pride, cubPlay, roarStar, starRun, nap, hopper, kiss, grazer, lions, drink, lionCuddle, rocket]), 8000, () => 22000 + Math.random() * 18000);
+  lane(shuffleArr([shooting, leo, shooting, balloon, leo, plane]), 20000, () => 35000 + Math.random() * 30000);
 }
 function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }

@@ -1,9 +1,9 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=2';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=2';
-import { initAmbient } from './ambient.js?v=2';
-import { initLandscape } from './landscape.js?v=2';
-import { cardMarkup, cardName, lionHead } from './cards.js?v=2';
-import { T, getLang, setLang, LANGS } from './i18n.js?v=2';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=3';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=3';
+import { initAmbient } from './ambient.js?v=3';
+import { initLandscape } from './landscape.js?v=3';
+import { cardMarkup, cardName, lionHead } from './cards.js?v=3';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=3';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 const BASE_URL = location.origin + location.pathname;
