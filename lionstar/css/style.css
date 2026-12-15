@@ -795,3 +795,8 @@ button.go { background: linear-gradient(90deg, #ff9a5c, #ff7aa8 55%, #9a7bff); b
 .scc .mini.pr { background: linear-gradient(160deg, #fff6d6, #ffe39a); box-shadow: 0 1px 4px rgba(200,140,40,.35), inset 0 0 0 1.5px #ffc65c; }
 .scc .mini.pr s { text-decoration-thickness: 2px; text-decoration-color: #d0743a; }
 .scc .mini.wu { font-weight: 900; }
+
+/* Sprachwahl */
+.langs { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.langs button { min-width: 0; padding: 6px 14px; opacity: .7; }
+.langs button.on { opacity: 1; outline: 2px solid rgba(255, 215, 120, .85); }

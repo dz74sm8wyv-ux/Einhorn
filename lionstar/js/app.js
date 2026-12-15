@@ -3,6 +3,7 @@ import { abilityOf, EMOTES, EASY_TURNS } from './engine.js?v=1';
 import { initAmbient } from './ambient.js?v=1';
 import { initLandscape } from './landscape.js?v=1';
 import { cardMarkup, cardName, lionHead } from './cards.js?v=1';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=1';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 const BASE_URL = location.origin + location.pathname;
@@ -29,6 +30,8 @@ const MODE = {
   adv: { name: 'Advanced', who: 'Für Kartenhaie', chips: ['✨ +5 Zauberkarten', '⭐ Sternbild = 10', '🌌 Sternenhimmel-Uhr'] },
 };
 const vn = v => String(v);
+const abT = k => ({ ...AB[k], text: T(AB[k].text) });
+const md = k => ({ name: T(MODE[k].name), who: T(MODE[k].who), chips: MODE[k].chips.map(c => T(c)) });
 
 let net = null;          // Host oder Client
 let isHost = false;
@@ -86,7 +89,7 @@ const mottoOf = pr => pr?.motto ? `<span class="motto">„${esc(pr.motto)}“</s
 const petBadge = pr => { const p = PETS[pr?.pet | 0]; return p ? `<span class="pbadge" title="${esc(pr.petName || '')}">${petIcon(p)}</span>` : ''; };
 const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate">
   <span class="pav">${avOf(pr)}${petBadge(pr)}${dot !== undefined ? `<i class="pdot ${dot ? 'on' : ''}"></i>` : ''}</span>
-  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? '<em>du</em>' : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}mit ${esc(pr.petName)}` : ''}</span>` : ''}</span>
+  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? `<em>${T('du')}</em>` : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}${T('mit {n}', { n: esc(pr.petName) })}` : ''}</span>` : ''}</span>
   ${pts !== undefined ? `<span class="ppts">${pts}</span>` : ''}</span>`;
 const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}${petOf(v.profs?.[pi])}`;
 // Voreinstellungen für bestimmte Mitspieler (Namen nur als Prüfsumme gespeichert); jeder kann sie danach ändern
@@ -102,7 +105,7 @@ async function applyPreset(name) {
     const h = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
     const pre = PRESETS[h], p = getProf();
     if (!pre || p.preset === h) return false;
-    const { hello, ...fields } = pre; Object.assign(p, fields, { preset: h }); saveProf(p); toast(hello); return true;
+    const { hello, ...fields } = pre; Object.assign(p, fields, { preset: h }); saveProf(p); toast(T(hello)); return true;
   } catch { return false; }
 }
 // Kurzes Vibrieren (Android per Vibration-API; iPhone ab iOS 18 über den Schalter-Trick, sonst stumm)
@@ -167,7 +170,7 @@ function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
   if (!c) return `<div class="card empty ${cls}" ${attrs}></div>`;
   let inner;
   if (!isFace(c)) inner = `<div class="card back ${cls}" ${attrs}>${cardMarkup(null)}</div>`;
-  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} aria-label="${esc(c.m ? cardName(c) : 'Karte ' + vn(c.v))}">${cardMarkup(c)}</div>`;
+  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}</div>`;
   return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
 }
 const lionSVG = (mood = 'happy', s = 1.6) => `<svg viewBox="0 0 200 200" aria-hidden="true">${lionHead(100, 104, s, mood)}</svg>`;
@@ -175,10 +178,11 @@ const lionSVG = (mood = 'happy', s = 1.6) => `<svg viewBox="0 0 200 200" aria-hi
 // ---------- Startseite ----------
 function modeCards(cur, attr = 'data-mode') {
   const ic = { easy: lionSVG('happy', 1.25), normal: lionSVG('wink', 1.45), adv: lionSVG('roar', 1.3) };
-  return Object.entries(MODE).map(([k, m]) => `<button class="mode glass ${k} ${cur === k ? 'on' : ''}" ${attr}="${k}" aria-pressed="${cur === k}">
+  return Object.keys(MODE).map(k => [k, md(k)]).map(([k, m]) => `<button class="mode glass ${k} ${cur === k ? 'on' : ''}" ${attr}="${k}" aria-pressed="${cur === k}">
     <span class="mic ${k}">${ic[k]}</span><span class="mtx"><b>${m.name}</b><small>${m.who}</small><span class="chips">${m.chips.map(c => `<i>${c}</i>`).join('')}</span></span></button>`).join('');
 }
 const getMode = () => { const m = localStorage.getItem('ls-mode'); return MODE[m] ? m : 'normal'; };
+const pstat = p => `🏆 ${p.wins} ${T(p.wins === 1 ? 'Sieg' : 'Siege')} · 🎲 ${p.games} ${T(p.games === 1 ? 'Spiel' : 'Spiele')}${petOf(p)}`;
 function home(prefillCode = '') {
   view = null; lobby = null; net = null; isHost = false; closeModal(); uiMode = null;
   const name = localStorage.getItem('ls-name') || localStorage.getItem('ts-name') || '';
@@ -187,41 +191,43 @@ function home(prefillCode = '') {
   const saved = jget('ls-host'), last = jget('ls-last');
   const mode = getMode();
   $app.innerHTML = `<div class="home">
-    <div class="hero"><div class="hlogo">${lionSVG('wink', 1.35)}</div><h1 class="ltitle">Lionstar</h1><div class="claim">Wünsch dir was – und halt deine Summe tief.</div></div>
-    <div class="panel"><label class="muted" for="nm">Dein Profil</label>
-      <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
-      <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}${petOf(prof)}</div>
+    <div class="hero"><div class="hlogo">${lionSVG('wink', 1.35)}</div><h1 class="ltitle">Lionstar</h1><div class="claim">${T('Wünsch dir was – und halt deine Summe tief.')}</div></div>
+    <div class="panel"><label class="muted" for="nm">${T('Dein Profil')}</label>
+      <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar wählen')}">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="${T('z. B. Flo')}" value="${esc(name)}" autocomplete="nickname"></div>
+      <div class="muted pstat">${pstat(prof)}</div>
       ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
-      <button class="sec small" id="pedit">✏️ Avatar, Begleiter und Spruch</button></div>
+      <button class="sec small" id="pedit">✏️ ${T('Avatar, Begleiter und Spruch')}</button></div>
     <div class="modes">${modeCards(mode)}</div>
-    <div class="panel"><button id="create" class="go">Raum erstellen · ${MODE[mode].name}</button></div>
-    <div class="panel"><label class="muted" for="code">Raumcode</label>
-      <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(prefillCode)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">Beitreten</button></div></div>
-    ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">Du warst Gastgeber von Raum <b>${esc(saved.code)}</b>.</div><button id="resume" class="sec">Spiel als Gastgeber fortsetzen</button></div>` : ''}
-    ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">Wieder Raum ${esc(last.code)} beitreten</button></div>` : ''}
-    <button id="rules" class="sec">Spielregeln</button>
-    <div class="muted" style="text-align:center">Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.</div>
+    <div class="panel"><button id="create" class="go">${T('Raum erstellen · {m}', { m: md(mode).name })}</button></div>
+    <div class="panel"><label class="muted" for="code">${T('Raumcode')}</label>
+      <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(prefillCode)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">${T('Beitreten')}</button></div></div>
+    ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>` : ''}
+    ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button></div>` : ''}
+    <button id="rules" class="sec">${T('Spielregeln')}</button>
+    <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
+    <div class="muted" style="text-align:center">${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>
   </div>`;
+  $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); reHome(); });
   $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
     localStorage.setItem('ls-mode', b.dataset.mode);
     $app.querySelectorAll('[data-mode]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-    document.getElementById('create').textContent = `Raum erstellen · ${MODE[b.dataset.mode].name}`;
+    document.getElementById('create').textContent = T('Raum erstellen · {m}', { m: md(b.dataset.mode).name });
   });
   const getName = () => {
     const n = document.getElementById('nm').value.trim();
-    if (!n) { toast('Bitte gib deinen Namen ein.'); return null; }
+    if (!n) { toast(T('Bitte gib deinen Namen ein.')); return null; }
     localStorage.setItem('ls-name', n); return n;
   };
   const reHome = () => { const n = document.getElementById('nm')?.value; home(prefillCode); if (n !== undefined) document.getElementById('nm').value = n; };
   const editProf = () => {
     const p = getProf();
-    openModal(`<h2>Dein Profil</h2>
+    openModal(`<h2>${T('Dein Profil')}</h2>
       <h3>Avatar</h3><div class="avgrid">${AVATARS.map((a, i) => `<button class="sec ${i === p.av ? 'on' : ''}" data-av="${i}">${a}</button>`).join('')}</div>
-      <h3>Begleiter an deiner Seite</h3><div class="avgrid pets">${PETS.map((a, i) => `<button class="sec ${i === (p.pet | 0) ? 'on' : ''}" data-pet="${i}" aria-label="${i ? 'Begleiter ' + i : 'Kein Begleiter'}">${i === 0 ? '–' : petIcon(a)}</button>`).join('')}</div>
-      <input id="petn" maxlength="16" placeholder="Name des Begleiters (z. B. Flocke)" value="${esc(p.petName || '')}">
-      <h3>Dein Spruch</h3><input id="mot" maxlength="44" placeholder="z. B. Unschlagbar seit 1999" value="${esc(p.motto || '')}">
-      <div class="chips">${['Die immer gewinnt', 'Glücksfee 🍀', 'Kartenhai 🦈', 'Löwenherz 🦁'].map(t => `<button class="sec chip" data-mot="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <button id="pdone">Fertig</button>`);
+      <h3>${T('Begleiter an deiner Seite')}</h3><div class="avgrid pets">${PETS.map((a, i) => `<button class="sec ${i === (p.pet | 0) ? 'on' : ''}" data-pet="${i}" aria-label="${i ? T('Begleiter {i}', { i }) : T('Kein Begleiter')}">${i === 0 ? '–' : petIcon(a)}</button>`).join('')}</div>
+      <input id="petn" maxlength="16" placeholder="${T('Name des Begleiters (z. B. Flocke)')}" value="${esc(p.petName || '')}">
+      <h3>${T('Dein Spruch')}</h3><input id="mot" maxlength="44" placeholder="${T('z. B. Unschlagbar seit 1999')}" value="${esc(p.motto || '')}">
+      <div class="chips">${['Die immer gewinnt', 'Glücksfee 🍀', 'Kartenhai 🦈', 'Löwenherz 🦁'].map(t => T(t)).map(t => `<button class="sec chip" data-mot="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <button id="pdone">${T('Fertig')}</button>`);
     const mark = (sel, val, attr) => $modal.querySelectorAll(sel).forEach(x => x.classList.toggle('on', +x.dataset[attr] === val));
     $modal.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { p.av = +b.dataset.av; mark('[data-av]', p.av, 'av'); });
     $modal.querySelectorAll('[data-pet]').forEach(b => b.onclick = () => { p.pet = +b.dataset.pet; mark('[data-pet]', p.pet, 'pet'); });
@@ -238,14 +244,14 @@ function home(prefillCode = '') {
   const showPreset = async val => {
     if (!(await applyPreset(val))) return;
     const p = getProf(), av = document.getElementById('av'); if (av) av.textContent = avOf(p);
-    const st = document.querySelector('.pstat'); if (st) st.innerHTML = `🏆 ${p.wins} ${p.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${p.games} ${p.games === 1 ? 'Spiel' : 'Spiele'}${petOf(p)}`;
+    const st = document.querySelector('.pstat'); if (st) st.innerHTML = pstat(p);
     document.querySelector('.pmotto')?.remove(); if (p.motto) st?.insertAdjacentHTML('afterend', `<div class="pmotto">${mottoOf(p)}</div>`);
   };
   document.getElementById('create').onclick = async () => { const n = getName(); if (!n) return; await applyPreset(n); startHost({ name: n, prof: getProf(), opts: { mode: getMode(), nights: +(localStorage.getItem('ls-nights') || 5) } }); };
   document.getElementById('join').onclick = async () => {
     const n = getName(); if (!n) return; await applyPreset(n);
     const code = document.getElementById('code').value.trim().toUpperCase();
-    if (!CODE_RE.test(code)) return toast('Ungültiger Code: 5 Zeichen, nur Buchstaben und Ziffern 2–9 (ohne I, L, O).');
+    if (!CODE_RE.test(code)) return toast(T('Ungültiger Code: 5 Zeichen, nur Buchstaben und Ziffern 2–9 (ohne I, L, O).'));
     startClient(code, n);
   };
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: getProf() }));
@@ -258,15 +264,15 @@ const handlers = {
   onLobby: l => { if (!net) return; lobby = l; if (!l.started) renderLobby(); },
   onView: v => { if (!net) return; view = v; viewN++; render(); },
   onReveal: r => { revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
-  onError: e => toast(e),
-  onFatal: e => { toast(e, 4000); localStorage.removeItem('ls-last'); home(); },
+  onError: e => toast(T(e)),
+  onFatal: e => { toast(T(e), 4000); localStorage.removeItem('ls-last'); home(); },
   onOutdated: (ver, code) => {
     net = null; home();
-    openModal(`<h2>✨ Neue Version</h2><div>Der Gastgeber spielt mit einer neueren Version von Lionstar. Damit du alle Zauber und Animationen hast, lade kurz neu.</div>
-      <div class="row"><button id="mok">↻ Jetzt neu laden</button></div>`);
+    openModal(`<h2>✨ ${T('Neue Version')}</h2><div>${T('Der Gastgeber spielt mit einer neueren Version von Lionstar. Damit du alle Zauber und Animationen hast, lade kurz neu.')}</div>
+      <div class="row"><button id="mok">↻ ${T('Jetzt neu laden')}</button></div>`);
     document.getElementById('mok').onclick = () => reloadFresh(code);
   },
-  onHostOld: () => toast('Der Gastgeber hat eine ältere Version – bitte beim Gastgeber die Seite neu laden.', 6000),
+  onHostOld: () => toast(T('Der Gastgeber hat eine ältere Version – bitte beim Gastgeber die Seite neu laden.'), 6000),
 };
 
 async function reloadFresh(code) {
@@ -285,19 +291,19 @@ function startClient(code, name) {
   localStorage.setItem('ls-last', JSON.stringify({ code }));
   net = new Client(handlers, { code, name, prof: getProf(), fp: code === pre ? preFp : null });
   history.replaceState(null, '', location.pathname);
-  $app.innerHTML = `<div class="home"><h2>Raum ${esc(code)}</h2><div class="statusline" id="st">Verbinde …</div><button class="sec" id="back">Zurück</button></div>`;
+  $app.innerHTML = `<div class="home"><h2>${T('Raum {c}', { c: esc(code) })}</h2><div class="statusline" id="st">${T('Verbinde …')}</div><button class="sec" id="back">${T('Zurück')}</button></div>`;
   document.getElementById('back').onclick = leave;
 }
 
 function leave() {
   const go = () => { if (isHost) net?.close(); else { net?.close(); localStorage.removeItem('ls-last'); } home(); };
-  if (isHost && view && view.phase !== 'gameOver') return confirmModal('Raum schließen?', 'Das Spiel endet für alle Mitspieler.', 'Schließen', go);
+  if (isHost && view && view.phase !== 'gameOver') return confirmModal(T('Raum schließen?'), T('Das Spiel endet für alle Mitspieler.'), T('Schließen'), go);
   go();
 }
 
 function renderStatus() {
   const el = document.getElementById('st');
-  if (el) { el.textContent = status === 'online' ? 'verbunden' : status; el.classList.toggle('bad', status !== 'online'); }
+  if (el) { el.textContent = status === 'online' ? T('verbunden') : T(status); el.classList.toggle('bad', status !== 'online'); }
 }
 
 // ---------- Lobby ----------
@@ -308,26 +314,26 @@ function renderLobby() {
   const opts = lobby?.opts || net?.opts || { mode: 'normal', nights: 5 };
   const link = `${BASE_URL}?r=${code}${net?.fp ? '#h=' + net.fp : ''}`;
   $app.innerHTML = `<div class="home">
-    <h2>Raum</h2>
+    <h2>${T('Raum')}</h2>
     <div class="panel"><div class="code">${esc(code)}</div>
-      <div class="muted" style="text-align:center">Code an deine Freunde schicken – oder den Link teilen.</div>
-      <button id="share" class="sec">Einladungslink teilen</button></div>
-    <div class="panel"><div class="muted">Spielart</div>
+      <div class="muted" style="text-align:center">${T('Code an deine Freunde schicken – oder den Link teilen.')}</div>
+      <button id="share" class="sec">${T('Einladungslink teilen')}</button></div>
+    <div class="panel"><div class="muted">${T('Spielart')}</div>
       ${isHost ? `<div class="modes small">${modeCards(opts.mode, 'data-lmode')}</div>
-        ${opts.mode !== 'easy' ? `<div class="row nights"><span class="muted">Länge:</span><button class="sec ${opts.nights === 5 ? 'on' : ''}" data-nights="5">5 Nächte</button><button class="sec ${opts.nights === 8 ? 'on' : ''}" data-nights="8">8 Nächte</button></div>` : '<div class="muted">3 Runden, je 6 Züge</div>'}`
-      : `<div class="lmode"><b>${MODE[opts.mode].name}</b> · ${MODE[opts.mode].who}${opts.mode !== 'easy' ? ` · ${opts.nights} Nächte` : ' · 3 Runden'}</div>`}</div>
-    <div class="panel"><div class="muted">Spieler (${players.length}/5)</div>
-      <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? '<span class="host">Gastgeber</span>' : '' })}
+        ${opts.mode !== 'easy' ? `<div class="row nights"><span class="muted">${T('Länge:')}</span><button class="sec ${opts.nights === 5 ? 'on' : ''}" data-nights="5">${T('{n} Nächte', { n: 5 })}</button><button class="sec ${opts.nights === 8 ? 'on' : ''}" data-nights="8">${T('{n} Nächte', { n: 8 })}</button></div>` : `<div class="muted">${T('3 Runden, je 6 Züge')}</div>`}`
+      : `<div class="lmode"><b>${md(opts.mode).name}</b> · ${md(opts.mode).who}${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: opts.nights }) : ' · ' + T('3 Runden')}</div>`}</div>
+    <div class="panel"><div class="muted">${T('Spieler ({n}/5)', { n: players.length })}</div>
+      <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? `<span class="host">${T('Gastgeber')}</span>` : '' })}
       ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
-    ${isHost ? `<button id="start" class="go" ${players.length < 2 ? 'disabled' : ''}>Spiel starten</button>` : `<div class="muted" style="text-align:center">Warte, bis der Gastgeber startet …</div>`}
+    ${isHost ? `<button id="start" class="go" ${players.length < 2 ? 'disabled' : ''}>${T('Spiel starten')}</button>` : `<div class="muted" style="text-align:center">${T('Warte, bis der Gastgeber startet …')}</div>`}
     <div class="statusline" id="st"></div>
-    <button class="sec" id="back">${isHost ? 'Raum schließen' : 'Raum verlassen'}</button>
+    <button class="sec" id="back">${T(isHost ? 'Raum schließen' : 'Raum verlassen')}</button>
   </div>`;
   renderStatus();
   document.getElementById('share').onclick = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: APP, text: `Spiel Lionstar mit! Raumcode: ${code}`, url: link });
-      else { await navigator.clipboard.writeText(link); toast('Link kopiert'); }
+      if (navigator.share) await navigator.share({ title: APP, text: T('Spiel Lionstar mit! Raumcode: {c}', { c: code }), url: link });
+      else { await navigator.clipboard.writeText(link); toast(T('Link kopiert')); }
     } catch {}
   };
   $app.querySelectorAll('[data-lmode]').forEach(b => b.onclick = () => { localStorage.setItem('ls-mode', b.dataset.lmode); net.setOpts({ ...opts, mode: b.dataset.lmode }); });
@@ -563,12 +569,12 @@ function playFx2(f, v, pv) {
     fly(from, disc, faceImg(pubTop), 750, { arc: .6 });
     if (v.phase === 'ability' && v.turn === f.p && !mine) {
       spotUntil = performance.now() + 650 + 2000;
-      setTimeout(() => spotlight(disc, pubTop, v.ability, `${P.name}: ${AB[v.ability].text}`), 650);
+      setTimeout(() => spotlight(disc, pubTop, v.ability, `${P.name}: ${abT(v.ability).text}`), 650);
     }
   } else if (f.kind === 'magic') {
     // Zauberkarte vom Stapel: für alle groß zeigen
     spotUntil = performance.now() + 2000;
-    spotlight(deck, { m: f.m }, f.m, mine ? `Du: ${AB[f.m].text}` : `${P.name}: ${AB[f.m].text}`);
+    spotlight(deck, { m: f.m }, f.m, mine ? `${T('Du')}: ${abT(f.m).text}` : `${P.name}: ${abT(f.m).text}`);
     buzz(30);
   } else if (f.kind === 'exchange') {
     const src = f.from === 'deck' ? (old('drawn') || deck) : (old('drawn') || old('disc') || disc);
@@ -582,13 +588,13 @@ function playFx2(f, v, pv) {
   } else if (f.kind === 'glance') {
     const c = $card(f.p, f.i);
     glitter(c, 12, '🌙'); liftCard(c, 1400, 'peeking');
-    if (!mine) fxBanner(`🌙 ${P.name} schaut sich eine eigene Karte an`, 'soft');
+    if (!mine) fxBanner('🌙 ' + T('{n} schaut sich eine eigene Karte an', { n: P.name }), 'soft');
   } else if (f.kind === 'prowl') {
     const c = $card(f.tp, f.ti);
     const br = rainbowBridge(seat || disc, c, 2600);
     floatAlong(br, '<span>🐾</span>', { start: 450, ms: 1300, cls: 'orb' });
     setTimeout(() => { liftCard(c, 1600, 'peeking'); glitter(c, 12); }, 1750);
-    if (!mine) fxBanner(f.tp === v.me ? `🐾 ${P.name} schaut sich deine Karte ${f.ti + 1} an` : `🐾 ${P.name} schaut bei ${v.players[f.tp].name}`, 'soft');
+    if (!mine) fxBanner('🐾 ' + (f.tp === v.me ? T('{n} schaut sich deine Karte {i} an', { n: P.name, i: f.ti + 1 }) : T('{n} schaut bei {t}', { n: P.name, t: v.players[f.tp].name })), 'soft');
   } else if (f.kind === 'pounce' || (f.kind === 'wunschruf' && !f.miss)) {
     const a = $card(f.p, f.own), b = $card(f.tp, f.ti);
     const ra = old(`c${f.p}:${f.own}`) || rectOf(a), rb2 = old(`c${f.tp}:${f.ti}`) || rectOf(b);
@@ -597,42 +603,42 @@ function playFx2(f, v, pv) {
     const look = c => isFace(c) ? faceImg(c) : backImg();
     floatAlong(br, look(v.players[f.tp].cards[f.ti]), { start: 500, ms: 1700, to: b, w, cls: 'cardfloat' });
     floatAlong(br, look(v.players[f.p].cards[f.own]), { start: 500, ms: 1700, reverse: true, to: a, w, cls: 'cardfloat' });
-    if (f.kind === 'wunschruf') fxBanner(`✨ ${mine ? 'Du bekommst' : P.name + ' bekommt'} die ${vn(f.val)} von ${v.players[f.tp].name}`, 'soft');
-    else if (!mine && f.tp === v.me) fxBanner(`🦁 ${P.name} schnappt sich deine Karte ${f.ti + 1}`, 'soft');
+    if (f.kind === 'wunschruf') fxBanner('✨ ' + (mine ? T('Du bekommst die {v} von {t}', { v: vn(f.val), t: v.players[f.tp].name }) : T('{n} bekommt die {v} von {t}', { n: P.name, v: vn(f.val), t: v.players[f.tp].name })), 'soft');
+    else if (!mine && f.tp === v.me) fxBanner('🦁 ' + T('{n} schnappt sich deine Karte {i}', { n: P.name, i: f.ti + 1 }), 'soft');
   } else if (f.kind === 'wunschruf') {
-    fxBanner(`✨ ${mine ? 'Du wünschst' : P.name + ' wünscht'} dir eine ${vn(f.val)} – niemand hat sie`, 'soft');
+    fxBanner('✨ ' + T('{n} wünscht sich eine {v} – niemand hat sie', { n: mine ? T('Du') : P.name, v: vn(f.val) }), 'soft');
   } else if (f.kind === 'twin') {
-    const lbl = f.idx.length >= 3 ? 'Rudel' : 'Löwenpaar';
+    const lbl = T(f.idx.length >= 3 ? 'Rudel' : 'Löwenpaar');
     const from = old('drawn') || (f.from === 'deck' ? deck : disc);
     if (f.ok) {
       f.idx.forEach((i, k) => fly(old(`c${f.p}:${i}`) || seat, disc, faceImg({ v: f.v }), 800, { arc: -.6, delay: k * 140 }));
       fly(from, $card(f.p, f.idx[0]), backImg(), 850, { delay: 300 });
       setTimeout(() => glitter(seat, 18, '🦁'), 600);
-      fxBanner(`🦁 ${lbl}! ${mine ? 'Du hast' : P.name + ' hat'} jetzt ${P.cards.length} Karten`);
+      fxBanner(`🦁 ${lbl}! ` + T('{n} hat jetzt {k} Karten', { n: mine ? T('Du') : P.name, k: P.cards.length }));
     } else {
       seat?.classList.add('shake'); setTimeout(() => seat?.classList.remove('shake'), 900);
       fly(from, $card(f.p, f.add), backImg(), 850, { delay: 250 });
-      fxBanner(`${lbl} daneben – die Karten bleiben offen, eine Karte kommt dazu`, 'soft');
+      fxBanner(T('{l} daneben – die Karten bleiben offen, eine Karte kommt dazu', { l: lbl }), 'soft');
     }
   } else if (f.kind === 'brueller') {
-    fxBanner('🦁 Alle decken eine Karte auf!');
+    fxBanner(T('🦁 Alle decken eine Karte auf!'));
     for (const [pi, i] of Object.entries(f.picks || {})) setTimeout(() => { const c = $card(+pi, i); liftCard(c, 1400, 'peeking'); glitter(c, 12); }, 200);
   } else if (f.kind === 'komet') {
-    fxBanner('💫 Komet! Jede Karte wandert eine Person weiter');
+    fxBanner(T('💫 Komet! Jede Karte wandert eine Person weiter'));
     (f.ring || []).forEach((pi, k) => setTimeout(() => { const c = $card(pi, f.picks[k]); glitter(c, 12, '💫'); liftCard(c, 1200, 'peeking'); }, 150 + k * 180));
   } else if (f.kind === 'eclipse') {
     const s = $seat(f.tp);
     s?.classList.add('eclipsed'); setTimeout(() => s?.classList.remove('eclipsed'), 2200);
-    fxBanner(`🌑 Mondfinsternis bei ${f.tp === v.me ? 'dir' : v.players[f.tp].name}!`, 'soft');
+    fxBanner('🌑 ' + T('Eclipse bei {t}!', { t: f.tp === v.me ? T('dir') : v.players[f.tp].name }), 'soft');
   } else if (f.kind === 'pranke') {
     const tgt = $card(f.p, f.i);
     fly(old('disc') || disc, tgt, faceImg(v.players[f.p].cards[f.i]), 800);
-    fxBanner(`🐾 ${mine ? 'Du schnappst' : P.name + ' schnappt'} dir die Ablage!`, 'soft');
+    fxBanner('🐾 ' + (mine ? T('Du schnappst dir die Ablage!') : T('{n} schnappt sich die Ablage!', { n: P.name })), 'soft');
   } else if (f.kind === 'constellation') {
-    if (f.ok) { fxBanner(`⭐ Sternbild! ${mine ? 'Du hast' : P.name + ' hat'} jetzt ${P.cards.length} Karten`); glitter(seat, 20, '⭐'); }
-    else { seat?.classList.add('shake'); fxBanner(`⭐ Kein Sternbild – die Karten bleiben offen`, 'soft'); }
+    if (f.ok) { fxBanner(T('⭐ Sternbild!') + ' ' + T('{n} hat jetzt {k} Karten', { n: mine ? T('Du') : P.name, k: P.cards.length })); glitter(seat, 20, '⭐'); }
+    else { seat?.classList.add('shake'); fxBanner(T('⭐ Kein Sternbild – die Karten bleiben offen'), 'soft'); }
   } else if (f.kind === 'dark') {
-    fxBanner('🌌 Der Sternenhimmel ist dunkel – letzte Runde!', 'big');
+    fxBanner(T('🌌 Der Sternenhimmel ist dunkel – letzte Runde!'), 'big');
   } else if (f.kind === 'call') {
     callShow(v);
   }
@@ -643,8 +649,8 @@ function callShow(v) {
   buzz([80, 60, 80, 60, 160]);
   const me = v.caller === v.me;
   const d = document.createElement('div'); d.className = 'callfx';
-  d.innerHTML = `<div class="cuni lionroar">${lionSVG('roar', 1.5)}</div><div class="cwow">${me ? 'Du brüllst' : esc(v.players[v.caller].name) + ' brüllt'}</div><div class="cname">BRÜLL!</div>
-    <div class="csub">Jetzt hat ${me ? 'jeder andere' : 'jeder'} nur noch einen Zug ✨</div>`;
+  d.innerHTML = `<div class="cuni lionroar">${lionSVG('roar', 1.5)}</div><div class="cwow">${me ? T('Du brüllst') : T('{n} brüllt', { n: esc(v.players[v.caller].name) })}</div><div class="cname">${T('BRÜLL!')}</div>
+    <div class="csub">${T('Jetzt haben alle anderen nur noch einen Zug ✨')}</div>`;
   $fx.appendChild(d); setTimeout(() => d.remove(), 3800);
   fxBurst(); fxConfetti(70);
 }
@@ -674,7 +680,7 @@ function flashTitle() {
   if (!document.hidden) return;
   const base = 'Lionstar'; let on = false;
   clearInterval(flashTitle.t);
-  flashTitle.t = setInterval(() => { document.title = (on = !on) ? '🦁 Du bist dran!' : base; }, 900);
+  flashTitle.t = setInterval(() => { document.title = (on = !on) ? T('🦁 Du bist dran!') : base; }, 900);
   const stop = () => { if (!document.hidden) { clearInterval(flashTitle.t); document.title = base; document.removeEventListener('visibilitychange', stop); } };
   document.addEventListener('visibilitychange', stop);
 }
@@ -687,13 +693,13 @@ function easyTip(v) {
   const maxI = vals.reduce((b, x, i) => x > vals[b] ? i : b, 0);
   if (v.phase === 'drawn' && v.drawn?.v !== undefined) {
     const d = v.drawn.v;
-    if (vals[maxI] > d) return { i: maxI, text: `Tausch deine ${vn(vals[maxI])} gegen die ${vn(d)} – dann hast du ${vals[maxI] - d} ${vals[maxI] - d === 1 ? 'Punkt' : 'Punkte'} weniger!` };
-    return { i: null, text: v.drawn.from === 'discard' ? 'Leg die Karte auf deine höchste Karte.' : `Die ${vn(d)} ist nicht besser als deine Karten. Wirf sie einfach ab.` };
+    if (vals[maxI] > d) return { i: maxI, text: T(vals[maxI] - d === 1 ? 'Tausch deine {a} gegen die {b} – dann hast du {k} Punkt weniger!' : 'Tausch deine {a} gegen die {b} – dann hast du {k} Punkte weniger!', { a: vn(vals[maxI]), b: vn(d), k: vals[maxI] - d }) };
+    return { i: null, text: v.drawn.from === 'discard' ? T('Leg die Karte auf deine höchste Karte.') : T('Die {v} ist nicht besser als deine Karten. Wirf sie einfach ab.', { v: vn(d) }) };
   }
   if (v.phase === 'turn' && v.discardTop && v.discardTop.v !== undefined && v.discardTop.v !== null) {
     const d = v.discardTop.v;
-    if (vals[maxI] - d >= 3) return { i: maxI, text: `Nimm die ${vn(d)} von der Ablage und tausch sie gegen deine ${vn(vals[maxI])}!` };
-    return { i: null, text: 'Zieh lieber eine neue Karte vom Stapel – vielleicht ist es eine kleine!' };
+    if (vals[maxI] - d >= 3) return { i: maxI, text: T('Nimm die {v} von der Ablage und tausch sie gegen deine {a}!', { v: vn(d), a: vn(vals[maxI]) }) };
+    return { i: null, text: T('Zieh lieber eine neue Karte vom Stapel – vielleicht ist es eine kleine!') };
   }
   return null;
 }
@@ -729,95 +735,95 @@ function render() {
 
   if (v.phase === 'start') {
     if (!me.ready) {
-      prompt = `👀 Tippe <b>2 deiner Karten</b> an, die du dir heimlich ansiehst – merk sie dir! (${sel.length}/2)`;
+      prompt = '👀 ' + T('Tippe <b>2 deiner Karten</b> an, die du dir heimlich ansiehst – merk sie dir! ({k}/2)', { k: sel.length });
       pickOwn = (c, i) => !sel.includes(i);
-    } else prompt = 'Warte, bis alle gewählt haben …';
+    } else prompt = T('Warte, bis alle gewählt haben …');
   } else if (v.phase === 'turn') {
     if (myTurn && uiMode === 'constel') {
-      prompt = `⭐ Sternbild: Wähle 2 deiner Karten, die zusammen genau 10 ergeben (${sel.length}/2). Verdeckte werden dabei aufgedeckt.`;
+      prompt = '⭐ ' + T('Sternbild: Wähle 2 deiner Karten, die zusammen genau 10 ergeben ({k}/2). Verdeckte werden dabei aufgedeckt.', { k: sel.length });
       pickOwn = () => true;
-      buttons = `<button class="sec" data-act="constelOff">Abbrechen</button>${sel.length === 2 ? `<button data-act="constelGo">⭐ Sternbild legen</button>` : ''}`;
+      buttons = `<button class="sec" data-act="constelOff">${T('Abbrechen')}</button>${sel.length === 2 ? `<button data-act="constelGo">⭐ ${T('Sternbild legen')}</button>` : ''}`;
     } else if (myTurn) {
-      prompt = (v.finalBy !== null ? 'Dein letzter Zug! ' : '') + (easy ? 'Ziehe eine Karte vom Stapel oder nimm die Ablage.' : 'Ziehe vom Stapel oder nimm die Ablage (sie bleibt dann offen liegen).');
+      prompt = (v.finalBy !== null ? T('Dein letzter Zug!') + ' ' : '') + T('Ziehe eine Karte vom Stapel oder nimm die Ablage.');
       if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
       const topMagic = v.discardTop?.m !== undefined;
-      buttons = `<button data-act="drawDeck">Stapel ziehen</button>
-        <button class="sec" data-act="takeDiscard" ${!v.discardTop || topMagic ? 'disabled' : ''}>Ablage nehmen</button>
-        ${adv && me.cards.length >= 2 ? `<button class="sec" data-act="constel">⭐ Sternbild</button>` : ''}
-        ${easy ? `<button class="sec" data-act="tip">💡 Tipp</button>` : ''}
-        ${!easy && v.caller === null && v.finalBy === null ? `<div class="slide" data-slide="call" role="slider" aria-label="Zum Brüllen nach rechts wischen"><span class="slt">Wischen für Brüll! ›››</span><span class="knob">${lionSVG('roar', 1.55)}</span></div>` : ''}`;
+      buttons = `<button data-act="drawDeck">${T('Stapel ziehen')}</button>
+        <button class="sec" data-act="takeDiscard" ${!v.discardTop || topMagic ? 'disabled' : ''}>${T('Ablage nehmen')}</button>
+        ${adv && me.cards.length >= 2 ? `<button class="sec" data-act="constel">⭐ ${T('Sternbild')}</button>` : ''}
+        ${easy ? `<button class="sec" data-act="tip">💡 ${T('Tipp')}</button>` : ''}
+        ${!easy && v.caller === null && v.finalBy === null ? `<div class="slide" data-slide="call" role="slider" aria-label="${T('Zum Brüllen nach rechts wischen')}"><span class="slt">${T('Wischen für Brüll! ›››')}</span><span class="knob">${lionSVG('roar', 1.55)}</span></div>` : ''}`;
     } else {
-      prompt = `${esc(turnName)} ist am Zug …`;
-      if (uiMode === 'pranke') { prompt = `🐾 Löwenpranke: Tippe die eigene Karte an, die du gegen die ${vn(v.discardTop.v)} tauschst.`; pickOwn = () => true; buttons = `<button class="sec" data-act="prankeOff">Abbrechen</button>`; }
-      else if (canPranke(v)) buttons = `<button data-act="pranke">🐾 Pranke: die ${vn(v.discardTop.v)} schnappen</button>`;
+      prompt = T('{n} ist am Zug …', { n: esc(turnName) });
+      if (uiMode === 'pranke') { prompt = '🐾 ' + T('Paw: Tippe die eigene Karte an, die du gegen die {v} tauschst.', { v: vn(v.discardTop.v) }); pickOwn = () => true; buttons = `<button class="sec" data-act="prankeOff">${T('Abbrechen')}</button>`; }
+      else if (canPranke(v)) buttons = `<button data-act="pranke">🐾 ${T('Paw: die {v} schnappen', { v: vn(v.discardTop.v) })}</button>`;
     }
   } else if (v.phase === 'drawn') {
     if (myTurn && uiMode === 'twin') {
-      const lbl = sel.length >= 3 ? 'Rudel' : 'Löwenpaar';
-      prompt = `🦁 <b>${lbl}:</b> Tippe 2 oder mehr deiner Karten an, die gleich sind (${sel.length} gewählt). Alle werden aufgedeckt. Stimmt es, fliegen sie raus. Sonst bleiben sie offen und die gezogene Karte kommt dazu.`;
+      const lbl = T(sel.length >= 3 ? 'Rudel' : 'Löwenpaar');
+      prompt = `🦁 <b>${lbl}:</b> ` + T('Tippe 2 oder mehr deiner Karten an, die gleich sind ({k} gewählt). Alle werden aufgedeckt. Stimmt es, fliegen sie raus. Sonst bleiben sie offen und die gezogene Karte kommt dazu.', { k: sel.length });
       pickOwn = () => true;
-      buttons = `<button class="sec" data-act="twinOff">Abbrechen</button>${sel.length >= 2 ? `<button data-act="twinGo">🦁 ${lbl} tauschen (${sel.length})</button>` : ''}`;
+      buttons = `<button class="sec" data-act="twinOff">${T('Abbrechen')}</button>${sel.length >= 2 ? `<button data-act="twinGo">🦁 ${T('{l} tauschen ({k})', { l: lbl, k: sel.length })}</button>` : ''}`;
     } else if (myTurn) {
       const fromDeck = v.drawn.from === 'deck', fromDisc = v.drawn.from === 'discard';
-      const ab = fromDeck ? abilityOf(v.drawn.v, v.mode) : null;
-      prompt = fromDisc ? 'Tippe die Karte an, gegen die du tauschst (oder zieh die Karte darauf).'
-        : (ab ? `${AB[ab].icon} <b>${AB[ab].name}</b>! Abwerfen = ${AB[ab].text}. Oder behalten: tippe eine deiner Karten an.` : 'Tippe eine deiner Karten zum Tauschen an – oder wirf die Karte ab.');
+      const abk = fromDeck ? abilityOf(v.drawn.v, v.mode) : null;
+      prompt = fromDisc ? T('Tippe die Karte an, gegen die du tauschst (oder zieh die Karte darauf).')
+        : (abk ? `${AB[abk].icon} <b>${AB[abk].name}</b>! ` + T('Abwerfen = {t}. Oder behalten: tippe eine deiner Karten an.', { t: abT(abk).text }) : T('Tippe eine deiner Karten zum Tauschen an – oder wirf die Karte ab.'));
       if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
       pickOwn = () => true;
-      buttons = `${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}Mit Karte ${sel[0] + 1} tauschen</button>` : ''}
-        ${!fromDisc ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].icon} ${AB[ab].name}` : ''}</button>` : ''}
-        ${!easy && me.cards.length >= 2 ? `<button class="sec" data-act="twin">🦁 Löwenpaar / Rudel</button>` : ''}
-        ${easy && sel.length ? `<button class="sec" data-act="undo">↩ Rückgängig</button>` : ''}
-        ${easy ? `<button class="sec" data-act="tip">💡 Tipp</button>` : ''}`;
-    } else prompt = `${esc(turnName)} hat ${v.drawn.from === 'discard' ? 'die Ablage genommen' : 'eine Karte gezogen'} …`;
+      buttons = `${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}${T('Mit Karte {i} tauschen', { i: sel[0] + 1 })}</button>` : ''}
+        ${!fromDisc ? `<button class="sec" data-act="discardDrawn">${T('Abwerfen')}${abk ? ` + ${AB[abk].icon} ${AB[abk].name}` : ''}</button>` : ''}
+        ${!easy && me.cards.length >= 2 ? `<button class="sec" data-act="twin">🦁 ${T('Löwenpaar / Rudel')}</button>` : ''}
+        ${easy && sel.length ? `<button class="sec" data-act="undo">↩ ${T('Rückgängig')}</button>` : ''}
+        ${easy ? `<button class="sec" data-act="tip">💡 ${T('Tipp')}</button>` : ''}`;
+    } else prompt = T(v.drawn.from === 'discard' ? '{n} hat die Ablage genommen …' : '{n} hat eine Karte gezogen …', { n: esc(turnName) });
   } else if (v.phase === 'ability') {
     const ab = v.ability;
     if (myTurn) {
-      const skip = ['wunschruf', 'finsternis'].includes(ab) ? '' : `<button class="sec" data-act="skipAbility">Zauber auslassen</button>`;
+      const skip = ['wunschruf', 'finsternis'].includes(ab) ? '' : `<button class="sec" data-act="skipAbility">${T('Aktion auslassen')}</button>`;
       if (ab === 'glance') {
-        prompt = '🌙 <b>Moonglance:</b> Tippe eine deiner verdeckten Karten an – nur du siehst sie.';
+        prompt = T('🌙 <b>Moonglance:</b> Tippe eine deiner verdeckten Karten an – nur du siehst sie.');
         pickOwn = c => !c.up;
       } else if (ab === 'prowl') {
-        prompt = '🐾 <b>Prowl:</b> Tippe eine verdeckte Karte eines Mitspielers an – nur du siehst sie.';
+        prompt = T('🐾 <b>Prowl:</b> Tippe eine verdeckte Karte eines Mitspielers an – nur du siehst sie.');
         const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => x.pi !== v.me && !x.p.away && x.p.cards.some(c => !c.up));
-        aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🐾 Welche Karte willst du sehen?</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: c.up ? 'dim' : 'pick', attrs: c.up ? '' : `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
+        aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🐾 ${T('Welche Karte willst du sehen?')}</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: c.up ? 'dim' : 'pick', attrs: c.up ? '' : `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
       } else if (ab === 'pounce') {
-        if (sel.length !== 1) { prompt = '🦁 <b>Pounce:</b> Tippe zuerst die eigene Karte an, die du hergibst.'; pickOwn = () => true; }
+        if (sel.length !== 1) { prompt = T('🦁 <b>Pounce:</b> Tippe zuerst die eigene Karte an, die du hergibst.'); pickOwn = () => true; }
         else {
-          prompt = '🦁 … und jetzt die Karte eines Mitspielers, die du dir blind schnappst.'; pickOwn = () => true;
+          prompt = T('🦁 … und jetzt die Karte eines Mitspielers, die du dir blind schnappst.'); pickOwn = () => true;
           const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => x.pi !== v.me && !x.p.away && x.p.cards.length);
-          aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🦁 Welche Karte schnappst du dir?</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: 'pick', attrs: `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
+          aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🦁 ${T('Welche Karte schnappst du dir?')}</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: 'pick', attrs: `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
         }
       } else if (ab === 'wunschruf') {
         if (wishVal === null) {
-          prompt = '✨ Wunschruf: Welchen Wert wünschst du dir? Die nächste Person im Uhrzeigersinn, die ihn hat, gibt ihn dir.';
-          aimHTML = `<div class="aim glass n1 wish"><div class="aimt">✨ Wünsch dir einen Wert</div><div class="vgrid">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(x => `<button class="sec" data-wv="${x}">${vn(x)}</button>`).join('')}</div></div>`;
+          prompt = T('✨ Wunschruf: Welchen Wert wünschst du dir? Die nächste Person im Uhrzeigersinn, die ihn hat, gibt ihn dir.');
+          aimHTML = `<div class="aim glass n1 wish"><div class="aimt">✨ ${T('Wünsch dir einen Wert')}</div><div class="vgrid">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(x => `<button class="sec" data-wv="${x}">${vn(x)}</button>`).join('')}</div></div>`;
         } else {
-          prompt = `✨ Du wünschst dir eine <b>${vn(wishVal)}</b>. Tippe die eigene Karte an, die du dafür hergibst.`;
+          prompt = '✨ ' + T('Du wünschst dir eine {v}. Tippe die eigene Karte an, die du dafür hergibst.', { v: `<b>${vn(wishVal)}</b>` });
           pickOwn = () => true;
-          buttons = `<button class="sec" data-act="wishBack">Anderer Wert</button>`;
+          buttons = `<button class="sec" data-act="wishBack">${T('Anderer Wert')}</button>`;
         }
       } else if (ab === 'finsternis') {
-        prompt = '🌑 Mondfinsternis: Bei wem sollen alle offenen Karten wieder verdeckt werden?';
-        aimHTML = `<div class="aim glass n1"><div class="aimt">🌑 Wähle eine Person</div><div class="plbtns">${v.players.map((p, pi) => pi === v.me || p.away ? '' : `<button class="sec" data-eclipse="${pi}">${who(v, pi)} <small>${p.cards.filter(c => c.up).length} offen</small></button>`).join('')}</div></div>`;
+        prompt = T('🌑 Mondfinsternis: Bei wem sollen alle offenen Karten wieder verdeckt werden?');
+        aimHTML = `<div class="aim glass n1"><div class="aimt">🌑 ${T('Wähle eine Person')}</div><div class="plbtns">${v.players.map((p, pi) => pi === v.me || p.away ? '' : `<button class="sec" data-eclipse="${pi}">${who(v, pi)} <small>${T('{k} offen', { k: p.cards.filter(c => c.up).length })}</small></button>`).join('')}</div></div>`;
       }
       buttons += skip;
-    } else prompt = `${esc(turnName)} zaubert: ${AB[ab].icon} ${AB[ab].name} …`;
+    } else prompt = T('{n} spielt: {a} …', { n: esc(turnName), a: `${AB[ab].icon} ${AB[ab].name}` });
   } else if (v.phase === 'pending') {
     const pd = v.pending, need = pd.need[v.me] && !pd.done[v.me];
     const waitFor = v.players.filter((p, i) => pd.need[i] && !pd.done[i]).map(p => esc(p.name)).join(', ');
     if (need) {
-      prompt = pd.kind === 'brueller' ? `🦁 Brüller von ${esc(v.players[pd.by].name)}! Tippe eine deiner verdeckten Karten an – sie wird für alle aufgedeckt.`
-        : '💫 Komet! Tippe eine deiner verdeckten Karten an – sie wandert zur nächsten Person im Uhrzeigersinn.';
+      prompt = pd.kind === 'brueller' ? '🦁 ' + T('Roar von {n}! Tippe eine deiner verdeckten Karten an – sie wird für alle aufgedeckt.', { n: esc(v.players[pd.by].name) })
+        : T('💫 Komet! Tippe eine deiner verdeckten Karten an – sie wandert zur nächsten Person im Uhrzeigersinn.');
       pickOwn = c => !c.up;
-    } else prompt = `${pd.kind === 'brueller' ? '🦁' : '💫'} Warte auf: ${waitFor} …`;
+    } else prompt = `${pd.kind === 'brueller' ? '🦁' : '💫'} ` + T('Warte auf: {w} …', { w: waitFor });
   } else if (v.phase === 'roundOver') {
-    prompt = `${easy ? 'Runde' : 'Nacht'} vorbei – alle Karten aufgedeckt.`;
-    buttons = `<button class="sec" data-act="showRound">Wertung</button>` + (v.isHost ? `<button data-act="nextRound">${easy ? 'Nächste Runde' : 'Nächste Nacht'}</button>` : '');
+    prompt = T(easy ? 'Runde vorbei – alle Karten aufgedeckt.' : 'Nacht vorbei – alle Karten aufgedeckt.');
+    buttons = `<button class="sec" data-act="showRound">${T('Wertung')}</button>` + (v.isHost ? `<button data-act="nextRound">${T(easy ? 'Nächste Runde' : 'Nächste Nacht')}</button>` : '');
   } else if (v.phase === 'gameOver') {
     const ws = v.gameResult.ranking.filter(r => r.winner).map(r => r.name);
-    prompt = `🏆 Spielende – ${esc(ws.join(' & '))} ${ws.length > 1 ? 'gewinnen' : 'gewinnt'}!`;
-    buttons = `<button class="sec" data-act="showRound">Ergebnis</button>` + (v.isHost ? `<button data-act="newGame">Neues Spiel</button>` : '');
+    prompt = '🏆 ' + T(ws.length > 1 ? 'Spielende – {w} gewinnen!' : 'Spielende – {w} gewinnt!', { w: esc(ws.join(' & ')) });
+    buttons = `<button class="sec" data-act="showRound">${T('Ergebnis')}</button>` + (v.isHost ? `<button data-act="newGame">${T('Neues Spiel')}</button>` : '');
   }
   if (uiMode === 'pranke') pickOwn = () => true;
 
@@ -839,17 +845,17 @@ function render() {
   const promptNew = !pv || pv.phase !== v.phase || pv.turn !== v.turn || pv.ability !== v.ability;
 
   if (me.away && live) {
-    prompt = 'Du wirst gerade übersprungen, weil du weg warst. Deine Karten bleiben liegen.';
-    buttons = `<button data-act="back">👋 Wieder mitspielen</button>`;
+    prompt = T('Du wirst gerade übersprungen, weil du weg warst. Deine Karten bleiben liegen.');
+    buttons = `<button data-act="back">👋 ${T('Wieder mitspielen')}</button>`;
     pickOwn = () => false; aimHTML = '';
   }
-  const awayTag = pi => v.players[pi].away ? '<span class="badge away" title="übersprungen">💤 weg</span>'
-    : (v.isHost && live && !v.online?.[pi] ? ` <button class="skipbtn" data-skip="${pi}" aria-label="${esc(v.players[pi].name)} überspringen">⏭ Überspringen</button>` : '');
+  const awayTag = pi => v.players[pi].away ? `<span class="badge away" title="${T('übersprungen')}">💤 ${T('weg')}</span>`
+    : (v.isHost && live && !v.online?.[pi] ? ` <button class="skipbtn" data-skip="${pi}" aria-label="${T('{n} überspringen', { n: esc(v.players[pi].name) })}">⏭ ${T('Überspringen')}</button>` : '');
   const pairsOf = () => new Set();
   const pendTag = pi => v.pending && v.pending.need[pi] ? (v.pending.done[pi] ? '<span class="badge">✓</span>' : '<span class="badge wait">…</span>') : '';
-  const prTag = pi => adv && v.players[pi].pranke ? `<span class="badge paw" title="Löwenpranke">🐾${v.players[pi].pranke > 1 ? '×' + v.players[pi].pranke : ''}</span>` : '';
+  const prTag = pi => adv && v.players[pi].pranke ? `<span class="badge paw" title="Paw">🐾${v.players[pi].pranke > 1 ? '×' + v.players[pi].pranke : ''}</span>` : '';
   const startTag = pi => v.phase === 'start' ? (v.players[pi].ready ? '<span class="badge">✓</span>' : '<span class="badge wait">…</span>') : '';
-  const ptsOf = p => easy ? `${'🌠'.repeat(p.stars) || '0 🌠'}` : `${p.total} P`;
+  const ptsOf = p => easy ? `${'🌠'.repeat(p.stars) || '0 🌠'}` : T('{p} P', { p: p.total });
 
   // Gegner im Uhrzeigersinn nach mir
   const opps = [];
@@ -867,7 +873,7 @@ function render() {
     const can = myTurn || v.phase === 'start' || v.phase === 'pending' || uiMode === 'pranke' ? pickOwn(c, i) : false;
     const cls = (sel.includes(i) ? 'sel ' : '') + (can ? 'pick ' : '') + (myPairs.has(i) ? 'pair ' : '') + (tip && tip.i === i ? 'tipglow ' : '') + (sel.includes(i) ? '' : animCls(c, v.me, i));
     const dropOwn = myTurn && (v.phase === 'drawn' || v.phase === 'turn') ? ` data-drop="own" data-i="${i}"` : '';
-    const lbl = v.phase === 'start' && sel.includes(i) ? '👀' : c.up ? 'offen' : c.mine ? '👀 nur du' : String(i + 1);
+    const lbl = v.phase === 'start' && sel.includes(i) ? '👀' : c.up ? T('offen') : c.mine ? '👀 ' + T('nur du') : String(i + 1);
     return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: (can ? `data-own="${i}"` : '') + dropOwn + ` data-p="${v.me}" data-c="${i}"`, label: lbl });
   }).join('');
 
@@ -877,7 +883,7 @@ function render() {
   const dropDisc = myTurn && v.phase === 'drawn' && v.drawn?.from !== 'discard' ? 'data-drop="discard"' : '';
   const discCard = v.discardTop ? cardHTML({ ...v.discardTop, up: false }, { cls: (canTurn && topTakable ? 'pick ' : '') + discAnim, attrs: canTurn && topTakable ? `data-act="takeDiscard" data-drag="discard"` : dropDisc }) : cardHTML(null, { attrs: dropDisc });
   const drawnAb = myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' && v.drawn.v !== undefined ? abilityOf(v.drawn.v, v.mode) : null;
-  const drawn = v.drawn ? `<div class="drawnbox${drawnAb ? ' useable' : ''}">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, m: v.drawn.m, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: (myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '') })}<span>${drawnAb ? `${AB[drawnAb].icon} ${AB[drawnAb].name}` : myTurn ? 'Gezogen' : esc(turnName)}</span></div>` : '';
+  const drawn = v.drawn ? `<div class="drawnbox${drawnAb ? ' useable' : ''}">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, m: v.drawn.m, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: (myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '') })}<span>${drawnAb ? `${AB[drawnAb].icon} ${AB[drawnAb].name}` : myTurn ? T('Gezogen') : esc(turnName)}</span></div>` : '';
 
   const aiming = !!aimHTML;
   if (aiming && !prevAim) buzz(15);
@@ -885,17 +891,17 @@ function render() {
 
   // Zug-Anzeige
   const stepNo = { turn: 1, drawn: 2, ability: 3, pending: 3 }[v.phase] || 0;
-  const stepsHTML = stepNo ? `<div class="steps"><span class="who">${myTurn ? '✨ Du' : who(v, v.turn)}</span>${['Ziehen', 'Tauschen / Abwerfen', 'Zauber'].map((t, i) => `<b class="${i + 1 === stepNo ? 'on' : i + 1 < stepNo ? 'done' : ''}">${i + 1 < stepNo ? '✓' : i + 1} ${t}</b>`).join('')}</div>` : '';
+  const stepsHTML = stepNo ? `<div class="steps"><span class="who">${myTurn ? '✨ ' + T('Du') : who(v, v.turn)}</span>${['Ziehen', 'Tauschen / Abwerfen', 'Aktion'].map(t => T(t)).map((t, i) => `<b class="${i + 1 === stepNo ? 'on' : i + 1 < stepNo ? 'done' : ''}">${i + 1 < stepNo ? '✓' : i + 1} ${t}</b>`).join('')}</div>` : '';
   // Advanced: Sternenhimmel; Einfach: Pfoten-Zähler
-  const skyHTML = adv && live ? `<div class="sky" aria-label="Sternenhimmel: noch ${v.sky} Sterne">Sternenhimmel ${Array.from({ length: v.skyMax }, (_, i) => `<b class="${i < v.sky ? '' : 'off'}">★</b>`).join('')} <span>noch ${v.sky}</span></div>` : '';
+  const skyHTML = adv && live ? `<div class="sky" aria-label="${T('Sternenhimmel')}: ${v.sky}">${T('Sternenhimmel')} ${Array.from({ length: v.skyMax }, (_, i) => `<b class="${i < v.sky ? '' : 'off'}">★</b>`).join('')} <span>${T('noch {k}', { k: v.sky })}</span></div>` : '';
   const myTurnNo = Math.min(v.easyTurns, me.turns + (myTurn && live ? 1 : 0));
-  const pawsHTML = easy && live ? `<div class="paws">${myTurn ? 'Dein Zug' : 'Züge'} ${myTurnNo} von ${v.easyTurns} ${Array.from({ length: v.easyTurns }, (_, i) => `<span class="${i < myTurnNo ? 'on' : ''}">🐾</span>`).join('')}</div>` : '';
-  const finalHTML = v.finalBy !== null && live ? `<div class="lastround">${v.finalBy === 'sky' ? '🌌 Der Himmel ist dunkel' : `🦁 ${esc(v.players[v.caller].name)} hat gebrüllt`} · noch ${v.finalLeft ?? '?'} ${v.finalLeft === 1 ? 'Zug' : 'Züge'}</div>` : '';
-  const easySum = easy && live ? `<div class="esum">Deine Summe: <b>${me.cards.reduce((s, c) => s + (c.v ?? 0), 0)}</b> <small>👀 nur du siehst deine Karten</small></div>` : '';
-  const roundLbl = easy ? `Runde ${v.round} von ${v.rounds}` : `Nacht ${v.round} von ${v.rounds}`;
+  const pawsHTML = easy && live ? `<div class="paws">${T(myTurn ? 'Dein Zug {a} von {b}' : 'Züge {a} von {b}', { a: myTurnNo, b: v.easyTurns })} ${Array.from({ length: v.easyTurns }, (_, i) => `<span class="${i < myTurnNo ? 'on' : ''}">🐾</span>`).join('')}</div>` : '';
+  const finalHTML = v.finalBy !== null && live ? `<div class="lastround">${v.finalBy === 'sky' ? '🌌 ' + T('Der Himmel ist dunkel') : '🦁 ' + T('{n} hat gebrüllt', { n: esc(v.players[v.caller].name) })} · ${T(v.finalLeft === 1 ? 'noch {k} Zug' : 'noch {k} Züge', { k: v.finalLeft ?? '?' })}</div>` : '';
+  const easySum = easy && live ? `<div class="esum">${T('Deine Summe:')} <b>${me.cards.reduce((s, c) => s + (c.v ?? 0), 0)}</b> <small>👀 ${T('nur du siehst deine Karten')}</small></div>` : '';
+  const roundLbl = T(easy ? 'Runde {a} von {b}' : 'Nacht {a} von {b}', { a: v.round, b: v.rounds });
   snapRects();
   $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}">
-    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="Menü">☰</button><span>${roundLbl}</span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="Reaktion senden">😀</button></span></header>
+    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span>${roundLbl}</span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
     <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${EMOTES.map((e, i) => `<button data-act="emote" data-e="${i}" aria-label="${e}">${e}</button>`).join('')}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
@@ -903,15 +909,15 @@ function render() {
       ${aimHTML}
       ${finalHTML}${pawsHTML}
       <div class="piles">
-        <div class="pile deck">${deckCard}<span>Stapel</span></div>
-        <div class="pile disc">${discCard}<span>Ablage</span></div>
+        <div class="pile deck">${deckCard}<span>${T('Stapel')}</span></div>
+        <div class="pile disc">${discCard}<span>${T('Ablage')}</span></div>
         ${drawn}
       </div>
-      <div class="log">${v.log.slice(-1).map(l => `<div>${esc(l)}</div>`).join('')}</div>
+      <div class="log">${v.log.slice(-1).map(l => `<div>${esc(Array.isArray(l) ? T(l[0], l[1]) : l)}</div>`).join('')}</div>
       <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${prompt}</div></div>
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
-      <div class="nm">${plate(v.profs?.[v.me], me.name, { me: true, extra: (v.caller === v.me ? '<span class="badge">🦁 Brüll</span>' : '') + prTag(v.me), pts: ptsOf(me) })}</div>
+      <div class="nm">${plate(v.profs?.[v.me], me.name, { me: true, extra: (v.caller === v.me ? `<span class="badge">🦁 ${T('Brüll')}</span>` : '') + prTag(v.me), pts: ptsOf(me) })}</div>
       <div class="hand"${me.cards.length > 4 ? ` style="--card-w: calc(var(--mw) * ${(4 / me.cards.length).toFixed(3)})"` : ''}>${myCards}</div>
       ${easySum}
     </section>
@@ -923,11 +929,11 @@ function render() {
   if (pv && !newRound) {
     if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) {
       const busy = v.fx && v.fx.n !== lastFx ? (({ prowl: 2600, pounce: 2700, wunschruf: 2700, magic: 2000, exchange: 1700, twin: 1800, call: 3000 })[v.fx.kind] || 0) : 0;
-      setTimeout(() => fxBanner(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'), busy); buzz([60, 60, 60]); flashTitle();
+      setTimeout(() => fxBanner(T(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨')), busy); buzz([60, 60, 60]); flashTitle();
     }
     if (v.phase === 'pending' && v.pending.need[v.me] && !v.pending.done[v.me] && pv.phase !== 'pending') { buzz([60, 60, 60]); flashTitle(); }
   }
-  if (pv && newRound && pv.gid === v.gid) fxBanner(easy ? `Runde ${v.round} 🌠` : `Nacht ${v.round} 🌙`);
+  if (pv && newRound && pv.gid === v.gid) fxBanner(T(easy ? 'Runde {r}' : 'Nacht {r}', { r: v.round }) + (easy ? ' 🌠' : ' 🌙'));
   if (v.phase === 'gameOver' && v.gameResult && v.gid) {
     const pr = getProf();
     if (pr.lastGid !== v.gid) {
@@ -939,8 +945,8 @@ function render() {
   if (reveal) {
     const rr = v.roundResult;
     setTimeout(() => {
-      if (v.phase === 'gameOver') { fxConfetti(110); fxBanner('🏆 Spielende!', 'big'); }
-      else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner(easy ? 'Sternschnuppe für dich! 🌠' : 'Nachtsieg! 🦁'); }
+      if (v.phase === 'gameOver') { fxConfetti(110); fxBanner(T('🏆 Spielende!'), 'big'); }
+      else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner(T(easy ? 'Sternschnuppe für dich! 🌠' : 'Nachtsieg! 🦁')); }
     }, 900);
   }
   if (lastFx === null || !pv) lastFx = v.fx?.n ?? 0;
@@ -964,7 +970,7 @@ $app.addEventListener('click', e => {
   const me = v.players[v.me];
   if (t.dataset.skip !== undefined) {
     const P = v.players[+t.dataset.skip]; if (!P) return;
-    return confirmModal('Spieler überspringen?', `${esc(P.name)} ist nicht verbunden. Bis ${esc(P.name)} zurückkommt, geht der Zug an ${esc(P.name)} vorbei. Die Karten bleiben liegen und werden am Ende mitgezählt, gewinnen kann ${esc(P.name)} die Runde aber nicht.`, 'Überspringen', () => send({ type: 'skipPlayer', target: P.id }));
+    return confirmModal(T('Spieler überspringen?'), T('{n} ist nicht verbunden. Bis {n} zurückkommt, geht der Zug an {n} vorbei. Die Karten bleiben liegen und werden am Ende mitgezählt, gewinnen kann {n} die Runde aber nicht.', { n: esc(P.name) }), T('Überspringen'), () => send({ type: 'skipPlayer', target: P.id }));
   }
   if (t.dataset.wv !== undefined) { wishVal = +t.dataset.wv; return render(); }
   if (t.dataset.eclipse !== undefined) return send({ type: 'eclipse', target: v.players[+t.dataset.eclipse].id });
@@ -1119,13 +1125,13 @@ $modal.addEventListener('click', e => {
 
 function callConfirm() {
   const v = view; if (!v) return;
-  openModal(`<div class="callq"><div class="cu">${lionSVG('roar', 1.5)}</div><h2>Wirklich brüllen?</h2><div>Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.</div>
-    <div class="muted">Hast du dann die kleinste Summe (auch gleichauf), bekommst du 0 Punkte. Sonst deine Summe +7.</div></div>
-    <div class="row"><button class="sec" data-m="close">Abbrechen</button><button id="mok" class="danger">🦁 Ja, Brüll!</button></div>`);
+  openModal(`<div class="callq"><div class="cu">${lionSVG('roar', 1.5)}</div><h2>${T('Wirklich brüllen?')}</h2><div>${T('Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.')}</div>
+    <div class="muted">${T('Hast du dann die kleinste Summe (auch gleichauf), bekommst du 0 Punkte. Sonst deine Summe +7.')}</div></div>
+    <div class="row"><button class="sec" data-m="close">${T('Abbrechen')}</button><button id="mok" class="danger">🦁 ${T('Ja, Brüll!')}</button></div>`);
   document.getElementById('mok').onclick = () => { closeModal(); send({ type: 'call' }); };
 }
 function confirmModal(title, text, ok, fn) {
-  openModal(`<h2>${title}</h2><div>${text}</div><div class="row"><button class="sec" data-m="close">Abbrechen</button><button id="mok" class="danger">${ok}</button></div>`);
+  openModal(`<h2>${title}</h2><div>${text}</div><div class="row"><button class="sec" data-m="close">${T('Abbrechen')}</button><button id="mok" class="danger">${ok}</button></div>`);
   document.getElementById('mok').onclick = () => { closeModal(); fn(); };
 }
 
@@ -1136,10 +1142,10 @@ function showReveals() {
     const owner = view.players.find(p => p.id === r.owner);
     const idx = owner ? owner.cards.findIndex(c => c.id === r.cardId) : -1;
     const mine = owner && view.players[view.me].id === owner.id;
-    const lbl = mine ? `Deine Karte ${idx + 1}` : `${esc(r.ownerName || owner?.name)}: Karte ${idx + 1}`;
+    const lbl = mine ? T('Deine Karte {i}', { i: idx + 1 }) : `${esc(r.ownerName || owner?.name)}: ${T('Karte {v}', { v: idx + 1 })}`;
     return `<div class="slot bigcard">${cardHTML({ v: r.v, up: false })}<span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
   }).join('');
-  openModal(`<h2>Merk dir:</h2><div class="cards">${items}</div><div class="muted">Nur du siehst das. Schließt sich gleich von selbst – oder tippen.</div><div class="timer"></div>`, 'reveal');
+  openModal(`<h2>${T('Merk dir:')}</h2><div class="cards">${items}</div><div class="muted">${T('Nur du siehst das. Schließt sich gleich von selbst – oder tippen.')}</div><div class="timer"></div>`, 'reveal');
   const mb = $modal.querySelector('.mbox'); mb.addEventListener('click', closeModal);
   clearTimeout(showReveals.t); showReveals.t = setTimeout(() => { if (modalKind === 'reveal') closeModal(); }, 4500);
 }
@@ -1148,7 +1154,7 @@ function roundTable(v) {
   const rounds = Math.max(0, ...v.players.map(p => p.history.length));
   let body = '';
   for (let r = 0; r < rounds; r++) {
-    body += `<tr><td>${v.mode === 'easy' ? 'R' : 'N'}${r + 1}</td>${v.players.map(p => { const sc = p.history[r]; return `<td>${sc === undefined ? '' : sc <= 0 ? `<b class="zero">${vn(sc)}</b>` : sc}</td>`; }).join('')}</tr>`;
+    body += `<tr><td>${T(v.mode === 'easy' ? 'R' : 'N')}${r + 1}</td>${v.players.map(p => { const sc = p.history[r]; return `<td>${sc === undefined ? '' : sc <= 0 ? `<b class="zero">${vn(sc)}</b>` : sc}</td>`; }).join('')}</tr>`;
   }
   const foot = v.mode === 'easy' ? `<tr class="sum"><td>🌠</td>${v.players.map(p => `<td><b>${p.stars}</b></td>`).join('')}</tr><tr><td>Σ</td>${v.players.map(p => `<td>${vn(p.total)}</td>`).join('')}</tr>`
     : `<tr class="sum"><td>Σ</td>${v.players.map(p => `<td><b>${vn(p.total)}</b></td>`).join('')}</tr>`;
@@ -1158,14 +1164,14 @@ function seriesTable(v) {
   const se = v.series; if (!se || se.games.length < 2) return '';
   const wins = v.players.map((p, i) => se.games.filter(g => g.res[i]?.win).length);
   const losses = v.players.map((p, i) => se.games.filter(g => g.res[i]?.lose).length);
-  const rows = se.games.map((g, n) => `<tr><td>Spiel ${n + 1}</td>${v.players.map((p, i) => { const r = g.res[i]; return `<td>${r ? (r.win ? '👑 ' : r.lose ? '🐌 ' : '') + vn(r.total) : '–'}</td>`; }).join('')}</tr>`).join('');
-  return `<h3>🌠 Eure Serie (gleiche Runde)</h3><table class="score sheet"><tr><th></th>${v.players.map((p, i) => `<th>${avOf(v.profs?.[i])}<br>${esc(p.name)}</th>`).join('')}</tr>${rows}
-    <tr class="sum"><td>Siege</td>${wins.map(w => `<td><b>${w}</b></td>`).join('')}</tr><tr><td>Letzte</td>${losses.map(w => `<td>${w}</td>`).join('')}</tr></table>`;
+  const rows = se.games.map((g, n) => `<tr><td>${T('Spiel {n}', { n: n + 1 })}</td>${v.players.map((p, i) => { const r = g.res[i]; return `<td>${r ? (r.win ? '👑 ' : r.lose ? '🐌 ' : '') + vn(r.total) : '–'}</td>`; }).join('')}</tr>`).join('');
+  return `<h3>🌠 ${T('Eure Serie (gleiche Runde)')}</h3><table class="score sheet"><tr><th></th>${v.players.map((p, i) => `<th>${avOf(v.profs?.[i])}<br>${esc(p.name)}</th>`).join('')}</tr>${rows}
+    <tr class="sum"><td>${T('Siege')}</td>${wins.map(w => `<td><b>${w}</b></td>`).join('')}</tr><tr><td>${T('Letzte')}</td>${losses.map(w => `<td>${w}</td>`).join('')}</tr></table>`;
 }
 function showRound() {
   const v = view; if (!v || !v.roundResult) return;
   const rr = v.roundResult, go = v.gameResult, easy = v.mode === 'easy';
-  const actions = `<div class="row"><button class="sec" data-m="close">Tisch ansehen</button>${v.isHost ? (go ? `<button data-act2="newGame">Neues Spiel</button>` : `<button data-act2="nextRound">${easy ? 'Nächste Runde' : 'Nächste Nacht'}</button>`) : ''}</div>`;
+  const actions = `<div class="row"><button class="sec" data-m="close">${T('Tisch ansehen')}</button>${v.isHost ? (go ? `<button data-act2="newGame">${T('Neues Spiel')}</button>` : `<button data-act2="nextRound">${T(easy ? 'Nächste Runde' : 'Nächste Nacht')}</button>`) : ''}</div>`;
   if (go) {
     const winners = go.ranking.filter(r => r.winner), losers = go.ranking.filter(r => r.loser);
     const medal = k => ['🥇', '🥈', '🥉'][k] || `${k + 1}.`;
@@ -1174,11 +1180,11 @@ function showRound() {
     const list = go.ranking.map((r, k) => { if (keyOf(r) !== lastK) { place = k; lastK = keyOf(r); } return `<li class="${r.winner ? 'w' : r.loser ? 'l' : ''}" style="animation-delay:${.25 + k * .18}s"><span class="md">${r.loser ? '🐌' : medal(place)}</span><span class="av">${avOf(v.profs?.[r.i])}</span><span class="nmx">${esc(r.name)}</span><b>${easy ? r.stars + ' 🌠' : vn(r.total)}</b></li>`; }).join('');
     openModal(`<div class="final">
       <div class="crownbig">${lionSVG('wink', 1.5)}</div>
-      <h2>${winners.map(r => `${avOf(v.profs?.[r.i])} ${esc(r.name)}`).join(' & ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}!</h2>
-      <div class="muted">${easy ? `mit ${winners[0].stars} ${winners[0].stars === 1 ? 'Sternschnuppe' : 'Sternschnuppen'} nach ${v.rounds} Runden` : `mit ${vn(winners[0].total)} Punkten nach ${v.rounds} Nächten`}</div>
+      <h2>${winners.map(r => `${avOf(v.profs?.[r.i])} ${esc(r.name)}`).join(' & ')} ${T(winners.length > 1 ? 'gewinnen!' : 'gewinnt!')}</h2>
+      <div class="muted">${easy ? T(winners[0].stars === 1 ? 'mit {k} Sternschnuppe nach {r} Runden' : 'mit {k} Sternschnuppen nach {r} Runden', { k: winners[0].stars, r: v.rounds }) : T('mit {k} Punkten nach {r} Nächten', { k: vn(winners[0].total), r: v.rounds })}</div>
       <ol class="podium">${list}</ol>
-      ${losers.length && !easy ? `<div class="loser">🐌 ${losers.map(r => esc(r.name)).join(' & ')} ${losers.length > 1 ? 'haben' : 'hat'} mit ${vn(losers[0].total)} Punkten die meisten.</div>` : ''}
-      <details open><summary>Alle ${easy ? 'Runden' : 'Nächte'}</summary>${roundTable(v)}</details>
+      ${losers.length && !easy ? `<div class="loser">🐌 ${T(losers.length > 1 ? '{n} haben mit {k} Punkten die meisten.' : '{n} hat mit {k} Punkten die meisten.', { n: losers.map(r => esc(r.name)).join(' & '), k: vn(losers[0].total) })}</div>` : ''}
+      <details open><summary>${T(easy ? 'Alle Runden' : 'Alle Nächte')}</summary>${roundTable(v)}</details>
       ${seriesTable(v)}
       ${actions}</div>`, 'round');
   } else {
@@ -1187,20 +1193,21 @@ function showRound() {
       const cs = (v.players[i].cards || []).filter(c => c.v !== undefined);
       const pr = new Set(r.pairs || []);
       const called = rr.caller === i;
-      const calc = easy ? `Summe <b>${vn(r.sum)}</b>${r.winner ? ' → 🌠 Sternschnuppe' : ''}`
-        : called ? (r.winner ? `Summe ${vn(r.sum)} → Brüll! geglückt = <b>0</b>` : `Summe ${vn(r.sum)} + 7 = <b>${vn(r.score)}</b>`) : `Summe = <b>${vn(r.score)}</b>`;
-      const why = [r.winner ? (easy ? '🌠 kleinste Summe' : '👑 kleinste Summe dieser Nacht') : '', called ? (r.winner ? '🦁 Brüll! geglückt' : '🦁 Brüll! daneben +7') : ''].filter(Boolean).join(' · ') || 'Summe der Karten';
+      const S = T('Summe');
+      const calc = easy ? `${S} <b>${vn(r.sum)}</b>${r.winner ? ' → 🌠 ' + T('Sternschnuppe') : ''}`
+        : called ? (r.winner ? `${S} ${vn(r.sum)} → ${T('Brüll! geglückt')} = <b>0</b>` : `${S} ${vn(r.sum)} + 7 = <b>${vn(r.score)}</b>`) : `${S} = <b>${vn(r.score)}</b>`;
+      const why = [r.winner ? (easy ? '🌠 ' + T('kleinste Summe') : '👑 ' + T('kleinste Summe dieser Nacht')) : '', called ? (r.winner ? '🦁 ' + T('Brüll! geglückt') : '🦁 ' + T('Brüll! daneben +7')) : ''].filter(Boolean).join(' · ') || T('Summe der Karten');
       return `<div class="sc ${r.winner ? 'win' : ''}" style="animation-delay:${order.indexOf(i) * .12}s">
-        <div class="sch"><span>${r.winner ? '👑 ' : ''}${avOf(v.profs?.[i])} <b>${esc(r.name)}</b>${rr.caller === i ? ' <span class="badge">🦁 Brüll</span>' : ''}</span><span class="pts">${easy ? (r.winner ? '+1 🌠' : '') : (r.score >= 0 ? '+' : '') + vn(r.score)}</span></div>
+        <div class="sch"><span>${r.winner ? '👑 ' : ''}${avOf(v.profs?.[i])} <b>${esc(r.name)}</b>${rr.caller === i ? ` <span class="badge">🦁 ${T('Brüll')}</span>` : ''}</span><span class="pts">${easy ? (r.winner ? '+1 🌠' : '') : (r.score >= 0 ? '+' : '') + vn(r.score)}</span></div>
         <div class="scc">${cs.map((c, k) => `<span class="mini${pr.has(k) ? ' pr' : ''}${r.wasUp?.[k] ? ' wu' : ''}">${pr.has(k) ? `<s>${vn(c.v)}</s>` : vn(c.v)}</span>`).join('<i>+</i>')}<i>=</i><span class="sum">${vn(r.sum)}</span></div>
         <div class="scl"><span>${calc}</span><small>${why}</small></div>
-        ${easy ? `<div class="sct">Sternschnuppen: <b>${r.stars}</b></div>` : `<div class="sct">Gesamt: ${vn(r.before)} ${r.score < 0 ? '−' : '+'} ${Math.abs(r.score)} = <b>${vn(r.total)}</b></div>`}
+        ${easy ? `<div class="sct">${T('Sternschnuppen:')} <b>${r.stars}</b></div>` : `<div class="sct">${T('Gesamt:')} ${vn(r.before)} ${r.score < 0 ? '−' : '+'} ${Math.abs(r.score)} = <b>${vn(r.total)}</b></div>`}
       </div>`;
     });
-    openModal(`<h2>${easy ? 'Runde' : 'Nacht'} ${v.round} – Wertung</h2>
-      <div class="muted">${easy ? 'Die kleinste Summe bekommt eine Sternschnuppe.' : `Jede Person bekommt ihre Kartensumme.${rr.caller !== null ? ' Wer gebrüllt hat: kleinste Summe (auch gleichauf) = 0, sonst +7.' : ''}${rr.finalBy === 'sky' ? ' Der Sternenhimmel war dunkel.' : ''}`}</div>
+    openModal(`<h2>${T(easy ? 'Runde {r} – Wertung' : 'Nacht {r} – Wertung', { r: v.round })}</h2>
+      <div class="muted">${easy ? T('Die kleinste Summe bekommt eine Sternschnuppe.') : T('Jede Person bekommt ihre Kartensumme.') + (rr.caller !== null ? ' ' + T('Wer gebrüllt hat: kleinste Summe (auch gleichauf) = 0, sonst +7.') : '') + (rr.finalBy === 'sky' ? ' ' + T('Der Sternenhimmel war dunkel.') : '')}</div>
       <div class="scs">${order.map(i => cards[i]).join('')}</div>
-      <div class="muted">Es beginnt: ${esc(v.players[rr.nextStart].name)}</div>
+      <div class="muted">${T('Es beginnt: {n}', { n: esc(v.players[rr.nextStart].name) })}</div>
       ${actions}`, 'round');
   }
   $modal.querySelector('[data-act2]')?.addEventListener('click', ev => {
@@ -1211,18 +1218,20 @@ function showRound() {
 
 function showScores() {
   const v = view; if (!v) return;
-  openModal(`<h2>Punkte</h2>${roundTable(v)}${seriesTable(v)}<button data-m="close">OK</button>`);
+  openModal(`<h2>${T('Punkte')}</h2>${roundTable(v)}${seriesTable(v)}<button data-m="close">OK</button>`);
 }
 
 function showMenu() {
-  openModal(`<h2>Menü</h2><button class="sec" id="m-sc">Punkteliste</button><button class="sec" id="m-ru">Spielregeln</button>
-    <button class="sec" id="m-sh">Einladungslink teilen</button>
-    <button class="danger" id="m-lv">${isHost ? 'Raum schließen' : 'Spiel verlassen'}</button><button data-m="close">Zurück</button>`);
+  openModal(`<h2>${T('Menü')}</h2><button class="sec" id="m-sc">${T('Punkteliste')}</button><button class="sec" id="m-ru">${T('Spielregeln')}</button>
+    <button class="sec" id="m-sh">${T('Einladungslink teilen')}</button>
+    <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
+    <button class="danger" id="m-lv">${T(isHost ? 'Raum schließen' : 'Spiel verlassen')}</button><button data-m="close">${T('Zurück')}</button>`);
+  $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); closeModal(); render(); });
   document.getElementById('m-sc').onclick = showScores;
   document.getElementById('m-ru').onclick = () => showRules(view?.mode);
   document.getElementById('m-sh').onclick = async () => {
     const link = `${BASE_URL}?r=${net.code}${net.fp ? '#h=' + net.fp : ''}`;
-    try { if (navigator.share) await navigator.share({ title: APP, url: link }); else { await navigator.clipboard.writeText(link); toast('Link kopiert'); } } catch {}
+    try { if (navigator.share) await navigator.share({ title: APP, url: link }); else { await navigator.clipboard.writeText(link); toast(T('Link kopiert')); } } catch {}
   };
   document.getElementById('m-lv').onclick = () => { closeModal(); leave(); };
 }
@@ -1253,7 +1262,8 @@ const RULES = {
 };
 function showRules(mode) {
   const order = mode ? [mode, ...['easy', 'normal', 'adv'].filter(m => m !== mode)] : ['easy', 'normal', 'adv'];
-  openModal(`<div class="rules"><h2>Spielregeln 🦁</h2>${RULES.base}${order.map(m => RULES[m]).join('')}</div><button data-m="close">Schließen</button>`);
+  const RL = getLang() === 'de' ? RULES : (T.rules() || RULES);
+  openModal(`<div class="rules"><h2>${T('Spielregeln')} 🦁</h2>${RL.base}${order.map(m => RL[m]).join('')}</div><button data-m="close">${T('Schließen')}</button>`);
 }
 
 // ---------- Start ----------

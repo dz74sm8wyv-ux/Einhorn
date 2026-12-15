@@ -1,0 +1,21 @@
+// Prüft, dass jeder übersetzbare deutsche Text eine englische Fassung hat
+import { readFileSync } from 'node:fs';
+import en from '../i18n/en.js';
+const dir = new URL('../js/', import.meta.url);
+const app = readFileSync(new URL('app.js', dir), 'utf8');
+const eng = readFileSync(new URL('engine.js', dir), 'utf8');
+const net = readFileSync(new URL('net.js', dir), 'utf8');
+const keys = new Set();
+const grab = (src, re) => { for (const m of src.matchAll(re)) keys.add(m[1].replace(/\\'/g, "'")); };
+grab(app, /\bT\('((?:[^'\\]|\\.)*)'/g);
+grab(eng, /\berr\('((?:[^'\\]|\\.)*)'\)/g);
+grab(eng, /\blog\(state, '((?:[^'\\]|\\.)*)'/g);
+grab(eng, /\? '((?:[^'\\]|\\.)*)' : '(?:[^'\\]|\\.)*', \{/g);
+grab(eng, /\? '(?:[^'\\]|\\.)*' : '((?:[^'\\]|\\.)*)', \{/g);
+grab(net, /\b(?:status|error|fatal)\w*\(['"]((?:[^'"\\]|\\.)*)['"]/g);
+const miss = [...keys].filter(k => !(k in en.strings));
+const ph = [...keys].filter(k => k in en.strings && (k.match(/\{\w+\}/g) || []).sort().join() !== (en.strings[k].match(/\{\w+\}/g) || []).sort().join());
+for (const k of miss) console.log('FEHLT', JSON.stringify(k));
+for (const k of ph) console.log('PLATZHALTER', JSON.stringify(k));
+console.log(`${keys.size} Texte geprüft, ${miss.length} fehlen, ${ph.length} Platzhalter-Fehler`);
+if (miss.length || ph.length) process.exit(1);

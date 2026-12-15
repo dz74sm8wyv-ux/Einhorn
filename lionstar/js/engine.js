@@ -45,7 +45,8 @@ const active = state => state.players.map((p, i) => i).filter(i => !state.player
 const err = e => ({ ok: false, error: e });
 const fx = (state, o) => { state.fxn = (state.fxn || 0) + 1; state.fx = { n: state.fxn, ...o }; };
 const vname = v => String(v);
-function log(state, msg) { state.log.push(msg); if (state.log.length > 40) state.log.shift(); }
+// Spielmeldungen als Vorlage + Werte: jedes Gerät übersetzt sie selbst (i18n)
+function log(state, msg, p) { state.log.push(p ? [msg, p] : [msg]); if (state.log.length > 40) state.log.shift(); }
 
 function newIds(state) {
   const used = new Set();
@@ -93,10 +94,10 @@ export function startRound(state, startIdx) {
   if (state.mode === 'easy') {
     state.phase = 'turn';
     if (state.players[state.turn].away) { state.turn = (state.turn + state.players.length - 1) % state.players.length; advance(state); }
-    log(state, `Runde ${state.round}: ${state.players[state.turn].name} beginnt.`);
+    log(state, 'Runde {p0}: {p1} beginnt.', { p0: state.round, p1: state.players[state.turn].name });
   } else {
     state.phase = 'start';
-    log(state, `Nacht ${state.round}: Jede Person schaut sich heimlich zwei eigene Karten an.`);
+    log(state, 'Nacht {p0}: Jede Person schaut sich heimlich zwei eigene Karten an.', { p0: state.round });
   }
 }
 
@@ -120,7 +121,7 @@ function settlePending(state) {
   if (pd.kind === 'brueller') {
     for (const id in pd.picks) { const p = state.players[idxOf(state, id)]; p.cards[pd.picks[id]].up = true; }
     fx(state, { kind: 'brueller', p: by, picks: Object.fromEntries(Object.entries(pd.picks).map(([id, i]) => [idxOf(state, id), i])) });
-    log(state, `Alle haben eine Karte aufgedeckt. 🦁`);
+    log(state, 'Alle haben eine Karte aufgedeckt. 🦁');
   } else {
     // Komet: jeder gibt seine gewählte Karte an den nächsten Teilnehmer im Uhrzeigersinn, sie landet auf dessen gewähltem Platz
     const ring = state.players.map((p, i) => i).filter(i => pd.picks[state.players[i].id] !== undefined);
@@ -131,7 +132,7 @@ function settlePending(state) {
       state.players[pi].cards[pd.picks[state.players[pi].id]] = from;
     });
     fx(state, { kind: 'komet', p: by, ring, picks: ring.map(i => pd.picks[state.players[i].id]) });
-    log(state, `Komet! ${ring.length} Karten wandern eine Person weiter. 💫`);
+    log(state, 'Komet! {p0} Karten wandern eine Person weiter. 💫', { p0: ring.length });
   }
   state.pending = null;
   endTurn(state);
@@ -177,7 +178,7 @@ export function applyAction(state, pid, a) {
     for (const i of idx) { const c = me.cards[i]; reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v }); }
     me.ready = true;
     fx(state, { kind: 'startPeek', p: pi, idx });
-    log(state, `${name} hat sich zwei Karten angesehen.`);
+    log(state, '{p0} hat sich zwei Karten angesehen.', { p0: name });
     if (state.players.every(p => p.ready)) beginTurns(state);
     return done(state, reveals);
   }
@@ -185,7 +186,7 @@ export function applyAction(state, pid, a) {
   if (a.type === 'back') {
     if (!me.away) return err('Nicht jetzt');
     me.away = false;
-    log(state, `${name} spielt wieder mit. 👋`);
+    log(state, '{p0} spielt wieder mit. 👋', { p0: name });
     return done(state, reveals);
   }
 
@@ -197,7 +198,7 @@ export function applyAction(state, pid, a) {
     if (t.away) return err('Wird schon übersprungen');
     if (active(state).length <= 2) return err('Mindestens 2 Spieler müssen weiterspielen');
     t.away = true;
-    log(state, `${t.name} wird übersprungen. ⏭`);
+    log(state, '{p0} wird übersprungen. ⏭', { p0: t.name });
     if (state.phase === 'start') {
       t.ready = true;
       if (state.players.every(p => p.ready)) beginTurns(state);
@@ -239,7 +240,7 @@ export function applyAction(state, pid, a) {
     if (!adv || state.phase !== 'turn' || !me.pranke) return err('Nicht jetzt');
     const top = state.discard[state.discard.length - 1];
     if (!top || top.m !== undefined || state.topBy === null || state.topBy === pi || state.topBy === undefined) return err('Keine frisch abgelegte Karte eines Mitspielers');
-    if (pi === state.turn) return err('Die Pranke ist für außerhalb deines Zugs');
+    if (pi === state.turn) return err('Die Paw ist für außerhalb deines Zugs');
     const old = me.cards[a.i];
     if (!old) return err('Wähle eine eigene Karte');
     state.discard.pop();
@@ -247,7 +248,7 @@ export function applyAction(state, pid, a) {
     me.pranke--;
     toDiscard(state, old, pi);
     fx(state, { kind: 'pranke', p: pi, i: a.i });
-    log(state, `🐾 ${name} schnappt sich mit der Löwenpranke die ${vname(top.v)} und legt eine ${vname(old.v)} ab.`);
+    log(state, '🐾 {p0} schnappt sich mit der Paw die {p1} und legt eine {p2} ab.', { p0: name, p1: vname(top.v), p2: vname(old.v) });
     return done(state, reveals);
   }
 
@@ -262,7 +263,7 @@ export function applyAction(state, pid, a) {
       state.drawn = { card: c, from: 'deck' };
       state.phase = 'drawn';
       fx(state, { kind: 'draw', p: pi, from: 'deck' });
-      log(state, `${name} zieht vom Stapel.`);
+      log(state, '{p0} zieht vom Stapel.', { p0: name });
       return done(state, reveals);
     }
     case 'takeDiscard': {
@@ -275,7 +276,7 @@ export function applyAction(state, pid, a) {
       state.drawn = { card: top, from: 'discard' };
       state.phase = 'drawn';
       fx(state, { kind: 'draw', p: pi, from: 'discard' });
-      log(state, `${name} nimmt die ${vname(top.v)} von der Ablage.`);
+      log(state, '{p0} nimmt die {p1} von der Ablage.', { p0: name, p1: vname(top.v) });
       if ('i' in a) return applyAction(state, pid, { type: 'exchange', i: a.i });
       return done(state, reveals);
     }
@@ -287,7 +288,7 @@ export function applyAction(state, pid, a) {
       state.finalBy = 'call';
       state.finalTurnsLeft = active(state).length - 1;
       fx(state, { kind: 'call', p: pi });
-      log(state, `${name} brüllt! 🦁 Alle anderen haben noch einen Zug.`);
+      log(state, '{p0} brüllt! 🦁 Alle anderen haben noch einen Zug.', { p0: name });
       advance(state);
       return done(state, reveals);
     }
@@ -298,7 +299,7 @@ export function applyAction(state, pid, a) {
       state.drawn = null;
       toDiscard(state, c, pi);
       fx(state, { kind: 'discard', p: pi });
-      log(state, `${name} wirft eine ${vname(c.v)} ab.`);
+      log(state, '{p0} wirft eine {p1} ab.', { p0: name, p1: vname(c.v) });
       const ab = from === 'deck' ? abilityOf(c.v, state.mode) : null;
       if (ab && canUseAbility(state, pi, ab)) { state.phase = 'ability'; state.ability = ab; return done(state, reveals); }
       endTurn(state);
@@ -314,7 +315,7 @@ export function applyAction(state, pid, a) {
       state.drawn = null;
       toDiscard(state, old, pi);
       fx(state, { kind: 'exchange', p: pi, i: a.i, from, up: nc.up });
-      log(state, `${name} tauscht Karte ${a.i + 1} und legt eine ${vname(old.v)} ab.`);
+      log(state, '{p0} tauscht Karte {p1} und legt eine {p2} ab.', { p0: name, p1: a.i + 1, p2: vname(old.v) });
       endTurn(state);
       return done(state, reveals);
     }
@@ -328,20 +329,19 @@ export function applyAction(state, pid, a) {
       state.drawn = null;
       const vals = idx.map(i => me.cards[i].v);
       const ok = vals.every(v => v === vals[0]);
-      const label = idx.length === 2 ? 'Löwenpaar' : 'Rudel';
-      nc.up = false;
+            nc.up = false;
       if (ok) {
         const gone = idx.map(i => me.cards[i]);
         for (let k = idx.length - 1; k >= 1; k--) me.cards.splice(idx[k], 1);
         me.cards[idx[0]] = nc;
         for (const c of gone) toDiscard(state, c, pi);
         fx(state, { kind: 'twin', p: pi, idx, ok: true, from, v: vals[0] });
-        log(state, `🦁 ${label}! ${name} legt ${idx.length}× die ${vname(vals[0])} ab und hat nur noch ${me.cards.length} Karten.`);
+        log(state, idx.length === 2 ? '🦁 Löwenpaar! {n} legt {k}× die {v} ab und hat nur noch {c} Karten.' : '🦁 Rudel! {n} legt {k}× die {v} ab und hat nur noch {c} Karten.', { n: name, k: idx.length, v: vname(vals[0]), c: me.cards.length });
       } else {
         for (const i of idx) me.cards[i].up = true;
         me.cards.push(nc);
         fx(state, { kind: 'twin', p: pi, idx, ok: false, from, add: me.cards.length - 1 });
-        log(state, `${name} versucht ein ${label}: ${vals.map(vname).join(', ')} – nicht gleich. Die Karten bleiben offen, die gezogene Karte kommt dazu.`);
+        log(state, idx.length === 2 ? '{n} versucht ein Löwenpaar: {v} – nicht gleich. Die Karten bleiben offen, die gezogene Karte kommt dazu.' : '{n} versucht ein Rudel: {v} – nicht gleich. Die Karten bleiben offen, die gezogene Karte kommt dazu.', { n: name, v: vals.map(vname).join(', ') });
       }
       endTurn(state);
       return done(state, reveals);
@@ -352,7 +352,7 @@ export function applyAction(state, pid, a) {
       if (!c || c.up) return err('Wähle eine deiner verdeckten Karten');
       reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v });
       fx(state, { kind: 'glance', p: pi, i: a.i });
-      log(state, `🌙 ${name} schaut sich eine eigene Karte an.`);
+      log(state, '🌙 {p0} schaut sich eine eigene Karte an.', { p0: name });
       endTurn(state);
       return done(state, reveals);
     }
@@ -364,7 +364,7 @@ export function applyAction(state, pid, a) {
       if (!c || c.up) return err('Wähle eine verdeckte Karte');
       reveals.push({ to: pid, owner: a.target, cardId: c.id, v: c.v });
       fx(state, { kind: 'prowl', p: pi, tp: ti, ti: a.i });
-      log(state, `🐾 ${name} schleicht sich an und schaut eine Karte von ${state.players[ti].name} an.`);
+      log(state, '🐾 {p0} schleicht sich an und schaut eine Karte von {p1} an.', { p0: name, p1: state.players[ti].name });
       endTurn(state);
       return done(state, reveals);
     }
@@ -378,7 +378,7 @@ export function applyAction(state, pid, a) {
       [me.cards[a.own], other.cards[a.i]] = [oc, mc];
       mc.up = false; oc.up = false; // geklaute oder weggegebene Karten liegen danach verdeckt
       fx(state, { kind: 'pounce', p: pi, own: a.own, tp: ti, ti: a.i });
-      log(state, `🦁 ${name} springt und tauscht blind eine Karte mit ${other.name}.`);
+      log(state, '🦁 {p0} springt und tauscht blind eine Karte mit {p1}.', { p0: name, p1: other.name });
       endTurn(state);
       return done(state, reveals);
     }
@@ -398,13 +398,13 @@ export function applyAction(state, pid, a) {
       }
       if (!hit) {
         fx(state, { kind: 'wunschruf', p: pi, val: a.val, miss: true });
-        log(state, `🌠 ${name} wünscht sich eine ${vname(a.val)} – niemand hat eine.`);
+        log(state, '🌠 {p0} wünscht sich eine {p1} – niemand hat eine.', { p0: name, p1: vname(a.val) });
       } else {
         const t = state.players[hit.ti], got = t.cards[hit.ci];
         t.cards[hit.ci] = mine; me.cards[a.own] = got;
         mine.up = true; got.up = true;
         fx(state, { kind: 'wunschruf', p: pi, val: a.val, own: a.own, tp: hit.ti, ti: hit.ci });
-        log(state, `🌠 ${name} wünscht sich eine ${vname(a.val)} und bekommt sie von ${t.name} (gibt eine ${vname(mine.v)}).`);
+        log(state, '🌠 {p0} wünscht sich eine {p1} und bekommt sie von {p2} (gibt eine {p3}).', { p0: name, p1: vname(a.val), p2: t.name, p3: vname(mine.v) });
       }
       endTurn(state);
       return done(state, reveals);
@@ -417,7 +417,7 @@ export function applyAction(state, pid, a) {
       const n = t.cards.filter(c => c.up).length;
       for (const c of t.cards) c.up = false;
       fx(state, { kind: 'eclipse', p: pi, tp: ti });
-      log(state, `🌑 Mondfinsternis! Bei ${t.name} werden ${n} offene Karten wieder verdeckt.`);
+      log(state, '🌑 Eclipse! Bei {p0} werden {p1} offene Karten wieder verdeckt.', { p0: t.name, p1: n });
       endTurn(state);
       return done(state, reveals);
     }
@@ -436,11 +436,11 @@ export function applyAction(state, pid, a) {
         if (nc) nc.up = false;
         toDiscard(state, cx, pi); toDiscard(state, cy, pi);
         fx(state, { kind: 'constellation', p: pi, idx: [x, y], ok: true });
-        log(state, `⭐ Sternbild! ${name} legt ${vname(cx.v)} + ${vname(cy.v)} = 10 ab und hat nur noch ${me.cards.length} Karten.`);
+        log(state, '⭐ Sternbild! {p0} legt {p1} + {p2} = 10 ab und hat nur noch {p3} Karten.', { p0: name, p1: vname(cx.v), p2: vname(cy.v), p3: me.cards.length });
       } else {
         cx.up = true; cy.up = true;
         fx(state, { kind: 'constellation', p: pi, idx: [x, y], ok: false });
-        log(state, `⭐ ${name} versucht ein Sternbild: ${vname(cx.v)} + ${vname(cy.v)} ist nicht 10 – beide bleiben offen.`);
+        log(state, '⭐ {p0} versucht ein Sternbild: {p1} + {p2} ist nicht 10 – beide bleiben offen.', { p0: name, p1: vname(cx.v), p2: vname(cy.v) });
       }
       endTurn(state);
       return done(state, reveals);
@@ -448,7 +448,7 @@ export function applyAction(state, pid, a) {
     case 'skipAbility': {
       if (state.phase !== 'ability') return err('Nicht jetzt');
       if (['wunschruf', 'finsternis'].includes(state.ability) && canUseAbility(state, pi, state.ability)) return err('Zauberkarten müssen ausgeführt werden');
-      log(state, `${name} verzichtet auf den Zauber.`);
+      log(state, '{p0} verzichtet auf die Aktion.', { p0: name });
       endTurn(state);
       return done(state, reveals);
     }
@@ -461,8 +461,8 @@ function castMagic(state, pi, c, reveals) {
   const me = state.players[pi];
   toDiscard(state, c, pi, true);
   fx(state, { kind: 'magic', p: pi, m: c.m });
-  const label = { wunschruf: 'Wunschruf', brueller: 'Brüller', finsternis: 'Mondfinsternis', komet: 'Komet', pranke: 'Löwenpranke' }[c.m];
-  log(state, `✨ ${me.name} zieht die Zauberkarte ${label}!`);
+  const label = { wunschruf: 'Wishcall', brueller: 'Roar', finsternis: 'Eclipse', komet: 'Comet', pranke: 'Paw' }[c.m];
+  log(state, '✨ {p0} zieht die Zauberkarte {p1}!', { p0: me.name, p1: label });
   if (c.m === 'pranke') { me.pranke++; endTurn(state); return done(state, reveals); }
   if (c.m === 'brueller' || c.m === 'komet') {
     if (!openPending(state, c.m, pi)) { log(state, 'Der Zauber verpufft – keine passenden Karten.'); endTurn(state); }
@@ -496,7 +496,7 @@ function toDiscard(state, c, pi) {
   state.topBy = pi;
   if (state.mode === 'adv' && c.v === 0 && state.sky > 0) {
     state.sky--;
-    log(state, `Ein Stern erlischt (noch ${state.sky}). ✦`);
+    log(state, 'Ein Stern erlischt (noch {p0}). ✦', { p0: state.sky });
   }
 }
 // Nachziehstapel leer: oberste Ablagekarte bleibt, Rest wird gemischt
@@ -526,7 +526,7 @@ function endTurn(state) {
   state.turnCount++;
   if (state.mode === 'adv' && state.sky > 0 && state.turnCount % Math.max(1, active(state).length) === 0) {
     state.sky--;
-    log(state, `Eine Tischrunde ist vorbei – ein Stern erlischt (noch ${state.sky}). ✦`);
+    log(state, 'Eine Tischrunde ist vorbei – ein Stern erlischt (noch {p0}). ✦', { p0: state.sky });
   }
   if (state.finalBy !== null) {
     state.finalTurnsLeft--;
@@ -552,7 +552,7 @@ function advance(state) {
 function beginTurns(state) {
   state.phase = 'turn';
   if (state.players[state.turn].away) { state.turn = (state.turn + state.players.length - 1) % state.players.length; advance(state); }
-  log(state, `${state.players[state.turn].name} beginnt.`);
+  log(state, '{p0} beginnt.', { p0: state.players[state.turn].name });
 }
 
 // Wertung einer Runde: jede Person ihre Summe; wer gebrüllt hat: kleinste Summe (auch gleichauf) = 0, sonst Summe +7
@@ -598,7 +598,7 @@ function endRound(state) {
     state.gameResult = { mode: state.mode, ranking: order.map(i => ({ i, name: P[i].name, total: P[i].total, stars: P[i].stars, winner: cmp(i, best) === 0, loser: cmp(i, worst) === 0 && cmp(worst, best) !== 0 })) };
     state.phase = 'gameOver';
     const ws = state.gameResult.ranking.filter(r => r.winner).map(r => r.name);
-    log(state, `Spielende! ${ws.join(' & ')} ${ws.length > 1 ? 'gewinnen' : 'gewinnt'}.`);
+    log(state, ws.length > 1 ? 'Spielende! {w} gewinnen.' : 'Spielende! {w} gewinnt.', { w: ws.join(' & ') });
   }
 }
 
