@@ -1,5 +1,7 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  "Tief spielen.": "Play low.",
+  "Laut brüllen.": "Roar loud.",
   "Wie viele am Tisch?": "How many at the table?",
   "Mitspieler suchen": "Find players",
   "Suche Mitspieler …": "Looking for players …",
