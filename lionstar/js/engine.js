@@ -21,9 +21,9 @@ export const EMOTES = EMOTE_GROUPS.flat();
 // Aktionen der Zahlenkarten (nur Normal und Advanced), nur beim Abwerfen einer frisch gezogenen Stapelkarte
 export function abilityOf(v, mode) {
   if (mode === 'easy' || typeof v !== 'number') return null;
-  if (v === 5 || v === 6) return 'glance';   // Moonglance: eigene Karte ansehen
-  if (v === 8 || v === 9) return 'prowl';    // Prowl: fremde Karte ansehen
-  if (v === 10 || v === 11) return 'pounce'; // Pounce: blind tauschen
+  if (v === 5 || v === 6) return 'glance';   // Check: eigene Karte ansehen
+  if (v === 8 || v === 9) return 'prowl';    // Sneak: fremde Karte ansehen
+  if (v === 10 || v === 11) return 'pounce'; // Switch: blind tauschen
   return null;
 }
 

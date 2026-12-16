@@ -2,8 +2,8 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { lionStill } from './ambient.js?v=3';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=3';
+import { lionStill } from './ambient.js?v=4';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=4';
 
 const LAYERS = [
   { id: 'far', f: .11, y0: .22, y1: .62 },
@@ -22,7 +22,7 @@ export function initLandscape(canvas) {
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=3', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./landworker.js?v=4', import.meta.url), { type: 'module' });
     worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); window.lsLandKick?.(); };
     worker.onerror = () => { worker = null; pending.clear(); };
   } catch { worker = null; }

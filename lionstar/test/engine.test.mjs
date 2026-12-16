@@ -66,35 +66,35 @@ const drawDisc = (s, v) => { const t = cur(s); s.deck.unshift(C(v)); act(s, t, {
   s.discard.push(C(9, true)); act(s, t3, { type: 'takeDiscard' });
   ok(!act(s, t3, { type: 'discardDrawn' }).ok, 'Ablagekarte muss getauscht werden');
 }
-// ---------- Moonglance (5, 6) ----------
+// ---------- Check (5, 6) ----------
 {
   const s = game('normal');
   const t = cur(s), me = s.players[s.turn];
   drawDisc(s, 6);
-  eq([s.phase, s.ability], ['ability', 'glance'], 'Moonglance');
+  eq([s.phase, s.ability], ['ability', 'glance'], 'Check');
   me.cards[0].up = true;
   ok(!act(s, t, { type: 'glance', i: 0 }).ok, 'offene Karte nicht');
   const r = act(s, t, { type: 'glance', i: 2 });
   ok(r.ok && r.reveals.length === 1 && r.reveals[0].to === t && r.reveals[0].v === me.cards[2].v && !me.cards[2].up, 'eigene Karte heimlich angesehen');
   eq(s.phase, 'turn', 'Zug vorbei');
 }
-// ---------- Prowl (8, 9): fremde Karte ansehen ----------
+// ---------- Sneak (8, 9): fremde Karte ansehen ----------
 {
   const s = game('normal');
   const t = cur(s), o = s.players[(s.turn + 1) % 3];
   drawDisc(s, 9);
-  eq(s.ability, 'prowl', 'Prowl');
+  eq(s.ability, 'prowl', 'Sneak');
   ok(!act(s, t, { type: 'prowl', target: t, i: 0 }).ok, 'nicht bei sich selbst');
   const r = act(s, t, { type: 'prowl', target: o.id, i: 1 });
   ok(r.ok && r.reveals[0].to === t && r.reveals[0].owner === o.id && r.reveals[0].v === o.cards[1].v && !o.cards[1].up, 'fremde Karte nur für mich sichtbar');
 }
-// ---------- Pounce (10, 11): blind tauschen ----------
+// ---------- Switch (10, 11): blind tauschen ----------
 {
   const s = game('normal');
   const t = cur(s), me = s.players[s.turn], o = s.players[(s.turn + 1) % 3];
   me.cards[0] = C(12); o.cards[3] = C(1, true);
   drawDisc(s, 10);
-  eq(s.ability, 'pounce', 'Pounce');
+  eq(s.ability, 'pounce', 'Switch');
   const r = act(s, t, { type: 'pounce', own: 0, target: o.id, i: 3 });
   ok(r.ok && r.reveals.length === 0, 'blind: niemand sieht etwas');
   ok(me.cards[0].v === 1 && o.cards[3].v === 12 && !me.cards[0].up && !o.cards[3].up, 'getauscht, beide verdeckt (geklaute offene Karte wird verdeckt)');

@@ -157,9 +157,9 @@ const strings = {
  "Rückgängig": "Undo",
  "{n} hat die Ablage genommen …": "{n} took the discard …",
  "{n} hat eine Karte gezogen …": "{n} drew a card …",
- "🌙 <b>Moonglance:</b> Tippe eine deiner verdeckten Karten an – nur du siehst sie.": "🌙 <b>Moonglance:</b> tap one of your face-down cards – only you see it.",
- "🐾 <b>Prowl:</b> Tippe eine verdeckte Karte eines Mitspielers an – nur du siehst sie.": "🐾 <b>Prowl:</b> tap another player’s face-down card – only you see it.",
- "🦁 <b>Pounce:</b> Tippe zuerst die eigene Karte an, die du hergibst.": "🦁 <b>Pounce:</b> first tap your own card to give away.",
+ "👁 <b>Check:</b> Tippe eine deiner verdeckten Karten an – nur du siehst sie.": "👁 <b>Check:</b> tap one of your face-down cards – only you see it.",
+ "👀 <b>Sneak:</b> Tippe eine verdeckte Karte eines Mitspielers an – nur du siehst sie.": "👀 <b>Sneak:</b> tap another player’s face-down card – only you see it.",
+ "🔄 <b>Switch:</b> Tippe zuerst die eigene Karte an, die du hergibst.": "🔄 <b>Switch:</b> first tap your own card to give away.",
  "🦁 … und jetzt die Karte eines Mitspielers, die du dir blind schnappst.": "🦁 … now the other player’s card you blindly grab.",
  "✨ Wunschruf: Welchen Wert wünschst du dir? Die nächste Person im Uhrzeigersinn, die ihn hat, gibt ihn dir.": "✨ Wishcall: which value do you wish for? The next player clockwise who has it gives it to you.",
  "🌑 Mondfinsternis: Bei wem sollen alle offenen Karten wieder verdeckt werden?": "🌑 Eclipse: whose face-up cards should be turned face down?",
@@ -350,7 +350,7 @@ const rules = {
     <li>💡 Hint shows you a good move, ↩ undoes a selection. Only “Swap” confirms.</li>
     <li>The lowest sum earns a 🌠 shooting star (ties: everyone tied). After 3 rounds the most shooting stars win; on a tie, the lower total.</li></ul>`,
   normal: `<h3>🦁 Normal</h3><ul><li><b>Start:</b> Everyone secretly looks at 2 of their cards.</li>
-    <li><b>Actions</b> (only when you draw the card fresh from the deck and discard it straight away):<br>5 and 6 🌙 <b>Moonglance</b> – look at one of your face-down cards.<br>8 and 9 🐾 <b>Prowl</b> – look at another player's face-down card.<br>10 and 11 🦁 <b>Pounce</b> – blindly swap one of your cards with another player's card.<br>0 to 4, 7 and 12 have no action.</li>
+    <li><b>Actions</b> (only when you draw the card fresh from the deck and discard it straight away):<br>5 and 6 👁 <b>Check</b> – look at one of your face-down cards.<br>8 and 9 👀 <b>Sneak</b> – look at another player's face-down card.<br>10 and 11 🔄 <b>Switch</b> – blindly swap one of your cards with another player's card.<br>0 to 4, 7 and 12 have no action.</li>
     <li><b>Lion Pair and Pride:</b> Instead of a normal swap, pick 2 (Lion Pair) or more (Pride) of your cards that are equal. They are revealed to everyone. If they all match, they go to the discard and the drawn card takes their place – you have fewer cards. If not, they stay face up until you swap them away or someone pounces on them, and the drawn card is added to your hand face down.</li>
     <li><b>Roar!</b> At the start of your turn you may roar instead of drawing. Everyone else gets one more turn.</li>
     <li><b>Scoring:</b> Everyone scores their sum. Whoever roared scores 0 with the lowest sum (ties count), otherwise sum +7.</li>

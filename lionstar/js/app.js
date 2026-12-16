@@ -1,9 +1,9 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=3';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=3';
-import { initAmbient } from './ambient.js?v=3';
-import { initLandscape } from './landscape.js?v=3';
-import { cardMarkup, cardName, lionHead } from './cards.js?v=3';
-import { T, getLang, setLang, LANGS } from './i18n.js?v=3';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=4';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=4';
+import { initAmbient } from './ambient.js?v=4';
+import { initLandscape } from './landscape.js?v=4';
+import { cardMarkup, cardName, lionHead } from './cards.js?v=4';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=4';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 const BASE_URL = location.origin + location.pathname;
@@ -15,9 +15,9 @@ const $toast = document.getElementById('toast');
 
 // Zauber: Zahlenkarten (Normal/Advanced) und Zauberkarten (Advanced)
 const AB = {
-  glance: { name: 'Moonglance', icon: '🌙', text: 'eine eigene verdeckte Karte heimlich ansehen' },
-  prowl: { name: 'Prowl', icon: '🐾', text: 'eine verdeckte Karte eines Mitspielers heimlich ansehen' },
-  pounce: { name: 'Pounce', icon: '🦁', text: 'eine eigene Karte blind mit einer fremden tauschen' },
+  glance: { name: 'Check', icon: '👁', text: 'eine eigene verdeckte Karte heimlich ansehen' },
+  prowl: { name: 'Sneak', icon: '👀', text: 'eine verdeckte Karte eines Mitspielers heimlich ansehen' },
+  pounce: { name: 'Switch', icon: '🔄', text: 'eine eigene Karte blind mit einer fremden tauschen' },
   wunschruf: { name: 'Wishcall', icon: '✨', text: 'Wert wünschen – wer ihn hat, gibt ihn dir' },
   brueller: { name: 'Roar', icon: '🦁', text: 'alle anderen decken eine Karte auf' },
   finsternis: { name: 'Eclipse', icon: '🌑', text: 'offene Karten einer Person werden verdeckt' },
@@ -26,7 +26,7 @@ const AB = {
 };
 const MODE = {
   easy: { name: 'Einfach', who: 'Für Kinder und Großeltern', chips: ['👀 Eigene Karten offen', '💡 Tipps', '↩ Rückgängig', '6 Züge pro Runde'] },
-  normal: { name: 'Normal', who: 'Das Familienspiel', chips: ['🌙 Moonglance · Prowl · Pounce', '🦁 Löwenpaar & Rudel', '„Brüll!“ beendet'] },
+  normal: { name: 'Normal', who: 'Das Familienspiel', chips: ['👁 Check · 👀 Sneak · 🔄 Switch', '🦁 Löwenpaar & Rudel', '„Brüll!“ beendet'] },
   adv: { name: 'Advanced', who: 'Für Kartenhaie', chips: ['✨ +5 Zauberkarten', '⭐ Sternbild = 10', '🌌 Sternenhimmel-Uhr'] },
 };
 const vn = v => String(v);
@@ -800,14 +800,14 @@ function render() {
     if (myTurn) {
       const skip = ['wunschruf', 'finsternis'].includes(ab) ? '' : `<button class="sec" data-act="skipAbility">${T('Aktion auslassen')}</button>`;
       if (ab === 'glance') {
-        prompt = T('🌙 <b>Moonglance:</b> Tippe eine deiner verdeckten Karten an – nur du siehst sie.');
+        prompt = T('👁 <b>Check:</b> Tippe eine deiner verdeckten Karten an – nur du siehst sie.');
         pickOwn = c => !c.up;
       } else if (ab === 'prowl') {
-        prompt = T('🐾 <b>Prowl:</b> Tippe eine verdeckte Karte eines Mitspielers an – nur du siehst sie.');
+        prompt = T('👀 <b>Sneak:</b> Tippe eine verdeckte Karte eines Mitspielers an – nur du siehst sie.');
         const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => x.pi !== v.me && !x.p.away && x.p.cards.some(c => !c.up));
         aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🐾 ${T('Welche Karte willst du sehen?')}</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: c.up ? 'dim' : 'pick', attrs: c.up ? '' : `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
       } else if (ab === 'pounce') {
-        if (sel.length !== 1) { prompt = T('🦁 <b>Pounce:</b> Tippe zuerst die eigene Karte an, die du hergibst.'); pickOwn = () => true; }
+        if (sel.length !== 1) { prompt = T('🔄 <b>Switch:</b> Tippe zuerst die eigene Karte an, die du hergibst.'); pickOwn = () => true; }
         else {
           prompt = T('🦁 … und jetzt die Karte eines Mitspielers, die du dir blind schnappst.'); pickOwn = () => true;
           const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => x.pi !== v.me && !x.p.away && x.p.cards.length);
@@ -1269,8 +1269,8 @@ const RULES = {
     <li>💡 Tipp zeigt dir einen guten Zug, ↩ nimmt eine Auswahl zurück. Erst „Tauschen“ bestätigt.</li>
     <li>Die kleinste Summe bekommt eine 🌠 Sternschnuppe (bei Gleichstand alle). Nach 3 Runden gewinnen die meisten Sternschnuppen, bei Gleichstand die kleinere Gesamtsumme.</li></ul>`,
   normal: `<h3>🦁 Normal</h3><ul><li><b>Start:</b> Jede Person schaut sich heimlich 2 ihrer Karten an.</li>
-    <li><b>Aktionen</b> (nur wenn du die Karte frisch vom Stapel ziehst und direkt abwirfst):<br>5 und 6 🌙 <b>Moonglance</b> – eine eigene verdeckte Karte ansehen.<br>8 und 9 🐾 <b>Prowl</b> – eine verdeckte Karte eines Mitspielers ansehen.<br>10 und 11 🦁 <b>Pounce</b> – eine eigene Karte blind mit einer Karte eines Mitspielers tauschen.<br>0 bis 4, 7 und 12 haben keine Aktion.</li>
-    <li><b>Löwenpaar und Rudel:</b> Statt einfach zu tauschen, wählst du 2 (Löwenpaar) oder mehr (Rudel) eigene Karten, die gleich sind. Sie werden für alle aufgedeckt. Sind alle gleich, kommen sie auf die Ablage und die gezogene Karte liegt an ihrer Stelle – du hast weniger Karten. Sonst bleiben sie offen liegen, bis du sie wegtauschst oder jemand sie dir mit Pounce schnappt, und die gezogene Karte kommt verdeckt dazu.</li>
+    <li><b>Aktionen</b> (nur wenn du die Karte frisch vom Stapel ziehst und direkt abwirfst):<br>5 und 6 👁 <b>Check</b> – eine eigene verdeckte Karte ansehen.<br>8 und 9 👀 <b>Sneak</b> – eine verdeckte Karte eines Mitspielers ansehen.<br>10 und 11 🔄 <b>Switch</b> – eine eigene Karte blind mit einer Karte eines Mitspielers tauschen.<br>0 bis 4, 7 und 12 haben keine Aktion.</li>
+    <li><b>Löwenpaar und Rudel:</b> Statt einfach zu tauschen, wählst du 2 (Löwenpaar) oder mehr (Rudel) eigene Karten, die gleich sind. Sie werden für alle aufgedeckt. Sind alle gleich, kommen sie auf die Ablage und die gezogene Karte liegt an ihrer Stelle – du hast weniger Karten. Sonst bleiben sie offen liegen, bis du sie wegtauschst oder jemand sie dir mit Switch schnappt, und die gezogene Karte kommt verdeckt dazu.</li>
     <li><b>Brüll!</b> Zu Beginn deines Zugs darfst du brüllen statt zu ziehen. Alle anderen haben noch einen Zug.</li>
     <li><b>Wertung:</b> Jede Person bekommt ihre Summe. Wer gebrüllt hat und die kleinste Summe hat (auch gleichauf), bekommt 0, sonst Summe +7.</li>
     <li>Nach 5 Nächten (oder 8) gewinnt die kleinste Gesamtsumme.</li></ul>`,

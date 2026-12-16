@@ -6,10 +6,10 @@ export const INFO = {
   0: { n: 'Lionstar', t: 'leg', mk: 'lionstar' },
   1: { n: 'Lucky Star', t: 'night', mk: 'lucky' }, 2: { n: 'Lion Cub', t: 'dusk', mk: 'cub' },
   3: { n: 'Fireflies', t: 'dusk', mk: 'fireflies' }, 4: { n: 'Ring Planet', t: 'dusk', mk: 'ring' },
-  5: { n: 'Moonglance', t: 'act', a: 'MOONGLANCE', c: '#8fd0ff', mk: 'moon' }, 6: { n: 'Moonglance', t: 'act', a: 'MOONGLANCE', c: '#8fd0ff', mk: 'owl' },
+  5: { n: 'Check', t: 'act', a: 'CHECK', c: '#8fd0ff', mk: 'moon', ic: 'eye' }, 6: { n: 'Check', t: 'act', a: 'CHECK', c: '#8fd0ff', mk: 'owl', ic: 'eye' },
   7: { n: 'Campfire', t: 'peach', mk: 'fire' },
-  8: { n: 'Prowl', t: 'act', a: 'PROWL', c: '#ffd86b', mk: 'scope' }, 9: { n: 'Prowl', t: 'act', a: 'PROWL', c: '#ffd86b', mk: 'grass' },
-  10: { n: 'Pounce', t: 'act', a: 'POUNCE', c: '#ffab6b', mk: 'paw' }, 11: { n: 'Pounce', t: 'act', a: 'POUNCE', c: '#ffab6b', mk: 'leap' },
+  8: { n: 'Sneak', t: 'act', a: 'SNEAK', c: '#ffd86b', mk: 'scope', ic: 'sneak' }, 9: { n: 'Sneak', t: 'act', a: 'SNEAK', c: '#ffd86b', mk: 'grass', ic: 'sneak' },
+  10: { n: 'Switch', t: 'act', a: 'SWITCH', c: '#ffab6b', mk: 'paw', ic: 'swap' }, 11: { n: 'Switch', t: 'act', a: 'SWITCH', c: '#ffab6b', mk: 'leap', ic: 'swap' },
   12: { n: 'Grumble', t: 'amber', mk: 'storm' },
 };
 export const MAGIC = {
@@ -128,6 +128,14 @@ const skyDots = seed => { let s = seed * 9301 + 49297, o = ''; const r = () => (
 const corner = (v, col = '#fff') => { const t = v < 0 ? '−' + (-v) : String(v); const fs = t.length > 1 ? 40 : 46;
   return `<text x="16" y="50" font-family="Fredoka" font-weight="700" font-size="${fs}" fill="${col}" stroke="#2b1f5c" stroke-width="5" paint-order="stroke" letter-spacing="-1">${t}</text>`; };
 
+// Symbol oben rechts auf Aktionskarten, damit man die Aktion ohne Englisch versteht: Auge = ansehen, Auge mit Pfeil = beim anderen ansehen, Pfeile = tauschen
+const EYE = '<path d="M-11 0 Q0 -9.5 11 0 Q0 9.5 -11 0Z" fill="#fff"/><circle r="4.4" fill="#1d1648"/><circle cx="1.4" cy="-1.4" r="1.4" fill="#fff"/>';
+function actIcon(ic, col) {
+  const inner = ic === 'eye' ? EYE
+    : ic === 'sneak' ? `<g transform="translate(-3 0) scale(.85)">${EYE}</g><path d="M8 -6 L14 0 L8 6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+    : '<path d="M-9 -3 A9 9 0 0 1 8 -5" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M4 -9 L9 -4.5 L3 -1.5" fill="#fff"/><path d="M9 3 A9 9 0 0 1 -8 5" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M-4 9 L-9 4.5 L-3 1.5" fill="#fff"/>';
+  return `<g transform="translate(170 32)"><circle r="17" fill="${col}" stroke="#1d1648" stroke-width="3"/><g transform="scale(1.05)" stroke-width="0">${inner}</g></g>`;
+}
 export function face(v) {
   const i = INFO[v] || INFO[12], bg = BG[i.t];
   const hill = `<path d="M0 250 Q60 228 110 244 T200 236 V300 H0Z" fill="#2b1f5c" opacity=".35"/>`;
@@ -136,7 +144,7 @@ export function face(v) {
     const k = U();
     label = `<defs><path id="${k}" d="M30 258 Q100 228 170 258"/></defs>
       <text font-family="Fredoka" font-weight="700" font-size="${i.a.length > 7 ? 18 : 24}" fill="${i.c}" stroke="#1d1648" stroke-width="5" paint-order="stroke" letter-spacing="1"><textPath href="#${k}" startOffset="50%" text-anchor="middle">${i.a}!</textPath></text>
-`;
+` + actIcon(i.ic, i.c);
   }
   const glow = v === 0 ? `<circle cx="100" cy="150" r="90" fill="#ff9ecf" opacity=".18"/>` : '';
   return frame(bg, skyDots(v + 7) + glow + motif(i.mk) + hill + label + corner(v, i.t === 'act' ? i.c : v < 1 ? '#ffe27a' : '#fff'), { gold: v === 0 });
