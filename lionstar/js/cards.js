@@ -165,26 +165,101 @@ export function magic(key) {
     <text x="20" y="40" font-family="Fredoka" font-weight="700" font-size="22" fill="#ffe27a">✦</text>`, { holo: true });
 }
 
-export function back() {
-  const g = U();
-  // Sternbild Löwe (vereinfacht)
-  const P = [[58, 92], [72, 78], [92, 80], [100, 98], [86, 112], [96, 150], [138, 166], [150, 206], [118, 210], [96, 150]];
-  const lines = P.map((p, i) => i ? `L${p[0]} ${p[1]}` : `M${p[0]} ${p[1]}`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs><radialGradient id="${g}" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#4a3aa8"/><stop offset="1" stop-color="#17123f"/></radialGradient></defs>
-  <rect width="200" height="300" rx="20" fill="#fffaf2"/><rect x="6" y="6" width="188" height="288" rx="16" fill="url(#${g})"/>
-  <rect x="14" y="14" width="172" height="272" rx="12" fill="none" stroke="#ffe27a" stroke-width="1.5" opacity=".55"/>
-  ${skyDots(3)}<circle cx="100" cy="150" r="78" fill="none" stroke="#ffe27a" stroke-width="1.2" opacity=".4"/>
-  <path d="${lines}" stroke="#ffe9a6" stroke-width="1.8" fill="none" opacity=".75"/>${P.map(([x, y]) => star(x, y, 5.5, '#fff6c8')).join('')}
-  ${shoot(170, 40, 50, 35, 4)}</svg>`;
+// ---------- Rückseiten: hell = Opal (königlich) / Sternschnuppen-Regen, dunkel = Sternbild Löwe / Polarlicht ----------
+// Punktsymmetrisch wie echte Spielkarten, Perlmuttrahmen mit Goldkante, detailreiche Medaillons ohne Gesicht.
+function brng(s) { return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+const twinkle4 = (x, y, s, c, o = 1) => `<path d="M${x} ${y - s} Q${x + s * .16} ${y - s * .16} ${x + s} ${y} Q${x + s * .16} ${y + s * .16} ${x} ${y + s} Q${x - s * .16} ${y + s * .16} ${x - s} ${y} Q${x - s * .16} ${y - s * .16} ${x} ${y - s}Z" fill="${c}" opacity="${o}"/>`;
+const rot180 = g => `${g}<g transform="rotate(180 100 150)">${g}</g>`;
+const starfield = (r, n, y0, y1, col = '#fff') => Array.from({ length: n }, () => `<circle cx="${(8 + r() * 184).toFixed(1)}" cy="${(y0 + r() * (y1 - y0)).toFixed(1)}" r="${(.35 + r() * r() * 1.5).toFixed(2)}" fill="${col}" opacity="${(.35 + r() * .65).toFixed(2)}"/>`).join('');
+// Goldene Eck-Ornamente (Ranke mit Punkt) für alle vier Ecken
+const cornerOrn = (col) => { const one = `<path d="M18 40 Q18 18 40 18 M24 46 Q24 24 46 24" stroke="${col}" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M40 18 q6 -3 9 2 q-5 3 -9 -2Z M18 40 q-3 6 2 9 q3 -5 -2 -9Z" fill="${col}"/><circle cx="26" cy="26" r="2.2" fill="${col}"/>`;
+  return one + `<g transform="translate(200 0) scale(-1 1)">${one}</g><g transform="translate(0 300) scale(1 -1)">${one}</g><g transform="translate(200 300) scale(-1 -1)">${one}</g>`; };
+const LEO_P = [[46, 118], [62, 96], [82, 102], [92, 80], [80, 58], [62, 54], [100, 126], [140, 118], [160, 140], [150, 96]];
+const LEO_L = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [6, 7], [7, 8], [7, 9], [9, 3]];
+function backFrame(g, inner, gold = '#e8c46a') {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs><linearGradient id="${g}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf8"/><stop offset=".45" stop-color="#f3e6ff"/><stop offset=".7" stop-color="#e6f6ff"/><stop offset="1" stop-color="#fff3dc"/></linearGradient>
+  <clipPath id="${g}c"><rect x="7" y="7" width="186" height="286" rx="14"/></clipPath></defs>
+  <rect width="200" height="300" rx="20" fill="url(#${g}f)"/><g clip-path="url(#${g}c)">${inner}</g>
+  <rect x="7" y="7" width="186" height="286" rx="14" fill="none" stroke="${gold}" stroke-width="1.6"/>
+  <rect x="12.5" y="12.5" width="175" height="275" rx="10" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1"/>${cornerOrn(gold)}</svg>`;
+}
+export const BACKS = ['opal', 'rain', 'leo', 'aurora'];
+export function back(style = 0) {
+  const g = U(), r = brng(17 + style * 101);
+  if (style === 0) { // Opal, königlich: schillernde Facetten, goldenes Krönchen-Medaillon
+    const cols = ['#ffb3d9', '#c9b6ff', '#a8e0ff', '#a8f0d4', '#ffe3a0', '#f0c2ff', '#ffc8a8'];
+    let tri = '';
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 9; x++) { const X = x * 26 - 20, Y = y * 30 + 4, o = (y % 2) * 13, c1 = cols[r() * 7 | 0], c2 = cols[r() * 7 | 0];
+      tri += `<path d="M${X + o} ${Y} L${X + o + 26} ${Y} L${X + o + 13} ${Y + 30}Z" fill="${c1}" opacity="${(.5 + r() * .5).toFixed(2)}"/><path d="M${X + o + 13} ${Y + 30} L${X + o + 26} ${Y} L${X + o + 39} ${Y + 30}Z" fill="${c2}" opacity="${(.5 + r() * .5).toFixed(2)}"/>`; }
+    const spark = Array.from({ length: 7 }, () => twinkle4(20 + r() * 160, 18 + r() * 120, 2 + r() * 3.5, '#fff', .9)).join('');
+    const jewels = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<circle cx="${(100 + 50 * Math.cos(a)).toFixed(1)}" cy="${(150 + 50 * Math.sin(a)).toFixed(1)}" r="${i % 3 ? 2.2 : 3.4}" fill="${i % 3 ? '#fff' : ['#ff9ecf', '#9fd2ff', '#b9a3ff', '#8fe3c0'][i / 3]}" stroke="#d9a74a" stroke-width=".8"/>`; }).join('');
+    return backFrame(g, `<defs><linearGradient id="${g}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe0f0"/><stop offset=".5" stop-color="#d9ecff"/><stop offset="1" stop-color="#fff2c8"/></linearGradient>
+      <linearGradient id="${g}h" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#8a6fd0" stop-opacity=".2"/></linearGradient>
+      <linearGradient id="${g}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#e0a94a"/><stop offset="1" stop-color="#fff1b8"/></linearGradient>
+      <radialGradient id="${g}m" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f6eeff"/><stop offset="1" stop-color="#e2d4ff"/></radialGradient><clipPath id="${g}t"><rect width="200" height="150"/></clipPath></defs>
+      <rect width="200" height="300" fill="url(#${g}s)"/>${rot180(`<g clip-path="url(#${g}t)">${tri}</g>${spark}`)}<rect width="200" height="300" fill="url(#${g}h)"/>
+      <path d="M100 74 L170 150 L100 226 L30 150Z" fill="none" stroke="url(#${g}g)" stroke-width="2.2"/><path d="M100 84 L160 150 L100 216 L40 150Z" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="2 3"/>
+      <circle cx="100" cy="150" r="56" fill="url(#${g}m)" stroke="url(#${g}g)" stroke-width="4"/>${jewels}
+      <circle cx="100" cy="150" r="40" fill="none" stroke="#c9b6ff" stroke-width="1" stroke-dasharray="1 3"/>
+      <path d="M100 118 L107 140 L130 150 L107 160 L100 182 L93 160 L70 150 L93 140Z" fill="url(#${g}g)" stroke="#b98a2e" stroke-width=".8"/>
+      <path d="M100 128 L104 146 L120 150 L104 154 L100 172 L96 154 L80 150 L96 146Z" fill="#fffaf0"/>
+      <path d="M80 102 L84 86 L92 96 L100 80 L108 96 L116 86 L120 102Z" fill="url(#${g}g)" stroke="#b98a2e" stroke-width=".8"/><circle cx="100" cy="80" r="2.6" fill="#ff9ecf"/><circle cx="84" cy="86" r="2" fill="#9fd2ff"/><circle cx="116" cy="86" r="2" fill="#9fd2ff"/>
+      <g transform="rotate(180 100 150)"><path d="M80 102 L84 86 L92 96 L100 80 L108 96 L116 86 L120 102Z" fill="url(#${g}g)" stroke="#b98a2e" stroke-width=".8"/><circle cx="100" cy="80" r="2.6" fill="#ff9ecf"/></g>
+      ${twinkle4(100, 150, 6, '#fff')}`);
+  }
+  if (style === 1) { // Sternschnuppen-Regen: Lavendel-Rosa, viele Schnuppen mit Schweif, großer Stern im Goldring
+    let sh = '';
+    for (let i = 0; i < 15; i++) { const x = 30 + r() * 170, y = 10 + r() * 125, L = 22 + r() * 34, w = 1.2 + r() * 1.8;
+      sh += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(-L).toFixed(1)} ${(-L * .55).toFixed(1)}" stroke="url(#${g}t)" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>${twinkle4(x, y, 2.2 + w * 1.3, '#fff')}`; }
+    const ring = Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8; return twinkle4(100 + 58 * Math.cos(a), 150 + 58 * Math.sin(a), i % 2 ? 2.4 : 4, i % 2 ? '#fff' : '#ffe7a0'); }).join('');
+    return backFrame(g, `<defs><linearGradient id="${g}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9b8ff"/><stop offset=".5" stop-color="#f3c8ef"/><stop offset="1" stop-color="#ffd8c4"/></linearGradient>
+      <linearGradient id="${g}t" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#ffe7f6" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="${g}g"><stop offset="0" stop-color="#fff6d6"/><stop offset=".55" stop-color="#ffe0f2" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${g}o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#e0a94a"/><stop offset="1" stop-color="#fff1b8"/></linearGradient></defs>
+      <rect width="200" height="300" fill="url(#${g}s)"/>${rot180(sh + starfield(r, 30, 14, 146))}<circle cx="100" cy="150" r="76" fill="url(#${g}g)"/>
+      ${['#ff9ab0', '#ffc28a', '#ffe98a', '#a8e6a0', '#9fd2ff', '#b7a3ff'].map((c, i) => `<circle cx="100" cy="150" r="${50 - i * 2.2}" fill="none" stroke="${c}" stroke-width="2.2" opacity=".85"/>`).join('')}
+      <circle cx="100" cy="150" r="58" fill="none" stroke="url(#${g}o)" stroke-width="2.5"/>${ring}
+      <circle cx="100" cy="150" r="36" fill="#fffaf4" opacity=".9"/>
+      <path d="M100 106 L109 141 L144 150 L109 159 L100 194 L91 159 L56 150 L91 141Z" fill="url(#${g}o)"/><path d="M100 120 L105 145 L130 150 L105 155 L100 180 L95 155 L70 150 L95 145Z" fill="#fff"/>${twinkle4(100, 150, 5, '#ffe7a0')}`);
+  }
+  if (style === 2) { // Sternbild Löwe: Nachthimmel, Milchstraße, goldener Tierkreisring, leuchtende Sterne
+    const ticks = Array.from({ length: 72 }, (_, i) => { const a = i * Math.PI / 36, l = i % 6 ? 3 : 7; return `<line x1="${(100 + 84 * Math.cos(a)).toFixed(1)}" y1="${(150 + 84 * Math.sin(a)).toFixed(1)}" x2="${(100 + (84 - l) * Math.cos(a)).toFixed(1)}" y2="${(150 + (84 - l) * Math.sin(a)).toFixed(1)}"/>`; }).join('');
+    const P = LEO_P.map(([x, y]) => [x, y + 42]);
+    return backFrame(g, `<defs><radialGradient id="${g}s" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#3f2f9a"/><stop offset=".6" stop-color="#211a66"/><stop offset="1" stop-color="#120e3c"/></radialGradient>
+      <linearGradient id="${g}w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9a3ff" stop-opacity="0"/><stop offset=".5" stop-color="#e6d8ff" stop-opacity=".16"/><stop offset="1" stop-color="#ffb3d9" stop-opacity="0"/></linearGradient>
+      <radialGradient id="${g}st"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff2c4"/><stop offset="1" stop-color="#fff2c4" stop-opacity="0"/></radialGradient></defs>
+      <rect width="200" height="300" fill="url(#${g}s)"/><path d="M-20 260 Q60 170 120 120 T230 20 L230 60 Q150 120 110 170 T-20 300Z" fill="url(#${g}w)"/>
+      ${starfield(r, 120, 10, 290)}${starfield(r, 18, 10, 290, '#ffe7a0')}
+      <g stroke="#e8c46a" stroke-width=".8" opacity=".75">${ticks}</g><circle cx="100" cy="150" r="84" fill="none" stroke="#e8c46a" stroke-width="1.2" opacity=".8"/><circle cx="100" cy="150" r="90" fill="none" stroke="#e8c46a" stroke-width=".6" stroke-dasharray="1 3" opacity=".7"/>
+      <g stroke="#ffe7a0" stroke-width="1.3" opacity=".85" stroke-linecap="round">${LEO_L.map(([a, b]) => `<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}"/>`).join('')}</g>
+      ${P.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 2 ? 9 : i === 8 ? 7 : 5}" fill="url(#${g}st)"/>${twinkle4(x, y, i === 2 ? 6 : 3.6, '#fff')}`).join('')}
+      ${twinkle4(30, 40, 4, '#ffe7a0')}${twinkle4(170, 262, 4, '#ffe7a0')}${twinkle4(168, 44, 2.6, '#fff')}${twinkle4(32, 258, 2.6, '#fff')}`, '#e8c46a');
+  }
+  // style 3: Polarlicht über gespiegelten Bergen, Sterne, Lichtvorhänge in Mint, Rosa und Violett
+  const curtain = (x0, col, h, o) => { let d = ''; for (let i = 0; i < 14; i++) { const x = x0 + i * 6 + Math.sin(i * .9 + x0) * 6, y = 22 + Math.sin(i * .6 + x0 * .1) * 12; d += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="5" height="${(h * (.6 + r() * .4)).toFixed(1)}" rx="2.5" fill="url(#${col})" opacity="${(o * (.5 + r() * .5)).toFixed(2)}"/>`; } return d; };
+  const mt = (base, h, n, fill, snow) => { const pts = []; let d = `M-6 ${base}`; for (let i = 0; i <= n; i++) { const x = -6 + i * 212 / n, y = base - h * (.35 + .65 * r()); pts.push([x, y]); d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; } return `<path d="${d} L206 ${base}Z" fill="${fill}" stroke="${snow}" stroke-width=".9" stroke-linejoin="round"/>`; };
+  return backFrame(g, `<defs><linearGradient id="${g}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141046"/><stop offset=".5" stop-color="#2f2a86"/><stop offset="1" stop-color="#141046"/></linearGradient>
+    <linearGradient id="${g}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ff0c4" stop-opacity="0"/><stop offset=".3" stop-color="#8ff0c4"/><stop offset="1" stop-color="#8ff0c4" stop-opacity="0"/></linearGradient>
+    <linearGradient id="${g}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9ecf" stop-opacity="0"/><stop offset=".4" stop-color="#ff9ecf"/><stop offset="1" stop-color="#ff9ecf" stop-opacity="0"/></linearGradient>
+    <linearGradient id="${g}c2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9a3ff" stop-opacity="0"/><stop offset=".4" stop-color="#c9b6ff"/><stop offset="1" stop-color="#b9a3ff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="${g}m"><stop offset="0" stop-color="#fffbe8"/><stop offset=".6" stop-color="#fff0c4"/><stop offset="1" stop-color="#e8c46a"/></radialGradient><clipPath id="${g}t"><rect width="200" height="150"/></clipPath></defs>
+    <rect width="200" height="300" fill="url(#${g}s)"/>
+    ${rot180(`<g clip-path="url(#${g}t)">${starfield(r, 45, 10, 140)}${curtain(-10, `${g}a`, 90, .55)}${curtain(70, `${g}b`, 70, .4)}${curtain(120, `${g}c2`, 85, .45)}${mt(150, 44, 9, '#4a3fa0', '#c9b6ff')}${mt(150, 24, 7, '#2a2472', '#8ff0c4')}</g>`)}
+    <rect y="148" width="200" height="4" fill="#8ff0c4" opacity=".55"/>
+    <circle cx="100" cy="150" r="30" fill="#1d1858" stroke="#8ff0c4" stroke-width="2"/><circle cx="100" cy="150" r="22" fill="url(#${g}m)"/><circle cx="108" cy="144" r="17" fill="#1d1858" opacity=".0"/>
+    <circle cx="100" cy="150" r="36" fill="none" stroke="#ff9ecf" stroke-width=".8" stroke-dasharray="2 4"/>
+    ${Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return twinkle4(100 + 44 * Math.cos(a), 150 + 44 * Math.sin(a), i % 2 ? 2.4 : 4, i % 2 ? '#fff' : '#8ff0c4'); }).join('')}`, '#9fe8d0');
 }
 
 // Karte als Inline-SVG (damit die Schrift der Seite greift). Jede Einfügung bekommt eigene IDs.
 const cache = new Map();
-let inst = 0;
+let inst = 0, backStyle = 0;
+// Rückseite: hell 0/1, dunkel 2/3, wechselt jede Runde
+export function setBackStyle(i) { backStyle = i; }
 export function cardMarkup(c) {
-  const key = !c || (c.v === undefined && !c.m) ? 'b' : c.m ? 'm' + c.m : 'v' + c.v;
+  const key = !c || (c.v === undefined && !c.m) ? 'b' + backStyle : c.m ? 'm' + c.m : 'v' + c.v;
   let t = cache.get(key);
-  if (!t) { t = key === 'b' ? back() : c.m ? magic(c.m) : face(c.v); cache.set(key, t); }
+  if (!t) { t = key[0] === 'b' ? back(backStyle) : c.m ? magic(c.m) : face(c.v); cache.set(key, t); }
   const n = (inst++).toString(36);
   return t.replace('<svg ', '<svg class="art" aria-hidden="true" ').replace(/(id="|url\(#|href="#)(q[0-9a-z]+)/g, (m, a, id) => a + id + '_' + n);
 }

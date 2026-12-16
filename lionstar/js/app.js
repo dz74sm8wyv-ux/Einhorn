@@ -2,7 +2,9 @@ import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=4';
 import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=4';
 import { initAmbient } from './ambient.js?v=4';
 import { initLandscape } from './landscape.js?v=4';
-import { cardMarkup, cardName, lionHead } from './cards.js?v=4';
+import { cardMarkup, cardName, lionHead, setBackStyle } from './cards.js?v=4';
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+darkMQ.addEventListener?.('change', () => { if (typeof render === 'function' && view) render(); });
 import { T, getLang, setLang, LANGS } from './i18n.js?v=4';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
@@ -732,6 +734,8 @@ function render() {
   if (renderHeld) { renderPending = true; return; } // während Wischen/Ziehen nicht neu zeichnen
   const v = view;
   if (!v) return;
+  // Rückseite: hell Opal/Sternschnuppen, dunkel Sternbild/Polarlicht – wechselt jede Runde, für alle gleich
+  setBackStyle((darkMQ.matches ? 2 : 0) + ((v.round || 1) - 1) % 2);
   const me = v.players[v.me];
   const myTurn = v.turn === v.me;
   const n = v.players.length;
