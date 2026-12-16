@@ -18,7 +18,7 @@ const names = ['Anna', 'Ben', 'Cleo', 'Dora', 'Emil'].slice(0, N);
 const pages = [], errors = [], warn = []; let warnN = 0;
 for (const n of names) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: MOTION ? 'no-preference' : 'reduce' });
-  await ctx.addInitScript(l => { window.TS_BROKERS = ['ws://127.0.0.1:9001', 'ws://127.0.0.1:9002']; localStorage.setItem('ls-lang', l); }, process.env.UILANG || 'de');
+  await ctx.addInitScript(l => { window.TS_BROKERS = ['ws://127.0.0.1:9001', 'ws://127.0.0.1:9002']; localStorage.setItem('ls-lang', l); sessionStorage.setItem('ls-intro', '1'); }, process.env.UILANG || 'de');
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(`${n} PAGEERROR ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errors.push(`${n} console ${m.text()}`); });
@@ -42,13 +42,15 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS
 
 // ---------- Lobby ----------
 await h.goto(URL);
-await h.click(`[data-mode="${MODE}"]`);
-await h.fill('#nm', names[0]); await h.click('#create');
+await h.fill('#nm', names[0]); await h.click('#p-fr');
+await h.click(`[data-fmode="${MODE}"]`); await h.click('#create');
 await h.waitForFunction(() => /^[A-Z0-9]{5}$/.test(document.querySelector('.code')?.textContent || ''), null, { timeout: 20000 });
 const code = await h.textContent('.code');
 if (MODE !== 'easy') await h.click(`[data-nights="${NIGHTS}"]`);
-for (const p of pages.slice(1)) { await p.goto(URL + '?r=' + code); await p.fill('#nm', p.nm); await p.fill('#code', code); await p.click('#join'); }
-await h.waitForFunction(n => document.querySelectorAll('.plist li').length === n, N, { timeout: 30000 });
+for (const p of pages.slice(1)) { await p.goto(URL + '?r=' + code); await p.fill('#nm', p.nm); await p.click('#joinpre'); }
+const BOTS = (process.env.BOTS || '').split(',').filter(Boolean);
+for (const b of BOTS) await h.click(`[data-addbot="${b}"]`);
+await h.waitForFunction(n => document.querySelectorAll('.plist li').length === n, N + BOTS.length, { timeout: 30000 });
 await pages[1].waitForSelector(`.lmode:has-text("${(process.env.UILANG === 'en' ? { easy: 'Easy', normal: 'Normal', adv: 'Advanced' } : { easy: 'Einfach', normal: 'Normal', adv: 'Advanced' })[MODE]}")`, { timeout: 10000 });
 await shot(h, '01-lobby');
 await h.click('#start');

@@ -1,11 +1,14 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=5';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=5';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=5';
-import { initLandscape } from './landscape.js?v=5';
-import { cardMarkup, cardName, lionHead, setBackStyle } from './cards.js?v=5';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=6';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=6';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=6';
+import { initLandscape } from './landscape.js?v=6';
+import { cardMarkup, cardName, lionHead, setBackStyle } from './cards.js?v=6';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 darkMQ.addEventListener?.('change', () => { if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=5';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=6';
+import { MATCH_URL } from './config.js?v=6';
+import { BUILD } from './net.js?v=6';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=6';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 const BASE_URL = location.origin + location.pathname;
@@ -91,7 +94,7 @@ const mottoOf = pr => pr?.motto ? `<span class="motto">„${esc(pr.motto)}“</s
 const petBadge = pr => { const p = PETS[pr?.pet | 0]; return p ? `<span class="pbadge" title="${esc(pr.petName || '')}">${petIcon(p)}</span>` : ''; };
 const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate${dot === false ? ' offl' : ''}">
   <span class="pav">${avOf(pr)}${petBadge(pr)}${dot !== undefined ? `<i class="pdot ${dot ? 'on' : ''}"></i>` : ''}</span>
-  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? `<em>${T('du')}</em>` : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${dot !== undefined ? `<span class="onl ${dot ? 'on' : 'off'}">${dot ? T('online') : T('offline')}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}${T('mit {n}', { n: esc(pr.petName) })}` : ''}</span>` : ''}</span>
+  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? `<em>${T('du')}</em>` : ''}${pr?.bot ? `<span class="botl">🤖 ${T(LEVEL_NAME[pr.bot] || 'Bot')}</span>` : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${dot !== undefined && !pr?.bot ? `<span class="onl ${dot ? 'on' : 'off'}">${dot ? T('online') : T('offline')}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}${T('mit {n}', { n: esc(pr.petName) })}` : ''}</span>` : ''}</span>
   ${pts !== undefined ? `<span class="ppts">${pts}</span>` : ''}</span>`;
 const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}${petOf(v.profs?.[pi])}`;
 // Voreinstellungen für bestimmte Mitspieler (Namen nur als Prüfsumme gespeichert); jeder kann sie danach ändern
@@ -216,27 +219,28 @@ function home(prefillCode = '') {
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar wählen')}">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="${T('z. B. Flo')}" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">${pstat(prof)}</div>
       ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
+      <button class="badges" id="bdg" aria-label="${T('Abzeichen')}">${badgeRow(prof)}</button>
       <button class="sec small" id="pedit">✏️ ${T('Avatar, Begleiter und Spruch')}</button></div>
-    <div class="modes">${modeCards(mode)}</div>
-    <div class="panel"><button id="create" class="go">${T('Raum erstellen · {m}', { m: md(mode).name })}</button></div>
-    <div class="panel"><label class="muted" for="code">${T('Raumcode')}</label>
-      <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(prefillCode)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">${T('Beitreten')}</button></div></div>
+    ${dailyHTML()}
+    <div class="play">
+      <button class="pbig bot" id="p-bot"><span class="pi">🤖</span><b>${T('Gegen Bots')}</b><small>${T('sofort, auch ohne Internet')}</small></button>
+      <button class="pbig fr" id="p-fr"><span class="pi">👫</span><b>${T('Mit Freunden')}</b><small>${T('Raum erstellen oder beitreten')}</small></button>
+      <button class="pbig on" id="p-on"><span class="pi">🌍</span><b>${T('Online')}</b><small>${T('gegen Spieler aus aller Welt')}</small></button>
+    </div>
+    ${prefillCode ? `<div class="panel"><div class="muted">${T('Einladung in Raum {c}', { c: '<b>' + esc(prefillCode) + '</b>' })}</div><button id="joinpre" class="go">${T('Beitreten')}</button></div>` : ''}
     ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>` : ''}
     ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button></div>` : ''}
-    <button id="rules" class="sec">${T('Spielregeln')}</button>
+    <div class="row two"><button id="tut" class="sec">🎓 ${T('In 60 Sekunden lernen')}</button><button id="rules" class="sec">${T('Spielregeln')}</button></div>
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
     ${bigBtn()}
     ${ecoBtn()}
+    ${audioBtns()}
     <div class="muted" style="text-align:center">${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>
   </div>`;
   $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); reHome(); });
   $app.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); reHome(); });
   $app.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); reHome(); });
-  $app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
-    localStorage.setItem('ls-mode', b.dataset.mode);
-    $app.querySelectorAll('[data-mode]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-    document.getElementById('create').textContent = T('Raum erstellen · {m}', { m: md(b.dataset.mode).name });
-  });
+  bindAudio($app, () => reHome());
   const getName = () => {
     const n = document.getElementById('nm').value.trim();
     if (!n) { toast(T('Bitte gib deinen Namen ein.')); return null; }
@@ -271,16 +275,132 @@ function home(prefillCode = '') {
     const st = document.querySelector('.pstat'); if (st) st.innerHTML = pstat(p);
     document.querySelector('.pmotto')?.remove(); if (p.motto) st?.insertAdjacentHTML('afterend', `<div class="pmotto">${mottoOf(p)}</div>`);
   };
-  document.getElementById('create').onclick = async () => { const n = getName(); if (!n) return; await applyPreset(n); startHost({ name: n, prof: getProf(), opts: { mode: getMode(), nights: +(localStorage.getItem('ls-nights') || 5) } }); };
-  document.getElementById('join').onclick = async () => {
-    const n = getName(); if (!n) return; await applyPreset(n);
-    const code = document.getElementById('code').value.trim().toUpperCase();
-    if (!CODE_RE.test(code)) return toast(T('Ungültiger Code: 5 Zeichen, nur Buchstaben und Ziffern 2–9 (ohne I, L, O).'));
-    startClient(code, n);
-  };
+  const nameOr = async () => { const n = getName(); if (n) await applyPreset(n); return n; };
+  document.getElementById('p-bot').onclick = async () => { const n = await nameOr(); if (n) botDialog(n); };
+  document.getElementById('p-fr').onclick = async () => { const n = await nameOr(); if (n) friendsDialog(n, prefillCode); };
+  document.getElementById('p-on').onclick = async () => { const n = await nameOr(); if (n) onlineDialog(n); };
+  document.getElementById('joinpre')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startClient(prefillCode, n); });
+  document.getElementById('tut').onclick = () => tutorial(openModal, closeModal, cardHTML, ok => { if (ok) toast(T('Super! Probier es jetzt gegen einen Bot. 🤖')); });
+  document.getElementById('bdg').onclick = () => showBadges();
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: getProf() }));
   document.getElementById('rejoin')?.addEventListener('click', () => { const n = getName(); if (n) startClient(last.code, n); });
   document.getElementById('rules').onclick = () => showRules();
+}
+
+// ---------- Spielen: Bots / Freunde / Online ----------
+const LEVEL_NAME = { cub: 'Junges', lioness: 'Löwin', king: 'König' };
+const LEVEL_WHO = { cub: 'verspielt, macht Fehler', lioness: 'merkt sich ihre Karten', king: 'zählt Karten, brüllt im richtigen Moment' };
+function botDialog(name) {
+  let n = +(localStorage.getItem('ls-botn') || 1), lv = localStorage.getItem('ls-botlv') || 'lioness', mode = getMode();
+  const draw = () => {
+    openModal(`<h2>🤖 ${T('Gegen Bots')}</h2>
+      <h3>${T('Wie viele Bots?')}</h3><div class="row seg">${[1, 2, 3, 4].map(k => `<button class="sec ${k === n ? 'on' : ''}" data-bn="${k}">${k}</button>`).join('')}</div>
+      <h3>${T('Wie stark?')}</h3><div class="lvls">${[...Object.keys(LEVEL_NAME), 'mix'].map(k => `<button class="sec lvl ${k === lv ? 'on' : ''}" data-lv="${k}"><b>${k === 'mix' ? '🎲 ' + T('Gemischt') : { cub: '🐾 ', lioness: '🦁 ', king: '👑 ' }[k] + T(LEVEL_NAME[k])}</b><small>${k === 'mix' ? T('Junges, Löwin und König') : T(LEVEL_WHO[k])}</small></button>`).join('')}</div>
+      <h3>${T('Spielart')}</h3><div class="modes small">${modeCards(mode, 'data-bmode')}</div>
+      <div class="row"><button class="sec" data-m="close">${T('Zurück')}</button><button id="bgo" class="go">▶ ${T('Los geht’s!')}</button></div>`);
+    $modal.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { n = +b.dataset.bn; draw(); });
+    $modal.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv = b.dataset.lv; draw(); });
+    $modal.querySelectorAll('[data-bmode]').forEach(b => b.onclick = () => { mode = b.dataset.bmode; draw(); });
+    document.getElementById('bgo').onclick = async () => {
+      localStorage.setItem('ls-botn', n); localStorage.setItem('ls-botlv', lv); localStorage.setItem('ls-mode', mode);
+      closeModal();
+      startHost({ name, prof: getProf(), opts: { mode, nights: +(localStorage.getItem('ls-nights') || 5), local: true } });
+      await net.ready;
+      const L = ['cub', 'lioness', 'king'];
+      for (let i = 0; i < n; i++) net.addBot(lv === 'mix' ? L[(i + 1) % 3] : lv);
+      net.start();
+    };
+  };
+  draw();
+}
+function friendsDialog(name, code = '') {
+  let mode = getMode();
+  const draw = () => {
+    openModal(`<h2>👫 ${T('Mit Freunden')}</h2>
+      <h3>${T('Neuen Raum erstellen')}</h3><div class="modes small">${modeCards(mode, 'data-fmode')}</div>
+      <button id="create" class="go">${T('Raum erstellen · {m}', { m: md(mode).name })}</button>
+      <h3>${T('Oder mit Code beitreten')}</h3>
+      <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(code)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">${T('Beitreten')}</button></div>
+      <button class="sec" data-m="close">${T('Zurück')}</button>`);
+    $modal.querySelectorAll('[data-fmode]').forEach(b => b.onclick = () => { code = document.getElementById('code').value; mode = b.dataset.fmode; draw(); });
+    document.getElementById('create').onclick = () => { localStorage.setItem('ls-mode', mode); closeModal(); startHost({ name, prof: getProf(), opts: { mode, nights: +(localStorage.getItem('ls-nights') || 5) } }); };
+    document.getElementById('join').onclick = () => {
+      const c = document.getElementById('code').value.trim().toUpperCase();
+      if (!CODE_RE.test(c)) return toast(T('Ungültiger Code: 5 Zeichen, nur Buchstaben und Ziffern 2–9 (ohne I, L, O).'));
+      closeModal(); startClient(c, name);
+    };
+  };
+  draw();
+}
+function onlineDialog(name) {
+  if (!MATCH_URL) {
+    openModal(`<h2>🌍 ${T('Online')}</h2><p>${T('Bald kannst du hier mit einem Tipp gegen Spieler aus aller Welt antreten. Der Server dafür wird gerade eingerichtet.')}</p>
+      <p class="muted">${T('Bis dahin: Spiel gegen Bots oder lade Freunde mit einem Code ein.')}</p>
+      <div class="row"><button class="sec" data-m="close">${T('Zurück')}</button><button id="obot" class="go">🤖 ${T('Gegen Bots')}</button></div>`);
+    document.getElementById('obot').onclick = () => botDialog(name);
+    return;
+  }
+  let mode = getMode(), size = 2;
+  const draw = () => {
+    openModal(`<h2>🌍 ${T('Online')}</h2>
+      <h3>${T('Wie viele am Tisch?')}</h3><div class="row seg">${[2, 3, 4].map(k => `<button class="sec ${k === size ? 'on' : ''}" data-os="${k}">${k}</button>`).join('')}</div>
+      <h3>${T('Spielart')}</h3><div class="modes small">${modeCards(mode, 'data-omode')}</div>
+      <div class="row"><button class="sec" data-m="close">${T('Zurück')}</button><button id="ogo" class="go">🔎 ${T('Mitspieler suchen')}</button></div>`);
+    $modal.querySelectorAll('[data-os]').forEach(b => b.onclick = () => { size = +b.dataset.os; draw(); });
+    $modal.querySelectorAll('[data-omode]').forEach(b => b.onclick = () => { mode = b.dataset.omode; draw(); });
+    document.getElementById('ogo').onclick = () => quickMatch(name, mode, size);
+  };
+  draw();
+}
+// Schnelles Spiel: Warteschlange beim Matchmaking-Server, dann gemeinsamer Raumcode
+function quickMatch(name, mode, size) {
+  let ws, done = false, t0 = Date.now(), timer;
+  const stop = () => { done = true; clearInterval(timer); try { ws?.close(); } catch {} };
+  const show = (have, need) => {
+    const sec = Math.round((Date.now() - t0) / 1000);
+    openModal(`<h2>🔎 ${T('Suche Mitspieler …')}</h2><div class="mwait"><div class="mlion">${lionSVG('wink', 1.3)}</div><b>${have} / ${need}</b><small>${T('{s} Sekunden', { s: sec })}</small></div>
+      ${sec >= 20 ? `<p class="muted">${T('Gerade sind wenige online. Möchtest du so lange gegen Bots spielen?')}</p>` : ''}
+      <div class="row"><button class="sec" id="mcancel">${T('Abbrechen')}</button>${sec >= 20 ? `<button id="mbots" class="go">🤖 ${T('Mit Bots spielen')}</button>` : ''}</div>`, 'match');
+    document.getElementById('mcancel').onclick = () => { stop(); closeModal(); };
+    document.getElementById('mbots')?.addEventListener('click', () => { stop(); closeModal(); localStorage.setItem('ls-botn', size - 1); botDialog(name); });
+  };
+  let have = 1;
+  try { ws = new WebSocket(`${MATCH_URL}?mode=${mode}&size=${size}&v=${encodeURIComponent(BUILD)}&name=${encodeURIComponent(name)}`); }
+  catch { return toast(T('Der Online-Server ist gerade nicht erreichbar.')); }
+  show(have, size);
+  timer = setInterval(() => { if (modalKind === 'match') show(have, size); else stop(); }, 1000);
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.k === 'wait') { have = m.have; if (modalKind === 'match') show(have, size); }
+    if (m.k === 'match' && typeof m.code === 'string' && CODE_RE.test(m.code)) {
+      stop(); closeModal(); sfx('star');
+      if (m.host) {
+        startHost({ name, prof: getProf(), code: m.code, opts: { mode, nights: 5 }, autoStart: size });
+      } else setTimeout(() => startClient(m.code, name), 1500);
+    }
+  };
+  ws.onerror = () => { if (!done) { stop(); closeModal(); toast(T('Der Online-Server ist gerade nicht erreichbar.')); } };
+}
+// ---------- Abzeichen, Tagesaufgabe, Klänge ----------
+const badgeRow = p => { const e = earned(p); return e.length ? e.map(b => `<span title="${esc(T(b.name))}">${b.ic}</span>`).join('') + `<small>${e.length}/${BADGES.length}</small>` : `<small>🏅 ${T('Abzeichen sammeln')}</small>`; };
+function showBadges() {
+  const p = getProf(), have = new Set(earned(p).map(b => b.id));
+  openModal(`<h2>🏅 ${T('Abzeichen')}</h2><div class="bgrid">${BADGES.map(b => `<div class="bdg ${have.has(b.id) ? 'got' : ''}"><span>${b.ic}</span><b>${T(b.name)}</b><small>${T(b.how)}</small></div>`).join('')}</div><button data-m="close">${T('Schließen')}</button>`);
+}
+function dailyHTML() {
+  const d = daily();
+  return `<div class="daily ${d.done ? 'done' : ''}"><span class="dst">${d.done ? '🌟' : '⭐'}</span><span><b>${T('Tagesaufgabe')}</b> ${T(d.task.t)}${d.task.need > 1 && !d.done ? ` <small>(${d.n}/${d.task.need})</small>` : ''}${d.done ? ` · <small>${T('geschafft!')}</small>` : ''}</span>${d.streak ? `<span class="streak">🔥 ${d.streak}</span>` : ''}</div>`;
+}
+const audioBtns = () => `<div class="row two"><button class="sec small ${soundOn() ? 'on' : ''}" data-snd>${soundOn() ? '🔔' : '🔕'} ${T('Klänge')}</button><button class="sec small ${musicWanted() ? 'on' : ''}" data-mus>🎵 ${T('Musik')}</button></div>`;
+function bindAudio(root, again) {
+  root.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { setSound(!soundOn()); again(); });
+  root.querySelectorAll('[data-mus]').forEach(b => b.onclick = () => { setMusic(!musicWanted()); again(); });
+}
+// Spiel-Ereignisse zählen (Abzeichen, Tagesaufgabe) und Erfolge feiern
+function trackEv(ev, n = 1) {
+  const p = getProf(); const r = track(p, ev, n); saveProf(p);
+  for (const b of r.fresh) setTimeout(() => { toast(`${b.ic} ${T('Neues Abzeichen: {b}', { b: T(b.name) })}`, 3400); sfx('star'); }, 1200);
+  if (r.dailyDone) setTimeout(() => { toast(`🌟 ${T('Tagesaufgabe geschafft!')} 🔥 ${daily().streak}`, 3600); fxConfetti(40); sfx('win'); }, 600);
 }
 
 const handlers = {
@@ -307,6 +427,15 @@ async function reloadFresh(code) {
 function startHost(opts) {
   isHost = true;
   net = new Host(handlers, opts);
+  if (opts.autoStart) {
+    // Online-Spiel: sobald alle gefundenen Mitspieler im Raum sind, geht es los (nach 45 s auch mit weniger)
+    const me = net, t0 = Date.now();
+    const iv = setInterval(() => {
+      if (net !== me || me.state) return clearInterval(iv);
+      const n = me.seats.length;
+      if (n >= opts.autoStart || (n >= 2 && Date.now() - t0 > 45000)) { clearInterval(iv); me.start(); }
+    }, 700);
+  }
   history.replaceState(null, '', location.pathname);
   renderLobby();
 }
@@ -341,7 +470,8 @@ function renderLobby() {
     <h2>${T('Raum')}</h2>
     <div class="panel"><div class="code">${esc(code)}</div>
       <div class="muted" style="text-align:center">${T('Code an deine Freunde schicken – oder den Link teilen.')}</div>
-      <button id="share" class="sec">${T('Einladungslink teilen')}</button></div>
+      <button id="share" class="sec">${T('Einladungslink teilen')}</button>
+      ${net?.local ? '' : `<details class="qrbox"><summary>📱 ${T('QR-Code zum Einscannen')}</summary>${qrSVG(link)}</details>`}</div>
     <div class="panel"><div class="muted">${T('Spielart')}</div>
       ${isHost ? `<div class="modes small">${modeCards(opts.mode, 'data-lmode')}</div>
         ${opts.mode !== 'easy' ? `<div class="row nights"><span class="muted">${T('Länge:')}</span><button class="sec ${opts.nights === 5 ? 'on' : ''}" data-nights="5">${T('{n} Nächte', { n: 5 })}</button><button class="sec ${opts.nights === 8 ? 'on' : ''}" data-nights="8">${T('{n} Nächte', { n: 8 })}</button></div>` : `<div class="muted">${T('3 Runden, je 6 Züge')}</div>`}`
@@ -349,6 +479,7 @@ function renderLobby() {
     <div class="panel"><div class="muted">${T('Spieler ({n}/5)', { n: players.length })}</div>
       <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? `<span class="host">${T('Gastgeber')}</span>` : '' })}
       ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
+    ${isHost && players.length < 5 ? `<div class="row addbot"><span class="muted">🤖 ${T('Bot dazu:')}</span>${Object.keys(LEVEL_NAME).map(k => `<button class="sec small" data-addbot="${k}">${T(LEVEL_NAME[k])}</button>`).join('')}</div>` : ''}
     ${isHost ? `<button id="start" class="go" ${players.length < 2 ? 'disabled' : ''}>${T('Spiel starten')}</button>` : `<div class="muted" style="text-align:center">${T('Warte, bis der Gastgeber startet …')}</div>`}
     <div class="statusline" id="st"></div>
     <button class="sec" id="back">${T(isHost ? 'Raum schließen' : 'Raum verlassen')}</button>
@@ -365,6 +496,7 @@ function renderLobby() {
   document.getElementById('start')?.addEventListener('click', () => net.start());
   document.getElementById('back').onclick = leave;
   $app.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => net.kick(b.dataset.kick));
+  $app.querySelectorAll('[data-addbot]').forEach(b => b.onclick = () => net.addBot(b.dataset.addbot));
 }
 
 // ---------- Spieltisch ----------
@@ -576,6 +708,7 @@ function playFx(f, v, pv) {
   playFx2(f, v, pv);
 }
 function playFx2(f, v, pv) {
+  sfx(f.kind);
   const mine = f.p === v.me;
   const P = v.players[f.p];
   const deck = document.querySelector('.pile.deck .card'), disc = document.querySelector('.pile.disc .card');
@@ -941,7 +1074,7 @@ function render() {
         ${drawn}
       </div>
       <div class="log">${v.log.slice(-1).map(l => `<div>${esc(Array.isArray(l) ? T(l[0], l[1]) : l)}</div>`).join('')}</div>
-      <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${prompt}</div></div>
+      <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${prompt}</div>${(() => { const t = tipFor(v, getProf().games || 0); return t ? `<div class="ftip">💡 ${T(t)}</div>` : ''; })()}</div>
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm">${plate(v.profs?.[v.me], me.name, { me: true, extra: (v.caller === v.me ? `<span class="badge">🦁 ${T('Brüll')}</span>` : '') + prTag(v.me), pts: ptsOf(me) })}</div>
@@ -956,7 +1089,7 @@ function render() {
   if (pv && !newRound) {
     if (v.phase === 'turn' && v.turn === v.me && (pv.turn !== v.turn || pv.phase !== 'turn')) {
       const busy = v.fx && v.fx.n !== lastFx ? (({ prowl: 2600, pounce: 2700, wunschruf: 2700, magic: 2000, exchange: 1700, twin: 1800, call: 3000 })[v.fx.kind] || 0) : 0;
-      setTimeout(() => fxBanner(T(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨')), busy); buzz([60, 60, 60]); flashTitle();
+      setTimeout(() => { fxBanner(T(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨')); sfx('turn'); }, busy); buzz([60, 60, 60]); flashTitle();
     }
     if (v.phase === 'pending' && v.pending.need[v.me] && !v.pending.done[v.me] && pv.phase !== 'pending') { buzz([60, 60, 60]); flashTitle(); }
   }
@@ -965,19 +1098,37 @@ function render() {
     const pr = getProf();
     if (pr.lastGid !== v.gid) {
       pr.lastGid = v.gid; pr.games++;
-      if (v.gameResult.ranking.find(r => r.i === v.me)?.winner) pr.wins++;
+      const won = v.gameResult.ranking.find(r => r.i === v.me)?.winner;
+      if (won) pr.wins++;
       saveProf(pr); net?.updateProf?.(pr);
+      trackEv('game'); if (won) { trackEv('win'); if (v.profs?.some(x => x?.bot === 'king')) trackEv('kingWin'); }
+    }
+  }
+  if (reveal && v.roundResult && pv?.gid === v.gid) {
+    const r = v.roundResult.rows[v.me];
+    if (r) {
+      if (v.roundResult.caller === v.me && r.winner) trackEv('call');
+      if (r.winner) trackEv('nightWin');
+      if (r.sum <= 5) trackEv('low5');
+      if (r.sum <= 3) trackEv('low3');
     }
   }
   if (reveal) {
     const rr = v.roundResult;
     setTimeout(() => {
-      if (v.phase === 'gameOver') { fxConfetti(110); fxBanner(T('🏆 Spielende!'), 'big'); fireworks(8); }
+      if (v.phase === 'gameOver') { fxConfetti(110); fxBanner(T('🏆 Spielende!'), 'big'); fireworks(8); sfx('win'); }
       else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner(T(easy ? 'Sternschnuppe für dich! 🌠' : 'Nachtsieg! 🦁')); }
     }, 900);
   }
   if (lastFx === null || !pv) lastFx = v.fx?.n ?? 0;
-  else if (v.fx && v.fx.n !== lastFx) { lastFx = v.fx.n; if (!newRound) playFx(v.fx, v, pv); }
+  else if (v.fx && v.fx.n !== lastFx) {
+    lastFx = v.fx.n; if (!newRound) playFx(v.fx, v, pv);
+    const f = v.fx;
+    if (f.p === v.me) {
+      if (f.kind === 'twin' && f.ok) { trackEv('twin'); if (f.idx.length >= 3) trackEv('pack'); }
+      if (['glance', 'prowl', 'pounce'].includes(f.kind)) trackEv('action');
+    }
+  }
   if (lastEmote === null || !pv) lastEmote = v.emote?.n ?? 0;
   else if (v.emote && v.emote.n !== lastEmote) { lastEmote = v.emote.n; showEmote(v.emote, v); }
   prev = v;
@@ -1198,7 +1349,7 @@ function seriesTable(v) {
 function showRound() {
   const v = view; if (!v || !v.roundResult) return;
   const rr = v.roundResult, go = v.gameResult, easy = v.mode === 'easy';
-  const actions = `<div class="row"><button class="sec" data-m="close">${T('Tisch ansehen')}</button>${v.isHost ? (go ? `<button data-act2="newGame">${T('Neues Spiel')}</button>` : `<button data-act2="nextRound">${T(easy ? 'Nächste Runde' : 'Nächste Nacht')}</button>`) : ''}</div>`;
+  const actions = `<div class="row"><button class="sec" data-m="close">${T('Tisch ansehen')}</button>${v.isHost ? (go ? `<button data-act2="newGame" class="go">🔁 ${T('Revanche')}</button>` : `<button data-act2="nextRound">${T(easy ? 'Nächste Runde' : 'Nächste Nacht')}</button>`) : ''}</div>`;
   if (go) {
     const winners = go.ranking.filter(r => r.winner), losers = go.ranking.filter(r => r.loser);
     const medal = k => ['🥇', '🥈', '🥉'][k] || `${k + 1}.`;
@@ -1213,6 +1364,7 @@ function showRound() {
       ${losers.length && !easy ? `<div class="loser">🐌 ${T(losers.length > 1 ? '{n} haben mit {k} Punkten die meisten.' : '{n} hat mit {k} Punkten die meisten.', { n: losers.map(r => esc(r.name)).join(' & '), k: vn(losers[0].total) })}</div>` : ''}
       <details open><summary>${T(easy ? 'Alle Runden' : 'Alle Nächte')}</summary>${roundTable(v)}</details>
       ${seriesTable(v)}
+      ${!v.isHost ? `<div class="muted">🔁 ${T('Revanche? Der Gastgeber kann sofort ein neues Spiel mit allen starten.')}</div>` : ''}
       ${actions}</div>`, 'round');
   } else {
     const order = rr.rows.map((r, i) => i).sort((a, b) => rr.rows[a].sum - rr.rows[b].sum || rr.rows[a].score - rr.rows[b].score);
@@ -1236,10 +1388,30 @@ function showRound() {
       <div class="scs">${order.map(i => cards[i]).join('')}</div>
       <div class="muted">${T('Es beginnt: {n}', { n: esc(v.players[rr.nextStart].name) })}</div>
       ${actions}`, 'round');
+    suspense();
   }
   $modal.querySelector('[data-act2]')?.addEventListener('click', ev => {
     const a = ev.target.dataset.act2; closeModal();
     if (a === 'newGame') { lastSeqModal = -1; net.newGame(); } else send({ type: 'nextRound' });
+  });
+}
+
+// Spannung bei der Wertung: von der höchsten zur kleinsten Summe deckt jede Karte einzeln auf, die Summe zählt hoch
+function suspense() {
+  if (reduced.matches) return;
+  let d = .3;
+  [...$modal.querySelectorAll('.sc')].reverse().forEach(sc => {
+    sc.classList.add('sus'); sc.style.animationDelay = '0s';
+    sc.querySelectorAll('.mini').forEach(m => { m.style.animationDelay = d.toFixed(2) + 's'; d += .22; setTimeout(() => sfx('flip'), d * 1000 - 200); });
+    const sm = sc.querySelector('.sum'), target = parseInt(sm?.textContent, 10);
+    if (sm && Number.isFinite(target)) {
+      const t0 = d; sm.textContent = '?';
+      setTimeout(() => { const st = performance.now(); const tick = () => { const k = Math.min(1, (performance.now() - st) / 600); sm.textContent = vn(Math.round(target * k)); if (k < 1) requestAnimationFrame(tick); else { sm.classList.add('pop'); sfx('tick'); } }; tick(); }, t0 * 1000);
+    }
+    const tail = sc.querySelectorAll('.scl, .sct, .pts');
+    tail.forEach(x => { x.style.animationDelay = (d + .5).toFixed(2) + 's'; x.classList.add('late'); });
+    if (sc.classList.contains('win')) setTimeout(() => sc.classList.add('crown'), (d + .7) * 1000);
+    d += .7;
   });
 }
 
@@ -1250,17 +1422,19 @@ function showScores() {
 
 function showMenu() {
   openModal(`<h2>${T('Menü')}</h2><button class="sec" id="m-sc">${T('Punkteliste')}</button><button class="sec" id="m-ru">${T('Spielregeln')}</button>
-    <button class="sec" id="m-sh">${T('Einladungslink teilen')}</button>
+    ${net?.local ? '' : `<button class="sec" id="m-sh">${T('Einladungslink teilen')}</button>`}
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
     ${bigBtn()}
     ${ecoBtn()}
+    ${audioBtns()}
     <button class="danger" id="m-lv">${T(isHost ? 'Raum schließen' : 'Spiel verlassen')}</button><button data-m="close">${T('Zurück')}</button>`);
   $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); closeModal(); render(); });
   $modal.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); closeModal(); render(); });
   $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); closeModal(); render(); });
+  bindAudio($modal, () => { closeModal(); showMenu(); });
   document.getElementById('m-sc').onclick = showScores;
   document.getElementById('m-ru').onclick = () => showRules(view?.mode);
-  document.getElementById('m-sh').onclick = async () => {
+  if (document.getElementById('m-sh')) document.getElementById('m-sh').onclick = async () => {
     const link = `${BASE_URL}?r=${net.code}${net.fp ? '#h=' + net.fp : ''}`;
     try { if (navigator.share) await navigator.share({ title: APP, url: link }); else { await navigator.clipboard.writeText(link); toast(T('Link kopiert')); } } catch {}
   };
@@ -1305,3 +1479,4 @@ const params = new URLSearchParams(location.search);
 const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
 const preFp = (new URLSearchParams(location.hash.slice(1)).get('h') || '').toLowerCase();
 home(CODE_RE.test(pre) ? pre : '');
+intro(lionSVG);

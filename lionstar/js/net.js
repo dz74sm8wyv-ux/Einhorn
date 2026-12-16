@@ -4,7 +4,8 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=5';
+import * as E from './engine.js?v=6';
+import * as BOT from './bot.js?v=6';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -23,7 +24,7 @@ export function sanProf(p) {
   const pid = typeof p.pid === 'string' && /^[a-z0-9-]{8,40}$/.test(p.pid) ? p.pid : null;
   return { pid, av: int(p.av, AVATARS.length - 1), wins: int(p.wins, 99999), games: int(p.games, 99999), pet: int(p.pet, PETS.length - 1), petName: txt(p.petName, 16), motto: txt(p.motto, 44) };
 }
-const pubProf = p => p ? { av: p.av, wins: p.wins, games: p.games, pet: p.pet, petName: p.petName, motto: p.motto } : null;
+const pubProf = p => p ? { av: p.av, wins: p.wins, games: p.games, pet: p.pet, petName: p.petName, motto: p.motto, bot: p.bot } : null;
 
 export const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/;
 
@@ -143,6 +144,7 @@ export class Host {
     this.seats = [];     // {id, name, pub, lastN, key(CryptoKey, wird nicht gespeichert)}
     this.presence = {};  // id -> bool
     this.revealN = 0;
+    this.local = !!(resume ? resume.local : opts?.local); // nur gegen Bots auf diesem Gerät, ohne Server
     this.code = resume?.code || code || newCode();
     this.ready = this.init({ name, resume }).catch(e => h.onError?.('Startfehler: ' + e.message));
   }
@@ -158,6 +160,7 @@ export class Host {
     }
     for (const s of this.seats) if (s.pub) s.key = await shared(this.hostKey.priv, s.pub);
     this.fp = await hostFp(this.hostKey.pub);
+    if (this.local) { this.h.onStatus?.('online'); this.push(); return; }
     const { base, key } = await roomInfo(this.code);
     this.base = base; this.roomKey = key;
     this.mesh = new Mesh({
@@ -279,7 +282,7 @@ export class Host {
     this.push();
   }
   clearSeat(seat) { this.mesh?.publish(`${this.base}/dn/${seat.id}/s`, '', true); }
-  online(id) { return id === 'host' ? document.visibilityState !== 'hidden' : !!this.presence[id]; }
+  online(id) { if (this.seats.find(s => s.id === id)?.bot) return true; return id === 'host' ? document.visibilityState !== 'hidden' : !!this.presence[id]; }
   lobbyMsg() {
     return { code: this.code, started: !!this.state, opts: this.opts, players: this.seats.map(s => ({ name: s.name, online: this.online(s.id), token: s.id, prof: pubProf(s.prof) })) };
   }
@@ -289,6 +292,7 @@ export class Host {
   async toSeat(id, msg) {
     if (id === 'host') return this.deliverLocal(msg);
     const seat = this.seats.find(s => s.id === id);
+    if (seat?.bot) { if (msg.k === 'reveal') BOT.remember(seat.mem, msg.cardId, msg.v); return; }
     if (!seat?.key || !this.mesh) return;
     const payload = await enc(seat.key, { eid: ++this.revealN, ...msg });
     // „Merk dir“-Anzeigen dieser Runde merken, damit sie nach einem Verbindungsabbruch erneut ankommen
@@ -299,8 +303,45 @@ export class Host {
     if (msg.k === 'reveal') this.h.onReveal?.(msg);
     else if (msg.k === 'error') this.h.onError?.(msg.error);
   }
+  // ---- Bots ----
+  addBot(level) {
+    if (this.state || this.seats.length >= E.MAX_PLAYERS || !BOT.LEVELS.includes(level)) return;
+    const used = new Set(this.seats.map(s => s.name));
+    const name = BOT.BOT_NAMES[level].find(n => !used.has(n)) || BOT.BOT_NAMES[level][0] + ' ' + (this.seats.length + 1);
+    const av = { cub: 0, lioness: 7, king: 14 }[level];
+    this.seats.push({ id: 'bot-' + Math.random().toString(36).slice(2, 10), name, bot: level, mem: BOT.newMem(), lastN: 0, prof: { av, wins: 0, games: 0, pet: 0, petName: '', motto: '', bot: level } });
+    this.push();
+  }
+  botTick() {
+    if (this.closed || !this.state || this.botT) return;
+    const ph = this.state.phase;
+    if (ph === 'roundOver' || ph === 'gameOver') return;
+    for (const s of this.seats) {
+      if (!s.bot) continue;
+      const v = E.viewFor(this.state, s.id);
+      BOT.observe(v, s.mem, s.bot);
+      const a = BOT.decide(v, s.mem, s.bot);
+      if (!a) continue;
+      const ms = { start: 900, pending: 1000, turn: 1500, drawn: 1300, ability: 1400 }[ph] || 1200;
+      const seq = this.state.seq;
+      this.botT = setTimeout(() => {
+        this.botT = null;
+        if (this.closed || !this.state || this.state.seq !== seq) return this.botTick();
+        const r = E.applyAction(this.state, s.id, a);
+        if (!r.ok) {
+          // Sicherheitsnetz: falls ein Bot-Zug ungültig ist, einen einfachen gültigen Zug machen, damit das Spiel nie hängt
+          const ph2 = this.state.phase, fb = ph2 === 'drawn' ? [{ type: 'discardDrawn' }, { type: 'exchange', i: 0 }] : ph2 === 'ability' ? [{ type: 'skipAbility' }] : ph2 === 'turn' ? [{ type: 'drawDeck' }] : [];
+          for (const f of fb) if (E.applyAction(this.state, s.id, f).ok) break;
+        }
+        else for (const rv of r.reveals) this.toSeat(rv.to, { k: 'reveal', owner: rv.owner, cardId: rv.cardId, v: rv.v, ck: rv.k, ownerName: this.seats.find(x => x.id === rv.owner)?.name });
+        this.push();
+      }, ms * (.8 + Math.random() * .5) * (this.botSpeed || 1));
+      return;
+    }
+  }
   push() {
     if (this.closed) return;
+    setTimeout(() => this.botTick(), 0);
     this.record();
     this.save();
     const lobby = this.lobbyMsg();
@@ -318,7 +359,7 @@ export class Host {
   save() {
     if (this.closed) return;
     save('ls-host', {
-      code: this.code, hostKey: this.hostKey, revealN: this.revealN, at: Date.now(), opts: this.opts,
+      code: this.code, hostKey: this.hostKey, revealN: this.revealN, at: Date.now(), opts: this.opts, local: this.local,
       seats: this.seats.map(({ key, ...s }) => s), state: this.state ? E.serialize(this.state) : null, series: this.series || null,
     });
   }
@@ -326,6 +367,8 @@ export class Host {
     this.closed = true;
     localStorage.removeItem('ls-host');
     await this.ready;
+    clearTimeout(this.botT);
+    if (!this.mesh) return;
     for (const s of this.seats) if (s.key) {
       this.mesh.publish(`${this.base}/dn/${s.id}/e`, await enc(s.key, { k: 'fatal', error: 'Der Gastgeber hat den Raum geschlossen.' }));
       this.clearSeat(s);

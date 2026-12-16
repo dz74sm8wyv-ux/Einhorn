@@ -1,0 +1,16 @@
+# Lionstar-Matchmaking auf Cloudflare Workers + Durable Objects (Free-Plan reicht für den Start)
+name = "lionstar-match"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Lobby"]
+
+[vars]
+# Nur diese Seiten dürfen den Server benutzen
+ALLOWED_ORIGINS = "https://dz74sm8wyv-ux.github.io,http://127.0.0.1:8080,http://localhost:8080"
