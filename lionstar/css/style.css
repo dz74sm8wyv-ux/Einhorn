@@ -898,3 +898,102 @@ html.eco *, html.eco *::before, html.eco *::after { animation-iteration-count: 1
   background-size: 260% 100%; background-repeat: no-repeat; animation: cardshine 1.2s ease-out .2s both; }
 @keyframes cardshine { from { background-position: 130% 0; opacity: 1; } 85% { opacity: 1; } to { background-position: -70% 0; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .card.shine::after { display: none; } }
+
+/* ===== Hintergrund H1–H20 (nur transform/opacity animiert) ===== */
+#amb .nightsky { position: absolute; inset: 0; z-index: 0; opacity: 0; pointer-events: none; transition: opacity 6s linear;
+  background: linear-gradient(#0d0b33 0%, #241a5c 38%, rgba(60,40,110,.55) 62%, rgba(20,10,60,.35) 100%); }
+#amb .nstars i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; animation: ntw 4s ease-in-out infinite; }
+@keyframes ntw { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+#amb .flies { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+#amb .flies i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(#fffbb0, rgba(255,240,120,0) 70%);
+  animation-name: flyd, flyb; animation-iteration-count: infinite; animation-timing-function: ease-in-out; animation-direction: alternate; }
+@keyframes flyd { 0% { transform: translate(0,0); } 50% { transform: translate(22px,-14px); } 100% { transform: translate(-12px,-26px); } }
+@keyframes flyb { 0%,100% { opacity: .15; } 50% { opacity: 1; } }
+html.night #amb .walker .ey ellipse { fill: #ffd84a; }
+html.eco #amb .nightsky { display: none; }
+
+#amb .lcloud { position: absolute; width: 150px; opacity: 0; animation: lcl 16s ease-in-out forwards; z-index: 1; }
+#amb .lcloud svg { width: 100%; height: auto; display: block; }
+#amb .lcloud .lcf { opacity: 0; animation: lclf 16s ease-in-out forwards; }
+@keyframes lcl { 0% { opacity: 0; transform: translateX(0) scale(.9); } 15% { opacity: .9; } 85% { opacity: .9; } 100% { opacity: 0; transform: translateX(var(--dx)) scale(1.05); } }
+@keyframes lclf { 0%,30% { opacity: 0; } 45%,65% { opacity: 1; } 80%,100% { opacity: 0; } }
+
+#amb .rbow { position: absolute; z-index: 1; opacity: 0; animation: rbin 2s ease-out forwards; }
+#amb .rbow svg { display: block; opacity: .7; }
+#amb .rbow.out { animation: rbout 2.4s ease-in forwards; }
+@keyframes rbin { to { opacity: 1; } } @keyframes rbout { from { opacity: 1; } to { opacity: 0; } }
+#amb .slider { position: absolute; z-index: 2; height: var(--sz); will-change: transform; }
+#amb .slider .uni, #amb .carried .uni, #amb .hamlion .uni { height: 100%; width: auto; display: block; overflow: visible; }
+
+#amb .rain { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(rgba(120,130,170,.18), transparent 70%); transition: opacity 1.6s; }
+#amb .rain i { position: absolute; top: -10%; width: 1.5px; height: 16px; background: linear-gradient(transparent, rgba(255,255,255,.75)); animation: drop 1s linear infinite; }
+@keyframes drop { to { transform: translateY(115vh); } }
+#amb .rain.out, #amb .puddles.out, #amb .fall.out { opacity: 0; }
+#amb .puddles { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity 3s; }
+#amb .puddles i { position: absolute; width: var(--w); height: 9px; border-radius: 50%; background: rgba(200,220,255,.45); animation: pud 1.6s ease-out infinite; }
+@keyframes pud { 0% { transform: scale(.7); opacity: .3; } 50% { opacity: .7; } 100% { transform: scale(1); opacity: .35; } }
+
+#amb .fall { position: absolute; inset: 0; z-index: 3; pointer-events: none; transition: opacity 2.5s; }
+#amb .fall i { position: absolute; top: -6%; font-style: normal; color: #fff; animation-name: fall, sway; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite; animation-direction: normal, alternate; }
+#amb .fall.snow i { text-shadow: 0 0 4px rgba(180,200,255,.8); }
+#amb .fall.seeds i { color: #fffbe8; opacity: .8; }
+@keyframes fall { to { top: 106%; } }
+@keyframes sway { from { transform: translateX(-14px) rotate(-20deg); } to { transform: translateX(14px) rotate(25deg); } }
+
+#amb .fullmoon { position: absolute; width: 140px; height: 140px; z-index: 1; opacity: 0; animation: rbin 3s ease-out forwards; }
+#amb .fullmoon.out { animation: rbout 2.4s ease-in forwards; }
+#amb .fullmoon .moon { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 38%, #fffdf0, #f7ecc2 60%, #e6d79c); box-shadow: 0 0 40px rgba(255,245,200,.6); }
+#amb .fullmoon .sil { position: absolute; left: 0; bottom: 0; width: 100%; }
+#amb .fullmoon .rings { position: absolute; left: 76%; top: 52%; }
+#amb .fullmoon .rings i { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); opacity: 0; }
+#amb .fullmoon.roar .rings i { animation: roarring 1.4s ease-out 2; } #amb .fullmoon.roar .rings i:nth-child(2) { animation-delay: .3s; } #amb .fullmoon.roar .rings i:nth-child(3) { animation-delay: .6s; }
+@keyframes roarring { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: scale(3.4); } }
+
+#amb .carried { position: absolute; height: var(--sz); transform: rotate(8deg); }
+#amb .picnic svg, #amb .tree svg, #amb .hammock svg { width: 100%; height: 100%; display: block; }
+#amb .snack { font-size: 14px; }
+#amb .note { font-size: 18px; color: #fff3b0; }
+#amb .sing .roarm { opacity: 1; }
+#amb .sing .nk { animation: singb .9s ease-in-out infinite alternate; transform-box: fill-box; }
+@keyframes singb { from { transform: rotate(-4deg); } to { transform: rotate(-12deg); } }
+
+#amb .lionb .bl { width: 74px; animation: bsway 5s ease-in-out infinite alternate; transform-origin: 50% 0; }
+#amb .lionb svg { width: 100%; height: auto; display: block; }
+@keyframes bsway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+#amb .lanterns { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+#amb .lanterns i { position: absolute; bottom: 20%; width: 12px; height: 16px; border-radius: 4px 4px 6px 6px; opacity: 0;
+  background: radial-gradient(circle at 50% 70%, #fff6c8, #ffb45a 60%, #f0803a); animation: lant 18s ease-in forwards; }
+@keyframes lant { 0% { opacity: 0; transform: translate(0,0); } 10% { opacity: 1; } 85% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--dx), -70vh) scale(.5); } }
+
+#fx .firework, #amb .firework { position: fixed; width: 0; height: 0; z-index: 60; pointer-events: none; }
+.firework i { position: absolute; width: 6px; height: 6px; border-radius: 50%; left: -3px; top: -3px; animation: fwk 1.6s cubic-bezier(.2,.7,.4,1) forwards; }
+@keyframes fwk { 0% { transform: translate(0,0) scale(1); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), calc(var(--y) + 30px)) scale(.4); opacity: 0; } }
+
+#amb .rod { position: absolute; left: -38%; top: -10%; width: 70%; }
+#amb .rod svg { width: 100%; height: auto; display: block; overflow: visible; }
+#amb .rod.bite svg { animation: bite .3s ease-in-out 3 alternate; transform-origin: 85% 66%; }
+@keyframes bite { to { transform: rotate(-10deg); } }
+#amb .caught { position: fixed; font-size: 20px; z-index: 5; animation: caught 1.6s ease-out forwards; }
+@keyframes caught { 0% { transform: translate(0,0) scale(.5); } 60% { transform: translate(10px,-50px) scale(1.4); } 100% { transform: translate(30px,-30px) scale(.2); opacity: 0; } }
+
+#amb .hammock .ham { animation: swing 3.4s ease-in-out infinite alternate; transform-origin: 100px 46px; }
+#amb .hamlion { position: absolute; left: 36%; top: 26%; height: var(--sz); animation: swingl 3.4s ease-in-out infinite alternate; }
+@keyframes swing { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes swingl { from { transform: rotate(-3deg) translateX(-3px); } to { transform: rotate(3deg) translateX(3px); } }
+#amb .zfree { position: fixed; font: 900 14px Fredoka, sans-serif; color: #fff; animation: zzz 2.6s ease-out forwards; z-index: 4; }
+
+#amb .train { position: absolute; left: 0; top: 0; width: 150px; z-index: 1; will-change: transform; }
+#amb .train svg { width: 100%; height: auto; display: block; }
+#amb .train.rtl svg { transform: scaleX(-1); }
+
+#amb .wfall { position: absolute; left: 0; top: 0; width: 36px; height: 54px; opacity: .85; animation: rbin 4s ease-out both; z-index: 0; will-change: transform; }
+#amb .wfall svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#amb .wfall i { position: absolute; top: 6px; bottom: 4px; width: 4px; border-radius: 4px; background: linear-gradient(rgba(255,255,255,.2), rgba(220,240,255,.9) 40%, rgba(255,255,255,.4)); background-size: 100% 30px; animation: wfl .8s linear infinite; }
+#amb .wfall i:nth-child(2) { left: 13px; } #amb .wfall i:nth-child(3) { left: 17px; animation-delay: -.3s; } #amb .wfall i:nth-child(4) { left: 21px; animation-delay: -.6s; }
+#amb .wfall b { position: absolute; left: 8px; right: 8px; bottom: 0; height: 12px; border-radius: 50%; background: radial-gradient(rgba(255,255,255,.9), rgba(200,230,255,0) 70%); animation: ntw 1.4s infinite; }
+@keyframes wfl { from { background-position: 0 0; } to { background-position: 0 30px; } }
+
+#amb .roarwave { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(circle at 50% 65%, rgba(255,230,150,.35), transparent 60%); animation: rwave 2.2s ease-out forwards; }
+@keyframes rwave { 0% { opacity: 0; transform: scale(.8); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
+@media (prefers-reduced-motion: reduce) { .firework, #amb .roarwave { display: none; } }

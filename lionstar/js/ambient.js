@@ -712,8 +712,229 @@ async function leo(amb) {
   amb.appendChild(el); await wait(11000); el.classList.add('out'); await wait(2500); el.remove();
 }
 
-const GROUND = { hopper, grazer, kiss, sofa, drink, lions, rocket, lionCuddle, pride, cubPlay, roarStar, starRun, nap };
-const AIR = { plane, balloon, bunny, shooting, leo };
+// ====================== Hintergrund-Ideen H1–H20 ======================
+const R = (a, b) => a + Math.random() * (b - a);
+const el = (amb, cls, html = '', css = '') => { const e = document.createElement('div'); e.className = cls; if (css) e.style.cssText = css; e.innerHTML = html; amb.appendChild(e); return e; };
+const isNight = () => document.documentElement.classList.contains('night');
+const month = () => new Date().getMonth(); // 0 = Januar
+
+// H1/H2: Tag und Nacht – Himmel wird langsam zum Sternenhimmel; nachts leuchten Löwenaugen und Glühwürmchen tanzen
+function dayNight(amb) {
+  const ns = el(amb, 'nightsky', `<div class="nstars">${Array.from({ length: 70 }, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(0, 42).toFixed(1)}%;--s:${R(1, 2.6).toFixed(1)}px;animation-delay:${R(-4, 0).toFixed(1)}s"></i>`).join('')}</div>`);
+  const PERIOD = 9 * 60e3; // 9 Minuten für einen ganzen Tag
+  const t0 = Date.now() - PERIOD * .35;
+  let flies = null, forced = null;
+  const upd = () => {
+    if (forced !== null) return;
+    const p = ((Date.now() - t0) % PERIOD) / PERIOD; // 0 Morgen … .5 Abend … .75 Mitternacht
+    const n = p < .45 ? 0 : p < .58 ? (p - .45) / .13 : p < .88 ? 1 : p < .98 ? 1 - (p - .88) / .1 : 0;
+    ns.style.opacity = (n * .82).toFixed(3);
+    const dusk = p > .4 && p < .62;
+    document.documentElement.classList.toggle('night', n > .6);
+    document.documentElement.classList.toggle('dusk', dusk);
+    if (n > .6 && !flies) flies = el(amb, 'flies', Array.from({ length: 14 }, () => `<i style="left:${R(2, 98).toFixed(1)}%;top:${R(58, 92).toFixed(1)}%;animation-duration:${R(5, 9).toFixed(1)}s,${R(1.6, 3).toFixed(1)}s;animation-delay:${R(-8, 0).toFixed(1)}s"></i>`).join(''));
+    if (n < .4 && flies) { flies.remove(); flies = null; }
+  };
+  upd(); setInterval(upd, 3000);
+  window.lionstarNacht = on => { forced = on; ns.style.opacity = on ? .82 : 0; document.documentElement.classList.toggle('night', on); };
+}
+
+// H3: Wolke, die kurz die Form eines Löwenkopfs annimmt
+async function lionCloud(amb) {
+  const ring = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle cx="${(60 + Math.cos(a) * 34).toFixed(1)}" cy="${(50 + Math.sin(a) * 30).toFixed(1)}" r="16"/>`; }).join('');
+  const c = el(amb, 'lcloud', `<svg viewBox="0 0 120 100"><g fill="#fff">${ring}<circle cx="60" cy="50" r="30"/><circle cx="34" cy="22" r="10"/><circle cx="86" cy="22" r="10"/></g><g class="lcf" fill="#d9d2f4"><circle cx="50" cy="46" r="3.2"/><circle cx="70" cy="46" r="3.2"/><path d="M55 58 q5 4 10 0" stroke="#d9d2f4" stroke-width="2.4" fill="none" stroke-linecap="round"/></g></svg>`,
+    `top:${R(6, 20).toFixed(1)}vh;--dx:${R(-20, 20).toFixed(0)}vw;left:${R(15, 60).toFixed(0)}vw`);
+  await wait(16000); c.remove();
+}
+
+// H4: Regenbogen, auf dem ein Löwenjunges entlangrutscht
+async function rainbowSlide(amb) {
+  const W = Math.min(innerWidth * .8, 520), H = W * .42, x0 = R(.05, .95) * (innerWidth - W), y0 = vh(R(12, 22));
+  const rb = el(amb, 'rbow', `<svg viewBox="0 0 200 84" width="${W}" height="${H}">${['#ff9ab0', '#ffc28a', '#ffe98a', '#a8e6a0', '#9fd2ff', '#b7a3ff'].map((c, i) => `<path d="M${6 + i * 4} 84 A${94 - i * 4} ${78 - i * 4} 0 0 1 ${194 - i * 4} 84" stroke="${c}" stroke-width="4.2" fill="none"/>`).join('')}</svg>`, `left:${x0}px;top:${y0}px`);
+  await wait(2200);
+  const sz = W * .1, cub = el(amb, 'slider', rigSVG(false, 'stand', 'cub'), `--sz:${sz}px;left:0;top:0`);
+  const t0 = performance.now(), D = 4200;
+  await new Promise(res => { const a = addActor({ el: cub, step() { const k = Math.min(1, (performance.now() - t0) / D), e = k * k, ang = Math.PI * (1 - e);
+    const x = x0 + W / 2 + Math.cos(ang) * W * .47, y = y0 + H - Math.sin(ang) * H * .93;
+    cub.style.transform = `translate3d(${x - sz * .55}px,${y - sz}px,0) rotate(${(Math.cos(ang) * 40).toFixed(1)}deg)`; if (k >= 1) { a.step = null; dropActor(a); res(); } } }); });
+  rb.classList.add('out'); await wait(2500); rb.remove();
+}
+
+// H5: Sanfter Regen mit Pfützen, danach ein Regenbogen
+async function rain(amb) {
+  const r = el(amb, 'rain', Array.from({ length: 46 }, () => `<i style="left:${R(0, 100).toFixed(1)}%;animation-duration:${R(.7, 1.1).toFixed(2)}s;animation-delay:${R(-1, 0).toFixed(2)}s"></i>`).join(''));
+  const pud = el(amb, 'puddles', Array.from({ length: 5 }, () => `<i style="left:${R(5, 90).toFixed(0)}%;top:${R(70, 92).toFixed(0)}%;--w:${R(40, 90).toFixed(0)}px"></i>`).join(''));
+  await wait(14000); r.classList.add('out'); await wait(1800); r.remove();
+  rainbowSlide(amb); await wait(8000); pud.classList.add('out'); await wait(3000); pud.remove();
+}
+
+// H6 + H19: Jahreszeiten – Schnee (Dez–Feb), Kirschblüten (März–Mai), Pusteblumen (Juni–Aug), Herbstlaub (Sep–Nov)
+async function season(amb, force) {
+  const m = month(), kind = force || (m === 11 || m <= 1 ? 'snow' : m <= 4 ? 'petals' : m <= 7 ? 'seeds' : 'leaves');
+  const sym = { snow: ['❄', '❅', '•'], petals: ['🌸', '•'], seeds: ['✳'], leaves: ['🍂', '🍁'] }[kind];
+  const p = el(amb, 'fall ' + kind, Array.from({ length: kind === 'snow' ? 34 : 18 }, () => `<i style="left:${R(0, 100).toFixed(1)}%;font-size:${R(9, 17).toFixed(0)}px;animation-duration:${R(7, 13).toFixed(1)}s,${R(2.5, 4.5).toFixed(1)}s;animation-delay:${R(-12, 0).toFixed(1)}s">${sym[Math.random() * sym.length | 0]}</i>`).join(''));
+  await wait(22000); p.classList.add('out'); await wait(2500); p.remove();
+}
+
+// H7: Vollmond mit brüllendem Löwen-Schattenriss
+async function fullMoon(amb) {
+  const m = el(amb, 'fullmoon', `<div class="moon"></div><svg class="sil" viewBox="0 0 120 70"><path d="M0 70 Q30 40 60 46 T120 70Z" fill="#3a2d6e"/>
+    <g fill="#3a2d6e"><ellipse cx="62" cy="40" rx="20" ry="9"/><circle cx="94.0" cy="28.0" r="6"/><circle cx="89.9" cy="37.9" r="6"/><circle cx="80.0" cy="42.0" r="6"/><circle cx="70.1" cy="37.9" r="6"/><circle cx="66.0" cy="28.0" r="6"/><circle cx="70.1" cy="18.1" r="6"/><circle cx="80.0" cy="14.0" r="6"/><circle cx="89.9" cy="18.1" r="6"/><circle cx="80" cy="28" r="13"/><ellipse cx="92" cy="30" rx="7" ry="5"/><path d="M84 24 l12 -6 l-2 10Z"/><rect x="46" y="42" width="5" height="14"/><rect x="72" y="40" width="5" height="16"/><path d="M42 38 q-12 -2 -14 8" stroke="#3a2d6e" stroke-width="3" fill="none"/></g></svg><div class="rings"><i></i><i></i><i></i></div>`,
+    `left:${R(10, 60).toFixed(0)}vw;top:${R(6, 14).toFixed(0)}vh`);
+  await wait(3500); m.classList.add('roar'); await wait(3000); m.classList.remove('roar'); await wait(6000); m.classList.add('out'); await wait(2500); m.remove();
+}
+
+// Requisiten am Boden
+const TREE = `<svg viewBox="0 0 80 90"><path d="M40 90 L38 44 M39 60 L54 40 M39 52 L26 38" stroke="#7a5a6a" stroke-width="4" stroke-linecap="round" fill="none"/><ellipse cx="40" cy="36" rx="38" ry="10" fill="#7fb592"/><ellipse cx="44" cy="30" rx="26" ry="8" fill="#9fd0a8"/><ellipse cx="36" cy="26" rx="16" ry="6" fill="#bfe6c4"/></svg>`;
+// H8: Junge spielen Fangen um einen Baum
+async function tag(amb) {
+  const top = rndTop() + 1, sz = 32, w = sz * ASPECT, groundY = vh(top) + sz * .985;
+  const gx = B().toGround(innerWidth * R(.45, .7));
+  const tree = prop(amb, TREE, 'tree', 90, 100, groundY + 4, gx, 2);
+  const a = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'gallop', sx: innerWidth + w, kind: 'cub' });
+  const b = unicorn(amb, { topVh: top + .4, sz: sz * .95, faceLeft: true, gait: 'gallop', sx: innerWidth + w * 2.2, kind: 'cub' });
+  a.v = b.v = 80;
+  for (let lap = 0; lap < 3; lap++) {
+    // links am Baum vorbei (hinter dem Stamm), dann umdrehen und vorne zurück
+    for (const c of [a, b]) c.el.style.zIndex = 1;
+    await Promise.all([goTo(a, 'gallop', gx - 70), goTo(b, 'gallop', gx - 40)]);
+    for (const c of [a, b]) { c.faceLeft = false; c.svg.classList.remove('flip'); c.el.style.zIndex = 3; }
+    await Promise.all([goTo(a, 'gallop', gx + 70), goTo(b, 'gallop', gx + 40)]);
+    for (const c of [a, b]) { c.faceLeft = true; c.svg.classList.add('flip'); }
+    hop(Math.random() < .5 ? a : b, sz * .4, 400);
+  }
+  await Promise.all([goOff(a, 'gallop'), goOff(b, 'gallop')]); dropActor(a); dropActor(b);
+  await new Promise(res => { tree.step = () => { if (offLeft(tree)) { tree.step = null; res(); } }; }); dropActor(tree);
+}
+
+// H9: Löwin trägt ein Junges im Maul über die Wiese
+async function carry(amb) {
+  const sz = 64, w = sz * ASPECT, ltr = Math.random() < .5;
+  const a = unicorn(amb, { topVh: rndTop(), sz, faceLeft: !ltr, gait: 'walk', sx: ltr ? -w : innerWidth + w, kind: 'lioness' });
+  const cub = document.createElement('div'); cub.className = 'carried'; cub.innerHTML = rigSVG(!ltr, 'stand', 'cub');
+  cub.style.cssText = `--sz:${sz * .42}px;left:${ltr ? 74 : 2}%;top:12%`; a.el.appendChild(cub);
+  await goOff(a, 'walk'); dropActor(a);
+}
+
+// H10: Löwen-Picknick mit Decke und Korb
+const PICNIC = `<svg viewBox="0 0 140 40"><path d="M6 30 L30 8 H134 L112 30Z" fill="#ffb3c8"/><path d="M18 19 H124 M42 8 L20 30 M66 8 L44 30 M90 8 L68 30 M114 8 L92 30" stroke="#fff" stroke-width="2.4" opacity=".8"/>
+  <g transform="translate(96 4)"><path d="M0 14 h26 l-3 14 h-20Z" fill="#d9a36f"/><path d="M3 14 q10 -16 20 0" stroke="#b8865a" stroke-width="2.4" fill="none"/><circle cx="8" cy="12" r="3" fill="#ff6b8a"/><circle cx="14" cy="11" r="3" fill="#ffd27a"/></g></svg>`;
+async function picnic(amb) {
+  const sz = 58, w = sz * ASPECT, top = rndTop() + .5, groundY = vh(top) + sz * .985;
+  const gx = B().toGround(innerWidth + w * 1.4);
+  const blanket = prop(amb, PICNIC, 'picnic', w * 1.7, w * .5, groundY + w * .2, gx, 0);
+  await wait(3500);
+  const A = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w * 1.3, kind: anyLion() });
+  const Bq = unicorn(amb, { topVh: top + .6, sz: sz * .9, faceLeft: true, gait: 'walk', sx: innerWidth + w * 2.5, kind: 'lioness' });
+  for (const L of [A, Bq]) L.el.style.zIndex = 1;
+  const spot = () => blanket.gx;
+  await Promise.all([go(A, 'walk', () => A.gx <= spot() - w * .25), go(Bq, 'walk', () => Bq.gx <= spot() + w * .35)]);
+  gait(A, 'lie'); gait(Bq, 'lie'); A.v = Bq.v = 0;
+  const snacks = setInterval(() => addFx(amb, 'zzz snack', ['🍓', '🧁', '🍉', '💗'][Math.random() * 4 | 0], `calc(${top}vh + ${sz * .2}px)`, spot() + R(-20, 20), 2600), 1500);
+  await wait(9000); clearInterval(snacks); await wink(Bq);
+  gait(A, 'stand'); gait(Bq, 'stand'); await wait(400);
+  await Promise.all([leave(A).then(() => dropActor(A)), leave(Bq).then(() => dropActor(Bq))]);
+  await new Promise(res => { blanket.step = () => { if (offLeft(blanket)) { blanket.step = null; res(); } }; }); dropActor(blanket);
+}
+
+// H11: Heißluftballon in Löwenform
+async function lionBalloon(amb) {
+  const ring = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<circle cx="${(40 + Math.cos(a) * 26).toFixed(1)}" cy="${(36 + Math.sin(a) * 26).toFixed(1)}" r="11"/>`; }).join('');
+  const svg = `<svg viewBox="0 0 80 110"><g fill="#f08a5a">${ring}<circle cx="40" cy="36" r="30"/></g><circle cx="40" cy="38" r="22" fill="#ffdca6"/><circle cx="32" cy="34" r="3" fill="#4a3220"/><circle cx="48" cy="34" r="3" fill="#4a3220"/><ellipse cx="40" cy="45" rx="8" ry="5.5" fill="#fff1dc"/><path d="M37 42 h6 l-3 3Z" fill="#e88a9a"/><ellipse cx="28" cy="42" rx="4" ry="2.4" fill="#ffb8a8"/><ellipse cx="52" cy="42" rx="4" ry="2.4" fill="#ffb8a8"/>
+    <path d="M30 64 L34 88 M50 64 L46 88" stroke="#b39a7a" stroke-width="1.2"/><rect x="31" y="88" width="18" height="13" rx="3" fill="#d9a36f"/><path d="M31 92 H49" stroke="#b8865a"/></svg>`;
+  const b = el(amb, 'balloon lionb', `<div class="bl">${svg}</div>`);
+  const ltr = Math.random() < .5, y0 = vh(R(12, 24)), D = 60000, t0 = performance.now();
+  await new Promise(res => { const a = addActor({ el: b, step() { const k = (performance.now() - t0) / D; if (k >= 1) { a.step = null; dropActor(a); res(); return; }
+    const x = ltr ? -80 + (innerWidth + 160) * k : innerWidth + 80 - (innerWidth + 160) * k; b.style.transform = `translate3d(${x}px,${y0 - k * vh(8)}px,0)`; } }); });
+}
+
+// H12: Laternen steigen abends in den Himmel
+async function lanterns(amb) {
+  const l = el(amb, 'lanterns', Array.from({ length: 12 }, () => `<i style="left:${R(5, 95).toFixed(0)}%;animation-duration:${R(14, 22).toFixed(1)}s;animation-delay:${R(0, 8).toFixed(1)}s;--dx:${R(-40, 40).toFixed(0)}px"></i>`).join(''));
+  await wait(32000); l.remove();
+}
+
+// H13: Feuerwerk, wenn jemand die Partie gewinnt (vom Spiel aus aufgerufen)
+export function fireworks(n = 6) {
+  const amb = document.getElementById('fx') || document.body;
+  const cols = ['#ffe27a', '#ff9ecf', '#9fd2ff', '#a8f0d4', '#c9a7ff', '#ffb38f'];
+  for (let k = 0; k < n; k++) setTimeout(() => {
+    const x = R(15, 85), y = R(12, 40), c = cols[Math.random() * cols.length | 0];
+    const f = el(amb, 'firework', Array.from({ length: 18 }, (_, i) => { const a = i / 18 * Math.PI * 2; return `<i style="--x:${(Math.cos(a) * R(60, 90)).toFixed(0)}px;--y:${(Math.sin(a) * R(60, 90)).toFixed(0)}px;background:${c}"></i>`; }).join(''), `left:${x}vw;top:${y}vh`);
+    setTimeout(() => f.remove(), 1800);
+  }, k * 450 + Math.random() * 200);
+}
+
+// H14: Ein Löwe angelt am See und fängt einen Stern
+async function fishing(amb) {
+  const sz = 60, w = sz * ASPECT, top = 58 + Math.random() * 2, groundY = vh(top) + sz * .985;
+  const PW = w * 1.3, PH = PW * .25, gx = B().toGround(innerWidth + PW / 2 + 10);
+  const pond = prop(amb, POND, 'pond', PW, PH, groundY + PH * .55, gx, 2);
+  await wait(4000);
+  const u = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w * .6, kind: anyLion() }); u.el.style.zIndex = 1;
+  await go(u, 'walk', () => u.gx <= pond.gx + PW * .55 + w * .3); gait(u, 'lie'); u.v = 0;
+  const rod = el(u.el, 'rod', '<svg viewBox="0 0 60 60"><path d="M50 40 L8 6" stroke="#8a6a4a" stroke-width="2.4" stroke-linecap="round"/><path class="line" d="M8 6 L6 56" stroke="#fff" stroke-width=".8"/></svg>');
+  await wait(5000);
+  rod.classList.add('bite'); await wait(900);
+  const r0 = u.el.getBoundingClientRect(); const st = el(amb, 'caught', '⭐', `left:${r0.left - 10}px;top:${r0.top + r0.height * .7}px`);
+  await wait(1600); st.remove(); rod.remove(); gait(u, 'stand'); await wait(300); await wink(u);
+  leave(u).then(() => dropActor(u));
+  await new Promise(res => { pond.step = () => { if (offLeft(pond)) { pond.step = null; res(); } }; }); dropActor(pond);
+}
+
+// H15: Löwen-Chor – drei Löwen singen, Noten schweben
+async function choir(amb) {
+  const sz = 52, w = sz * ASPECT, top = rndTop();
+  const L = [0, 1, 2].map(i => unicorn(amb, { topVh: top + i * .4, sz: sz * (i === 1 ? 1 : .9), faceLeft: true, gait: 'walk', sx: innerWidth + w * (1 + i * .9), kind: ['gold', 'white', 'rose'][i] }));
+  const spot = B().toGround(innerWidth * R(.35, .55));
+  await Promise.all(L.map((a, i) => goTo(a, 'walk', spot + i * w * .75)));
+  L.forEach(a => { gait(a, 'stand'); a.el.classList.add('sing'); a.faceLeft = false; a.svg.classList.remove('flip'); });
+  const notes = setInterval(() => { const a = L[Math.random() * 3 | 0]; addFx(amb, 'zzz note', ['♪', '♫', '♬'][Math.random() * 3 | 0], `calc(${top}vh - ${sz * .1}px)`, a.gx + w * .35, 2600); }, 450);
+  await wait(7000); clearInterval(notes); L.forEach(a => a.el.classList.remove('sing'));
+  await wink(L[1]); L.forEach(a => { a.faceLeft = true; a.svg.classList.add('flip'); });
+  await Promise.all(L.map(a => leave(a).then(() => dropActor(a))));
+}
+
+// H16: Löwe schläft in einer Hängematte zwischen zwei Akazien
+async function hammock(amb) {
+  const top = rndTop(), sz = 44, groundY = vh(top) + 70;
+  const svg = `<svg viewBox="0 0 200 100">${[20, 180].map(x => `<path d="M${x} 100 L${x} 30" stroke="#7a5a6a" stroke-width="5" stroke-linecap="round"/><ellipse cx="${x}" cy="26" rx="32" ry="8" fill="#7fb592"/><ellipse cx="${x + 4}" cy="21" rx="20" ry="6" fill="#9fd0a8"/>`).join('')}
+    <g class="ham"><path d="M20 46 Q100 96 180 46" stroke="#ffb3c8" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M20 46 Q100 86 180 46" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="4 6"/></g></svg>`;
+  const gx = B().toGround(innerWidth + 120);
+  const h = prop(amb, svg, 'hammock', 200, 100, groundY, gx, 1);
+  const lion = el(h.el, 'hamlion', rigSVG(false, 'lie', anyLion()), `--sz:${sz}px`); lion.classList.add('sleep');
+  const zz = setInterval(() => { const r = h.el.getBoundingClientRect(); if (r.right > 0) { const z = el(amb, 'zfree', 'z', `left:${r.left + r.width * .55}px;top:${r.top + r.height * .25}px`); setTimeout(() => z.remove(), 2600); } }, 1400);
+  await new Promise(res => { h.step = () => { if (offLeft(h)) { h.step = null; res(); } }; }); clearInterval(zz); dropActor(h);
+}
+
+// H17: Sternenzug fährt über die Berge
+async function starTrain(amb) {
+  const cars = `<svg viewBox="0 0 150 30">${[0, 1, 2, 3].map(i => `<g transform="translate(${i * 36} 0)"><rect x="2" y="6" width="32" height="16" rx="5" fill="${['#ffd27a', '#ff9ecf', '#9fd2ff', '#c9a7ff'][i]}"/><rect x="7" y="10" width="8" height="6" rx="1.5" fill="#fffbe8"/><rect x="20" y="10" width="8" height="6" rx="1.5" fill="#fffbe8"/><circle cx="10" cy="24" r="3.4" fill="#5a4aa8"/><circle cx="26" cy="24" r="3.4" fill="#5a4aa8"/></g>`).join('')}<path d="M0 4 l6 -4" stroke="#fff" stroke-width="2"/></svg>`;
+  const t = el(amb, 'train', cars);
+  const ltr = Math.random() < .5, y0 = vh(R(34, 40)), D = 26000, t0 = performance.now();
+  const tr = setInterval(() => { const r = t.getBoundingClientRect(); spark(amb, ltr ? r.left : r.right, r.top + r.height * .5, '#fff3b0'); }, 160);
+  t.classList.toggle('rtl', !ltr);
+  await new Promise(res => { const a = addActor({ el: t, step() { const k = (performance.now() - t0) / D; if (k >= 1) { a.step = null; dropActor(a); res(); return; }
+    const x = ltr ? -160 + (innerWidth + 320) * k : innerWidth + 160 - (innerWidth + 320) * k; t.style.transform = `translate3d(${x}px,${y0 + Math.sin(k * 9) * 6}px,0)`; } }); });
+  clearInterval(tr);
+}
+
+// H18: Glitzernder Wasserfall in den Bergen (wandert mit der Bergkette mit)
+async function waterfall(amb) {
+  const w = el(amb, 'wfall', '<svg viewBox="0 0 60 90"><path d="M2 90 C0 50 8 18 22 6 C30 0 40 2 46 10 C58 30 60 60 58 90Z" fill="#b49ad0"/><path d="M8 90 C8 56 14 28 24 14 L26 90Z" fill="#c9b2e2"/><path d="M40 12 C52 32 54 60 52 90 H46 C48 60 46 34 38 16Z" fill="#9a80bd"/></svg><i></i><i></i><i></i><b></b>');
+  const f = .27, x0 = innerWidth * R(.55, .9), c0 = window.einhornCam?.() || 0, y = vh(R(48, 50)) - 52;
+  await new Promise(res => { const a = addActor({ el: w, step() { const dx = ((window.einhornCam?.() || 0) - c0) * f; const x = x0 - dx; w.style.transform = `translate3d(${x}px,${y}px,0)`; if (x < -80) { a.step = null; dropActor(a); res(); } } }); });
+}
+
+// H20: Bei „Brüll!“ brüllen alle Löwen im Hintergrund mit
+export function roarAll() {
+  const amb = document.getElementById('amb'); if (!amb) return;
+  for (const w of amb.querySelectorAll('.walker')) { w.classList.add('roaring'); setTimeout(() => w.classList.remove('roaring'), 1900); }
+  const m = el(amb, 'roarwave'); setTimeout(() => m.remove(), 2200);
+}
+
+const GROUND = { hopper, grazer, kiss, sofa, drink, lions, rocket, lionCuddle, pride, cubPlay, roarStar, starRun, nap, tag, carry, picnic, fishing, choir, hammock };
+const AIR = { plane, balloon, bunny, shooting, leo, lionCloud, rainbowSlide, rain, season, fullMoon, lionBalloon, lanterns, starTrain, waterfall, fireworks: () => fireworks() };
 export function initAmbient() {
   const amb = document.getElementById('amb');
   if (!amb || reduced.matches) return;
@@ -725,7 +946,14 @@ export function initAmbient() {
     setTimeout(run, first);
   };
   // ruhig: lange Pausen, damit es nie überladen wirkt
-  lane(shuffleArr([pride, cubPlay, roarStar, starRun, nap, hopper, kiss, grazer, lions, drink, lionCuddle, rocket]), 8000, () => 22000 + Math.random() * 18000);
-  lane(shuffleArr([shooting, leo, shooting, balloon, leo, plane]), 20000, () => 35000 + Math.random() * 30000);
+  dayNight(amb);
+  lane(shuffleArr([pride, cubPlay, roarStar, starRun, nap, hopper, kiss, grazer, lions, drink, lionCuddle, rocket, tag, carry, picnic, fishing, choir, hammock]), 8000, () => 22000 + Math.random() * 18000);
+  // Himmel: nachts Sterne, Mond und Laternen; tagsüber Wolken, Regenbogen, Ballons; dazu Jahreszeit und Regen
+  const sky = () => { const n = document.documentElement.classList.contains('night'), d = document.documentElement.classList.contains('dusk');
+    const pool = n ? [shooting, leo, fullMoon, lanterns, starTrain, shooting] : d ? [lanterns, shooting, starTrain, lionBalloon, waterfall] : [lionCloud, rainbowSlide, lionBalloon, balloon, waterfall, starTrain, plane, rain, bunny, lionCloud];
+    return pool[Math.random() * pool.length | 0](amb); };
+  lane([sky], 15000, () => 28000 + Math.random() * 24000);
+  // Jahreszeit (im Dezember Schnee) gelegentlich zusätzlich
+  lane([season], 45000, () => 120000 + Math.random() * 90000);
 }
 function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }

@@ -49,6 +49,7 @@ export function initLandscape(canvas) {
     toGround: sx => (sx + (curZoom - 1) * W / 2) / curZoom + cams,
     scale: () => curZoom,
   };
+  window.einhornCam = () => cams;
   window.einhornReise = x => { cams = x; }; // zum Ausprobieren: an eine Stelle der Reise springen
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Akku: höchstens 30 Bilder/s, bei verstecktem Tab oder „Akku sparen“ steht die Schleife ganz

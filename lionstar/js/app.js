@@ -1,6 +1,6 @@
 import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=5';
 import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=5';
-import { initAmbient } from './ambient.js?v=5';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=5';
 import { initLandscape } from './landscape.js?v=5';
 import { cardMarkup, cardName, lionHead, setBackStyle } from './cards.js?v=5';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
@@ -664,6 +664,7 @@ function playFx2(f, v, pv) {
   } else if (f.kind === 'dark') {
     fxBanner(T('🌌 Der Sternenhimmel ist dunkel – letzte Runde!'), 'big');
   } else if (f.kind === 'call') {
+    roarAll();
     callShow(v);
   }
 }
@@ -971,7 +972,7 @@ function render() {
   if (reveal) {
     const rr = v.roundResult;
     setTimeout(() => {
-      if (v.phase === 'gameOver') { fxConfetti(110); fxBanner(T('🏆 Spielende!'), 'big'); }
+      if (v.phase === 'gameOver') { fxConfetti(110); fxBanner(T('🏆 Spielende!'), 'big'); fireworks(8); }
       else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner(T(easy ? 'Sternschnuppe für dich! 🌠' : 'Nachtsieg! 🦁')); }
     }, 900);
   }
