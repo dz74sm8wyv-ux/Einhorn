@@ -218,6 +218,12 @@ table.score tr.win td { background: linear-gradient(90deg, rgba(255,240,168,.8),
 .rules { font-size: .92rem; line-height: 1.5; }
 .rules h3 { margin: .8em 0 .2em; color: var(--accent); }
 .rules ul { padding-left: 1.2em; margin: .2em 0; }
+.legal { font-size: .88rem; line-height: 1.5; text-align: left; max-height: 58vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.legal h3 { margin: .8em 0 .2em; font-size: .98rem; color: var(--accent); }
+.legal p { margin: .2em 0 .5em; }
+.legal ul { padding-left: 1.2em; }
+.ltabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 0 0 8px; }
+.infob { margin: 4px auto 0; display: block; }
 .statusline { font-size: .75rem; color: var(--muted); text-align: center; font-weight: 700; }
 .statusline.bad { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) {

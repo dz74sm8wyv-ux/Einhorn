@@ -18,6 +18,7 @@ applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
 import { T, getLang, setLang, LANGS } from './i18n.js?v=8';
 import { MATCH_URL } from './config.js?v=8';
+import { legalHTML } from './legal.js?v=8';
 import { BUILD } from './net.js?v=8';
 import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=8';
 
@@ -262,7 +263,9 @@ function home(prefillCode = '') {
     ${themeBtn()}
     ${audioBtns()}
     <div class="muted" style="text-align:center">${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>
+    <button class="sec small infob" data-info>ℹ️ ${T('Info, Datenschutz und Impressum')}</button>
   </div>`;
+  $app.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
   $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); reHome(); });
   $app.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); reHome(); });
   $app.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); reHome(); });
@@ -1494,6 +1497,12 @@ function showScores() {
   openModal(`<h2>${T('Punkte')}</h2>${roundTable(v)}${seriesTable(v)}<button data-m="close">OK</button>`);
 }
 
+// Info-Seite (Impressum, Datenschutz, Nutzungsbedingungen, Lizenzen) – Apple verlangt den Datenschutz-Link in der App
+function showInfo(tab = 'imp') {
+  openModal(`<h2>ℹ️ Lionstar</h2>${legalHTML(getLang(), tab)}<button data-m="close">${T('Schließen')}</button>`, 'info');
+  $modal.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => showInfo(b.dataset.ltab));
+}
+
 function showMenu() {
   openModal(`<h2>${T('Menü')}</h2><button class="sec" id="m-sc">${T('Punkteliste')}</button><button class="sec" id="m-ru">${T('Spielregeln')}</button>
     ${net?.local ? '' : `<button class="sec" id="m-sh">${T('Einladungslink teilen')}</button>`}
@@ -1502,8 +1511,10 @@ function showMenu() {
     ${ecoBtn()}
     ${themeBtn()}
     ${audioBtns()}
+    <button class="sec small" data-info>ℹ️ ${T('Info, Datenschutz und Impressum')}</button>
     <button class="${net?.local ? 'sec' : 'danger'}" id="m-lv">${T(net?.local ? 'Spiel beenden' : isHost ? 'Raum schließen' : 'Spiel verlassen')}</button><button data-m="close">${T('Zurück')}</button>`);
   $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); closeModal(); render(); });
+  $modal.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
   $modal.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); closeModal(); render(); });
   $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); closeModal(); render(); });
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); closeModal(); render(); });
