@@ -1,6 +1,6 @@
 // Lionstar – Übersetzungen. Quelltexte sind Deutsch; jede weitere Sprache ist eine Datei in i18n/<code>.js,
 // die deutsche Texte (mit Platzhaltern wie {n}) auf die Übersetzung abbildet. Fehlt ein Eintrag, bleibt Deutsch.
-import EN from '../i18n/en.js?v=9';
+import EN from '../i18n/en.js?v=10';
 
 const DICTS = { en: EN };
 export const LANGS = { de: 'Deutsch', en: 'English' };

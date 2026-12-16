@@ -1,8 +1,8 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=9';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=9';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=9';
-import { initLandscape } from './landscape.js?v=9';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle } from './cards.js?v=9';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=10';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=10';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=10';
+import { initLandscape } from './landscape.js?v=10';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle } from './cards.js?v=10';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -16,11 +16,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=9';
-import { MATCH_URL } from './config.js?v=9';
-import { legalHTML } from './legal.js?v=9';
-import { BUILD } from './net.js?v=9';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=9';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=10';
+import { MATCH_URL } from './config.js?v=10';
+import { legalHTML } from './legal.js?v=10';
+import { BUILD } from './net.js?v=10';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=10';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
