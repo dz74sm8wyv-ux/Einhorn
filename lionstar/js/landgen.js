@@ -40,7 +40,8 @@ const pickLion = (r, kinds) => { const ok = kinds.filter(k => lionImg[k]); retur
 const DRAW = { far: drawFar, mtn: drawMtn, hill: drawHill, meadow: drawMeadow };
 // Liefert die Kachel und Zusatzinfos (z. B. Seen für das Glitzern)
 let RES = 1; // Auflösung der Kachel: Gerätepixel je CSS-Pixel (scharf auf Retina-Bildschirmen)
-export function genChunk(g, id, c, hh, f, R = 1) { RES = R; g.setTransform(R, 0, 0, R, 0, 0); g.imageSmoothingQuality = 'high'; const meta = { lakes: [] }; DRAW[id](g, c, hh, 0, f, meta); return meta; }
+let EX = 0;
+export function genChunk(g, id, c, hh, f, R = 1, ex = 0) { RES = R; EX = ex; g.setTransform(R, 0, 0, R, 0, 0); g.imageSmoothingQuality = 'high'; const meta = { lakes: [] }; DRAW[id](g, c, hh, 0, f, meta); return meta; }
 // Hilfsfunktion: Höhe (0..1 im Band) je Ebene
 const hFar = wx => .22 + .62 * ridged(wx / 520, 11, 4);
 const hMtn = wx => .12 + .7 * ridged(wx / 380, 23, 4) * (.55 + .45 * fbm(wx / 1600, 29, 2));
@@ -58,18 +59,18 @@ function rock(x, y, seed) { let a = 0, amp = .5, fr = 1; for (let o = 0; o < 3; 
 function drawRange(g, c, hh, f, hfun, colKey, snowLine, haze, shade) {
   // verträumtes Alpenglühen: Licht pfirsich-rosa, Schatten lavendel, Dunst rosa
   const sun = [255, 218, 230], shadow = [150, 128, 200], glow = [255, 188, 220], mist = [255, 232, 244];
-  const R = RES, PW = CW * R, PH = Math.round(hh * R), PAD = 80 * R;
+  const R = RES, PW = CW * R, PH = Math.round(hh * R), PT = Math.round((hh + EX) * R), PAD = 80 * R;
   const hs = new Float32Array(PW + 2 * PAD);
   for (let i = 0; i < hs.length; i++) hs[i] = hfun(c * CW + (i - PAD) / R);
-  const img = g.createImageData(PW, PH), D = img.data;
+  const img = g.createImageData(PW, PT), D = img.data;
   const pals = [];
   for (let x = 0; x < CW; x += 16) { const wx = (c * CW + x) / f; pals.push([pal(wx, colKey), pal(wx, 'skyB'), mix(pal(wx, 'snow'), [255, 222, 238], .3)]); }
   const s3 = Math.round(3 * R);
   for (let X = 0; X < PW; X++) {
     const x = X / R, h = hs[X + PAD], topF = (1 - h) * PH, top = Math.floor(topF);
     const [base, sky, snowC] = pals[x >> 4];
-    for (let Y = Math.max(0, top); Y < PH; Y++) {
-      const y = Y / R, d = (Y - topF) / PH; // Tiefe unter dem Grat
+    for (let Y = Math.max(0, top); Y < PT; Y++) {
+      const y = Y / R, d = Math.min(1.2, (Y - topF) / PH); // Tiefe unter dem Grat
       // Flanken verlaufen schräg: Neigung an einer nach unten versetzten Stelle des Grats, nur zarte Felsstruktur
       const off = Math.round(Math.min(78, d * hh * .9) * .5 * R);
       const sl = (hs[X + PAD + off + s3] - hs[X + PAD + off - s3]) * 26
@@ -112,6 +113,7 @@ function drawHill(g, c, hh, h0, f) {
     const gr = g.createLinearGradient(0, top, 0, hh);
     gr.addColorStop(0, rgb(pal(wx, 'hill2'))); gr.addColorStop(1, rgb(mix(pal(wx, 'hill'), pal(wx, 'skyB'), .25)));
     g.fillStyle = gr; g.fillRect(x, top, 1.2, hh - top);
+    if (EX) { g.fillStyle = rgb(mix(pal(wx, 'hill'), pal(wx, 'skyB'), .25)); g.fillRect(x, hh - .5, 1.2, EX + .5); }
   }
   // Bergsee
   const { a, b, f: bf } = biomeAt((c * CW + CW / 2) / f);
@@ -205,13 +207,14 @@ function flowerBed(g, r, x0, y0, w, sy, kind) {
 function drawMeadow(g, c, hh, h0, f, meta) {
   const r = rng(c * 7919 + 11);
   // sanft welliger Boden
-  const groundTop = x => hh * (.12 + .06 * fbm((c * CW + x) / 380, 61, 3));
+  // sanft gewellte Kante mit weichem Übergang, damit die Wiese nicht wie abgeschnitten wirkt
+  const groundTop = x => hh * (.11 + .09 * fbm((c * CW + x) / 300, 61, 3));
   for (let x = 0; x < CW; x++) {
-    const wx = c * CW + x, top = groundTop(x);
-    const gr = g.createLinearGradient(0, top, 0, hh);
-    const gc = pal(wx, 'grass');
-    gr.addColorStop(0, rgb(mix(gc, pal(wx, 'skyB'), .35))); gr.addColorStop(.35, rgb(gc)); gr.addColorStop(1, rgb(mix(gc, [70, 130, 100], .35)));
-    g.fillStyle = gr; g.fillRect(x, top, 1.2, hh - top);
+    const wx = c * CW + x, top = groundTop(x), F = 14;
+    const gr = g.createLinearGradient(0, top - F, 0, hh);
+    const gc = pal(wx, 'grass'), tc = mix(gc, pal(wx, 'skyB'), .35), k = F / (hh - top + F);
+    gr.addColorStop(0, rgb(tc, 0)); gr.addColorStop(k, rgb(tc)); gr.addColorStop(k + .3, rgb(gc)); gr.addColorStop(1, rgb(mix(gc, [70, 130, 100], .35)));
+    g.fillStyle = gr; g.fillRect(x, top - F, 1.2, hh - top + F);
   }
   // Grashalme
   for (let i = 0; i < 900; i++) {

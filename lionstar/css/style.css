@@ -753,7 +753,9 @@ body.lionstar h1, body.lionstar h2, body.lionstar h3, .cname, .spott { font-fami
 .hlogo svg { width: 92px; height: 92px; filter: drop-shadow(0 6px 12px rgba(160,80,20,.3)); animation: floaty 4s ease-in-out infinite; }
 h1.ltitle { font-family: Fredoka, sans-serif; font-weight: 700; font-size: 2.6rem; margin: -4px 0 0; color: #fff; background: none; -webkit-background-clip: initial; background-clip: initial;
   text-shadow: 0 2px 0 #d0743a, 0 4px 14px rgba(120,60,20,.35); }
-.claim { font-weight: 800; color: #5a4590; font-size: .95rem; }
+.claim { display: inline-flex; align-items: center; gap: 10px; margin-top: 2px; padding: 6px 16px; border-radius: 999px; font: 700 .82rem Fredoka, Nunito, sans-serif; letter-spacing: .16em; text-transform: uppercase;
+  color: #fff8e6; background: linear-gradient(135deg, rgba(43,31,90,.78), rgba(90,50,140,.7)); box-shadow: 0 4px 14px rgba(60,30,120,.25), inset 0 0 0 1px rgba(255,220,140,.55); }
+.claim i { font-style: normal; color: #ffd86e; font-size: .9rem; letter-spacing: 0; }
 .modes { display: flex; flex-direction: column; gap: 10px; }
 button.mode { display: flex; gap: 12px; align-items: center; text-align: left; padding: 11px 14px; border-radius: 22px; color: var(--ink); text-shadow: none;
   background: linear-gradient(135deg, rgba(255,255,255,.62), rgba(255,255,255,.34)); box-shadow: 0 6px 18px rgba(90,60,160,.16), inset 0 0 0 1.5px rgba(255,255,255,.8); }
@@ -912,10 +914,10 @@ html.eco *, html.eco *::before, html.eco *::after { animation-iteration-count: 1
 html.night #amb .walker .ey ellipse { fill: #ffd84a; }
 html.eco #amb .nightsky { display: none; }
 
-#amb .lcloud { position: absolute; width: 150px; opacity: 0; animation: lcl 16s ease-in-out forwards; z-index: 1; }
+#amb .lcloud { position: absolute; width: 230px; opacity: 0; animation: lcl 20s ease-in-out forwards; z-index: 1; }
 #amb .lcloud svg { width: 100%; height: auto; display: block; }
 #amb .lcloud .lcf { opacity: 0; animation: lclf 16s ease-in-out forwards; }
-@keyframes lcl { 0% { opacity: 0; transform: translateX(0) scale(.9); } 15% { opacity: .9; } 85% { opacity: .9; } 100% { opacity: 0; transform: translateX(var(--dx)) scale(1.05); } }
+@keyframes lcl { 0% { opacity: 0; transform: translateX(0) scale(.9); } 15% { opacity: .72; } 85% { opacity: .72; } 100% { opacity: 0; transform: translateX(var(--dx)) scale(1.05); } }
 @keyframes lclf { 0%,30% { opacity: 0; } 45%,65% { opacity: 1; } 80%,100% { opacity: 0; } }
 
 #amb .rbow { position: absolute; z-index: 1; opacity: 0; animation: rbin 2s ease-out forwards; }
@@ -983,7 +985,7 @@ html.eco #amb .nightsky { display: none; }
 @keyframes swingl { from { transform: rotate(-3deg) translateX(-3px); } to { transform: rotate(3deg) translateX(3px); } }
 #amb .zfree { position: fixed; font: 900 14px Fredoka, sans-serif; color: #fff; animation: zzz 2.6s ease-out forwards; z-index: 4; }
 
-#amb .train { position: absolute; left: 0; top: 0; width: 150px; z-index: 1; will-change: transform; }
+#amb .train { position: absolute; left: 0; top: 0; width: 120px; z-index: 1; will-change: transform; }
 #amb .train svg { width: 100%; height: auto; display: block; }
 #amb .train.rtl svg { transform: scaleX(-1); }
 

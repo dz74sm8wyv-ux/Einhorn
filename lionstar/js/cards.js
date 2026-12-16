@@ -176,7 +176,7 @@ export function face(v, k = 0) {
   if (isAct) {
     const q = U();
     label = `<defs><path id="${q}" d="M34 240 Q100 212 166 240"/></defs>
-      <text font-family="Fredoka" font-weight="700" font-size="${i.a.length > 7 ? 18 : 24}" fill="${i.c}" stroke="#1d1648" stroke-width="5" paint-order="stroke" letter-spacing="1"><textPath href="#${q}" startOffset="50%" text-anchor="middle">${i.a}!</textPath></text>` + actIcon(i.ic, i.c);
+      <text font-family="Fredoka" font-weight="700" font-size="${i.a.length > 7 ? 18 : 24}" fill="${i.c}" stroke="#1d1648" stroke-width="5" paint-order="stroke" letter-spacing="1"><textPath href="#${q}" startOffset="50%" text-anchor="middle">${i.a}!</textPath></text>`; // kein Symbol in der Ecke: nur die Zahlen oben links und unten rechts
   } else {
     // Name auf einem kleinen Band
     label = `<path d="M46 234 h108 l-6 8 l6 8 h-108 l6 -8Z" fill="#fff" opacity=".88"/><text x="100" y="246" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="12" fill="#3d2a5c">${i.n}</text>`;

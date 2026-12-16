@@ -741,10 +741,17 @@ function dayNight(amb) {
 
 // H3: Wolke, die kurz die Form eines Löwenkopfs annimmt
 async function lionCloud(amb) {
-  const ring = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<circle cx="${(60 + Math.cos(a) * 34).toFixed(1)}" cy="${(50 + Math.sin(a) * 30).toFixed(1)}" r="16"/>`; }).join('');
-  const c = el(amb, 'lcloud', `<svg viewBox="0 0 120 100"><g fill="#fff">${ring}<circle cx="60" cy="50" r="30"/><circle cx="34" cy="22" r="10"/><circle cx="86" cy="22" r="10"/></g><g class="lcf" fill="#d9d2f4"><circle cx="50" cy="46" r="3.2"/><circle cx="70" cy="46" r="3.2"/><path d="M55 58 q5 4 10 0" stroke="#d9d2f4" stroke-width="2.4" fill="none" stroke-linecap="round"/></g></svg>`,
-    `top:${R(6, 20).toFixed(1)}vh;--dx:${R(-20, 20).toFixed(0)}vw;left:${R(15, 60).toFixed(0)}vw`);
-  await wait(16000); c.remove();
+  // ruhender Löwe aus Wolken (Profil, ohne Gesicht): Körper, Mähne, Pfoten, Schwanzquaste
+  const C = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+  const mane = Array.from({ length: 11 }, (_, i) => { const a = -2.3 + i * .42; return C((52 + Math.cos(a) * 21).toFixed(1), (40 + Math.sin(a) * 19).toFixed(1), 11); }).join('');
+  const body = [[78, 52, 15], [98, 50, 17], [118, 52, 15], [134, 56, 11], [88, 62, 12], [112, 63, 12]].map(([x, y, r]) => C(x, y, r)).join('');
+  const svg = `<svg viewBox="0 0 200 90"><defs><radialGradient id="lcg" cx=".45" cy=".35" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ece6fb"/></radialGradient></defs>
+    <g fill="url(#lcg)">${mane}${C(52, 42, 19)}<ellipse cx="34" cy="48" rx="13" ry="10"/>${C(48, 22, 7)}${body}
+    <ellipse cx="40" cy="70" rx="20" ry="7"/><ellipse cx="126" cy="70" rx="16" ry="6"/>
+    <path d="M140 56 Q170 52 176 36" stroke="#f4f0fd" stroke-width="7" fill="none" stroke-linecap="round"/>${C(178, 32, 8)}${C(184, 37, 6)}</g>
+</svg>`;
+  const c = el(amb, 'lcloud', svg, `top:${R(6, 18).toFixed(1)}vh;--dx:${R(-14, 14).toFixed(0)}vw;left:${R(10, 55).toFixed(0)}vw`);
+  await wait(20000); c.remove();
 }
 
 // H4: Regenbogen, auf dem ein Löwenjunges entlangrutscht
@@ -839,9 +846,16 @@ async function picnic(amb) {
 
 // H11: Heißluftballon in Löwenform
 async function lionBalloon(amb) {
-  const ring = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<circle cx="${(40 + Math.cos(a) * 26).toFixed(1)}" cy="${(36 + Math.sin(a) * 26).toFixed(1)}" r="11"/>`; }).join('');
-  const svg = `<svg viewBox="0 0 80 110"><g fill="#f08a5a">${ring}<circle cx="40" cy="36" r="30"/></g><circle cx="40" cy="38" r="22" fill="#ffdca6"/><circle cx="32" cy="34" r="3" fill="#4a3220"/><circle cx="48" cy="34" r="3" fill="#4a3220"/><ellipse cx="40" cy="45" rx="8" ry="5.5" fill="#fff1dc"/><path d="M37 42 h6 l-3 3Z" fill="#e88a9a"/><ellipse cx="28" cy="42" rx="4" ry="2.4" fill="#ffb8a8"/><ellipse cx="52" cy="42" rx="4" ry="2.4" fill="#ffb8a8"/>
-    <path d="M30 64 L34 88 M50 64 L46 88" stroke="#b39a7a" stroke-width="1.2"/><rect x="31" y="88" width="18" height="13" rx="3" fill="#d9a36f"/><path d="M31 92 H49" stroke="#b8865a"/></svg>`;
+  // edler Heißluftballon: Bahnen in Nachtblau und Gold, Band mit Sternen, goldene Krone als Wimpel
+  const gores = [-1, -.6, -.2, .2, .6, 1].map((k, i, A) => i < A.length - 1 ? `<path d="M40 4 C${40 + k * 46} 10 ${40 + k * 40} 54 ${40 + k * 14} 74 L${40 + A[i + 1] * 14} 74 C${40 + A[i + 1] * 40} 54 ${40 + A[i + 1] * 46} 10 40 4Z" fill="${i % 2 ? '#e9bd55' : '#26306e'}"/>` : '').join('');
+  const svg = `<svg viewBox="0 0 80 112"><defs><clipPath id="lbc"><path d="M40 4 C86 10 80 54 54 74 L26 74 C0 54 -6 10 40 4Z"/></clipPath>
+      <radialGradient id="lbs" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0b0a2a" stop-opacity=".35"/></radialGradient></defs>
+    <g clip-path="url(#lbc)">${gores}<rect x="0" y="34" width="80" height="11" fill="#fbf1d6"/>${[14, 27, 40, 53, 66].map(x => `<path d="M${x} 36.2 l1.4 2.9 3.2.4-2.3 2.2.6 3.1-2.9-1.5-2.9 1.5.6-3.1-2.3-2.2 3.2-.4Z" fill="#d9a23a"/>`).join('')}
+      <rect width="80" height="80" fill="url(#lbs)"/></g>
+    <path d="M40 4 C86 10 80 54 54 74 L26 74 C0 54 -6 10 40 4Z" fill="none" stroke="#1b1f4d" stroke-width=".8" opacity=".5"/>
+    <path d="M35 2 l2 -2 3 2 3 -2 2 2 -1 3 h-8Z" fill="#e9bd55"/>
+    <path d="M27 74 L31 92 M53 74 L49 92 M40 74 V92" stroke="#7a6a58" stroke-width=".8"/>
+    <rect x="30" y="91" width="20" height="13" rx="2.5" fill="#a8743f"/><path d="M30 95 H50 M30 99 H50" stroke="#8a5c2e" stroke-width=".8"/><rect x="29" y="90" width="22" height="3" rx="1.5" fill="#c99158"/></svg>`;
   const b = el(amb, 'balloon lionb', `<div class="bl">${svg}</div>`);
   const ltr = Math.random() < .5, y0 = vh(R(12, 24)), D = 60000, t0 = performance.now();
   await new Promise(res => { const a = addActor({ el: b, step() { const k = (performance.now() - t0) / D; if (k >= 1) { a.step = null; dropActor(a); res(); return; }
@@ -909,9 +923,12 @@ async function hammock(amb) {
 
 // H17: Sternenzug fährt über die Berge
 async function starTrain(amb) {
-  const cars = `<svg viewBox="0 0 150 30">${[0, 1, 2, 3].map(i => `<g transform="translate(${i * 36} 0)"><rect x="2" y="6" width="32" height="16" rx="5" fill="${['#ffd27a', '#ff9ecf', '#9fd2ff', '#c9a7ff'][i]}"/><rect x="7" y="10" width="8" height="6" rx="1.5" fill="#fffbe8"/><rect x="20" y="10" width="8" height="6" rx="1.5" fill="#fffbe8"/><circle cx="10" cy="24" r="3.4" fill="#5a4aa8"/><circle cx="26" cy="24" r="3.4" fill="#5a4aa8"/></g>`).join('')}<path d="M0 4 l6 -4" stroke="#fff" stroke-width="2"/></svg>`;
+  const car = (i, loco) => `<g transform="translate(${i * 36} 0)">${loco ? '<path d="M4 22 V9 q0 -3 3 -3 h14 v-4 h6 v4 h4 q3 0 3 3 v13Z" fill="#26306e"/><circle cx="30" cy="14" r="2.4" fill="#ffe9a8"/>' : '<rect x="2" y="6" width="32" height="16" rx="3" fill="#26306e"/><path d="M2 9 H34" stroke="#e9bd55" stroke-width="1.2"/>'}
+      <rect x="7" y="11" width="7" height="6" rx="1" fill="#ffe2a0"/><rect x="18" y="11" width="7" height="6" rx="1" fill="#ffe2a0"/><path d="M2 20 H34" stroke="#e9bd55" stroke-width="1.6"/>
+      <circle cx="10" cy="24" r="3.4" fill="#141a44" stroke="#e9bd55" stroke-width="1"/><circle cx="26" cy="24" r="3.4" fill="#141a44" stroke="#e9bd55" stroke-width="1"/></g>`;
+  const cars = `<svg viewBox="0 0 150 30">${[0, 1, 2].map(i => car(i, false)).join('')}${car(3, true)}</svg>`;
   const t = el(amb, 'train', cars);
-  const ltr = Math.random() < .5, y0 = vh(R(34, 40)), D = 26000, t0 = performance.now();
+  const ltr = Math.random() < .5, y0 = vh(R(9, 18)), D = 26000, t0 = performance.now(); // fährt durch den Himmel, mit Sternenstaub
   const tr = setInterval(() => { const r = t.getBoundingClientRect(); spark(amb, ltr ? r.left : r.right, r.top + r.height * .5, '#fff3b0'); }, 160);
   t.classList.toggle('rtl', !ltr);
   await new Promise(res => { const a = addActor({ el: t, step() { const k = (performance.now() - t0) / D; if (k >= 1) { a.step = null; dropActor(a); res(); return; }

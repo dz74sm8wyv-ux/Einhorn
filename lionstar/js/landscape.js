@@ -2,13 +2,14 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { lionStill } from './ambient.js?v=6';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=6';
+import { lionStill } from './ambient.js?v=7';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=7';
 
 const LAYERS = [
-  { id: 'far', f: .11, y0: .22, y1: .62 },
-  { id: 'mtn', f: .27, y0: .3, y1: .66 },
-  { id: 'hill', f: .42, y0: .44, y1: .74 },
+  // ext: die Ebene wird nach unten verlängert (gleiche Form, nur mehr Fuß), damit nie eine Lücke zur nächsten Ebene entsteht
+  { id: 'far', f: .11, y0: .22, y1: .62, ext: .14 },
+  { id: 'mtn', f: .27, y0: .3, y1: .66, ext: .14 },
+  { id: 'hill', f: .42, y0: .44, y1: .74, ext: .12 },
   { id: 'meadow', f: 1, y0: .58, y1: 1.0 },
 ];
 let curZoom = 1.035, TR = 1, MAXC = 40;
@@ -22,7 +23,7 @@ export function initLandscape(canvas) {
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=6', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./landworker.js?v=7', import.meta.url), { type: 'module' });
     worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); window.lsLandKick?.(); };
     worker.onerror = () => { worker = null; pending.clear(); };
   } catch { worker = null; }
@@ -76,15 +77,15 @@ export function initLandscape(canvas) {
 }
 
 // ---------- Kacheln ----------
-function want(L, c, hh) {
-  const key = `${L.id}${c}:${hh}#${gen}`;
+function want(L, c, hh, ex = 0) {
+  const key = `${L.id}${c}:${hh}+${ex}#${gen}`;
   const v = cache.get(key);
   if (v) { v.used = performance.now(); return v; }
   if (pending.has(key)) return null;
-  if (worker) { pending.add(key); worker.postMessage({ key, id: L.id, c, hh, f: L.f, R: TR }); return null; }
+  if (worker) { pending.add(key); worker.postMessage({ key, id: L.id, c, hh, ex, f: L.f, R: TR }); return null; }
   // Notlösung ohne Hintergrund-Thread: im Leerlauf erzeugen
   pending.add(key);
-  const run = () => { const cnv = document.createElement('canvas'); cnv.width = Math.round(CW * TR); cnv.height = Math.round(hh * TR); const meta = genChunk(cnv.getContext('2d'), L.id, c, hh, L.f, TR); pending.delete(key); cache.set(key, { img: cnv, meta }); window.lsLandKick?.(); };
+  const run = () => { const cnv = document.createElement('canvas'); cnv.width = Math.round(CW * TR); cnv.height = Math.round((hh + ex) * TR); const meta = genChunk(cnv.getContext('2d'), L.id, c, hh, L.f, TR, ex); pending.delete(key); cache.set(key, { img: cnv, meta }); window.lsLandKick?.(); };
   (window.requestIdleCallback || (f => setTimeout(f, 16)))(run);
   return null;
 }
@@ -140,15 +141,15 @@ function draw(t) {
   // Kacheln: erst wenn alle sichtbaren fertig sind, blendet die Landschaft sanft ein
   let ready = true;
   for (const L of LAYERS) {
-    const hh = Math.ceil((L.y1 - L.y0) * H), y = L.y0 * H, off = cams * L.f;
+    const hh = Math.ceil((L.y1 - L.y0) * H), ex = Math.ceil((L.ext || 0) * H), y = L.y0 * H, off = cams * L.f;
     const c0 = Math.floor((off - 20) / CW), c1 = Math.floor((off + W + 20) / CW);
-    for (let c = c0 - 1; c <= c1 + 2; c++) { const v = want(L, c, hh); if (c >= c0 && c <= c1 && !v) ready = false; }
+    for (let c = c0 - 1; c <= c1 + 2; c++) { const v = want(L, c, hh, ex); if (c >= c0 && c <= c1 && !v) ready = false; }
     if (L.id === 'far') drawBow(t); // Regenbogen im Himmel, hinter den Bergen
     if (!ready && fadeIn < 1) continue;
     for (let c = c0; c <= c1; c++) {
-      const v = cache.get(`${L.id}${c}:${hh}#${gen}`); if (!v) continue;
+      const v = cache.get(`${L.id}${c}:${hh}+${ex}#${gen}`); if (!v) continue;
       const x = c * CW - off;
-      ctx.globalAlpha = fadeIn; ctx.drawImage(v.img, x, y, CW + .6, hh); ctx.globalAlpha = 1;
+      ctx.globalAlpha = fadeIn; ctx.drawImage(v.img, x, y, CW + .6, hh + ex); ctx.globalAlpha = 1;
       if (L.id === 'meadow') for (const l of v.meta.lakes) glints(x + l.x, y + l.y, l.w, l.h, t);
     }
   }
