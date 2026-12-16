@@ -1,0 +1,25 @@
+{
+  "name": "lionstar-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Store-App-Hülle (Capacitor) für Lionstar. Die Web-App aus ../ wird nach www/ kopiert.",
+  "scripts": {
+    "web": "node copy-web.mjs",
+    "ios": "node copy-web.mjs && npx cap sync ios && npx cap open ios",
+    "android": "node copy-web.mjs && npx cap sync android && npx cap open android",
+    "icons": "npx capacitor-assets generate --iconBackgroundColor '#1d1648' --splashBackgroundColor '#1d1648'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

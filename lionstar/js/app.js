@@ -22,7 +22,16 @@ import { BUILD } from './net.js?v=8';
 import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=8';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
-const BASE_URL = location.origin + location.pathname;
+// In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
+const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+const CAP = window.Capacitor?.Plugins || {};
+const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/Lionstar/' : location.origin + location.pathname;
+// Teilen: in der App über das native Teilen-Menü, im Browser über die Web-Share-API, sonst Link kopieren
+async function shareLink(data) {
+  if (CAP.Share) return CAP.Share.share({ ...data, dialogTitle: data.title });
+  if (navigator.share) return navigator.share(data);
+  await navigator.clipboard.writeText(data.url); toast(T('Link kopiert'));
+}
 const APP = 'Lionstar';
 
 const $app = document.getElementById('app');
@@ -128,6 +137,7 @@ async function applyPreset(name) {
 // Kurzes Vibrieren (Android per Vibration-API; iPhone ab iOS 18 über den Schalter-Trick, sonst stumm)
 let hapticEl = null;
 function buzz(ms = 40) {
+  if (CAP.Haptics) { CAP.Haptics.impact({ style: ms > 60 ? 'HEAVY' : ms > 30 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); return; }
   try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch {}
   try {
     if (!hapticEl) {
@@ -505,8 +515,7 @@ function renderLobby() {
   renderStatus();
   document.getElementById('share').onclick = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: APP, text: T('Spiel Lionstar mit! Raumcode: {c}', { c: code }), url: link });
-      else { await navigator.clipboard.writeText(link); toast(T('Link kopiert')); }
+      await shareLink({ title: APP, text: T('Spiel Lionstar mit! Raumcode: {c}', { c: code }), url: link });
     } catch {}
   };
   $app.querySelectorAll('[data-lmode]').forEach(b => b.onclick = () => { localStorage.setItem('ls-mode', b.dataset.lmode); net.setOpts({ ...opts, mode: b.dataset.lmode }); });
@@ -1497,7 +1506,7 @@ function showMenu() {
   document.getElementById('m-ru').onclick = () => showRules(view?.mode);
   if (document.getElementById('m-sh')) document.getElementById('m-sh').onclick = async () => {
     const link = `${BASE_URL}?r=${net.code}${net.fp ? '#h=' + net.fp : ''}`;
-    try { if (navigator.share) await navigator.share({ title: APP, url: link }); else { await navigator.clipboard.writeText(link); toast(T('Link kopiert')); } } catch {}
+    try { await shareLink({ title: APP, url: link }); } catch {}
   };
   document.getElementById('m-lv').onclick = () => { closeModal(); leave(); };
 }
@@ -1535,7 +1544,7 @@ function showRules(mode) {
 // ---------- Start ----------
 initLandscape(document.getElementById('land'));
 initAmbient(); applyTheme();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const params = new URLSearchParams(location.search);
 const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
 const preFp = (new URLSearchParams(location.hash.slice(1)).get('h') || '').toLowerCase();

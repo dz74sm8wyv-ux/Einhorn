@@ -17,7 +17,7 @@ node "$SRC/test/i18n.test.mjs" | tail -1
 
 # 2. Dateien übertragen (alte Dateien im Ziel ersetzen, .git bleibt)
 find "$DST" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-tar -C "$SRC" --exclude=./test --exclude=./tools --exclude=./package.json --exclude=.wrangler --exclude=node_modules -cf - . | tar -C "$DST" -xf -
+tar -C "$SRC" --exclude=./test --exclude=./tools --exclude=./app --exclude=./package.json --exclude=.wrangler --exclude=node_modules -cf - . | tar -C "$DST" -xf -
 touch "$DST/.nojekyll"
 # GitHub-Action für den Matchmaking-Server (Cloudflare) liegt im Ziel unter .github/workflows
 mkdir -p "$DST/.github/workflows" && cp "$SRC/worker/deploy-worker.yml" "$DST/.github/workflows/worker.yml"
