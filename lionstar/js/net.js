@@ -6,6 +6,7 @@
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
 import * as E from './engine.js?v=8';
 import * as BOT from './bot.js?v=8';
+import { RELAY_URL } from './config.js?v=8';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -114,6 +115,61 @@ class Mesh {
   end() { for (const c of this.clients) c.end(false); }
 }
 
+// Eigenes Relais (Cloudflare Worker, js/config.js): gleiche Schnittstelle wie Mesh, aber nur ein Server mit
+// Auftragsverarbeitungsvertrag statt öffentlicher MQTT-Broker. Protokoll: JSON-Textnachrichten
+// {s:[Abos]} · {p:Thema,d:Inhalt,r:gespeichert} · {w:Testament} · {bye:1}; Server schickt {t:Thema,d:Inhalt}.
+class Relay {
+  constructor({ will, onMessage, onChange, subs }) {
+    this.subs = subs; this.will = will; this.onMessage = onMessage; this.onChange = onChange;
+    this.room = subs[0].split('/')[2];
+    this.ws = null; this.ok = false; this.ended = false; this.retry = 0;
+    this.open();
+    // Lebenszeichen: Cloudflare antwortet ohne das Raum-Objekt aufzuwecken; bleibt die Antwort aus, neu verbinden
+    this.pingT = setInterval(() => {
+      if (!this.ok) return;
+      if (Date.now() - this.lastIn > 45000) { try { this.ws.close(); } catch {} return; }
+      try { this.ws.send('ping'); } catch {}
+    }, 20000);
+  }
+  open() {
+    if (this.ended) return;
+    clearTimeout(this.reT);
+    const ws = this.ws = new WebSocket(`${RELAY_URL}?r=${this.room}`);
+    const fail = setTimeout(() => { if (ws.readyState !== 1) try { ws.close(); } catch {} }, 8000);
+    ws.onopen = () => {
+      clearTimeout(fail); this.retry = 0; this.lastIn = Date.now();
+      if (this.will) ws.send(JSON.stringify({ w: { t: this.will.topic, d: this.will.payload, r: !!this.will.retain } }));
+      ws.send(JSON.stringify({ s: this.subs }));
+      this.ok = true; this.onChange?.();
+    };
+    ws.onmessage = e => {
+      this.lastIn = Date.now();
+      if (e.data === 'pong') return;
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (typeof m.t === 'string' && typeof m.d === 'string') this.onMessage(m.t, m.d);
+    };
+    ws.onclose = ws.onerror = () => {
+      clearTimeout(fail);
+      if (this.ws !== ws) return;
+      this.ws = null;
+      const was = this.ok; this.ok = false;
+      if (was) this.onChange?.();
+      if (!this.ended) this.reT = setTimeout(() => this.open(), Math.min(10000, 1500 * ++this.retry));
+    };
+  }
+  get connected() { return this.ok; }
+  publish(topic, payload, retain = false) {
+    if (this.ok) try { this.ws.send(JSON.stringify({ p: topic, d: payload, r: retain })); } catch {}
+  }
+  wake() { if (!this.ws && !this.ended) this.open(); }
+  end() {
+    this.ended = true; clearInterval(this.pingT); clearTimeout(this.reT);
+    const ws = this.ws; this.ws = null; this.ok = false;
+    if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ bye: 1 })); } catch {} setTimeout(() => { try { ws.close(); } catch {} }, 300); }
+  }
+}
+const Net = RELAY_URL ? Relay : Mesh;
+
 // Eindeutige Identität pro Raum und Browser-Tab (mehrere Tabs im selben Browser bekommen verschiedene Plätze)
 async function claimIdentity(code) {
   for (let slot = 0; slot < 6; slot++) {
@@ -163,7 +219,7 @@ export class Host {
     if (this.local) { this.h.onStatus?.('online'); this.push(); return; }
     const { base, key } = await roomInfo(this.code);
     this.base = base; this.roomKey = key;
-    this.mesh = new Mesh({
+    this.mesh = new Net({
       will: { topic: base + '/hp', payload: '0', retain: true, qos: 0 },
       subs: [base + '/join', base + '/up/+', base + '/pr/+'],
       onMessage: (t, p) => { this.q = (this.q || Promise.resolve()).then(() => this.onMsg(t, p)).catch(() => {}); },
@@ -368,7 +424,7 @@ export class Host {
   save() {
     if (this.closed) return;
     save('ls-host', {
-      code: this.code, hostKey: this.hostKey, revealN: this.revealN, at: Date.now(), opts: this.opts, local: this.local,
+      code: this.code, hostKey: this.hostKey, revealN: this.revealN, at: Date.now(), opts: this.opts, local: this.local, anon: !!this.anon,
       seats: this.seats.map(({ key, ...s }) => s), state: this.state ? E.serialize(this.state) : null, series: this.series || null,
     });
   }
@@ -405,7 +461,7 @@ export class Client {
     const { base, key } = await roomInfo(this.code);
     this.base = base; this.roomKey = key;
     if (this.closed) return;
-    this.mesh = new Mesh({
+    this.mesh = new Net({
       will: { topic: `${base}/pr/${this.id}`, payload: '0', retain: true, qos: 0 },
       subs: [base + '/host', base + '/hp', `${base}/dn/${this.id}/s`, `${base}/dn/${this.id}/e`],
       onMessage: (t, p) => this.onMsg(t, p),

@@ -1,5 +1,6 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  'Löwe': 'Lion',
   '🌓 Design: wie Gerät': '🌓 Theme: like device',
   '☀️ Design: hell': '☀️ Theme: light',
   '🌙 Design: dunkel': '🌙 Theme: dark',

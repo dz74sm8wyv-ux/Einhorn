@@ -1,4 +1,9 @@
-// Adresse des Matchmaking-Servers (Cloudflare Worker). Leer = „Online“ zeigt „kommt bald“.
-// Nach dem Einrichten (siehe worker/ANLEITUNG.md) hier die Worker-Adresse eintragen, z. B.
-// export const MATCH_URL = 'wss://lionstar-match.DEINNAME.workers.dev/match';
-export const MATCH_URL = window.LS_MATCH_URL || '';
+// Adresse des eigenen Lionstar-Servers (Cloudflare Worker), ohne Pfad. Leer = noch nicht eingerichtet:
+// dann zeigt „Online“ „kommt bald“, und Spiele mit Freunden laufen über die öffentlichen MQTT-Server.
+// Nach dem Einrichten (siehe worker/ANLEITUNG.md) hier eintragen, z. B.
+// const SERVER = 'wss://lionstar-match.DEINNAME.workers.dev';
+const SERVER = window.LS_SERVER ?? '';
+// Online-Suche nach fremden Mitspielern
+export const MATCH_URL = window.LS_MATCH_URL || (SERVER ? SERVER + '/match' : '');
+// Spielnachrichten über das eigene Relais (Datenschutz: Vertrag mit Cloudflare statt öffentlicher Server)
+export const RELAY_URL = window.LS_RELAY_URL || (SERVER ? SERVER + '/relay' : '');

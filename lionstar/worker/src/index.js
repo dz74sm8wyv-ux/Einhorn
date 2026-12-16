@@ -1,7 +1,10 @@
 // Lionstar-Matchmaking: Wer „Online“ tippt, kommt in eine Warteschlange (je Spielart und Tischgröße).
 // Sobald genug Leute da sind, bekommen alle denselben neuen Raumcode; einer wird Gastgeber.
-// Das Spiel selbst läuft danach wie gewohnt verschlüsselt über das Relais – der Server sieht keine Karten.
+// Das Spiel selbst läuft danach verschlüsselt über das Relais (Room, unten) – der Server sieht keine Karten.
 // Ein einziges Durable Object („Lobby“) hält die Warteschlangen; WebSockets schlafen (Hibernation), solange nichts passiert.
+// Relais („Room“): ein Durable Object je Spielraum. Es leitet Nachrichten nur weiter (kleines Publish/Subscribe wie MQTT,
+// mit gespeicherten „retained“ Nachrichten und „Testament“ bei Verbindungsabbruch). Inhalte sind Ende-zu-Ende verschlüsselt.
+// Gespeicherte Nachrichten werden 12 Stunden nach der letzten Aktivität gelöscht.
 
 const MODES = ['easy', 'normal', 'adv'];
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -13,9 +16,15 @@ export default {
     const origin = req.headers.get('Origin') || '';
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
     if (url.pathname === '/health') return new Response('ok');
-    if (url.pathname !== '/match') return new Response('Lionstar', { status: 404 });
+    if (url.pathname !== '/match' && url.pathname !== '/relay') return new Response('Lionstar', { status: 404 });
+    // Die App aus dem Store hat als Herkunft capacitor://localhost (iOS) bzw. https://localhost (Android)
     if (allowed.length && !allowed.includes(origin)) return new Response('forbidden', { status: 403 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket erwartet', { status: 426 });
+    if (url.pathname === '/relay') {
+      const room = url.searchParams.get('r') || '';
+      if (!/^[0-9a-f]{32}$/.test(room)) return new Response('raum?', { status: 400 });
+      return env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
+    }
     const id = env.LOBBY.idFromName('global');
     return env.LOBBY.get(id).fetch(req);
   },
@@ -68,6 +77,92 @@ export class Lobby {
     const size = +a.queue.split('|')[1];
     const rest = this.waiting(a.queue).filter(w => w !== ws); // der schließende Socket kann noch mitgezählt werden
     for (const w of rest) this.send(w, { k: 'wait', have: Math.min(rest.length, size), need: size });
+  }
+  async webSocketError(ws) { return this.webSocketClose(ws); }
+}
+
+// ---------------- Relais je Spielraum ----------------
+const MAX_SOCKETS = 16, MAX_MSG = 48 * 1024, MAX_RETAINED = 64, IDLE_MS = 12 * 3600e3;
+const RATE = { n: 120, ms: 10000 }; // höchstens 120 Nachrichten je 10 s und Verbindung
+// MQTT-ähnliche Platzhalter: + = genau eine Ebene, # = alles darunter
+function matches(pattern, topic) {
+  const p = pattern.split('/'), t = topic.split('/');
+  for (let i = 0; i < p.length; i++) {
+    if (p[i] === '#') return true;
+    if (i >= t.length || (p[i] !== '+' && p[i] !== t[i])) return false;
+  }
+  return p.length === t.length;
+}
+
+export class Room {
+  constructor(state, env) {
+    this.state = state; this.env = env;
+    // Ping beantwortet Cloudflare selbst, ohne das Objekt aufzuwecken (kostet nichts)
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+
+  async fetch(req) {
+    const url = new URL(req.url);
+    const prefix = 'lionstar/v1/' + url.searchParams.get('r');
+    if (this.state.getWebSockets().length >= MAX_SOCKETS) return new Response('voll', { status: 429 });
+    const [client, server] = Object.values(new WebSocketPair());
+    this.state.acceptWebSocket(server);
+    server.serializeAttachment({ prefix, subs: [], will: null, n: 0, t0: Date.now() });
+    await this.touch();
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async touch() { await this.state.storage.setAlarm(Date.now() + IDLE_MS); }
+  async alarm() {
+    if (this.state.getWebSockets().length) return this.touch();
+    await this.state.storage.deleteAll();
+  }
+
+  ok(a, topic) { return typeof topic === 'string' && topic.length < 200 && topic.startsWith(a.prefix + '/') && !/[+#]/.test(topic); }
+
+  async publish(topic, payload, retain) {
+    if (retain) {
+      if (payload === '') await this.state.storage.delete('r:' + topic);
+      else {
+        const keys = await this.state.storage.list({ prefix: 'r:', limit: MAX_RETAINED + 1 });
+        if (keys.size >= MAX_RETAINED && !keys.has('r:' + topic)) return;
+        await this.state.storage.put('r:' + topic, payload);
+      }
+    }
+    const msg = JSON.stringify({ t: topic, d: payload });
+    for (const ws of this.state.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (a?.subs.some(p => matches(p, topic))) try { ws.send(msg); } catch {}
+    }
+  }
+
+  async webSocketMessage(ws, data) {
+    if (typeof data !== 'string' || data.length > MAX_MSG) return;
+    const a = ws.deserializeAttachment(); if (!a) return;
+    const now = Date.now();
+    if (now - a.t0 > RATE.ms) { a.t0 = now; a.n = 0; }
+    if (++a.n > RATE.n) { ws.serializeAttachment(a); return; }
+    let m; try { m = JSON.parse(data); } catch { return; }
+    if (Array.isArray(m.s)) { // abonnieren (+ gespeicherte Nachrichten nachliefern)
+      const subs = m.s.filter(p => typeof p === 'string' && p.length < 200 && p.startsWith(a.prefix + '/')).slice(0, 8);
+      a.subs = subs; ws.serializeAttachment(a);
+      const all = await this.state.storage.list({ prefix: 'r:' });
+      for (const [k, v] of all) { const t = k.slice(2); if (subs.some(p => matches(p, t))) try { ws.send(JSON.stringify({ t, d: v })); } catch {} }
+      return;
+    }
+    if (m.w !== undefined) { // Testament: wird bei Verbindungsabbruch veröffentlicht
+      a.will = m.w && this.ok(a, m.w.t) && typeof m.w.d === 'string' && m.w.d.length < 64 ? { t: m.w.t, d: m.w.d, r: !!m.w.r } : null;
+      ws.serializeAttachment(a); return;
+    }
+    if (m.bye) { a.will = null; ws.serializeAttachment(a); try { ws.close(1000, 'bye'); } catch {} return; }
+    ws.serializeAttachment(a);
+    if (this.ok(a, m.p) && typeof m.d === 'string') { await this.publish(m.p, m.d, !!m.r); await this.touch(); }
+  }
+
+  async webSocketClose(ws) {
+    const a = ws.deserializeAttachment(); if (!a?.will) return;
+    const w = a.will; a.will = null; ws.serializeAttachment(a);
+    await this.publish(w.t, w.d, w.r);
   }
   async webSocketError(ws) { return this.webSocketClose(ws); }
 }

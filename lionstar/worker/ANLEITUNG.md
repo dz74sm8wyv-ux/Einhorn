@@ -1,7 +1,8 @@
 # Online-Matchmaking einrichten (einmalig, ca. 10 Minuten)
 
-Der Server sucht nur Mitspieler zusammen und vergibt einen Raumcode. Das Spiel selbst läuft
-wie bisher verschlüsselt über das Relais; der Server sieht keine Karten.
+Der Server hat zwei Aufgaben: Er sucht Mitspieler zusammen (Raumcode) und leitet ab dann auch
+alle Spielnachrichten weiter (eigenes Relais statt öffentlicher MQTT-Server). Die Nachrichten sind
+Ende-zu-Ende verschlüsselt; der Server sieht keine Karten.
 
 1. Kostenloses Konto anlegen: https://dash.cloudflare.com/sign-up
 2. Im Dashboard unter **Workers & Pages** einmal „Workers“ öffnen, damit die Adresse
@@ -15,8 +16,10 @@ wie bisher verschlüsselt über das Relais; der Server sieht keine Karten.
    - `CLOUDFLARE_ACCOUNT_ID` = ID aus Schritt 4
 6. Repo → *Actions* → „Matchmaking-Server (Cloudflare)“ → *Run workflow*.
    Danach läuft der Server unter `https://lionstar-match.DEINNAME.workers.dev`.
-7. Claude die Adresse schicken – dann wird der „Online“-Knopf freigeschaltet
-   (`js/config.js`, `MATCH_URL = 'wss://lionstar-match.DEINNAME.workers.dev/match'`).
+7. Claude die Adresse schicken – dann wird der „Online“-Knopf freigeschaltet und das Relais
+   eingeschaltet (`js/config.js`, `SERVER = 'wss://lionstar-match.DEINNAME.workers.dev'`).
+8. Datenschutz: Cloudflares Auftragsverarbeitungsvertrag (https://www.cloudflare.com/dpa/) gilt für
+   Kunden mit dem Self-Serve-Vertrag; als Nachweis das PDF herunterladen und aufbewahren.
 
 Kosten: Der Free-Plan reicht für den Start (Durable Objects mit SQLite sind dort enthalten,
 WebSockets schlafen zwischen Nachrichten und kosten dann nichts). Wird es viel, kostet

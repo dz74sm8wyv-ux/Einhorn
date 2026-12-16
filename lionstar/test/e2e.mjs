@@ -18,7 +18,7 @@ const names = ['Anna', 'Ben', 'Cleo', 'Dora', 'Emil'].slice(0, N);
 const pages = [], errors = [], warn = []; let warnN = 0;
 for (const n of names) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: MOTION ? 'no-preference' : 'reduce' });
-  await ctx.addInitScript(l => { window.TS_BROKERS = ['ws://127.0.0.1:9001', 'ws://127.0.0.1:9002']; localStorage.setItem('ls-lang', l); sessionStorage.setItem('ls-intro', '1'); }, process.env.UILANG || 'de');
+  await ctx.addInitScript(([l, relay]) => { window.TS_BROKERS = ['ws://127.0.0.1:9001', 'ws://127.0.0.1:9002']; if (relay) window.LS_RELAY_URL = relay; localStorage.setItem('ls-lang', l); sessionStorage.setItem('ls-intro', '1'); }, [process.env.UILANG || 'de', process.env.RELAY || '']);
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(`${n} PAGEERROR ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errors.push(`${n} console ${m.text()}`); });
