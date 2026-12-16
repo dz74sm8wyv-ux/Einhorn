@@ -2,7 +2,7 @@ import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=7';
 import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=7';
 import { initAmbient, fireworks, roarAll } from './ambient.js?v=7';
 import { initLandscape } from './landscape.js?v=7';
-import { cardMarkup, cardName, lionHead, setBackStyle } from './cards.js?v=7';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle } from './cards.js?v=7';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 darkMQ.addEventListener?.('change', () => { if (typeof render === 'function' && view) render(); });
 import { T, getLang, setLang, LANGS } from './i18n.js?v=7';
@@ -214,7 +214,7 @@ function home(prefillCode = '') {
   const saved = jget('ls-host'), last = jget('ls-last');
   const mode = getMode();
   $app.innerHTML = `<div class="home">
-    <div class="hero"><div class="hlogo">${lionSVG('wink', 1.35)}</div><h1 class="ltitle">Lionstar</h1><div class="claim"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
+    <div class="hero"><div class="hlogo crest">${lionCrest('hl')}</div><h1 class="ltitle">Lionstar</h1><div class="claim"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
     <div class="panel"><label class="muted" for="nm">${T('Dein Profil')}</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar wählen')}">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="${T('z. B. Flo')}" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">${pstat(prof)}</div>
@@ -1479,4 +1479,4 @@ const params = new URLSearchParams(location.search);
 const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
 const preFp = (new URLSearchParams(location.hash.slice(1)).get('h') || '').toLowerCase();
 home(CODE_RE.test(pre) ? pre : '');
-intro(lionSVG);
+intro(() => lionCrest('il'));

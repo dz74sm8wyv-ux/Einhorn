@@ -303,3 +303,50 @@ export function cardMarkup(c) {
   return t.replace('<svg ', '<svg class="art" aria-hidden="true" ').replace(/(id="|url\(#|href="#)(q[0-9a-z]+)/g, (m, a, id) => a + id + '_' + n);
 }
 export const cardName = c => c?.m ? MAGIC[c.m]?.n : INFO[c?.v]?.n;
+
+// ---------- Wappen-Löwe (Logo): detaillierter, halb-realistischer Löwenkopf auf nachtblauem Medaillon ----------
+export function lionCrest(id = 'lc') {
+  const P = (a, r) => [100 + Math.cos(a) * r, 104 + Math.sin(a) * r];
+  // Mähne aus vielen geschwungenen Strähnen: hinten dunkler und länger, vorne heller und kürzer
+  const strands = (n, r0, r1, w, fill, seed, curl) => {
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i + .5) / n * Math.PI * 2, h = Math.sin(i * 12.9898 + seed) * 43758.5453 % 1, k = Math.abs(h);
+      const len = r1 * (.86 + k * .2), ww = w * (.8 + k * .4), c = a + curl * (k > .5 ? 1 : -1);
+      const [x0, y0] = P(a - ww / r0, r0), [x1, y1] = P(a + ww / r0, r0), [xt, yt] = P(c, len), [xc0, yc0] = P(a - ww * .7 / r0, (r0 + len) / 2), [xc1, yc1] = P(a + ww * .9 / r0, (r0 + len) / 2);
+      s += `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} Q${xc0.toFixed(1)} ${yc0.toFixed(1)} ${xt.toFixed(1)} ${yt.toFixed(1)} Q${xc1.toFixed(1)} ${yc1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${fill}"/>`;
+    }
+    return s;
+  };
+  const stars = [[34, 46, 2.2], [164, 40, 2.6], [176, 92, 1.6], [24, 120, 1.8], [158, 160, 2], [42, 168, 1.4], [100, 22, 1.8]].map(([x, y, r]) => `<path d="M${x} ${y - r * 2.4} L${x + r * .6} ${y - r * .6} L${x + r * 2.4} ${y} L${x + r * .6} ${y + r * .6} L${x} ${y + r * 2.4} L${x - r * .6} ${y + r * .6} L${x - r * 2.4} ${y} L${x - r * .6} ${y - r * .6}Z" fill="#ffe7a3" opacity=".9"/>`).join('');
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs>
+    <radialGradient id="${id}bg" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#3b3a8c"/><stop offset="1" stop-color="#17153f"/></radialGradient>
+    <linearGradient id="${id}ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#e2ad3f"/><stop offset="1" stop-color="#9c6a1c"/></linearGradient>
+    <radialGradient id="${id}m1" cx=".5" cy=".5" r=".5"><stop offset=".45" stop-color="#7a3c14"/><stop offset="1" stop-color="#3f1d0c"/></radialGradient>
+    <radialGradient id="${id}m2" cx=".5" cy=".45" r=".5"><stop offset=".4" stop-color="#c46a22"/><stop offset="1" stop-color="#8a4316"/></radialGradient>
+    <radialGradient id="${id}m3" cx=".5" cy=".4" r=".5"><stop offset=".3" stop-color="#f0a54a"/><stop offset="1" stop-color="#c47728"/></radialGradient>
+    <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6cf92"/><stop offset=".6" stop-color="#e3a862"/><stop offset="1" stop-color="#c98a48"/></linearGradient>
+    <radialGradient id="${id}sh" cx=".5" cy=".45" r=".55"><stop offset=".6" stop-color="#7a3c14" stop-opacity="0"/><stop offset="1" stop-color="#7a3c14" stop-opacity=".45"/></radialGradient>
+    <radialGradient id="${id}eye" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#ffe08a"/><stop offset=".6" stop-color="#e3a12c"/><stop offset="1" stop-color="#8f5410"/></radialGradient>
+  </defs>
+  <circle cx="100" cy="100" r="96" fill="url(#${id}ring)"/><circle cx="100" cy="100" r="90" fill="url(#${id}bg)"/>
+  <circle cx="100" cy="100" r="86" fill="none" stroke="#e2ad3f" stroke-width=".8" opacity=".6"/>${stars}
+  <clipPath id="${id}clip"><circle cx="100" cy="100" r="89"/></clipPath>
+  <g clip-path="url(#${id}clip)">${strands(34, 42, 76, 12, `url(#${id}m1)`, 1, .28)}${strands(30, 40, 66, 11, `url(#${id}m2)`, 2, .3)}${strands(26, 38, 56, 10, `url(#${id}m3)`, 3, .34)}</g>
+  <ellipse cx="73" cy="70" rx="11" ry="12" fill="#d79a55"/><ellipse cx="73" cy="71" rx="6" ry="7" fill="#9c5a36"/>
+  <ellipse cx="127" cy="70" rx="11" ry="12" fill="#d79a55"/><ellipse cx="127" cy="71" rx="6" ry="7" fill="#9c5a36"/>
+  <path d="M100 66 C128 66 141 84 141 104 C141 124 132 138 120 148 C113 156 107 160 100 160 C93 160 87 156 80 148 C68 138 59 124 59 104 C59 84 72 66 100 66Z" fill="url(#${id}f)"/>
+  <path d="M100 66 C128 66 141 84 141 104 C141 124 132 138 120 148 C113 156 107 160 100 160 C93 160 87 156 80 148 C68 138 59 124 59 104 C59 84 72 66 100 66Z" fill="url(#${id}sh)"/>
+  <path d="M100 70 C108 70 112 78 110 92 L106 118 H94 L90 92 C88 78 92 70 100 70Z" fill="#f8dcae" opacity=".75"/>
+  <path d="M74 92 Q84 84 94 92" stroke="#8a5225" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/><path d="M106 92 Q116 84 126 92" stroke="#8a5225" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>
+  <path d="M75 100 Q84 93 94 100 Q84 106 75 100Z" fill="url(#${id}eye)" stroke="#2a170a" stroke-width="2"/><ellipse cx="85" cy="100" rx="2.6" ry="3.4" fill="#1a0e06"/><circle cx="86.6" cy="98.4" r="1.2" fill="#fff"/>
+  <path d="M106 100 Q116 93 125 100 Q116 106 106 100Z" fill="url(#${id}eye)" stroke="#2a170a" stroke-width="2"/><ellipse cx="115" cy="100" rx="2.6" ry="3.4" fill="#1a0e06"/><circle cx="116.6" cy="98.4" r="1.2" fill="#fff"/>
+  <path d="M93 103 Q92 112 95 120 M107 103 Q108 112 105 120" stroke="#9c6230" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".6"/>
+  <ellipse cx="88" cy="136" rx="14" ry="10" fill="#fbe8c8"/><ellipse cx="112" cy="136" rx="14" ry="10" fill="#fbe8c8"/>
+  <g fill="#9c6a40" opacity=".55"><circle cx="85" cy="134" r="1"/><circle cx="89" cy="138" r="1"/><circle cx="84" cy="139" r="1"/><circle cx="115" cy="134" r="1"/><circle cx="111" cy="138" r="1"/><circle cx="116" cy="139" r="1"/></g>
+  <path d="M78 134 L58 128 M78 138 L56 139 M122 134 L142 128 M122 138 L144 139" stroke="#fff6e4" stroke-width=".8" opacity=".7"/>
+  <path d="M88 120 C93 116 107 116 112 120 C110 128 105 131 100 132 C95 131 90 128 88 120Z" fill="#7d3f33"/><path d="M95 121 Q100 119 105 121" stroke="#c88576" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  <path d="M100 132 V138 M100 138 Q94 144 88 141 M100 138 Q106 144 112 141" stroke="#4a2414" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <ellipse cx="100" cy="149" rx="10" ry="6" fill="#f2d6ac"/>
+</svg>`;
+}

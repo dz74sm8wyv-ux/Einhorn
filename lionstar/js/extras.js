@@ -1,76 +1,39 @@
 // Spielgefühl: ruhige Klänge und Musik, Intro, Abzeichen, Tagesaufgabe, Tipps für die ersten Partien, QR-Code
 import { T } from './i18n.js?v=7';
 import qrcode from './vendor/qrcode.js?v=7';
+import * as S from './sound.js?v=7';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-// ======================= Klänge (selbst erzeugt, kein Download) =======================
-let ac = null, master = null, musicOn = false, musicT = null, padNodes = [];
+// ======================= Klänge (js/sound.js) und ruhige Musik =======================
+let musicOn = false, musicT = null, padNodes = [];
 export const soundOn = () => localStorage.getItem('ls-sound') !== '0';
 export const musicWanted = () => localStorage.getItem('ls-music') === '1';
-function ctx() {
-  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); master = ac.createGain(); master.gain.value = .55; master.connect(ac.destination); }
-  if (ac.state === 'suspended') ac.resume().catch(() => {});
-  return ac;
-}
 // iOS: Audio erst nach einer Berührung erlaubt
-addEventListener('pointerdown', () => { if (soundOn() || musicWanted()) ctx(); if (musicWanted() && !musicOn) startMusic(); }, { passive: true });
-document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else if (soundOn() || musicOn) ac.resume().catch(() => {}); });
-
-function tone(f, t0, dur, { type = 'sine', vol = .18, attack = .01, glide = null, dest = master } = {}) {
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f, t0); if (glide) o.frequency.exponentialRampToValueAtTime(glide, t0 + dur);
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + attack); g.gain.exponentialRampToValueAtTime(.0008, t0 + dur);
-  o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + dur + .05);
-}
-function noise(t0, dur, { vol = .12, freq = 2400, q = .8 } = {}) {
-  const n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
-  s.buffer = buf; s.connect(f); f.connect(g); g.connect(master); s.start(t0);
-}
-const SFX = {
-  flip: t => noise(t, .09, { vol: .16, freq: 3200 }),
-  draw: t => { noise(t, .12, { vol: .12, freq: 1800 }); tone(520, t + .02, .12, { vol: .05 }); },
-  place: t => { tone(240, t, .16, { type: 'triangle', vol: .16, glide: 180 }); noise(t, .05, { vol: .08, freq: 900 }); },
-  turn: t => { tone(784, t, .5, { vol: .07 }); tone(1047, t + .12, .6, { vol: .06 }); },
-  magic: t => [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, t + i * .07, .5, { vol: .045 })),
-  roar: t => {
-    // weiches, freundliches Brüllen: tiefer Sägezahn durch einen sich schließenden Filter
-    const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
-    o.type = 'sawtooth'; o2.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(80, t + 1.1); o2.frequency.setValueAtTime(153, t); o2.frequency.exponentialRampToValueAtTime(78, t + 1.1);
-    f.type = 'lowpass'; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(220, t + 1.1);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .12); g.gain.exponentialRampToValueAtTime(.001, t + 1.2);
-    o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(t); o2.start(t); o.stop(t + 1.3); o2.stop(t + 1.3);
-    noise(t, .7, { vol: .06, freq: 500, q: .5 });
-  },
-  win: t => [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, t + i * .13, .9, { vol: .08 }); tone(f * 2, t + i * .13, .5, { vol: .02 }); }),
-  star: t => { tone(1568, t, .4, { vol: .06 }); tone(2093, t + .1, .6, { vol: .05 }); },
-  tick: t => tone(1200, t, .05, { vol: .03 }),
-};
+addEventListener('pointerdown', () => { if (soundOn() || musicWanted()) S.unlock(); if (musicWanted() && !musicOn) startMusic(); }, { passive: true });
+document.addEventListener('visibilitychange', () => S.suspend(document.hidden));
 const FX_SOUND = { draw: 'draw', exchange: 'place', discard: 'place', twin: 'flip', glance: 'flip', prowl: 'flip', pounce: 'place', call: 'roar', magic: 'magic', brueller: 'roar', komet: 'magic', wunschruf: 'magic', eclipse: 'magic', constellation: 'star', pranke: 'place', startPeek: 'flip' };
+const VOL = { roar: .5, flip: 1, place: .75, draw: 1, turn: .8, magic: .85, star: .8, tick: .8, win: .9 };
 export function sfx(name) {
   if (!soundOn()) return;
-  const k = SFX[name] ? name : FX_SOUND[name]; if (!k) return;
-  const c = ctx(); if (!c || c.state !== 'running') return;
-  try { SFX[k](c.currentTime + .01); } catch {}
+  const k = VOL[name] !== undefined ? name : FX_SOUND[name]; if (!k) return;
+  S.play(k, VOL[k]);
 }
-
-// Ruhige Musik: weicher Klangteppich und einzelne Töne aus einer Fünftonleiter, zufällig und leise
-const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3];
+// Musik: warmer Klangteppich und vereinzelte Marimba-Töne einer Fünftonleiter, mit Hall
+const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3];
 export function startMusic() {
-  const c = ctx(); if (!c || musicOn) return;
+  const c = S.audioCtx(); if (!c || musicOn) return;
   musicOn = true;
-  const bus = c.createGain(); bus.gain.value = 0; bus.gain.linearRampToValueAtTime(.5, c.currentTime + 3); bus.connect(master);
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(bus);
-  for (const f of [130.8, 196, 261.6 * 1.003]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = .035; o.connect(g); g.connect(lp); o.start(); padNodes.push(o); }
+  const bus = c.createGain(); bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(.35, c.currentTime + 4); bus.connect(S.masterNode()); bus.connect(S.reverbNode());
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.connect(bus);
+  for (const [f, v] of [[130.8, .05], [196, .035], [261.6 * 1.004, .025], [329.6 * .997, .015]]) { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = v; l.frequency.value = .07 + Math.random() * .05; lg.gain.value = v * .5; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(lp); o.start(); l.start(); padNodes.push(o, l); }
   padNodes.push(bus);
+  const note = (f, t, v) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + 1.8); o.connect(g); g.connect(lp); o.start(t); o.stop(t + 1.9); };
   const step = () => {
     if (!musicOn) return;
-    if (!document.hidden) { const t = c.currentTime + .05, f = SCALE[Math.random() * SCALE.length | 0]; tone(f, t, 2.6, { type: 'triangle', vol: .05, attack: .25, dest: lp }); if (Math.random() < .3) tone(f * 1.5, t + .4, 2.2, { vol: .025, attack: .3, dest: lp }); }
-    musicT = setTimeout(step, 1400 + Math.random() * 1800);
+    if (!document.hidden) { const t = c.currentTime + .05, f = SCALE[Math.random() * SCALE.length | 0] * (Math.random() < .3 ? 2 : 1); note(f, t, .06); if (Math.random() < .35) note(f * 1.5, t + .32, .03); }
+    musicT = setTimeout(step, 1500 + Math.random() * 2200);
   };
   step();
 }
@@ -79,7 +42,7 @@ export function stopMusic() {
   for (const n of padNodes) { try { n.stop ? n.stop() : n.disconnect(); } catch {} }
   padNodes = [];
 }
-export function setSound(on) { localStorage.setItem('ls-sound', on ? '1' : '0'); if (on) { ctx(); sfx('star'); } }
+export function setSound(on) { localStorage.setItem('ls-sound', on ? '1' : '0'); if (on) { S.unlock(); setTimeout(() => sfx('star'), 400); } }
 export function setMusic(on) { localStorage.setItem('ls-music', on ? '1' : '0'); if (on) startMusic(); else stopMusic(); }
 
 // ======================= Intro =======================
@@ -87,7 +50,7 @@ export function intro(lionSVG) {
   if (sessionStorage.getItem('ls-intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   sessionStorage.setItem('ls-intro', '1');
   const el = document.createElement('div'); el.className = 'intro';
-  el.innerHTML = `<div class="istar"><i></i></div><div class="ilion">${lionSVG('roar', 1.6)}</div><div class="iroar"><i></i><i></i><i></i></div><h1 class="ilogo">Lionstar</h1><div class="iskip">${T('Tippen zum Überspringen')}</div>`;
+  el.innerHTML = `<div class="istar"><i></i></div><div class="ilion">${lionSVG()}</div><div class="iroar"><i></i><i></i><i></i></div><h1 class="ilogo">Lionstar</h1><div class="iskip">${T('Tippen zum Überspringen')}</div>`;
   document.body.appendChild(el);
   const end = () => { el.classList.add('out'); setTimeout(() => el.remove(), 600); };
   el.addEventListener('pointerdown', end);
