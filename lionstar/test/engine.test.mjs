@@ -286,9 +286,23 @@ const drawDisc = (s, v) => { const t = cur(s); s.deck.unshift(C(v)); act(s, t, {
   s.deck.unshift(M('finsternis'));
   act(s, t, { type: 'drawDeck' });
   eq(s.ability, 'finsternis', 'Mondfinsternis');
-  ok(!act(s, t, { type: 'skipAbility' }).ok, 'Zauberkarte muss ausgeführt werden');
   act(s, t, { type: 'eclipse', target: o.id });
   ok(o.cards.every(c => !c.up), 'alle offenen Karten verdeckt');
+}
+{ // Zauberkarte darf man auslassen
+  const s = game('adv', 3);
+  const t = cur(s);
+  s.deck.unshift(M('finsternis')); act(s, t, { type: 'drawDeck' });
+  ok(act(s, t, { type: 'skipAbility' }).ok && s.phase === 'turn' && cur(s) !== t, 'Zauberkarte auslassen geht');
+}
+{ // Ablage aus Versehen genommen: zurücklegen
+  const s = game('normal');
+  const t = cur(s), ti = s.turn, n = s.discard.length, top = s.discard[n - 1];
+  ok(act(s, t, { type: 'takeDiscard' }).ok && s.phase === 'drawn', 'Ablage genommen');
+  ok(!act(s, t, { type: 'discardDrawn' }).ok, 'abwerfen geht nicht');
+  ok(act(s, t, { type: 'returnDiscard' }).ok && s.phase === 'turn' && s.turn === ti && s.discard.length === n && s.discard[n - 1] === top && top.up, 'zurückgelegt, gleicher Spieler am Zug');
+  ok(!act(s, t, { type: 'returnDiscard' }).ok, 'zweimal zurücklegen geht nicht');
+  ok(act(s, t, { type: 'drawDeck' }).ok, 'danach normal ziehen');
 }
 {
   const s = game('adv', 3);

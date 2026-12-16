@@ -1007,6 +1007,7 @@ function render() {
       if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
       pickOwn = () => true;
       buttons = `${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}${T('Mit Karte {i} tauschen', { i: sel[0] + 1 })}</button>` : ''}
+        ${fromDisc ? `<button class="sec" data-act="returnDiscard">↩ ${T('Zurücklegen')}</button>` : ''}
         ${!fromDisc ? `<button class="sec" data-act="discardDrawn">${T('Abwerfen')}${abk ? ` + ${AB[abk].icon} ${AB[abk].name}` : ''}</button>` : ''}
         ${!easy && me.cards.length >= 2 ? `<button class="sec" data-act="twin">🦁 ${T('Löwenpaar / Rudel')}</button>` : ''}
         ${easy && sel.length ? `<button class="sec" data-act="undo">↩ ${T('Rückgängig')}</button>` : ''}
@@ -1015,7 +1016,7 @@ function render() {
   } else if (v.phase === 'ability') {
     const ab = v.ability;
     if (myTurn) {
-      const skip = ['wunschruf', 'finsternis'].includes(ab) ? '' : `<button class="sec" data-act="skipAbility">${T('Aktion auslassen')}</button>`;
+      const skip = `<button class="sec" data-act="skipAbility">${T('Aktion auslassen')}</button>`;
       if (ab === 'glance') {
         prompt = T('👁 <b>Check:</b> Tippe eine deiner verdeckten Karten an – nur du siehst sie.');
         pickOwn = c => !c.up;
