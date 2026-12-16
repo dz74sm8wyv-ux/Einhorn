@@ -162,11 +162,14 @@ const drawDisc = (s, v) => { const t = cur(s); s.deck.unshift(C(v)); act(s, t, {
   ok(total(s) === N0, 'Kartenzahl gleich');
   const v = E.viewFor(s, s.players[s.turn].id);
   ok(v.players.find(p => p.id === t).cards[0].v === 6, 'alle sehen die offenen Karten');
-  // offen, bis sie weggetauscht werden
-  for (let k = 0; k < 2; k++) drawDisc(s, 12);
-  ok(me.cards[0].up, 'bleibt offen');
+  // offen nur bis zum nächsten eigenen Zug
+  drawDisc(s, 12);
+  ok(me.cards[0].up && me.cards[1].up, 'bleibt offen, solange die anderen dran sind');
+  drawDisc(s, 12);
+  eq(cur(s), t, 'wieder dran');
+  ok(!me.cards[0].up && !me.cards[1].up && me.cards[0].v === 6, 'zu Beginn des eigenen Zugs wieder verdeckt');
   s.deck.unshift(C(0)); act(s, t, { type: 'drawDeck' }); act(s, t, { type: 'exchange', i: 0 });
-  ok(!me.cards[0].up && me.cards[0].v === 0 && s.discard.at(-1).v === 6, 'offene Karte weggetauscht');
+  ok(!me.cards[0].up && me.cards[0].v === 0 && s.discard.at(-1).v === 6, 'Karte normal tauschbar');
 }
 {
   const s = E.createGame(P(2), { mode: 'easy' }, seeded(3));

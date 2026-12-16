@@ -213,7 +213,7 @@ const strings = {
  "Rudel": "Pride",
  "Löwenpaar": "Lion Pair",
  "{n} hat jetzt {k} Karten": "{n} now has {k} cards",
- "{l} daneben – die Karten bleiben offen, eine Karte kommt dazu": "{l} missed – the cards stay face up and one card is added",
+ "{l} daneben – die Karten bleiben bis zum nächsten Zug offen, eine Karte kommt dazu": "{l} missed – the cards stay face up until the next turn and one card is added",
  "🦁 Alle decken eine Karte auf!": "🦁 Everyone reveals a card!",
  "💫 Komet! Jede Karte wandert eine Person weiter": "💫 Comet! Every card moves on one player",
  "Eclipse bei {t}!": "Eclipse on {t}!",
@@ -250,7 +250,7 @@ const strings = {
  "{n} ist am Zug …": "{n}’s turn …",
  "Paw: Tippe die eigene Karte an, die du gegen die {v} tauschst.": "Paw: tap your own card to swap for the {v}.",
  "Paw: die {v} schnappen": "Paw: grab the {v}",
- "Tippe 2 oder mehr deiner Karten an, die gleich sind ({k} gewählt). Alle werden aufgedeckt. Stimmt es, fliegen sie raus. Sonst bleiben sie offen und die gezogene Karte kommt dazu.": "Tap 2 or more of your cards that are equal ({k} chosen). They are all revealed. If you’re right, they’re gone. If not, they stay face up and the drawn card is added.",
+ "Tippe 2 oder mehr deiner Karten an, die gleich sind ({k} gewählt). Alle werden aufgedeckt. Stimmt es, fliegen sie raus. Sonst bleiben sie bis zu deinem nächsten Zug offen und die gezogene Karte kommt dazu.": "Tap 2 or more of your cards that are equal ({k} chosen). They are all revealed. If you’re right, they’re gone. If not, they stay face up and the drawn card is added.",
  "{l} tauschen ({k})": "Swap {l} ({k})",
  "Tippe die Karte an, gegen die du tauschst (oder zieh die Karte darauf).": "Tap the card you want to swap (or drag the card onto it).",
  "Abwerfen = {t}. Oder behalten: tippe eine deiner Karten an.": "Discard = {t}. Or keep it: tap one of your cards.",
@@ -435,8 +435,8 @@ const strings = {
  "Runde beendet – alle Karten werden aufgedeckt.": "Round over – all cards are revealed.",
  "🦁 Löwenpaar! {n} legt {k}× die {v} ab und hat nur noch {c} Karten.": "🦁 Lion Pair! {n} discards {k}× the {v} and now has only {c} cards.",
  "🦁 Rudel! {n} legt {k}× die {v} ab und hat nur noch {c} Karten.": "🦁 Pride! {n} discards {k}× the {v} and now has only {c} cards.",
- "{n} versucht ein Löwenpaar: {v} – nicht gleich. Die Karten bleiben offen, die gezogene Karte kommt dazu.": "{n} tries a Lion Pair: {v} – not equal. The cards stay face up and the drawn card is added.",
- "{n} versucht ein Rudel: {v} – nicht gleich. Die Karten bleiben offen, die gezogene Karte kommt dazu.": "{n} tries a Pride: {v} – not equal. The cards stay face up and the drawn card is added.",
+ "{n} versucht ein Löwenpaar: {v} – nicht gleich. Die Karten bleiben bis zum nächsten Zug offen, die gezogene Karte kommt dazu.": "{n} tries a Lion Pair: {v} – not equal. The cards stay face up until the next turn and the drawn card is added.",
+ "{n} versucht ein Rudel: {v} – nicht gleich. Die Karten bleiben bis zum nächsten Zug offen, die gezogene Karte kommt dazu.": "{n} tries a Pride: {v} – not equal. The cards stay face up until the next turn and the drawn card is added.",
  "Spielende! {w} gewinnen.": "Game over! {w} win.",
  "Spielende! {w} gewinnt.": "Game over! {w} wins.",
  "Große Schrift": "Large text",
@@ -456,7 +456,7 @@ const rules = {
     <li>The lowest sum earns a 🌠 shooting star (ties: everyone tied). After 3 rounds the most shooting stars win; on a tie, the lower total.</li></ul>`,
   normal: `<h3>🦁 Normal</h3><ul><li><b>Start:</b> Everyone secretly looks at 2 of their cards.</li>
     <li><b>Actions</b> (only when you draw the card fresh from the deck and discard it straight away):<br>5 and 6 👁 <b>Check</b> – look at one of your face-down cards.<br>8 and 9 👀 <b>Sneak</b> – look at another player's face-down card.<br>10 and 11 🔄 <b>Switch</b> – blindly swap one of your cards with another player's card.<br>0 to 4, 7 and 12 have no action.</li>
-    <li><b>Lion Pair and Pride:</b> Instead of a normal swap, pick 2 (Lion Pair) or more (Pride) of your cards that are equal. They are revealed to everyone. If they all match, they go to the discard and the drawn card takes their place – you have fewer cards. If not, they stay face up until you swap them away or someone pounces on them, and the drawn card is added to your hand face down.</li>
+    <li><b>Lion Pair and Pride:</b> Instead of a normal swap, pick 2 (Lion Pair) or more (Pride) of your cards that are equal. They are revealed to everyone. If they all match, they go to the discard and the drawn card takes their place – you have fewer cards. If not, they stay face up until your next turn (then they are turned face down again), and the drawn card is added to your hand face down.</li>
     <li><b>Roar!</b> At the start of your turn you may roar instead of drawing. Everyone else gets one more turn.</li>
     <li><b>Scoring:</b> Everyone scores their sum. Whoever roared scores 0 with the lowest sum (ties count), otherwise sum +7.</li>
     <li>After 5 nights (or 8) the lowest total wins.</li></ul>`,

@@ -1133,3 +1133,9 @@ html.dk .daily { background: linear-gradient(135deg, rgba(74,58,30,.9), rgba(66,
 html.dk .daily.done { background: linear-gradient(135deg, rgba(30,74,56,.9), rgba(74,58,30,.88)); }
 html.dk .mbox > .row:last-child, html.dk .mbox .final > .row:last-child, html.dk .mbox .tut > .row:last-child { background: linear-gradient(rgba(28,22,66,0), rgba(28,22,66,.97) 30%); }
 html.dk .ftip { background: rgba(74,60,24,.92); color: #fff1c4; }
+
+/* fester Platz für die gezogene Karte: nichts springt seitlich */
+.drawnbox.ghost { visibility: hidden; }
+/* leere Ablage deutlich als Platz erkennbar */
+.pile.disc .card.empty { background: rgba(255,255,255,.45); border: 2px dashed rgba(125,110,168,.75); }
+html.dk .pile.disc .card.empty { background: rgba(30,24,70,.45); border-color: rgba(200,190,255,.55); }

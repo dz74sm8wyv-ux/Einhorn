@@ -346,9 +346,10 @@ export function applyAction(state, pid, a) {
         log(state, idx.length === 2 ? '🦁 Löwenpaar! {n} legt {k}× die {v} ab und hat nur noch {c} Karten.' : '🦁 Rudel! {n} legt {k}× die {v} ab und hat nur noch {c} Karten.', { n: name, k: idx.length, v: vname(vals[0]), c: me.cards.length });
       } else {
         for (const i of idx) me.cards[i].up = true;
+        me.twOpen = idx.map(i => me.cards[i].id); // bleiben nur offen, bis die Person wieder dran ist
         me.cards.push(nc);
         fx(state, { kind: 'twin', p: pi, idx, ok: false, from, add: me.cards.length - 1 });
-        log(state, idx.length === 2 ? '{n} versucht ein Löwenpaar: {v} – nicht gleich. Die Karten bleiben offen, die gezogene Karte kommt dazu.' : '{n} versucht ein Rudel: {v} – nicht gleich. Die Karten bleiben offen, die gezogene Karte kommt dazu.', { n: name, v: vals.map(vname).join(', ') });
+        log(state, idx.length === 2 ? '{n} versucht ein Löwenpaar: {v} – nicht gleich. Die Karten bleiben bis zum nächsten Zug offen, die gezogene Karte kommt dazu.' : '{n} versucht ein Rudel: {v} – nicht gleich. Die Karten bleiben bis zum nächsten Zug offen, die gezogene Karte kommt dazu.', { n: name, v: vals.map(vname).join(', ') });
       }
       endTurn(state);
       return done(state, reveals);
@@ -560,6 +561,10 @@ function advance(state) {
   for (let k = 0; k < n; k++) {
     state.turn = (state.turn + 1) % n;
     const p = state.players[state.turn];
+    if (p.twOpen?.length) { // misslungenes Löwenpaar/Rudel: zu Beginn des nächsten eigenen Zugs wieder verdeckt
+      for (const c of p.cards) if (p.twOpen.includes(c.id)) c.up = false;
+      p.twOpen = [];
+    }
     if (!p.away && !(state.mode === 'easy' && p.turns >= EASY_TURNS)) return;
     if (p.away && state.finalBy !== null && --state.finalTurnsLeft <= 0) return endRound(state);
   }

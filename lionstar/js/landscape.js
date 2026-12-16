@@ -55,8 +55,8 @@ export function initLandscape(canvas) {
   window.einhornCam = () => cams;
   window.einhornReise = x => { cams = x; }; // zum Ausprobieren: an eine Stelle der Reise springen
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Akku: höchstens 30 Bilder/s, bei verstecktem Tab oder „Akku sparen“ steht die Schleife ganz
-  const FRAME = 1000 / 30;
+  // flüssig mit 60 Bildern/s (auch auf 120-Hz-Bildschirmen gleichmäßig); bei verstecktem Tab oder „Akku sparen“ steht die Schleife ganz
+  const FRAME = 1000 / 60;
   let running = false, lastDraw = -1e9, dirty = true;
   const still = () => reduced || document.documentElement.classList.contains('eco');
   const loop = t => {

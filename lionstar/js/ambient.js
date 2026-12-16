@@ -136,8 +136,8 @@ const actors = new Set();
 let loopOn = false, lastT = 0;
 let lastF = -1e9;
 function tick(t) {
-  // Akku: Figuren höchstens mit 30 Bildern/s bewegen (passt zur Landschaft)
-  if (t - lastF < 1000 / 30 - 2) { requestAnimationFrame(tick); return; }
+  // Figuren im selben Takt wie die Landschaft (60 Bilder/s), damit nichts gegeneinander ruckelt
+  if (t - lastF < 1000 / 60 - 2) { requestAnimationFrame(tick); return; }
   lastF = t;
   const dt = lastT ? Math.min(.1, (t - lastT) / 1000) : 0; lastT = t;
   for (const a of actors) {

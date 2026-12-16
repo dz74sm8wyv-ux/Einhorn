@@ -587,7 +587,7 @@ let oldRects = new Map();
 function snapRects() {
   oldRects = new Map();
   document.querySelectorAll('.card[data-p][data-c]').forEach(el => oldRects.set(`c${el.dataset.p}:${el.dataset.c}`, el.getBoundingClientRect()));
-  for (const [k, q] of [['deck', '.pile.deck .card'], ['disc', '.pile.disc .card'], ['drawn', '.drawnbox .card']]) { const el = document.querySelector(q); if (el) oldRects.set(k, el.getBoundingClientRect()); }
+  for (const [k, q] of [['deck', '.pile.deck .card'], ['disc', '.pile.disc .card'], ['drawn', '.drawnbox:not(.ghost) .card']]) { const el = document.querySelector(q); if (el) oldRects.set(k, el.getBoundingClientRect()); }
 }
 // Rechteck ohne laufende CSS-Transformationen (z. B. Einflip-Animation), Mittelpunkt bleibt
 const rectOf = x => {
@@ -623,14 +623,21 @@ function fxIcon(x, y, emoji, cls = '') {
   $fx.appendChild(b); setTimeout(() => b.remove(), 2000);
 }
 // Zielkarte bis zur Landung ausblenden, dann mit Schwung erscheinen lassen
+// Karten, auf die gerade eine Karte zufliegt, bleiben unsichtbar, bis sie landet – auch wenn zwischendurch neu gezeichnet wird
+const hiddenTill = new Map(); // Schlüssel ('disc', 'drawn', 'p:c') → Zeitpunkt
+const hideKey = el => el.closest('.pile.disc') ? 'disc' : el.closest('.drawnbox:not(.ghost)') ? 'drawn' : el.dataset.p !== undefined ? el.dataset.p + ':' + el.dataset.c : null;
+const byKey = k => k === 'disc' ? document.querySelector('.pile.disc .card') : k === 'drawn' ? document.querySelector('.drawnbox:not(.ghost) .card') : $card(...k.split(':'));
 function hideUntil(el, ms) {
   if (!(el instanceof Element) || !el.classList.contains('card') || reduced.matches) return;
-  // nach einem Neuzeichnen dieselbe Karte im neuen DOM wiederfinden
-  const p = el.dataset.p, c = el.dataset.c, sel2 = el.closest('.pile.disc') ? '.pile.disc .card' : el.closest('.drawnbox') ? '.drawnbox .card' : null;
-  const find = () => el.isConnected ? el : p !== undefined ? $card(p, c) : sel2 ? document.querySelector(sel2) : null;
-  el.style.opacity = '0';
-  setTimeout(() => { el.style.opacity = ''; const n = find(); if (n) { n.style.opacity = ''; impact(n); } }, ms);
+  const k = hideKey(el); if (!k) return;
+  const until = Math.max(hiddenTill.get(k) || 0, performance.now() + ms);
+  hiddenTill.set(k, until); el.style.opacity = '0';
+  setTimeout(() => {
+    if ((hiddenTill.get(k) || 0) > performance.now() + 20) return; // ein späterer Flug hält die Karte noch versteckt
+    hiddenTill.delete(k); const n = byKey(k); if (n) { n.style.opacity = ''; impact(n); }
+  }, until - performance.now());
 }
+function reHide() { const now = performance.now(); for (const [k, t] of hiddenTill) { if (t <= now) { hiddenTill.delete(k); continue; } const n = byKey(k); if (n) n.style.opacity = '0'; } }
 // Aufprall: Karte knallt auf ihren Platz, Druckwelle, Feenstaub wirbelt hoch, Nachbarkarten wackeln wie eine Welle
 function impact(el) {
   if (!(el instanceof Element) || !el.isConnected || reduced.matches) return;
@@ -789,7 +796,7 @@ function playFx2(f, v, pv) {
   const P = v.players[f.p];
   const deck = document.querySelector('.pile.deck .card'), disc = document.querySelector('.pile.disc .card');
   const seat = $seat(f.p);
-  const drawnEl = document.querySelector('.drawnbox .card');
+  const drawnEl = document.querySelector('.drawnbox:not(.ghost) .card');
   const old = k => oldRects.get(k);
   const pubTop = v.discardTop;
   if (f.kind === 'draw') {
@@ -851,7 +858,7 @@ function playFx2(f, v, pv) {
     } else {
       seat?.classList.add('shake'); setTimeout(() => seat?.classList.remove('shake'), 900);
       fly(from, $card(f.p, f.add), backImg(), 850, { delay: 250 });
-      fxBanner(T('{l} daneben – die Karten bleiben offen, eine Karte kommt dazu', { l: lbl }), 'soft');
+      fxBanner(T('{l} daneben – die Karten bleiben bis zum nächsten Zug offen, eine Karte kommt dazu', { l: lbl }), 'soft');
     }
   } else if (f.kind === 'brueller') {
     fxBanner(T('🦁 Alle decken eine Karte auf!'));
@@ -996,7 +1003,7 @@ function render() {
   } else if (v.phase === 'drawn') {
     if (myTurn && uiMode === 'twin') {
       const lbl = T(sel.length >= 3 ? 'Rudel' : 'Löwenpaar');
-      prompt = `🦁 <b>${lbl}:</b> ` + T('Tippe 2 oder mehr deiner Karten an, die gleich sind ({k} gewählt). Alle werden aufgedeckt. Stimmt es, fliegen sie raus. Sonst bleiben sie offen und die gezogene Karte kommt dazu.', { k: sel.length });
+      prompt = `🦁 <b>${lbl}:</b> ` + T('Tippe 2 oder mehr deiner Karten an, die gleich sind ({k} gewählt). Alle werden aufgedeckt. Stimmt es, fliegen sie raus. Sonst bleiben sie bis zu deinem nächsten Zug offen und die gezogene Karte kommt dazu.', { k: sel.length });
       pickOwn = () => true;
       buttons = `<button class="sec" data-act="twinOff">${T('Abbrechen')}</button>${sel.length >= 2 ? `<button data-act="twinGo">🦁 ${T('{l} tauschen ({k})', { l: lbl, k: sel.length })}</button>` : ''}`;
     } else if (myTurn) {
@@ -1077,7 +1084,7 @@ function render() {
     return '';
   };
   const animDelay = (pi, ci) => newRound ? (ci * n + ((pi - v.turn + n) % n)) * 70 : reveal ? (pi * 4 + ci) * 90 : 0;
-  const discAnim = pv && !newRound && (pv.discardCount !== v.discardCount || JSON.stringify(pv.discardTop) !== JSON.stringify(v.discardTop)) ? 'drop' : '';
+  const discAnim = ''; // die Karte fliegt per fly() auf die Ablage, eine zweite Fall-Animation wirkte doppelt
   const drawnAnim = v.drawn && (!pv || !pv.drawn) ? 'flipin' : '';
   const promptNew = !pv || pv.phase !== v.phase || pv.turn !== v.turn || pv.ability !== v.ability;
 
@@ -1120,7 +1127,8 @@ function render() {
   const dropDisc = myTurn && v.phase === 'drawn' && v.drawn?.from !== 'discard' ? 'data-drop="discard"' : '';
   const discCard = v.discardTop ? cardHTML({ ...v.discardTop, up: false }, { cls: (canTurn && topTakable ? 'pick ' : '') + discAnim, attrs: canTurn && topTakable ? `data-act="takeDiscard" data-drag="discard"` : dropDisc }) : cardHTML(null, { attrs: dropDisc });
   const drawnAb = myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' && v.drawn.v !== undefined ? abilityOf(v.drawn.v, v.mode) : null;
-  const drawn = v.drawn ? `<div class="drawnbox${drawnAb ? ' useable' : ''}">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, m: v.drawn.m, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: (myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '') })}<span>${drawnAb ? `${AB[drawnAb].icon} ${AB[drawnAb].name}` : myTurn ? T('Gezogen') : esc(turnName)}</span></div>` : '';
+  const drawn = v.drawn ? `<div class="drawnbox${drawnAb ? ' useable' : ''}">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, m: v.drawn.m, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: (myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '') })}<span>${drawnAb ? `${AB[drawnAb].icon} ${AB[drawnAb].name}` : myTurn ? T('Gezogen') : esc(turnName)}</span></div>`
+    : `<div class="drawnbox ghost" aria-hidden="true">${cardHTML(null)}<span>&nbsp;</span></div>`; // Platz bleibt reserviert, damit Stapel und Ablage nicht springen
 
   const aiming = !!aimHTML;
   if (aiming && !prevAim) buzz(15);
@@ -1198,6 +1206,7 @@ function render() {
       else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner(T(easy ? 'Sternschnuppe für dich! 🌠' : 'Nachtsieg! 🦁')); }
     }, 900);
   }
+  reHide();
   if (lastFx === null || !pv) lastFx = v.fx?.n ?? 0;
   else if (v.fx && v.fx.n !== lastFx) {
     lastFx = v.fx.n; if (!newRound) playFx(v.fx, v, pv);
@@ -1540,7 +1549,7 @@ const RULES = {
     <li>Die kleinste Summe bekommt eine 🌠 Sternschnuppe (bei Gleichstand alle). Nach 3 Runden gewinnen die meisten Sternschnuppen, bei Gleichstand die kleinere Gesamtsumme.</li></ul>`,
   normal: `<h3>🦁 Normal</h3><ul><li><b>Start:</b> Jede Person schaut sich heimlich 2 ihrer Karten an.</li>
     <li><b>Aktionen</b> (nur wenn du die Karte frisch vom Stapel ziehst und direkt abwirfst):<br>5 und 6 👁 <b>Check</b> – eine eigene verdeckte Karte ansehen.<br>8 und 9 👀 <b>Sneak</b> – eine verdeckte Karte eines Mitspielers ansehen.<br>10 und 11 🔄 <b>Switch</b> – eine eigene Karte blind mit einer Karte eines Mitspielers tauschen.<br>0 bis 4, 7 und 12 haben keine Aktion.</li>
-    <li><b>Löwenpaar und Rudel:</b> Statt einfach zu tauschen, wählst du 2 (Löwenpaar) oder mehr (Rudel) eigene Karten, die gleich sind. Sie werden für alle aufgedeckt. Sind alle gleich, kommen sie auf die Ablage und die gezogene Karte liegt an ihrer Stelle – du hast weniger Karten. Sonst bleiben sie offen liegen, bis du sie wegtauschst oder jemand sie dir mit Switch schnappt, und die gezogene Karte kommt verdeckt dazu.</li>
+    <li><b>Löwenpaar und Rudel:</b> Statt einfach zu tauschen, wählst du 2 (Löwenpaar) oder mehr (Rudel) eigene Karten, die gleich sind. Sie werden für alle aufgedeckt. Sind alle gleich, kommen sie auf die Ablage und die gezogene Karte liegt an ihrer Stelle – du hast weniger Karten. Sonst bleiben sie offen liegen, bis du wieder dran bist (dann werden sie wieder umgedreht), und die gezogene Karte kommt verdeckt dazu.</li>
     <li><b>Brüll!</b> Zu Beginn deines Zugs darfst du brüllen statt zu ziehen. Alle anderen haben noch einen Zug.</li>
     <li><b>Wertung:</b> Jede Person bekommt ihre Summe. Wer gebrüllt hat und die kleinste Summe hat (auch gleichauf), bekommt 0, sonst Summe +7.</li>
     <li>Nach 5 Nächten (oder 8) gewinnt die kleinste Gesamtsumme.</li></ul>`,
