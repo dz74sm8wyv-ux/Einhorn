@@ -59,7 +59,8 @@ await step(6, 'Layout auf 8 Geräten (hell und dunkel, große Schrift): nichts r
     ['iPad', devices['iPad (gen 7)'], 4, 'adv', {}], ['Mac', { viewport: { width: 1440, height: 900 } }, 4, 'normal', { theme: 'dark' }]];
   const bad = [];
   for (const [n, o, bots, mode, init] of cases) {
-    const p = await page(o, init); await botGame(p, bots, mode);
+    const p = await page(o, init);
+    try { await botGame(p, bots, mode); } catch (e) { bad.push(`${n}: Spiel startet nicht (${e.message.split('\n')[0]})`); await p.screenshot({ path: `/tmp/check10-${n.replace(/ /g, '_')}.png` }).catch(() => {}); await p.context().close(); continue; }
     const r = await p.evaluate(() => { const t = document.querySelector('.table'), tr = t.getBoundingClientRect(), out = [];
       if (tr.bottom > innerHeight + 2 || tr.right > innerWidth + 2) out.push('Tisch größer als Bildschirm');
       for (const sel of ['.center', '.opps', '.mine', '.actions']) { const box = t.querySelector(sel); if (!box) continue; const r = box.getBoundingClientRect(); if (r.bottom > tr.bottom + 1) out.push(sel + ' unten abgeschnitten');
@@ -92,7 +93,7 @@ await step(8, 'Klänge: alle erzeugt, nicht übersteuert, Brüllen am kräftigst
 });
 await step(9, 'Komplettes Spiel im Browser: 2 Menschen + 2 Bots über lokale Server, alle sehen dasselbe', async () => {
   if (QUICK) return [true, 'übersprungen (QUICK=1)'];
-  const r = run('node', ['test/e2e.mjs'], { MODE: 'normal', N: '2', BOTS: 'cub,king', NIGHTS: '2', URL });
+  const r = run('node', ['test/e2e.mjs'], { MODE: 'normal', N: '2', BOTS: 'cub,king', URL });
   return [r.ok, r.out.split('\n').filter(l => l.trim()).slice(-1)[0]];
 });
 await step(10, 'Matchmaking-Server: Warteschlange, Gruppen, Abbruch', async () => {
