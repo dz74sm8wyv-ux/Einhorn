@@ -1,5 +1,6 @@
 // Lionstar – eigenes Kartendeck (SVG): Werte 0 … 12, Rückseite mit Sternbild Löwe, Zauberkarten für Advanced.
 // Sprachneutral: auf den Karten stehen nur Zahl, Motiv und ein englisches Wort. Die 0 (Lionstar) ist die beste Karte.
+import { faceStyled, magicStyled, backR, STYLES } from './cardstyles.js?v=11';
 let uid = 0; const U = () => 'q' + (uid++).toString(36);
 
 export const INFO = {
@@ -175,7 +176,15 @@ function actIcon(ic, col) {
     : '<path d="M-9 -3 A9 9 0 0 1 8 -5" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M4 -9 L9 -4.5 L3 -1.5" fill="#fff"/><path d="M9 3 A9 9 0 0 1 -8 5" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M-4 9 L-9 4.5 L-3 1.5" fill="#fff"/>';
   return `<g transform="translate(170 32)"><circle r="17" fill="${col}" stroke="#1d1648" stroke-width="3"/><g transform="scale(1.05)" stroke-width="0">${inner}</g></g>`;
 }
+// Kartenstil (Auswahl 16.12.2026): A Gravur hell, B Gravur Nacht, C Savanne; Rückseiten R1–R4 wechseln jede Nacht
+let cardStyle = 'A';
+export function setCardStyle(st) { if (STYLES.includes(st) && st !== cardStyle) { cardStyle = st; cache.clear(); } }
+export const getCardStyle = () => cardStyle;
 export function face(v, k = 0) {
+  if (STYLES.includes(cardStyle)) return faceStyled(cardStyle, v, k);
+  return faceClassic(v, k);
+}
+function faceClassic(v, k = 0) {
   const i = INFO[v] || INFO[12], S = SCENES[k % 4];
   const isAct = i.t === 'act';
   let label;
@@ -196,6 +205,7 @@ export function face(v, k = 0) {
 }
 
 export function magic(key) {
+  if (STYLES.includes(cardStyle)) return magicStyled(cardStyle, key);
   const i = MAGIC[key];
   const m = {
     wunschruf: `${shoot(150, 110, 110, 30, 12)}<text x="96" y="186" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="40" fill="#fff" opacity=".9">?</text>`,
@@ -229,6 +239,9 @@ function backFrame(g, inner, gold = '#e8c46a') {
 }
 export const BACKS = ['opal', 'rain', 'leo', 'aurora'];
 export function back(style = 0) {
+  return backR(style % 4, lionCrest('bc' + style));
+}
+export function backClassic(style = 0) {
   const g = U(), r = brng(17 + style * 101);
   if (style === 0) { // Opal, königlich: schillernde Facetten, goldenes Krönchen-Medaillon
     const cols = ['#ffb3d9', '#c9b6ff', '#a8e0ff', '#a8f0d4', '#ffe3a0', '#f0c2ff', '#ffc8a8'];
@@ -301,7 +314,7 @@ let inst = 0, backStyle = 0;
 // Rückseite: hell 0/1, dunkel 2/3, wechselt jede Runde
 export function setBackStyle(i) { backStyle = i; }
 export function cardMarkup(c) {
-  const key = !c || (c.v === undefined && !c.m) ? 'b' + backStyle : c.m ? 'm' + c.m : 'v' + c.v + '_' + ((c.k ?? 0) % 4);
+  const key = !c || (c.v === undefined && !c.m) ? 'b' + backStyle : (c.m ? 'm' + c.m : 'v' + c.v + '_' + ((c.k ?? 0) % 4)) + cardStyle;
   let t = cache.get(key);
   // Rückseiten (ohne Schrift, ~250 Elemente) als zwischengespeichertes Bild: deutlich weniger DOM und flüssigere Flüge
   if (key[0] === 'b') {

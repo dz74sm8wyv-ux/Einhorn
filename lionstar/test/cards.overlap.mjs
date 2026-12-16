@@ -11,14 +11,14 @@ const res = await p.evaluate(async base => {
   const R = el => el.getBoundingClientRect();
   const hit = (a, b, pad = 1) => a.left < b.right - pad && a.right > b.left + pad && a.top < b.bottom - pad && a.bottom > b.top + pad;
   const opq = el => { let o = 1; for (let e = el; e && e.tagName !== 'svg'; e = e.parentElement) o *= +(e.getAttribute('opacity') ?? 1); return o; };
-  for (let v = 0; v <= 12; v++) for (let k = 0; k < 4; k++) {
-    w.innerHTML = m.face(v, k);
+  for (const st of ['A', 'B', 'C']) for (let v = 0; v <= 12; v++) for (let k = 0; k < 4; k++) {
+    m.setCardStyle(st); w.innerHTML = m.face(v, k);
     const cn = [...w.querySelectorAll('.cn text')].map(R), lb = [...w.querySelectorAll('.lb text, .lb path')].map(R);
     const leaves = sel => [...w.querySelectorAll(sel + ' :is(path,circle,ellipse,rect,text,polygon,line)')].filter(e => !e.closest('defs') && opq(e) >= .5 && e.getAttribute('fill') !== 'none' || e.getAttribute?.('stroke') && opq(e) >= .5 && !e.closest('defs'));
     for (const e of leaves('.mo')) { const r = R(e); if (r.width * r.height > 26000) continue;
-      cn.forEach((c, i) => hit(r, c) && out.push(`${v}/${k} Motiv <${e.tagName}> berührt Eckzahl ${i ? 'unten' : 'oben'}`));
-      if (lb.some(l => hit(r, l, 2))) out.push(`${v}/${k} Motiv <${e.tagName} ${(e.getAttribute('d') || '').slice(0, 24)}> berührt Band/Aktionswort`); }
-    for (const e of leaves('.sc')) { const r = R(e); if (r.width > 60) continue; cn.forEach((c, i) => hit(r, c) && out.push(`${v}/${k} Landschaft <${e.tagName}> berührt Eckzahl ${i ? 'unten' : 'oben'}`)); }
+      cn.forEach((c, i) => hit(r, c) && out.push(`${st} ${v}/${k} Motiv <${e.tagName}> berührt Eckzahl ${i ? 'unten' : 'oben'}`));
+      if (lb.some(l => hit(r, l, 2))) out.push(`${st} ${v}/${k} Motiv <${e.tagName} ${(e.getAttribute('d') || '').slice(0, 24)}> berührt Band/Aktionswort`); }
+    for (const e of leaves('.sc')) { const r = R(e); if (r.width > 60) continue; cn.forEach((c, i) => hit(r, c) && out.push(`${st} ${v}/${k} Landschaft <${e.tagName}> berührt Eckzahl ${i ? 'unten' : 'oben'}`)); }
   }
   return [...new Set(out)];
 }, URL.replace('index.html', ''));

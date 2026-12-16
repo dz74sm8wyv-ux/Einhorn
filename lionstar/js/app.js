@@ -1,8 +1,8 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=10';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=10';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=10';
-import { initLandscape } from './landscape.js?v=10';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle } from './cards.js?v=10';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=11';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=11';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=11';
+import { initLandscape } from './landscape.js?v=11';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=11';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -16,11 +16,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=10';
-import { MATCH_URL } from './config.js?v=10';
-import { legalHTML } from './legal.js?v=10';
-import { BUILD } from './net.js?v=10';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=10';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=11';
+import { MATCH_URL } from './config.js?v=11';
+import { legalHTML } from './legal.js?v=11';
+import { BUILD } from './net.js?v=11';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=11';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -208,6 +208,14 @@ const toggleEco = () => { localStorage.setItem('ls-eco', isEco() ? '0' : '1'); a
 const THEME_TXT = { auto: '🌓 Design: wie Gerät', light: '☀️ Design: hell', dark: '🌙 Design: dunkel' };
 const themeBtn = () => `<button class="sec themebtn" data-theme>${T(THEME_TXT[theme()])}</button>`;
 const cycleTheme = () => { localStorage.setItem('ls-theme', THEMES[(THEMES.indexOf(theme()) + 1) % 3]); applyTheme(); };
+// Kartenstil: automatisch (hell = Gravur Elfenbein, dunkel = Gravur Nacht) oder fest Gravur hell / Nacht / Savanne
+const CSTYLES = ['auto', 'A', 'B', 'C'];
+const CSTYLE_TXT = { auto: '🃏 Karten: passend zum Design', A: '🃏 Karten: Gravur hell', B: '🃏 Karten: Gravur Nacht', C: '🃏 Karten: Savanne' };
+const cstyle = () => CSTYLES.includes(localStorage.getItem('ls-cards')) ? localStorage.getItem('ls-cards') : 'auto';
+const applyCardStyle = () => setCardStyle(cstyle() === 'auto' ? (isDark() ? 'B' : 'A') : cstyle());
+const cardBtn = () => `<button class="sec cardbtn" data-cstyle>${T(CSTYLE_TXT[cstyle()])}</button>`;
+const cycleCards = () => { localStorage.setItem('ls-cards', CSTYLES[(CSTYLES.indexOf(cstyle()) + 1) % CSTYLES.length]); applyCardStyle(); };
+applyCardStyle();
 
 // ---------- Karten ----------
 const seenFace = new Set();
@@ -261,6 +269,7 @@ function home(prefillCode = '') {
     ${bigBtn()}
     ${ecoBtn()}
     ${themeBtn()}
+    ${cardBtn()}
     ${audioBtns()}
     <div class="muted" style="text-align:center">${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>
     <button class="sec small infob" data-info>ℹ️ ${T('Info, Datenschutz und Impressum')}</button>
@@ -270,6 +279,7 @@ function home(prefillCode = '') {
   $app.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); reHome(); });
   $app.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); reHome(); });
   $app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); reHome(); });
+  $app.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); reHome(); });
   bindAudio($app, () => reHome());
   const getName = () => {
     const n = document.getElementById('nm').value.trim();
@@ -954,8 +964,9 @@ function render() {
   if (renderHeld) { renderPending = true; return; } // während Wischen/Ziehen nicht neu zeichnen
   const v = view;
   if (!v) return;
-  // Rückseite: hell Opal/Sternschnuppen, dunkel Sternbild/Polarlicht – wechselt jede Runde, für alle gleich
-  setBackStyle((isDark() ? 2 : 0) + ((v.round || 1) - 1) % 2);
+  // Rückseite R1 Banknote, R2 Art déco, R3 Sternbild, R4 Elfenbein – wechselt jede Nacht, für alle gleich
+  applyCardStyle();
+  setBackStyle(((v.round || 1) - 1) % 4);
   const me = v.players[v.me];
   const myTurn = v.turn === v.me;
   const n = v.players.length;
@@ -1520,6 +1531,7 @@ function showMenu() {
     ${bigBtn()}
     ${ecoBtn()}
     ${themeBtn()}
+    ${cardBtn()}
     ${audioBtns()}
     <button class="sec small" data-info>ℹ️ ${T('Info, Datenschutz und Impressum')}</button>
     <button class="${net?.local ? 'sec' : 'danger'}" id="m-lv">${T(net?.local ? 'Spiel beenden' : isHost ? 'Raum schließen' : 'Spiel verlassen')}</button><button data-m="close">${T('Zurück')}</button>`);
@@ -1528,6 +1540,7 @@ function showMenu() {
   $modal.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); closeModal(); render(); });
   $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); closeModal(); render(); });
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); closeModal(); render(); });
+  $modal.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); closeModal(); render(); });
   bindAudio($modal, () => { closeModal(); showMenu(); });
   document.getElementById('m-sc').onclick = showScores;
   document.getElementById('m-ru').onclick = () => showRules(view?.mode);

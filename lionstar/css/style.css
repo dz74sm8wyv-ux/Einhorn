@@ -739,6 +739,7 @@ body:has(.table) { padding-top: 0; padding-bottom: 0; }
 #app .table { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 
 /* ================= Lionstar ================= */
+@font-face { font-family: Cinzel; font-weight: 700; font-display: swap; src: url(../fonts/cinzel7.woff2) format('woff2'); }
 @font-face { font-family: Fredoka; font-weight: 600; font-display: swap; src: url(../fonts/fred6.ttf) format('truetype'); }
 @font-face { font-family: Fredoka; font-weight: 700; font-display: swap; src: url(../fonts/fred7.ttf) format('truetype'); }
 @font-face { font-family: Nunito; font-weight: 600; font-display: swap; src: url(../fonts/nun600.ttf) format('truetype'); }
