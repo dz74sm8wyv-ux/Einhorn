@@ -14,19 +14,19 @@ function impulse(c, sec = 1.6, decay = 3.2) {
   return b;
 }
 // Länge je Klang (Sekunden) und Lautstärke-Ausgleich wie auf der Auswahlseite, damit es klingt wie dort gehört
-const LEN = { flip: .35, draw: .9, place: .7, turn: 1.4, magic: 1.3, star: 1, tick: .3, win: 1.8, roar: 3 };
+const LEN = { flip: .35, draw: .9, place: .8, turn: 1.4, magic: 1.3, star: 1, tick: .3, win: 1.9, roar: 3.8 };
 const BOOST = { tick: 2.2, star: 1.6, magic: 1.6, flip: 1.6, draw: 1.4, roar: .9 };
 
 async function build() {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return {};
   const B = {};
   for (const [k, recipe] of Object.entries(PICKS)) {
-    const c = new OAC(1, Math.ceil(SR * LEN[k]), SR), out = c.createGain();
+    const c = new OAC(2, Math.ceil(SR * LEN[k]), SR), out = c.createGain();
     out.gain.value = (BOOST[k] || 1) * 2; out.connect(c.destination);
     recipe(c, out, .005);
-    const buf = await c.startRendering(), d = buf.getChannelData(0);
-    let peak = 0; for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
-    if (peak > .95) for (let i = 0; i < d.length; i++) d[i] *= .95 / peak; // nie übersteuern
+    const buf = await c.startRendering(), ch = [0, 1].map(i => buf.getChannelData(i)); // Stereo, damit Klänge wandern können
+    let peak = 0; for (const d of ch) for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+    if (peak > .95) for (const d of ch) for (let i = 0; i < d.length; i++) d[i] *= .95 / peak; // nie übersteuern
     B[k] = buf;
   }
   return B;
