@@ -4,8 +4,8 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=7';
-import * as BOT from './bot.js?v=7';
+import * as E from './engine.js?v=8';
+import * as BOT from './bot.js?v=8';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -182,7 +182,10 @@ export class Host {
   onConn() {
     if (this.closed) return;
     if (this.mesh.connected) {
-      this.mesh.publish(this.base + '/host', JSON.stringify({ pub: pubOnly(this.hostKey.pub) }), true);
+      const pubHost = () => this.mesh.publish(this.base + '/host', JSON.stringify({ pub: pubOnly(this.hostKey.pub) }), true);
+      pubHost();
+      // Gastgeber-Schlüssel regelmäßig erneuern, falls jemand die gespeicherte Nachricht überschreibt (Beitreten bleibt durch den Fingerabdruck im Link geschützt)
+      if (!this.hostT) this.hostT = setInterval(() => { if (!this.closed && this.mesh.connected) pubHost(); }, 15000);
       this.mesh.publish(this.base + '/hp', '1', true);
       this.h.onStatus?.('online');
       this.push();
@@ -198,11 +201,17 @@ export class Host {
       return;
     }
     if (rest === 'join') {
+      // Schutz vor Flut: höchstens 30 Beitrittsversuche in 10 s, sonst friert der Gastgeber nicht ein
+      const now = Date.now(); this.jt = (this.jt || []).filter(t => now - t < 10000);
+      if (this.jt.length >= 30) return; this.jt.push(now);
       const m = await dec(this.roomKey, payload);
       if (!m || !m.pub || typeof m.pub.x !== 'string' || typeof m.pub.y !== 'string') return;
       let key;
       try { key = await shared(this.hostKey.priv, m.pub); } catch { return; }
       const id = await idOf(m.pub);
+      this.lastJoin = this.lastJoin || {};
+      if (now - (this.lastJoin[id] || 0) < 1200) return; // doppelte Nachricht über beide Server
+      this.lastJoin[id] = now;
       const name = String(m.name || 'Gast').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16) || 'Gast';
       // Veraltete App beim Mitspieler (z. B. alte Seite noch offen): zum Neuladen auffordern, statt halb kaputt mitzuspielen
       if (String(m.ver || '') !== BUILD) {
@@ -308,7 +317,7 @@ export class Host {
     if (this.state || this.seats.length >= E.MAX_PLAYERS || !BOT.LEVELS.includes(level)) return;
     const used = new Set(this.seats.map(s => s.name));
     const name = BOT.BOT_NAMES[level].find(n => !used.has(n)) || BOT.BOT_NAMES[level][0] + ' ' + (this.seats.length + 1);
-    const av = { cub: 0, lioness: 7, king: 14 }[level];
+    const av = { cub: 20, lioness: 7, king: 0 }[level];
     this.seats.push({ id: 'bot-' + Math.random().toString(36).slice(2, 10), name, bot: level, mem: BOT.newMem(), lastN: 0, prof: { av, wins: 0, games: 0, pet: 0, petName: '', motto: '', bot: level } });
     this.push();
   }
@@ -316,10 +325,10 @@ export class Host {
     if (this.closed || !this.state || this.botT) return;
     const ph = this.state.phase;
     if (ph === 'roundOver' || ph === 'gameOver') return;
-    for (const s of this.seats) {
-      if (!s.bot) continue;
-      const v = E.viewFor(this.state, s.id);
-      BOT.observe(v, s.mem, s.bot);
+    // erst alle Bots den neuen Stand sehen lassen (Kartenzählen), dann entscheidet der erste, der dran ist
+    const views = new Map();
+    for (const s of this.seats) if (s.bot) { const v = E.viewFor(this.state, s.id); BOT.observe(v, s.mem, s.bot); views.set(s, v); }
+    for (const [s, v] of views) {
       const a = BOT.decide(v, s.mem, s.bot);
       if (!a) continue;
       const ms = { start: 900, pending: 1000, turn: 1500, drawn: 1300, ability: 1400 }[ph] || 1200;
@@ -364,7 +373,7 @@ export class Host {
     });
   }
   async close() {
-    this.closed = true;
+    this.closed = true; clearInterval(this.hostT);
     localStorage.removeItem('ls-host');
     await this.ready;
     clearTimeout(this.botT);

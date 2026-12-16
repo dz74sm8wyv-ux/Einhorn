@@ -66,7 +66,8 @@ export class Lobby {
   async webSocketClose(ws) {
     const a = ws.deserializeAttachment(); if (!a || a.matched) return;
     const size = +a.queue.split('|')[1];
-    for (const w of this.waiting(a.queue)) if (w !== ws) this.send(w, { k: 'wait', have: Math.min(this.waiting(a.queue).length - 1, size), need: size });
+    const rest = this.waiting(a.queue).filter(w => w !== ws); // der schließende Socket kann noch mitgezählt werden
+    for (const w of rest) this.send(w, { k: 'wait', have: Math.min(rest.length, size), need: size });
   }
   async webSocketError(ws) { return this.webSocketClose(ws); }
 }

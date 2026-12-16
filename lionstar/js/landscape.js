@@ -2,8 +2,8 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { lionStill } from './ambient.js?v=7';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=7';
+import { lionStill } from './ambient.js?v=8';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=8';
 
 const LAYERS = [
   // ext: die Ebene wird nach unten verlängert (gleiche Form, nur mehr Fuß), damit nie eine Lücke zur nächsten Ebene entsteht
@@ -17,13 +17,15 @@ const SPEED = 17; // CSS-Pixel pro Sekunde auf der Wiesen-Ebene – gemächlich
 let cv, ctx, W = 0, H = 0, D = 1, cams = 0, lastT = 0, worker = null, gen = 0;
 const cache = new Map(), pending = new Set();
 let clouds = [], bowSprite = null, raySprite = null, fadeIn = 0;
+// Himmel (Verlauf, Strahlen, Sonnenglühen) wird nur alle ~1,2 s neu gemalt: spart pro Bild den teuersten Teil
+let skyC = null, skyAt = -1e9, skyKey = '';
 
 export function initLandscape(canvas) {
   cv = canvas; ctx = cv.getContext('2d', { alpha: false });
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=7', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./landworker.js?v=8', import.meta.url), { type: 'module' });
     worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); window.lsLandKick?.(); };
     worker.onerror = () => { worker = null; pending.clear(); };
   } catch { worker = null; }
@@ -136,7 +138,7 @@ function draw(t) {
   const zoom = 1.035 + .025 * Math.sin(t / 52000); // kaum merkliches Hinein- und Hinauszoomen
   curZoom = zoom;
   ctx.setTransform(D * zoom, 0, 0, D * zoom, -(zoom - 1) * W * D / 2, -(zoom - 1) * H * D * .55);
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
   drawSky(t);
   // Kacheln: erst wenn alle sichtbaren fertig sind, blendet die Landschaft sanft ein
   let ready = true;
@@ -158,19 +160,27 @@ function draw(t) {
   if (cache.size > MAXC + 6) [...cache.entries()].sort((a, b) => (a[1].used || 0) - (b[1].used || 0)).slice(0, cache.size - MAXC).forEach(([k, v]) => { v.img.close?.(); cache.delete(k); });
 }
 
-function drawSky(t) {
+function paintSky(g, t) {
   const wx = cams + W / 2;
   const top = pal(wx, 'skyT'), bot = pal(wx, 'skyB');
-  const g = ctx.createLinearGradient(0, 0, 0, H * .7);
-  g.addColorStop(0, rgb(top)); g.addColorStop(.75, rgb(mix(top, bot, .8))); g.addColorStop(1, rgb(bot));
-  ctx.fillStyle = g; ctx.fillRect(-40, -40, W + 80, H + 80);
-  // Sonne mit langsam kreisenden Strahlen
+  const lg = g.createLinearGradient(0, 0, 0, H * .7);
+  lg.addColorStop(0, rgb(top)); lg.addColorStop(.75, rgb(mix(top, bot, .8))); lg.addColorStop(1, rgb(bot));
+  g.fillStyle = lg; g.fillRect(-40, -40, W + 80, H + 80);
   const sx = W * .64, sy = H * .36;
-  ctx.save(); ctx.translate(sx, sy); ctx.rotate(t / 90000); ctx.globalAlpha = .28;
-  const rs = Math.max(W, H) * .9; ctx.drawImage(raySprite, -rs / 2, -rs / 2, rs, rs); ctx.restore();
-  const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * .45);
+  g.save(); g.translate(sx, sy); g.rotate(t / 90000); g.globalAlpha = .28;
+  const rs = Math.max(W, H) * .9; g.drawImage(raySprite, -rs / 2, -rs / 2, rs, rs); g.restore();
+  const sg = g.createRadialGradient(sx, sy, 0, sx, sy, Math.max(W, H) * .45);
   sg.addColorStop(0, 'rgba(255,253,240,1)'); sg.addColorStop(.06, 'rgba(255,248,215,.9)'); sg.addColorStop(.2, 'rgba(255,236,205,.4)'); sg.addColorStop(1, 'rgba(255,220,230,0)');
-  ctx.fillStyle = sg; ctx.fillRect(-40, -40, W + 80, H + 80);
+  g.fillStyle = sg; g.fillRect(-40, -40, W + 80, H + 80);
+}
+function drawSky(t) {
+  // Himmel in halber Auflösung vorrendern (weiche Verläufe brauchen keine volle Schärfe)
+  const S = .5, key = W + 'x' + H;
+  if (!skyC || skyKey !== key || t - skyAt > 800 || t < skyAt) {
+    if (!skyC || skyKey !== key) { skyC = document.createElement('canvas'); skyC.width = Math.ceil((W + 80) * S); skyC.height = Math.ceil((H + 80) * S); skyKey = key; }
+    const g = skyC.getContext('2d'); g.setTransform(S, 0, 0, S, 40 * S, 40 * S); paintSky(g, t); skyAt = t;
+  }
+  ctx.drawImage(skyC, -40, -40, W + 80, H + 80);
   // Wolken in zwei Tiefen, die auch selbst gemächlich treiben
   for (const [f, s, seed] of [[.05, .7, 3], [.11, 1, 9]]) {
     const SEG = 700, off = cams * f + t / 1000 * 3 * s;

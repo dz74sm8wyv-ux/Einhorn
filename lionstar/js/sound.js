@@ -110,12 +110,19 @@ function ctx() {
   return ac;
 }
 export function unlock() { return ctx(); }
+// Akku: ohne Musik schläft der Audio-Kontext nach 15 s Stille, beim nächsten Klang wacht er sofort auf
+let idleT = null, hold = false;
+export function keepAlive(on) { hold = on; if (on) { clearTimeout(idleT); ac?.resume().catch(() => {}); } else idle(); }
+function idle() { clearTimeout(idleT); if (!hold) idleT = setTimeout(() => { if (!hold && ac?.state === 'running') ac.suspend().catch(() => {}); }, 15000); }
 export function play(name, vol = 1) {
-  const c = ctx(); if (!c || !bufs || !bufs[name] || c.state !== 'running') return;
-  const s = c.createBufferSource(), g = c.createGain(); s.buffer = bufs[name]; g.gain.value = vol;
-  s.connect(g); g.connect(master); if (name !== 'roar') g.connect(rev); s.start();
+  const c = ctx(); if (!c || !bufs || !bufs[name]) return;
+  const go = () => {
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = bufs[name]; g.gain.value = vol;
+    s.connect(g); g.connect(master); if (name !== 'roar') g.connect(rev); s.start(); idle();
+  };
+  if (c.state === 'running') go(); else if (c.state === 'suspended') c.resume().then(() => c.state === 'running' && go()).catch(() => {});
 }
-export function suspend(h) { if (!ac) return; if (h) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); }
+export function suspend(h) { if (!ac) return; if (h) ac.suspend().catch(() => {}); else { ac.resume().catch(() => {}); idle(); } }
 export const audioCtx = () => ctx();
 export const masterNode = () => { ctx(); return master; };
 export const reverbNode = () => { ctx(); return rev; };

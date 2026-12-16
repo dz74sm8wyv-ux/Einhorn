@@ -724,19 +724,25 @@ function dayNight(amb) {
   const PERIOD = 9 * 60e3; // 9 Minuten für einen ganzen Tag
   const t0 = Date.now() - PERIOD * .35;
   let flies = null, forced = null;
+  const stars = ns.firstElementChild;
+  // Sterne funkeln nur, wenn man sie sieht (am Tag ruhen alle 70 Animationen)
+  const setN = n => {
+    ns.style.opacity = (n * .82).toFixed(3);
+    stars.style.display = n > .02 ? '' : 'none';
+    if (n > .6 && !flies) flies = el(amb, 'flies', Array.from({ length: 14 }, () => `<i style="left:${R(2, 98).toFixed(1)}%;top:${R(58, 92).toFixed(1)}%;animation-duration:${R(5, 9).toFixed(1)}s,${R(1.6, 3).toFixed(1)}s;animation-delay:${R(-8, 0).toFixed(1)}s"></i>`).join(''));
+    if (n < .4 && flies) { flies.remove(); flies = null; }
+  };
   const upd = () => {
     if (forced !== null) return;
     const p = ((Date.now() - t0) % PERIOD) / PERIOD; // 0 Morgen … .5 Abend … .75 Mitternacht
     const n = p < .45 ? 0 : p < .58 ? (p - .45) / .13 : p < .88 ? 1 : p < .98 ? 1 - (p - .88) / .1 : 0;
-    ns.style.opacity = (n * .82).toFixed(3);
     const dusk = p > .4 && p < .62;
     document.documentElement.classList.toggle('night', n > .6);
     document.documentElement.classList.toggle('dusk', dusk);
-    if (n > .6 && !flies) flies = el(amb, 'flies', Array.from({ length: 14 }, () => `<i style="left:${R(2, 98).toFixed(1)}%;top:${R(58, 92).toFixed(1)}%;animation-duration:${R(5, 9).toFixed(1)}s,${R(1.6, 3).toFixed(1)}s;animation-delay:${R(-8, 0).toFixed(1)}s"></i>`).join(''));
-    if (n < .4 && flies) { flies.remove(); flies = null; }
+    setN(n);
   };
   upd(); setInterval(upd, 3000);
-  window.lionstarNacht = on => { forced = on; ns.style.opacity = on ? .82 : 0; document.documentElement.classList.toggle('night', on); };
+  window.lionstarNacht = on => { forced = on; document.documentElement.classList.toggle('night', !!on); setN(on ? 1 : 0); };
 }
 
 // H3: Wolke, die kurz die Form eines Löwenkopfs annimmt

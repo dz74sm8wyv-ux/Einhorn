@@ -1,14 +1,25 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=7';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=7';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=7';
-import { initLandscape } from './landscape.js?v=7';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle } from './cards.js?v=7';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=8';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=8';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=8';
+import { initLandscape } from './landscape.js?v=8';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle } from './cards.js?v=8';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
-darkMQ.addEventListener?.('change', () => { if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=7';
-import { MATCH_URL } from './config.js?v=7';
-import { BUILD } from './net.js?v=7';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=7';
+// Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
+const THEMES = ['auto', 'light', 'dark'];
+const theme = () => THEMES.includes(localStorage.getItem('ls-theme')) ? localStorage.getItem('ls-theme') : 'auto';
+const isDark = () => theme() === 'dark' || theme() === 'auto' && darkMQ.matches;
+function applyTheme() {
+  const d = isDark();
+  document.documentElement.classList.toggle('dk', d);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', d ? '#140f36' : '#2c2370');
+  window.lionstarNacht?.(d ? true : null);
+}
+applyTheme();
+darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
+import { T, getLang, setLang, LANGS } from './i18n.js?v=8';
+import { MATCH_URL } from './config.js?v=8';
+import { BUILD } from './net.js?v=8';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=8';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 const BASE_URL = location.origin + location.pathname;
@@ -34,7 +45,8 @@ const MODE = {
   normal: { name: 'Normal', who: 'Das Familienspiel', chips: ['👁 Check · 👀 Sneak · 🔄 Switch', '🦁 Löwenpaar & Rudel', '„Brüll!“ beendet'] },
   adv: { name: 'Advanced', who: 'Für Kartenhaie', chips: ['✨ +5 Zauberkarten', '⭐ Sternbild = 10', '🌌 Sternenhimmel-Uhr'] },
 };
-const vn = v => String(v);
+const vn = v => String(v ?? 0);
+const MAGIC_IC = { wunschruf: '✨', brueller: '🦁', finsternis: '🌑', komet: '💫', pranke: '🐾' };
 const abT = k => ({ ...AB[k], text: T(AB[k].text) });
 const md = k => ({ name: T(MODE[k].name), who: T(MODE[k].who), chips: MODE[k].chips.map(c => T(c)) });
 
@@ -182,6 +194,9 @@ applyEco();
 navigator.getBattery?.().then(b => { const chk = () => { ecoAuto = !b.charging && b.level <= .2; applyEco(); }; chk(); b.addEventListener('levelchange', chk); b.addEventListener('chargingchange', chk); }).catch(() => {});
 const ecoBtn = () => `<button class="sec ecobtn ${isEco() ? 'on' : ''}" data-eco aria-pressed="${isEco()}">🔋 ${T('Akku sparen')}: ${isEco() ? T('an') : T('aus')}</button>`;
 const toggleEco = () => { localStorage.setItem('ls-eco', isEco() ? '0' : '1'); applyEco(); };
+const THEME_TXT = { auto: '🌓 Design: wie Gerät', light: '☀️ Design: hell', dark: '🌙 Design: dunkel' };
+const themeBtn = () => `<button class="sec themebtn" data-theme>${T(THEME_TXT[theme()])}</button>`;
+const cycleTheme = () => { localStorage.setItem('ls-theme', THEMES[(THEMES.indexOf(theme()) + 1) % 3]); applyTheme(); };
 
 // ---------- Karten ----------
 const seenFace = new Set();
@@ -234,16 +249,18 @@ function home(prefillCode = '') {
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
     ${bigBtn()}
     ${ecoBtn()}
+    ${themeBtn()}
     ${audioBtns()}
     <div class="muted" style="text-align:center">${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>
   </div>`;
   $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); reHome(); });
   $app.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); reHome(); });
   $app.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); reHome(); });
+  $app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); reHome(); });
   bindAudio($app, () => reHome());
   const getName = () => {
     const n = document.getElementById('nm').value.trim();
-    if (!n) { toast(T('Bitte gib deinen Namen ein.')); return null; }
+    if (!n) { const f = document.getElementById('nm'); f.focus(); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); f.placeholder = T('Bitte gib deinen Namen ein.'); return null; }
     localStorage.setItem('ls-name', n); return n;
   };
   const reHome = () => { const n = document.getElementById('nm')?.value; home(prefillCode); if (n !== undefined) document.getElementById('nm').value = n; };
@@ -379,7 +396,7 @@ function quickMatch(name, mode, size) {
       } else setTimeout(() => startClient(m.code, name), 1500);
     }
   };
-  ws.onerror = () => { if (!done) { stop(); closeModal(); toast(T('Der Online-Server ist gerade nicht erreichbar.')); } };
+  ws.onerror = ws.onclose = () => { if (!done) { stop(); closeModal(); toast(T('Der Online-Server ist gerade nicht erreichbar.')); } };
 }
 // ---------- Abzeichen, Tagesaufgabe, Klänge ----------
 const badgeRow = p => { const e = earned(p); return e.length ? e.map(b => `<span title="${esc(T(b.name))}">${b.ic}</span>`).join('') + `<small>${e.length}/${BADGES.length}</small>` : `<small>🏅 ${T('Abzeichen sammeln')}</small>`; };
@@ -391,7 +408,7 @@ function dailyHTML() {
   const d = daily();
   return `<div class="daily ${d.done ? 'done' : ''}"><span class="dst">${d.done ? '🌟' : '⭐'}</span><span><b>${T('Tagesaufgabe')}</b> ${T(d.task.t)}${d.task.need > 1 && !d.done ? ` <small>(${d.n}/${d.task.need})</small>` : ''}${d.done ? ` · <small>${T('geschafft!')}</small>` : ''}</span>${d.streak ? `<span class="streak">🔥 ${d.streak}</span>` : ''}</div>`;
 }
-const audioBtns = () => `<div class="row two"><button class="sec small ${soundOn() ? 'on' : ''}" data-snd>${soundOn() ? '🔔' : '🔕'} ${T('Klänge')}</button><button class="sec small ${musicWanted() ? 'on' : ''}" data-mus>🎵 ${T('Musik')}</button></div>`;
+const audioBtns = () => `<div class="row two"><button class="sec small ${soundOn() ? 'on' : ''}" data-snd aria-pressed="${soundOn()}">${soundOn() ? '🔔' : '🔕'} ${T('Klänge')}: ${soundOn() ? T('an') : T('aus')}</button><button class="sec small ${musicWanted() ? 'on' : ''}" data-mus aria-pressed="${musicWanted()}">🎵 ${T('Musik')}: ${musicWanted() ? T('an') : T('aus')}</button></div>`;
 function bindAudio(root, again) {
   root.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { setSound(!soundOn()); again(); });
   root.querySelectorAll('[data-mus]').forEach(b => b.onclick = () => { setMusic(!musicWanted()); again(); });
@@ -450,13 +467,14 @@ function startClient(code, name) {
 
 function leave() {
   const go = () => { if (isHost) net?.close(); else { net?.close(); localStorage.removeItem('ls-last'); } home(); };
+  if (isHost && net?.local && view && view.phase !== 'gameOver') return confirmModal(T('Spiel beenden?'), T('Die Partie gegen die Bots wird beendet.'), T('Beenden'), go);
   if (isHost && view && view.phase !== 'gameOver') return confirmModal(T('Raum schließen?'), T('Das Spiel endet für alle Mitspieler.'), T('Schließen'), go);
   go();
 }
 
 function renderStatus() {
   const el = document.getElementById('st');
-  if (el) { el.textContent = status === 'online' ? T('verbunden') : T(status); el.classList.toggle('bad', status !== 'online'); }
+  if (el) { el.textContent = net?.local ? '' : status === 'online' ? T('verbunden') : T(status); el.classList.toggle('bad', status !== 'online'); }
 }
 
 // ---------- Lobby ----------
@@ -501,6 +519,47 @@ function renderLobby() {
 
 // ---------- Spieltisch ----------
 function send(action) { sel = []; net.send(action); }
+
+// ---------- Alles passt auf einen Bildschirm ----------
+// Prüft nach jedem Zeichnen, ob etwas übersteht (Mitte, Mitspieler, eigene Hand), blendet erst Tipp und Protokoll aus
+// und verkleinert dann die Karten stufenlos, bis nichts mehr überlappt. Ergebnis wird je Lage zwischengespeichert.
+const fitCache = new Map();
+// Messung ohne Transformationen (laufende Animationen sollen das Ergebnis nicht verfälschen)
+function lay(el, t) { let top = 0, e = el; while (e && e !== t) { top += e.offsetTop; e = e.offsetParent; } return { top, bottom: top + el.offsetHeight }; }
+function overflows(t) {
+  const H = t.clientHeight;
+  for (const sel of ['.center', '.opps', '.mine', '.actions']) {
+    const box = t.querySelector(sel); if (!box) continue;
+    const r = lay(box, t);
+    if (r.bottom > H + 1) return true;
+    for (const ch of box.children) { if (!ch.offsetHeight) continue; const c = lay(ch, t); if (c.top < r.top - 1 || c.bottom > r.bottom + 1) return true; }
+  }
+  return false;
+}
+function fitTable() {
+  const t = $app.querySelector('.table'); if (!t || t.classList.contains('aiming')) return;
+  const key = [innerWidth, innerHeight, t.className, t.querySelectorAll('.card').length, t.querySelector('.prompt')?.textContent.length >> 4, !!t.querySelector('.drawnbox'), document.documentElement.className].join('|');
+  const hit = fitCache.get(key);
+  const apply = ([fit, tight]) => { t.style.setProperty('--fit', fit); t.classList.toggle('tight', tight >= 1); t.classList.toggle('tight2', tight >= 2); };
+  if (hit) { apply(hit); return; }
+  let best = [1, 0];
+  apply(best);
+  if (overflows(t)) {
+    best = null;
+    for (const tight of [0, 1, 2]) {
+      apply([1, tight]); if (!overflows(t)) { best = [1, tight]; break; }
+      apply([.5, tight]); if (overflows(t)) continue;
+      let lo = .5, hi = 1; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; apply([m, tight]); if (overflows(t)) hi = m; else lo = m; }
+      if (lo >= .78 || tight === 2) { best = [lo, tight]; break; }
+      best = best || [lo, tight];
+    }
+    best = best || [.5, 2];
+    apply(best);
+  }
+  if (fitCache.size > 60) fitCache.clear();
+  fitCache.set(key, best);
+}
+addEventListener('resize', () => { fitCache.clear(); fitTable(); });
 
 // ---------- Zauber-Effekte für Aktionen der Mitspieler ----------
 const $card = (p, c) => document.querySelector(`.card[data-p="${p}"][data-c="${c}"]`);
@@ -612,7 +671,7 @@ function fly(from, to, html, ms = 800, { endHtml = null, arc = 1, delay = 0, hid
       s.style.left = (r.left + r.width * (.2 + Math.random() * .6)) + 'px'; s.style.top = (r.top + r.height * (.3 + Math.random() * .5)) + 'px';
       s.style.color = PASTEL[Math.random() * PASTEL.length | 0];
       $fx.appendChild(s); setTimeout(() => s.remove(), 900);
-    }, 110);
+    }, 240);
     setTimeout(() => { clearInterval(trail); g.remove(); glitter(to, 10); }, ms);
   }, delay);
 }
@@ -640,7 +699,7 @@ function spotlight(fromRect, card, ab, sub) {
 
 // ---------- Regenbogenbrücke: Karte oder Symbol schwebt magisch darüber ----------
 const RAINBOW = ['#ff6b8b', '#ffa05e', '#ffd84d', '#7fdc8a', '#5ec8f2', '#8b8bff', '#c77dff'];
-let rbId = 0;
+
 function rainbowBridge(from, to, ms = 2600) {
   const a = rectOf(from), b = rectOf(to);
   if (!a || !b || reduced.matches) return null;
@@ -649,12 +708,11 @@ function rainbowBridge(from, to, ms = 2600) {
   const h = Math.min(innerHeight * .28, 50 + dist * .45);
   const mx = (A.x + B.x) / 2, my = Math.min(A.y, B.y) - h;
   const d = `M${A.x},${A.y} Q${mx},${my} ${B.x},${B.y}`;
-  const id = 'rb' + (++rbId);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'rainbow'); svg.setAttribute('width', innerWidth); svg.setAttribute('height', innerHeight);
-  const bands = RAINBOW.map((c, i) => `<path d="${d}" pathLength="1" stroke="${c}" stroke-width="${(RAINBOW.length - i) * 4.2}" />`).join('');
-  svg.innerHTML = `<defs><filter id="${id}g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-    <g class="bands" filter="url(#${id}g)" fill="none" stroke-linecap="round">${bands}<path d="${d}" pathLength="1" stroke="#fff" stroke-width="2.5" opacity=".9"/></g>`;
+  // ruhig und schmal: zarter Regenbogen ohne Weichzeichner (der kostete auf Handys viel Leistung)
+  const bands = RAINBOW.map((c, i) => `<path d="${d}" pathLength="1" stroke="${c}" stroke-width="${((RAINBOW.length - i) * 2.2).toFixed(1)}" />`).join('');
+  svg.innerHTML = `<g class="bands" fill="none" stroke-linecap="round" opacity=".7"><path d="${d}" pathLength="1" stroke="#fff" stroke-width="20" opacity=".18"/>${bands}<path d="${d}" pathLength="1" stroke="#fff" stroke-width="1.6" opacity=".85"/></g>`;
   svg.style.animationDuration = ms + 'ms';
   $fx.appendChild(svg);
   const path = svg.querySelector('path');
@@ -664,7 +722,7 @@ function rainbowBridge(from, to, ms = 2600) {
   const dust = setInterval(() => {
     const pt = path.getPointAtLength(Math.random() * len);
     fairy(pt.x + (Math.random() * 30 - 15), pt.y + (Math.random() * 30 - 15));
-  }, 110);
+  }, 320);
   setTimeout(() => { clearInterval(dust); svg.remove(); }, ms);
   return { at: t => path.getPointAtLength(Math.max(0, Math.min(1, t)) * len), len };
 }
@@ -690,9 +748,9 @@ function floatAlong(br, html, { start = 500, ms = 1500, reverse = false, to = nu
       let t = (now - t0) / ms; if (t > 1) t = 1;
       const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
       const p = br.at(reverse ? 1 - e : e);
-      const bob = Math.sin(t * Math.PI * 3) * 6, sc = 1 + Math.sin(t * Math.PI) * .35, rot = Math.sin(t * Math.PI * 2) * 10;
+      const bob = Math.sin(t * Math.PI * 2) * 4, sc = 1 + Math.sin(t * Math.PI) * .22, rot = Math.sin(t * Math.PI * 2) * 6;
       g.style.transform = `translate(${p.x}px, ${p.y + bob}px) translate(-50%, -50%) scale(${sc}) rotate(${rot}deg)`;
-      if (Math.random() < .22) fairy(p.x + (Math.random() * 24 - 12), p.y + (Math.random() * 24 - 12), true);
+      if (Math.random() < .07) fairy(p.x + (Math.random() * 24 - 12), p.y + (Math.random() * 24 - 12), true);
       if (t < 1) requestAnimationFrame(step); else { g.remove(); if (to) glitter(to, 12); }
     };
     requestAnimationFrame(step);
@@ -872,7 +930,7 @@ function render() {
   const v = view;
   if (!v) return;
   // Rückseite: hell Opal/Sternschnuppen, dunkel Sternbild/Polarlicht – wechselt jede Runde, für alle gleich
-  setBackStyle((darkMQ.matches ? 2 : 0) + ((v.round || 1) - 1) % 2);
+  setBackStyle((isDark() ? 2 : 0) + ((v.round || 1) - 1) % 2);
   const me = v.players[v.me];
   const myTurn = v.turn === v.me;
   const n = v.players.length;
@@ -1025,7 +1083,7 @@ function render() {
     const cards = p.cards.map((c, ci) => cardHTML(c, { cls: (pr.has(ci) ? 'pair ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: ` data-p="${pi}" data-c="${ci}"` })).join('');
     return `<div data-p="${pi}" class="opp ${v.turn === pi && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}${p.away ? ' away' : ''}">
       <div class="nm">${plate(v.profs?.[pi], p.name, { dot: !!v.online?.[pi], extra: (v.caller === pi ? '<span class="badge">🦁</span>' : '') + prTag(pi) + startTag(pi) + pendTag(pi) + awayTag(pi), pts: ptsOf(p) })}</div>
-      <div class="hand"${p.cards.length > 4 ? ` style="--card-w: calc(var(--ow) * ${(4 / p.cards.length).toFixed(3)})"` : ''}>${cards}</div></div>`;
+      <div class="hand"${p.cards.length > 4 ? ` style="--card-w: calc(var(--ow) * var(--fit, 1) * ${(4 / p.cards.length).toFixed(3)})"` : ''}>${cards}</div></div>`;
   }).join('');
 
   const myPairs = pairsOf(me);
@@ -1033,7 +1091,7 @@ function render() {
     const can = myTurn || v.phase === 'start' || v.phase === 'pending' || uiMode === 'pranke' ? pickOwn(c, i) : false;
     const cls = (sel.includes(i) ? 'sel ' : '') + (can ? 'pick ' : '') + (myPairs.has(i) ? 'pair ' : '') + (tip && tip.i === i ? 'tipglow ' : '') + (sel.includes(i) ? '' : animCls(c, v.me, i));
     const dropOwn = myTurn && (v.phase === 'drawn' || v.phase === 'turn') ? ` data-drop="own" data-i="${i}"` : '';
-    const lbl = v.phase === 'start' && sel.includes(i) ? '👀' : c.up ? T('offen') : c.mine ? '👀 ' + T('nur du') : String(i + 1);
+    const lbl = v.phase === 'start' && sel.includes(i) ? '👀' : c.up ? T('offen') : String(i + 1);
     return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: (can ? `data-own="${i}"` : '') + dropOwn + ` data-p="${v.me}" data-c="${i}"`, label: lbl });
   }).join('');
 
@@ -1051,7 +1109,7 @@ function render() {
 
   // Zug-Anzeige
   const stepNo = { turn: 1, drawn: 2, ability: 3, pending: 3 }[v.phase] || 0;
-  const stepsHTML = stepNo ? `<div class="steps"><span class="who">${myTurn ? '✨ ' + T('Du') : who(v, v.turn)}</span>${['Ziehen', 'Tauschen / Abwerfen', 'Aktion'].map(t => T(t)).map((t, i) => `<b class="${i + 1 === stepNo ? 'on' : i + 1 < stepNo ? 'done' : ''}">${i + 1 < stepNo ? '✓' : i + 1} ${t}</b>`).join('')}</div>` : '';
+  const stepsHTML = stepNo ? `<div class="steps"><span class="who">${myTurn ? '✨ ' + T('Du') : who(v, v.turn)}</span>${(easy ? ['Ziehen', 'Tauschen / Abwerfen'] : ['Ziehen', 'Tauschen / Abwerfen', 'Aktion']).map(t => T(t)).map((t, i) => `<b class="${i + 1 === stepNo ? 'on' : i + 1 < stepNo ? 'done' : ''}">${i + 1 < stepNo ? '✓' : i + 1} ${t}</b>`).join('')}</div>` : '';
   // Advanced: Sternenhimmel; Einfach: Pfoten-Zähler
   const skyHTML = adv && live ? `<div class="sky" aria-label="${T('Sternenhimmel')}: ${v.sky}">${T('Sternenhimmel')} ${Array.from({ length: v.skyMax }, (_, i) => `<b class="${i < v.sky ? '' : 'off'}">★</b>`).join('')} <span>${T('noch {k}', { k: v.sky })}</span></div>` : '';
   const myTurnNo = Math.min(v.easyTurns, me.turns + (myTurn && live ? 1 : 0));
@@ -1078,12 +1136,13 @@ function render() {
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm">${plate(v.profs?.[v.me], me.name, { me: true, extra: (v.caller === v.me ? `<span class="badge">🦁 ${T('Brüll')}</span>` : '') + prTag(v.me), pts: ptsOf(me) })}</div>
-      <div class="hand"${me.cards.length > 4 ? ` style="--card-w: calc(var(--mw) * ${(4 / me.cards.length).toFixed(3)})"` : ''}>${myCards}</div>
+      <div class="hand"${me.cards.length > 4 ? ` style="--card-w: calc(var(--mw) * var(--fit, 1) * ${(4 / me.cards.length).toFixed(3)})"` : ''}>${myCards}</div>
       ${easySum}
     </section>
     <div class="actions">${buttons}</div>
   </div>`;
   renderStatus();
+  fitTable();
 
   // ---- Ereignis-Effekte ----
   if (pv && !newRound) {
@@ -1378,7 +1437,7 @@ function showRound() {
       const why = [r.winner ? (easy ? '🌠 ' + T('kleinste Summe') : '👑 ' + T('kleinste Summe dieser Nacht')) : '', called ? (r.winner ? '🦁 ' + T('Brüll! geglückt') : '🦁 ' + T('Brüll! daneben +7')) : ''].filter(Boolean).join(' · ') || T('Summe der Karten');
       return `<div class="sc ${r.winner ? 'win' : ''}" style="animation-delay:${order.indexOf(i) * .12}s">
         <div class="sch"><span>${r.winner ? '👑 ' : ''}${avOf(v.profs?.[i])} <b>${esc(r.name)}</b>${rr.caller === i ? ` <span class="badge">🦁 ${T('Brüll')}</span>` : ''}</span><span class="pts">${easy ? (r.winner ? '+1 🌠' : '') : (r.score >= 0 ? '+' : '') + vn(r.score)}</span></div>
-        <div class="scc">${cs.map((c, k) => `<span class="mini${pr.has(k) ? ' pr' : ''}${r.wasUp?.[k] ? ' wu' : ''}">${pr.has(k) ? `<s>${vn(c.v)}</s>` : vn(c.v)}</span>`).join('<i>+</i>')}<i>=</i><span class="sum">${vn(r.sum)}</span></div>
+        <div class="scc">${cs.map((c, k) => `<span class="mini${pr.has(k) ? ' pr' : ''}${r.wasUp?.[k] ? ' wu' : ''}">${c.m ? (MAGIC_IC[c.m] || '✦') : pr.has(k) ? `<s>${vn(c.v)}</s>` : vn(c.v)}</span>`).join('<i>+</i>')}<i>=</i><span class="sum">${vn(r.sum)}</span></div>
         <div class="scl"><span>${calc}</span><small>${why}</small></div>
         ${easy ? `<div class="sct">${T('Sternschnuppen:')} <b>${r.stars}</b></div>` : `<div class="sct">${T('Gesamt:')} ${vn(r.before)} ${r.score < 0 ? '−' : '+'} ${Math.abs(r.score)} = <b>${vn(r.total)}</b></div>`}
       </div>`;
@@ -1426,11 +1485,13 @@ function showMenu() {
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
     ${bigBtn()}
     ${ecoBtn()}
+    ${themeBtn()}
     ${audioBtns()}
-    <button class="danger" id="m-lv">${T(isHost ? 'Raum schließen' : 'Spiel verlassen')}</button><button data-m="close">${T('Zurück')}</button>`);
+    <button class="${net?.local ? 'sec' : 'danger'}" id="m-lv">${T(net?.local ? 'Spiel beenden' : isHost ? 'Raum schließen' : 'Spiel verlassen')}</button><button data-m="close">${T('Zurück')}</button>`);
   $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); closeModal(); render(); });
   $modal.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); closeModal(); render(); });
   $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); closeModal(); render(); });
+  $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); closeModal(); render(); });
   bindAudio($modal, () => { closeModal(); showMenu(); });
   document.getElementById('m-sc').onclick = showScores;
   document.getElementById('m-ru').onclick = () => showRules(view?.mode);
@@ -1473,7 +1534,7 @@ function showRules(mode) {
 
 // ---------- Start ----------
 initLandscape(document.getElementById('land'));
-initAmbient();
+initAmbient(); applyTheme();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const params = new URLSearchParams(location.search);
 const pre = (params.get('r') || '').toUpperCase().slice(0, 5);

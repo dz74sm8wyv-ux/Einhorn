@@ -13,9 +13,9 @@ for (const mode of ['easy', 'normal', 'adv']) for (let g = 0; g < 120; g++) {
     steps++;
     if (st.phase === 'roundOver') { E.applyAction(st, 'b0', { type: 'nextRound' }); continue; }
     let acted = false;
-    for (const s of seats) {
-      const v = E.viewFor(st, s.id); B.observe(v, s.mem, s.l);
-      const a = B.decide(v, s.mem, s.l); if (!a) continue;
+    const views = seats.map(s => { const v = E.viewFor(st, s.id); B.observe(v, s.mem, s.l); return v; });
+    for (const [j, s] of seats.entries()) {
+      const a = B.decide(views[j], s.mem, s.l); if (!a) continue;
       const r = E.applyAction(st, s.id, a);
       if (!r.ok) { bad++; if (bad < 6) console.log('ungültig', mode, s.l, JSON.stringify(a), r.error, st.phase, st.ability); const fb = st.phase === 'drawn' ? { type: 'discardDrawn' } : st.phase === 'ability' ? { type: 'skipAbility' } : { type: 'drawDeck' }; E.applyAction(st, s.id, fb); }
       else for (const rv of r.reveals) B.remember(seats.find(x => x.id === rv.to).mem, rv.cardId, rv.v);
@@ -27,6 +27,7 @@ for (const mode of ['easy', 'normal', 'adv']) for (let g = 0; g < 120; g++) {
   games++;
   st.gameResult.ranking.forEach(r => { const l = seats[r.i].l; plays[l]++; if (r.winner) wins[l]++; });
 }
+console.log('Brüllen aus Einschätzung', B.stats.judged, 'erzwungen', B.stats.forced);
 console.log('Partien', games, 'hängen', stuck, 'ungültige Züge', bad);
 for (const l of B.LEVELS) console.log(l, 'Siegquote', (100 * wins[l] / plays[l]).toFixed(1) + '%');
 if (stuck || games < 360) process.exit(1);

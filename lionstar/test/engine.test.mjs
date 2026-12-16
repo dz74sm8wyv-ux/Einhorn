@@ -18,6 +18,18 @@ function game(mode, n = 3, seed = 1) {
 const cur = s => s.players[s.turn].id;
 const drawDisc = (s, v) => { const t = cur(s); s.deck.unshift(C(v)); act(s, t, { type: 'drawDeck' }); return act(s, t, { type: 'discardDrawn' }); };
 
+// ---------- Übersprungener Spieler: die anderen behalten nach dem Brüllen ihren letzten Zug ----------
+{
+  const s = game('normal', 4, 11);
+  const caller = cur(s), order = [1, 2, 3].map(k => s.players[(s.turn + k) % 4].id);
+  ok(act(s, caller, { type: 'skipPlayer', target: order[0] }).ok || act(s, order[1], { type: 'skipPlayer', target: order[0] }).ok, 'überspringen');
+  ok(act(s, caller, { type: 'call' }).ok, 'brüllen');
+  eq(cur(s), order[1], 'Abwesender wird übersprungen, nächster ist dran');
+  drawDisc(s, 7);
+  eq(s.phase === 'turn' && cur(s), order[2], 'auch der letzte aktive Spieler bekommt seinen Zug');
+  drawDisc(s, 7);
+  ok(['roundOver', 'gameOver'].includes(s.phase), 'danach endet die Runde');
+}
 // ---------- Deck ----------
 {
   const d = E.buildDeck('normal');

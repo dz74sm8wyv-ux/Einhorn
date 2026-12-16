@@ -1,7 +1,7 @@
 // Spielgefühl: ruhige Klänge und Musik, Intro, Abzeichen, Tagesaufgabe, Tipps für die ersten Partien, QR-Code
-import { T } from './i18n.js?v=7';
-import qrcode from './vendor/qrcode.js?v=7';
-import * as S from './sound.js?v=7';
+import { T } from './i18n.js?v=8';
+import qrcode from './vendor/qrcode.js?v=8';
+import * as S from './sound.js?v=8';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -24,7 +24,7 @@ export function sfx(name) {
 const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3];
 export function startMusic() {
   const c = S.audioCtx(); if (!c || musicOn) return;
-  musicOn = true;
+  musicOn = true; S.keepAlive(true);
   const bus = c.createGain(); bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(.35, c.currentTime + 4); bus.connect(S.masterNode()); bus.connect(S.reverbNode());
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.connect(bus);
   for (const [f, v] of [[130.8, .05], [196, .035], [261.6 * 1.004, .025], [329.6 * .997, .015]]) { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = v; l.frequency.value = .07 + Math.random() * .05; lg.gain.value = v * .5; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(lp); o.start(); l.start(); padNodes.push(o, l); }
@@ -38,7 +38,7 @@ export function startMusic() {
   step();
 }
 export function stopMusic() {
-  musicOn = false; clearTimeout(musicT);
+  musicOn = false; S.keepAlive(false); clearTimeout(musicT);
   for (const n of padNodes) { try { n.stop ? n.stop() : n.disconnect(); } catch {} }
   padNodes = [];
 }

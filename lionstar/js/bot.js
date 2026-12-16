@@ -4,13 +4,14 @@
 //   cub   = „Junges“  – spielt fröhlich und eher zufällig, vergisst schnell
 //   lioness = „Löwin“ – merkt sich ihre Karten, tauscht klug, brüllt bei niedriger Summe
 //   king  = „König“   – zählt zusätzlich alle gesehenen Karten, merkt sich fremde Karten und brüllt im richtigen Moment
-import { buildDeck, abilityOf } from './engine.js?v=7';
+import { buildDeck, abilityOf } from './engine.js?v=8';
 
 export const LEVELS = ['cub', 'lioness', 'king'];
 export const BOT_NAMES = { cub: ['Pip', 'Tami', 'Fips', 'Lulu'], lioness: ['Zuri', 'Ama', 'Lea', 'Kaya'], king: ['Leo', 'Rex', 'Baraka', 'Ari'] };
 
 export let KING_MARGIN = 2, KING_MAX = 10;
 export function tune(m, x) { KING_MARGIN = m; KING_MAX = x; }
+export const stats = { judged: 0, forced: 0 };
 export function newMem() { return { known: {}, round: 0, dc: 0, seen: [] }; }
 export function remember(mem, cardId, v) { if (cardId) mem.known[cardId] = v; }
 
@@ -34,6 +35,8 @@ function unknownMean(v, mem, level) {
 export function observe(v, mem, level) {
   if (mem.round !== v.round) { mem.round = v.round; mem.known = level === 'cub' ? {} : Object.fromEntries(Object.entries(mem.known).filter(([id]) => v.players.some(p => p.cards.some(c => c.id === id)))); mem.seen = []; mem.dc = v.discardCount; }
   if (v.discardCount > mem.dc && v.discardTop && v.discardTop.m === undefined) mem.seen.push(v.discardTop.v);
+  else if (v.discardCount === mem.dc - 1) mem.seen.pop(); // jemand hat die oberste Ablagekarte genommen
+  else if (v.discardCount < mem.dc) mem.seen = v.discardTop && v.discardTop.m === undefined ? [v.discardTop.v] : []; // neu gemischt
   mem.dc = v.discardCount;
   // Junges vergisst ab und zu etwas
   if (level === 'cub') for (const id in mem.known) if (Math.random() < .15) delete mem.known[id];
@@ -67,13 +70,13 @@ function wantsCall(v, mem, level) {
   const unknown = me.cards.filter(c => val(mem, c) === undefined).length;
   const mine = myEstimate(v, mem, level);
   const turns = me.turns || 0;
-  if (level === 'cub') return turns >= 6 && Math.random() < .25;
-  if (turns >= 12) return true; // irgendwann muss die Nacht enden
-  if (level === 'lioness') return (unknown === 0 && mine <= 7) || (unknown <= 1 && mine <= 10 && turns >= 6);
-  // König: wenn er sicher genug vorne liegt (Schätzung der anderen aus gezählten und erspähten Karten)
-  const best = Math.min(...others(v).map(i => oppEstimate(v, mem, level, i)));
-  if (unknown === 0 && mine <= 4) return true;
-  return turns >= 2 && unknown <= 1 && mine + unknown * 1.5 < best - KING_MARGIN && mine <= KING_MAX;
+  const r = level === 'cub' ? turns >= 5 && Math.random() < .25
+    : turns >= 10 ? 'forced' // irgendwann muss die Nacht enden
+    : level === 'lioness' ? (unknown === 0 && mine <= 8) || (unknown <= 1 && mine <= 11 && turns >= 4)
+    // König: wenn er sicher genug vorne liegt (Schätzung der anderen aus gezählten und erspähten Karten)
+    : (unknown === 0 && mine <= 5) || (turns >= 2 && unknown <= 1 && mine + unknown * 1.5 < Math.min(...others(v).map(i => oppEstimate(v, mem, level, i))) - KING_MARGIN && mine <= KING_MAX);
+  if (r) stats[r === 'forced' ? 'forced' : 'judged']++;
+  return !!r;
 }
 
 // Liefert die nächste Aktion für den Bot (oder null, wenn er nichts tun muss)
@@ -116,7 +119,8 @@ export function decide(v, mem, level) {
       for (const x in groups) if (groups[x].length >= 2 && x * groups[x].length > d + 2) return { type: 'twin', idx: groups[x] };
     }
     if (level === 'cub') {
-      if (d <= 4 || v.drawn.from === 'discard') return { type: 'exchange', i: Math.random() * cards.length | 0 };
+      // im Einfach-Modus sieht auch das Junge seine Karten: dann die höchste ersetzen
+      if (d <= 4 || v.drawn.from === 'discard') return { type: 'exchange', i: v.mode === 'easy' ? worstOwn(v, mem, level).i : Math.random() * cards.length | 0 };
       return { type: 'discardDrawn' };
     }
     const w = worstOwn(v, mem, level);

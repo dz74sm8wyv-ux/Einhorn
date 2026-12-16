@@ -1,1 +1,13 @@
-{"type":"module"}
+{
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "check10": "node tools/check10.mjs",
+    "test": "node test/engine.test.mjs && node test/i18n.test.mjs && node test/bot.test.mjs"
+  },
+  "devDependencies": {
+    "aedes": "^2.1.0",
+    "aedes-server-factory": "^0.2.1",
+    "playwright": "^1.50.0"
+  }
+}

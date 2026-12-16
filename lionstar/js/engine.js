@@ -293,7 +293,7 @@ export function applyAction(state, pid, a) {
       if (state.caller !== null || state.finalBy !== null) return err('Die letzte Runde läuft schon');
       state.caller = pi;
       state.finalBy = 'call';
-      state.finalTurnsLeft = active(state).length - 1;
+      state.finalTurnsLeft = state.players.length - 1; // jeder andere Platz kommt noch einmal dran; Abwesende verbrauchen ihren Zug in advance()
       fx(state, { kind: 'call', p: pi });
       log(state, '{p0} brüllt! 🦁 Alle anderen haben noch einen Zug.', { p0: name });
       advance(state);
@@ -520,7 +520,7 @@ function reshuffle(state) {
 function afterSkyChange(state) {
   if (state.mode !== 'adv' || state.sky > 0 || state.finalBy !== null) return false;
   state.finalBy = 'sky';
-  state.finalTurnsLeft = active(state).length - 1;
+  state.finalTurnsLeft = state.players.length - 1;
   fx(state, { kind: 'dark', p: state.turn });
   log(state, 'Der Sternenhimmel ist dunkel – alle anderen haben noch einen Zug. 🌌');
   return true;
