@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:Fredoka;font-weight:700;src:url(../fonts/fred7.ttf)}body{margin:0;background:#2c2370}#g{display:grid;grid-template-columns:repeat(8,150px);gap:12px;padding:16px}svg{width:150px}</style>
+<div id="g"></div><script type="module">import { face } from '../js/cards.js'; const q=new URLSearchParams(location.search); const vs=(q.get('v')||'0,1,2,5,8,10,12,7').split(',').map(Number); const ks=[0,1,2,3];
+document.getElementById('g').innerHTML=ks.map(k=>vs.map(v=>face(v,k)).join('')).join('');</script>

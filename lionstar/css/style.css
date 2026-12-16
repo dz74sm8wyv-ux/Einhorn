@@ -892,3 +892,9 @@ html.eco *, html.eco *::before, html.eco *::after { animation-iteration-count: 1
 /* Große Bildschirme (iPad, Mac): alles mitwachsen lassen, damit der ganze Bildschirm genutzt wird */
 @media (min-width: 760px) and (min-height: 760px) { html { font-size: 118%; } .topbar { font-size: 1rem; } .opp .nm { font-size: .9rem; } .mine .nm { font-size: 1.05rem; } .steps { font-size: .85rem; } .log { font-size: .85rem; } }
 @media (min-width: 1300px) and (min-height: 900px) { html { font-size: 132%; } }
+/* Glanz beim Aufdecken */
+.card.shine::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+  background: linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.8) 50%, rgba(255,250,220,.35) 56%, rgba(255,255,255,0) 66%);
+  background-size: 260% 100%; background-repeat: no-repeat; animation: cardshine 1.2s ease-out .2s both; }
+@keyframes cardshine { from { background-position: 130% 0; opacity: 1; } 85% { opacity: 1; } to { background-position: -70% 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .card.shine::after { display: none; } }

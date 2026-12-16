@@ -113,17 +113,50 @@ function motif(k) {
   return '';
 }
 
-function frame(bg, inner, { gold = false, holo = false } = {}) {
-  const g = U(), f = U(), h = U();
+function frame(bg, inner, { gold = false, holo = false, silver = false, edge = null } = {}) {
+  const g = U(), f = U(), h = U(), sv = U();
+  const rim = gold || holo ? `url(#${f})` : silver ? `url(#${sv})` : edge || '#fffaf2';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
   <defs><linearGradient id="${g}" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="${bg[0]}"/><stop offset=".6" stop-color="${bg[1]}"/><stop offset="1" stop-color="${bg[2]}"/></linearGradient>
   <linearGradient id="${f}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".3" stop-color="#ff9ecf"/><stop offset=".55" stop-color="#a7b8ff"/><stop offset=".8" stop-color="#9fe3c9"/><stop offset="1" stop-color="#ffe27a"/></linearGradient>
+  <linearGradient id="${sv}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#c9cfe0"/><stop offset=".5" stop-color="#f4f6ff"/><stop offset=".75" stop-color="#aab2c8"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
   <clipPath id="${h}"><rect x="6" y="6" width="188" height="288" rx="16"/></clipPath></defs>
-  <rect width="200" height="300" rx="20" fill="${gold || holo ? `url(#${f})` : '#fffaf2'}"/>
+  <rect width="200" height="300" rx="20" fill="${rim}"/>
   <rect x="6" y="6" width="188" height="288" rx="16" fill="url(#${g})"/>
   <g clip-path="url(#${h})">${inner}</g>
+  ${gold ? `<rect x="3" y="3" width="194" height="294" rx="18" fill="none" stroke="#fff6c8" stroke-width="1" opacity=".8"/>` : ''}
   </svg>`;
 }
+// ---------- Vollbild-Szenen: jede Zahl gibt es in 4 Landschaften (k = Kopie 0..3) ----------
+const SCENES = [
+  { name: 'Sternennacht', sky: ['#141a4a', '#3a2f86', '#7a5ac0'], far: '#5a4aa8', near: '#2a2266', glow: '#b9a3ff' },
+  { name: 'Abendrot', sky: ['#4a2f8a', '#d47ab0', '#ffc89a'], far: '#a0609a', near: '#5a3a6a', glow: '#ffd27a' },
+  { name: 'Mondsee', sky: ['#10245a', '#2f5aa8', '#7ab0e0'], far: '#3a5a9a', near: '#1a2f66', glow: '#cfe9ff' },
+  { name: 'Rosa Morgen', sky: ['#6a5ac8', '#e8a0d0', '#ffe0c8'], far: '#b48ad8', near: '#8a6ab8', glow: '#fff0c8' },
+];
+function sceneArt(k, seed) {
+  const S = SCENES[k], r = brng2(seed * 31 + k * 7 + 3);
+  const ridge = (base, amp, n, fill, op = 1) => { let d = `M0 ${base}`; for (let x = 0; x <= 200; x += 200 / n) d += ` L${x.toFixed(0)} ${(base - amp * (.3 + .7 * r())).toFixed(1)}`; return `<path d="${d} L200 300 L0 300Z" fill="${fill}" opacity="${op}"/>`; };
+  let o = '';
+  if (k === 0) o += Array.from({ length: 34 }, () => `<circle cx="${(r() * 190 + 5).toFixed(0)}" cy="${(r() * 200 + 8).toFixed(0)}" r="${(r() * r() * 1.6 + .35).toFixed(2)}" fill="#fff" opacity="${(r() * .6 + .35).toFixed(2)}"/>`).join('')
+    + ridge(236, 34, 7, S.far, .9) + ridge(258, 16, 9, S.near) + Array.from({ length: 10 }, () => `<circle cx="${(r() * 190 + 5).toFixed(0)}" cy="${(262 + r() * 30).toFixed(0)}" r="1.6" fill="${['#ffe7a0', '#ff9ecf', '#9fe3ff'][r() * 3 | 0]}" opacity=".9"/>`).join('');
+  if (k === 1) { o += `<circle cx="${(60 + r() * 80).toFixed(0)}" cy="226" r="40" fill="#ffe0a0" opacity=".55"/>` + ridge(240, 26, 6, S.far, .85);
+    o += `<path d="M0 258 Q60 248 120 256 T200 252 V300 H0Z" fill="${S.near}"/>`;
+    const ax = r() < .5 ? 34 : 166; o += `<path d="M${ax} 262 l2 -26 M${ax + 1} 246 l14 -10" stroke="#3a2450" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="${ax + 6}" cy="234" rx="22" ry="5" fill="#3a2450"/><ellipse cx="${ax + 10}" cy="230" rx="14" ry="4" fill="#3a2450"/>`;
+    o += Array.from({ length: 16 }, () => { const x = r() * 200; return `<path d="M${x.toFixed(0)} 300 q2 -14 ${(r() * 6 - 3).toFixed(1)} -${(14 + r() * 14).toFixed(0)}" stroke="#ffc07a" stroke-width="1.2" fill="none" opacity=".55"/>`; }).join(''); }
+  if (k === 2) { o += Array.from({ length: 20 }, () => `<circle cx="${(r() * 190 + 5).toFixed(0)}" cy="${(r() * 150 + 8).toFixed(0)}" r="${(r() * 1.2 + .3).toFixed(2)}" fill="#fff" opacity="${(r() * .6 + .3).toFixed(2)}"/>`).join('');
+    o += ridge(232, 30, 6, S.far, .9) + `<rect y="246" width="200" height="54" fill="#1a3a78"/><rect y="246" width="200" height="3" fill="#cfe9ff" opacity=".35"/>`;
+    o += Array.from({ length: 7 }, (_, i) => `<rect x="${(70 + r() * 50).toFixed(0)}" y="${252 + i * 6}" width="${(30 - i * 3).toFixed(0)}" height="1.6" rx=".8" fill="#e6f4ff" opacity="${(.55 - i * .06).toFixed(2)}"/>`).join('');
+    o += `<path d="M8 300 q2 -20 0 -34 M14 300 q3 -16 6 -28 M190 300 q-2 -18 -4 -30" stroke="#0f1f4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`; }
+  if (k === 3) { o += cloud(40 + r() * 30, 70 + r() * 40, .45, '#fff', .55) + cloud(150 + r() * 20, 50 + r() * 30, .35, '#fff', .45);
+    o += ridge(228, 44, 5, S.far, .9);
+    o += `<path d="M0 254 Q50 240 100 250 T200 246 V300 H0Z" fill="#9fd8b0"/><path d="M0 270 Q60 260 120 268 T200 264 V300 H0Z" fill="#86c99a"/>`;
+    o += Array.from({ length: 22 }, () => `<circle cx="${(r() * 196 + 2).toFixed(0)}" cy="${(258 + r() * 38).toFixed(0)}" r="${(1 + r() * 1.4).toFixed(1)}" fill="${['#ff9ecf', '#fff', '#ffe27a', '#c9a7ff'][r() * 4 | 0]}"/>`).join(''); }
+  return o;
+}
+function brng2(s) { s = s >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+// Zahl oben links und gespiegelt unten rechts (wie bei echten Spielkarten)
+const corners = (v, col) => { const c = corner(v, col); return c + `<g transform="rotate(180 100 150)">${c}</g>`; };
 const skyDots = seed => { let s = seed * 9301 + 49297, o = ''; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < 26; i++) o += `<circle cx="${(r() * 190 + 5).toFixed(0)}" cy="${(r() * 200 + 10).toFixed(0)}" r="${(r() * 1.4 + .4).toFixed(1)}" fill="#fff" opacity="${(r() * .6 + .3).toFixed(2)}"/>`; return o; };
 const corner = (v, col = '#fff') => { const t = v < 0 ? '−' + (-v) : String(v); const fs = t.length > 1 ? 40 : 46;
   return `<text x="16" y="50" font-family="Fredoka" font-weight="700" font-size="${fs}" fill="${col}" stroke="#2b1f5c" stroke-width="5" paint-order="stroke" letter-spacing="-1">${t}</text>`; };
@@ -136,18 +169,24 @@ function actIcon(ic, col) {
     : '<path d="M-9 -3 A9 9 0 0 1 8 -5" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M4 -9 L9 -4.5 L3 -1.5" fill="#fff"/><path d="M9 3 A9 9 0 0 1 -8 5" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M-4 9 L-9 4.5 L-3 1.5" fill="#fff"/>';
   return `<g transform="translate(170 32)"><circle r="17" fill="${col}" stroke="#1d1648" stroke-width="3"/><g transform="scale(1.05)" stroke-width="0">${inner}</g></g>`;
 }
-export function face(v) {
-  const i = INFO[v] || INFO[12], bg = BG[i.t];
-  const hill = `<path d="M0 250 Q60 228 110 244 T200 236 V300 H0Z" fill="#2b1f5c" opacity=".35"/>`;
-  let label = `<text x="100" y="270" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="13" fill="#fff" opacity=".92">${i.n}</text>`;
-  if (i.t === 'act') {
-    const k = U();
-    label = `<defs><path id="${k}" d="M30 258 Q100 228 170 258"/></defs>
-      <text font-family="Fredoka" font-weight="700" font-size="${i.a.length > 7 ? 18 : 24}" fill="${i.c}" stroke="#1d1648" stroke-width="5" paint-order="stroke" letter-spacing="1"><textPath href="#${k}" startOffset="50%" text-anchor="middle">${i.a}!</textPath></text>
-` + actIcon(i.ic, i.c);
+export function face(v, k = 0) {
+  const i = INFO[v] || INFO[12], S = SCENES[k % 4];
+  const isAct = i.t === 'act';
+  let label;
+  if (isAct) {
+    const q = U();
+    label = `<defs><path id="${q}" d="M34 240 Q100 212 166 240"/></defs>
+      <text font-family="Fredoka" font-weight="700" font-size="${i.a.length > 7 ? 18 : 24}" fill="${i.c}" stroke="#1d1648" stroke-width="5" paint-order="stroke" letter-spacing="1"><textPath href="#${q}" startOffset="50%" text-anchor="middle">${i.a}!</textPath></text>` + actIcon(i.ic, i.c);
+  } else {
+    // Name auf einem kleinen Band
+    label = `<path d="M46 234 h108 l-6 8 l6 8 h-108 l6 -8Z" fill="#fff" opacity=".88"/><text x="100" y="246" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="12" fill="#3d2a5c">${i.n}</text>`;
   }
-  const glow = v === 0 ? `<circle cx="100" cy="150" r="90" fill="#ff9ecf" opacity=".18"/>` : '';
-  return frame(bg, skyDots(v + 7) + glow + motif(i.mk) + hill + label + corner(v, i.t === 'act' ? i.c : v < 1 ? '#ffe27a' : '#fff'), { gold: v === 0 });
+  // weiches Leuchten hinter dem Motiv, damit es sich von der Landschaft abhebt
+  const q2 = U();
+  const halo = `<defs><radialGradient id="${q2}"><stop offset="0" stop-color="${v === 0 ? '#ffd6f0' : S.glow}" stop-opacity=".55"/><stop offset="1" stop-color="${S.glow}" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="148" r="${v === 0 ? 96 : 84}" fill="url(#${q2})"/>`;
+  const numCol = isAct ? i.c : v === 0 ? '#ffe27a' : v <= 2 ? '#eef1ff' : '#fff';
+  return frame(S.sky, sceneArt(k % 4, v + 1) + halo + motif(i.mk) + label + corners(v, numCol),
+    { gold: v === 0, silver: v === 1 || v === 2, edge: isAct ? i.c : null });
 }
 
 export function magic(key) {
@@ -257,9 +296,9 @@ let inst = 0, backStyle = 0;
 // Rückseite: hell 0/1, dunkel 2/3, wechselt jede Runde
 export function setBackStyle(i) { backStyle = i; }
 export function cardMarkup(c) {
-  const key = !c || (c.v === undefined && !c.m) ? 'b' + backStyle : c.m ? 'm' + c.m : 'v' + c.v;
+  const key = !c || (c.v === undefined && !c.m) ? 'b' + backStyle : c.m ? 'm' + c.m : 'v' + c.v + '_' + ((c.k ?? 0) % 4);
   let t = cache.get(key);
-  if (!t) { t = key[0] === 'b' ? back(backStyle) : c.m ? magic(c.m) : face(c.v); cache.set(key, t); }
+  if (!t) { t = key[0] === 'b' ? back(backStyle) : c.m ? magic(c.m) : face(c.v, (c.k ?? 0) % 4); cache.set(key, t); }
   const n = (inst++).toString(36);
   return t.replace('<svg ', '<svg class="art" aria-hidden="true" ').replace(/(id="|url\(#|href="#)(q[0-9a-z]+)/g, (m, a, id) => a + id + '_' + n);
 }

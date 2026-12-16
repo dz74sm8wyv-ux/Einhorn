@@ -29,7 +29,7 @@ export function abilityOf(v, mode) {
 
 export function buildDeck(mode) {
   const deck = [];
-  const add = (v, n) => { for (let i = 0; i < n; i++) deck.push({ id: '', v, up: false }); };
+  const add = (v, n) => { for (let i = 0; i < n; i++) deck.push({ id: '', v, k: i, up: false }); }; // k: Motiv-Variante 0..3
   add(0, 2);
   for (let v = 1; v <= 12; v++) add(v, 4);
   if (mode === 'adv') for (const m of MAGIC_KEYS) for (let i = 0; i < 2; i++) deck.push({ id: '', v: null, m, up: false });
@@ -182,7 +182,7 @@ export function applyAction(state, pid, a) {
     if (me.ready) return err('Schon gewählt');
     const idx = a.idx || [];
     if (idx.length !== 2 || idx[0] === idx[1] || !me.cards[idx[0]] || !me.cards[idx[1]]) return err('Wähle zwei verschiedene Karten');
-    for (const i of idx) { const c = me.cards[i]; reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v }); }
+    for (const i of idx) { const c = me.cards[i]; reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v, k: c.k }); }
     me.ready = true;
     fx(state, { kind: 'startPeek', p: pi, idx });
     log(state, '{p0} hat sich zwei Karten angesehen.', { p0: name });
@@ -357,7 +357,7 @@ export function applyAction(state, pid, a) {
       if (state.phase !== 'ability' || state.ability !== 'glance') return err('Nicht jetzt');
       const c = me.cards[a.i];
       if (!c || c.up) return err('Wähle eine deiner verdeckten Karten');
-      reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v });
+      reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v, k: c.k });
       fx(state, { kind: 'glance', p: pi, i: a.i });
       log(state, '🌙 {p0} schaut sich eine eigene Karte an.', { p0: name });
       endTurn(state);
@@ -369,7 +369,7 @@ export function applyAction(state, pid, a) {
       if (ti < 0 || ti === pi || state.players[ti].away) return err('Wähle einen Mitspieler');
       const c = state.players[ti].cards[a.i];
       if (!c || c.up) return err('Wähle eine verdeckte Karte');
-      reveals.push({ to: pid, owner: a.target, cardId: c.id, v: c.v });
+      reveals.push({ to: pid, owner: a.target, cardId: c.id, v: c.v, k: c.k });
       fx(state, { kind: 'prowl', p: pi, tp: ti, ti: a.i });
       log(state, '🐾 {p0} schleicht sich an und schaut eine Karte von {p1} an.', { p0: name, p1: state.players[ti].name });
       endTurn(state);
@@ -615,7 +615,7 @@ export function viewFor(state, pid) {
   const showAll = state.phase === 'roundOver' || state.phase === 'gameOver';
   const easy = state.mode === 'easy';
   const top = state.discard[state.discard.length - 1];
-  const pub = c => ({ id: c.id, up: !!c.up, v: c.v, m: c.m });
+  const pub = c => ({ id: c.id, up: !!c.up, v: c.v, m: c.m, k: c.k });
   const pd = state.pending;
   return {
     me, mode: state.mode, rounds: state.rounds,
@@ -625,16 +625,16 @@ export function viewFor(state, pid) {
     finalLeft: state.finalBy !== null ? state.finalTurnsLeft : 0,
     sky: state.sky, skyMax: SKY_STARS, easyTurns: EASY_TURNS,
     deckCount: state.deck.length,
-    discardTop: top ? { v: top.v, m: top.m } : null,
+    discardTop: top ? { v: top.v, m: top.m, k: top.k } : null,
     discardCount: state.discard.length,
     topBy: state.topBy ?? null,
     drawn: state.drawn ? (state.turn === me || state.drawn.from === 'discard'
-      ? { v: state.drawn.card.v, m: state.drawn.card.m, id: state.drawn.card.id, from: state.drawn.from }
+      ? { v: state.drawn.card.v, m: state.drawn.card.m, k: state.drawn.card.k, id: state.drawn.card.id, from: state.drawn.from }
       : { from: state.drawn.from }) : null,
     pending: pd ? { kind: pd.kind, by: pd.by, need: state.players.map(p => !!pd.need[p.id]), done: state.players.map(p => pd.picks[p.id] !== undefined) } : null,
     players: state.players.map((p, i) => ({
       id: p.id, name: p.name, total: p.total, stars: p.stars, ready: p.ready, away: !!p.away, history: p.history, turns: p.turns, pranke: p.pranke,
-      cards: p.cards.map(c => (c.up || showAll) ? pub(c) : (easy && i === me) ? { id: c.id, up: false, v: c.v, mine: true } : { id: c.id, up: false }),
+      cards: p.cards.map(c => (c.up || showAll) ? pub(c) : (easy && i === me) ? { id: c.id, up: false, v: c.v, k: c.k, mine: true } : { id: c.id, up: false }),
     })),
     log: state.log.slice(-8),
     roundResult: state.roundResult,

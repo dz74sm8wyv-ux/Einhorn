@@ -1,11 +1,11 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=4';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=4';
-import { initAmbient } from './ambient.js?v=4';
-import { initLandscape } from './landscape.js?v=4';
-import { cardMarkup, cardName, lionHead, setBackStyle } from './cards.js?v=4';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=5';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=5';
+import { initAmbient } from './ambient.js?v=5';
+import { initLandscape } from './landscape.js?v=5';
+import { cardMarkup, cardName, lionHead, setBackStyle } from './cards.js?v=5';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 darkMQ.addEventListener?.('change', () => { if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=4';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=5';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 const BASE_URL = location.origin + location.pathname;
@@ -181,11 +181,14 @@ const ecoBtn = () => `<button class="sec ecobtn ${isEco() ? 'on' : ''}" data-eco
 const toggleEco = () => { localStorage.setItem('ls-eco', isEco() ? '0' : '1'); applyEco(); };
 
 // ---------- Karten ----------
+const seenFace = new Set();
 const isFace = c => c && (c.v !== undefined && c.v !== null || c.m);
 function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
   if (delay) attrs += ` style="animation-delay:${delay}ms"`;
   if (!c) return `<div class="card empty ${cls}" ${attrs}></div>`;
   let inner;
+  // Glanz, der einmal über eine frisch aufgedeckte Karte wandert
+  if (isFace(c)) { const sk = `${c.id || 'x'}:${c.v}:${c.m || ''}:${c.k ?? ''}`; if (!seenFace.has(sk)) { seenFace.add(sk); if (seenFace.size > 400) seenFace.clear(); cls += ' shine'; } }
   if (!isFace(c)) inner = `<div class="card back ${cls}" ${attrs}>${cardMarkup(null)}</div>`;
   else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}${c.m ? '' : `<b class="bn" aria-hidden="true">${vn(c.v)}</b>`}</div>`;
   return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
@@ -1166,7 +1169,7 @@ function showReveals() {
     const idx = owner ? owner.cards.findIndex(c => c.id === r.cardId) : -1;
     const mine = owner && view.players[view.me].id === owner.id;
     const lbl = mine ? T('Deine Karte {i}', { i: idx + 1 }) : `${esc(r.ownerName || owner?.name)}: ${T('Karte {v}', { v: idx + 1 })}`;
-    return `<div class="slot bigcard">${cardHTML({ v: r.v, up: false })}<span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
+    return `<div class="slot bigcard">${cardHTML({ v: r.v, k: r.ck ?? r.k, up: false })}<span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
   }).join('');
   openModal(`<h2>${T('Merk dir:')}</h2><div class="cards">${items}</div><div class="muted">${T('Nur du siehst das. Schließt sich gleich von selbst – oder tippen.')}</div><div class="timer"></div>`, 'reveal');
   const mb = $modal.querySelector('.mbox'); mb.addEventListener('click', closeModal);
