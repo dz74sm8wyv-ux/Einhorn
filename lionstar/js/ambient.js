@@ -743,6 +743,15 @@ function dayNight(amb) {
   };
   upd(); setInterval(upd, 3000);
   window.lionstarNacht = on => { forced = on; document.documentElement.classList.toggle('night', !!on); setN(on ? 1 : 0); };
+  // Hintergrund-Welt (Plus): auto = Tag und Nacht im Wechsel, day / dusk / night = fest
+  window.lionstarWelt = w => {
+    const h = document.documentElement.classList;
+    if (w === 'day') { forced = false; h.remove('night', 'dusk'); setN(0); }
+    else if (w === 'dusk') { forced = 'dusk'; h.remove('night'); h.add('dusk'); setN(.3); }
+    else if (w === 'night') { forced = true; h.remove('dusk'); h.add('night'); setN(1); }
+    else { forced = null; upd(); }
+  };
+  if (window.lionstarWeltWunsch && !document.documentElement.classList.contains('dk')) window.lionstarWelt(window.lionstarWeltWunsch);
 }
 
 // H3: Wolke, die kurz die Form eines Löwenkopfs annimmt

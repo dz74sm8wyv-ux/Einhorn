@@ -1303,3 +1303,63 @@ button.weekly { flex-direction: row; justify-content: flex-start; min-height: 0;
 button.weekly small { font-size: .75rem; }
 .news > div > span { flex: none; width: 2rem; text-align: center; }
 .news > div > p { flex: 1; }
+/* ---------- Lionstar Plus ---------- */
+.plusbtn { width: 100%; background: linear-gradient(135deg, #ffe08a, #f5b84a 55%, #e88fc4); color: #3b2463; font-weight: 900; text-shadow: none; }
+.pluspage { text-align: left; }
+.pluspage .phead { text-align: center; } .pluspage .pstar { font-size: 2.6rem; display: block; line-height: 1; } .pluspage h2 { margin: 4px 0; }
+.pbuy, .pon { margin: 10px 0; padding: 10px 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(255,240,200,.95), rgba(255,226,240,.9)); display: flex; flex-direction: column; gap: 2px; text-align: center; }
+.pon { background: linear-gradient(135deg, rgba(214,255,230,.95), rgba(255,246,214,.9)); font-weight: 800; }
+.pbuy small { color: var(--muted); }
+.perks { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+.perk { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.55); }
+.perk .pic { font-size: 1.5rem; width: 2rem; text-align: center; flex: none; } .perk > div { flex: 1; display: flex; flex-direction: column; gap: 2px; } .perk small { color: var(--muted); }
+.pxopts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .perk .sec.small { min-height: 0; padding: 4px 10px; font-size: .8rem; align-self: flex-start; margin-top: 4px; }
+.pstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .pstats > div { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 12px; background: rgba(255,255,255,.55); text-align: center; }
+.pstats b { font-size: 1.2rem; } .pstats small { font-size: .68rem; color: var(--muted); }
+.rivals { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; } .rivals li { display: flex; justify-content: space-between; padding: 4px 10px; border-radius: 10px; background: rgba(255,255,255,.55); }
+.rivals .up { color: #1e8a4c; } .rivals .down { color: #b4415a; }
+.cups { display: flex; flex-wrap: wrap; gap: 4px; font-size: 1.8rem; }
+html.dk .perk, html.dk .pstats > div, html.dk .rivals li { background: rgba(255,255,255,.08); }
+html.dk .pbuy, html.dk .pon { background: linear-gradient(135deg, rgba(74,58,30,.9), rgba(66,36,74,.88)); color: #fff3d6; }
+.hsets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; } .hset { display: inline-flex; align-items: center; gap: 2px; }
+.hset .x { min-height: 0; padding: 2px 6px; font-size: .75rem; background: none; box-shadow: none; color: var(--muted); }
+.emog.plus { border-top: 1px dashed rgba(200,150,60,.5); padding-top: 4px; }
+/* Profilrahmen (sehen alle am Tisch) */
+.pav.fr-gold { box-shadow: 0 0 0 2.5px #f5c84a, 0 0 0 4px #fff3c4, 0 3px 10px rgba(200,140,30,.45); }
+.pav.fr-rainbow { border: 3px solid transparent; background: radial-gradient(circle at 35% 30%, #fff, #f6ecff 60%, #e9dcff) padding-box, conic-gradient(#ff8a8a, #ffd36e, #8ee08a, #7cc8ff, #c39bff, #ff8a8a) border-box; box-shadow: 0 3px 10px rgba(150,90,220,.35); }
+.pav.fr-stars { box-shadow: 0 0 0 2.5px #1d1648, 0 0 0 4px #ffe7a3, 0 0 12px rgba(255,220,120,.7); }
+.pav.fr-stars::after { content: '✦'; position: absolute; top: -.55em; left: -.2em; font-size: .7em; color: #ffd86e; }
+.pav.fr-night { box-shadow: 0 0 0 2.5px #2b2370, 0 0 0 4.5px #8b7bff, 0 3px 10px rgba(60,40,160,.5); }
+/* Animierte Rückseiten und Holo-Karten (nur auf dem eigenen Gerät) */
+html.px-anim .card.back::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,244,200,.55) 48%, rgba(255,255,255,.75) 50%, rgba(255,244,200,.55) 52%, transparent 65%) no-repeat; background-size: 300% 100%; animation: backShine 7s ease-in-out infinite; }
+@keyframes backShine { 0%, 55% { background-position: 120% 0; } 100% { background-position: -40% 0; } }
+html.px-holo .card.face::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: soft-light; opacity: .55;
+  background: linear-gradient(125deg, #ff9ad5 0%, #ffe28a 20%, #9effc2 40%, #8ad8ff 60%, #c7a2ff 80%, #ff9ad5 100%); background-size: 260% 260%; background-position: var(--hx, 50%) var(--hy, 50%); }
+html.calm .card.back::after { animation: none; }
+/* Tische */
+html.px-t-felt .table .center { background: radial-gradient(ellipse at 50% 45%, rgba(40,130,85,.8), rgba(25,85,60,.6) 65%, rgba(25,85,60,0) 100%); border-radius: 28px; }
+html.px-t-wood .table .center { background: radial-gradient(ellipse at 50% 45%, rgba(160,104,55,.8), rgba(115,70,32,.6) 65%, rgba(115,70,32,0) 100%); border-radius: 28px; }
+html.px-t-velvet .table .center { background: radial-gradient(ellipse at 50% 45%, rgba(130,55,150,.8), rgba(75,32,105,.6) 65%, rgba(75,32,105,0) 100%); border-radius: 28px; }
+/* Begleiter am Tisch */
+.mine { position: relative; } .tpet { position: absolute; right: 10px; top: -26px; width: 40px; height: 40px; font-size: 32px; line-height: 40px; text-align: center; animation: petBob 3.2s ease-in-out infinite; pointer-events: none; }
+.tpet svg { width: 100%; height: 100%; } @keyframes petBob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4px) rotate(3deg); } }
+html.calm .tpet { animation: none; }
+/* Brüll-Effekte */
+.callfx.rx-gold .cname { background: linear-gradient(180deg, #fff6c8, #f5c84a 55%, #c98a1c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 14px rgba(255,210,90,.9)); }
+.callfx.rx-gold::before { content: ''; position: absolute; left: 50%; top: 45%; width: 140vmax; height: 140vmax; transform: translate(-50%,-50%); z-index: -1; background: repeating-conic-gradient(rgba(255,214,110,.28) 0 6deg, transparent 6deg 18deg); animation: rayspin 3.6s linear; border-radius: 50%; }
+@keyframes rayspin { to { transform: translate(-50%,-50%) rotate(60deg); } }
+.callfx.rx-star .cname { color: #fff; text-shadow: 0 0 10px #a9c8ff, 0 0 26px #7c8bff; }
+.callfx.rx-star::before { content: '✦ ✧ ✦ ✧ ✦'; position: absolute; top: 18%; left: 0; right: 0; font-size: 2.4rem; color: #ffe7a3; letter-spacing: .6em; animation: starfall 2.4s ease-in forwards; }
+@keyframes starfall { from { transform: translateY(-60px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(180px); opacity: 0; } }
+.callfx.rx-flame .cname { background: linear-gradient(0deg, #ff5a1f, #ffb02e 50%, #fff1a6); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 12px rgba(255,110,40,.85)); }
+html.calm .callfx::before { animation: none; display: none; }
+/* Sieg-Animationen */
+.parade { position: absolute; left: 0; right: 0; bottom: 12%; height: 80px; pointer-events: none; z-index: 66; }
+.parade span { position: absolute; left: -60px; bottom: 0; font-size: 54px; animation: parade 4.4s linear forwards, hop .45s ease-in-out infinite alternate; }
+@keyframes parade { to { left: calc(100% + 60px); } } @keyframes hop { to { bottom: 18px; } }
+.starrain { position: absolute; inset: 0; pointer-events: none; z-index: 66; overflow: hidden; }
+.starrain i { position: absolute; top: -10%; width: 3px; height: 70px; border-radius: 3px; background: linear-gradient(180deg, transparent, #fff7d0 70%, #fff); transform: rotate(18deg); animation: srain 1.8s ease-in forwards; opacity: 0; }
+@keyframes srain { 10% { opacity: 1; } to { transform: translate(-30vw, 120vh) rotate(18deg); opacity: 0; } }
+
+.pxopts .sec.on, .perk .sec.small.on { background: linear-gradient(135deg, #ffe08a, #f5b84a); color: #3b2463; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(200,140,30,.4); font-weight: 800; }

@@ -1,7 +1,7 @@
 // Lionstar Plus (1,99 €, einmalig): nur Verschönerungen, nie spielentscheidend.
 // Gekauft wird später ausschließlich im App Store / Play Store. Bis dahin ist Plus gesperrt;
 // zum Ausprobieren gibt es eine Vorschau (7× auf die Versionsnummer unter „Info“ tippen).
-import { T } from './i18n.js?v=17';
+import { T } from './i18n.js?v=18';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 export const isPlus = () => localStorage.getItem('ls-plus') === '1';
@@ -27,6 +27,7 @@ export const OPTS = {
   deck: [['auto', '🃏', 'Wie eingestellt'], ['D', '🌿', 'Seide (hell)'], ['DN', '🌌', 'Seide (Nacht)'], ['E', '✨', 'Nachtfolie'], ['F', '🏛️', 'Art déco'], ['G', '🌅', 'Abendhimmel']],
   music: [['savanna', '🌾', 'Savanne'], ['night', '🌙', 'Sternennacht'], ['camp', '🔥', 'Lagerfeuer']],
   table: [['none', '▫️', 'Ohne'], ['felt', '🟩', 'Spielfilz'], ['wood', '🪵', 'Holz'], ['velvet', '🟪', 'Samt']],
+  world: [['auto', '🔄', 'Tag und Nacht'], ['day', '☀️', 'Immer Tag'], ['dusk', '🌅', 'Immer Abend'], ['night', '🌙', 'Immer Nacht']],
 };
 export const VOICE_RATE = { proud: 1, deep: .8, young: 1.28, echo: 1 };
 
@@ -58,6 +59,7 @@ export function applyPlus() {
   h.toggle('px-anim', on && p.anim);
   h.toggle('px-holo', on && p.holo);
   for (const t of ['felt', 'wood', 'velvet']) h.toggle('px-t-' + t, on && p.table === t);
+  const w = on ? p.world : 'auto'; window.lionstarWeltWunsch = w; if (!h.contains('dk')) window.lionstarWelt?.(w);
 }
 
 // Holo-Glanz folgt der Neigung des Geräts oder dem Mauszeiger (nur mit Plus)

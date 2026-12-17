@@ -1,7 +1,7 @@
 // Spielgefühl: ruhige Klänge und Musik, Intro, Abzeichen, Tagesaufgabe, Tipps für die ersten Partien, QR-Code
-import { T } from './i18n.js?v=17';
-import qrcode from './vendor/qrcode.js?v=17';
-import * as S from './sound.js?v=17';
+import { T } from './i18n.js?v=18';
+import qrcode from './vendor/qrcode.js?v=18';
+import * as S from './sound.js?v=18';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -15,25 +15,35 @@ addEventListener('pointerdown', () => { if (soundOn() || musicWanted()) S.unlock
 document.addEventListener('visibilitychange', () => S.suspend(document.hidden));
 const FX_SOUND = { draw: 'draw', exchange: 'place', discard: 'place', twin: 'flip', glance: 'flip', prowl: 'flip', pounce: 'place', call: 'roar', magic: 'magic', brueller: 'roar', komet: 'magic', wunschruf: 'magic', eclipse: 'magic', constellation: 'star', pranke: 'place', startPeek: 'flip' };
 const VOL = { roar: 1, flip: 1, place: 1, draw: 1, turn: 1, magic: 1, star: 1, tick: 1, win: 1 }; // Ausgleich steckt schon in sound.js (wie auf der Auswahlseite)
-export function sfx(name) {
+// voice: Löwenstimme (Plus) der Person, die brüllt
+const VOICE = { proud: [1, false], deep: [.8, false], young: [1.28, false], echo: [1, true] };
+export function sfx(name, voice) {
   if (!soundOn()) return;
   const k = VOL[name] !== undefined ? name : FX_SOUND[name]; if (!k) return;
-  S.play(k, VOL[k]);
+  const [rate, echo] = k === 'roar' && VOICE[voice] ? VOICE[voice] : [1, false];
+  S.play(k, VOL[k], rate, echo);
 }
 // Musik: warmer Klangteppich und vereinzelte Marimba-Töne einer Fünftonleiter, mit Hall
-const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3];
+const PACKS = {
+  savanna: { scale: [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3], pad: [130.8, 196, 261.6, 329.6], gap: [1500, 2200], lp: 1100 },
+  night: { scale: [220, 261.6, 293.7, 329.6, 392, 440, 523.3], pad: [110, 164.8, 220, 261.6], gap: [2300, 2800], lp: 800 },     // a-Moll-Fünfton, langsamer, dunkler
+  camp: { scale: [293.7, 329.6, 370, 440, 493.9, 587.3, 659.3], pad: [146.8, 220, 293.7, 370], gap: [900, 1300], lp: 1500 },     // D-Dur, lebhafter
+};
+let pack = 'savanna';
+export function setMusicPack(p) { if (!PACKS[p] || p === pack) return; pack = p; if (musicOn) { stopMusic(); startMusic(); } }
 export function startMusic() {
+  const P = PACKS[pack], SCALE = P.scale;
   const c = S.audioCtx(); if (!c || musicOn) return;
   musicOn = true; S.keepAlive(true);
   const bus = c.createGain(); musicBus = bus; bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(heartT ? .12 : .35, c.currentTime + 4); bus.connect(S.masterNode()); bus.connect(S.reverbNode());
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.connect(bus);
-  for (const [f, v] of [[130.8, .05], [196, .035], [261.6 * 1.004, .025], [329.6 * .997, .015]]) { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = v; l.frequency.value = .07 + Math.random() * .05; lg.gain.value = v * .5; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(lp); o.start(); l.start(); padNodes.push(o, l); }
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = P.lp; lp.connect(bus);
+  for (const [f, v] of [[P.pad[0], .05], [P.pad[1], .035], [P.pad[2] * 1.004, .025], [P.pad[3] * .997, .015]]) { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = v; l.frequency.value = .07 + Math.random() * .05; lg.gain.value = v * .5; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(lp); o.start(); l.start(); padNodes.push(o, l); }
   padNodes.push(bus);
   const note = (f, t, v) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + 1.8); o.connect(g); g.connect(lp); o.start(t); o.stop(t + 1.9); };
   const step = () => {
     if (!musicOn) return;
     if (!document.hidden) { const t = c.currentTime + .05, f = SCALE[Math.random() * SCALE.length | 0] * (Math.random() < .3 ? 2 : 1); note(f, t, .06); if (Math.random() < .35) note(f * 1.5, t + .32, .03); }
-    musicT = setTimeout(step, 1500 + Math.random() * 2200);
+    musicT = setTimeout(step, P.gap[0] + Math.random() * P.gap[1]);
   };
   step();
 }
@@ -231,7 +241,7 @@ export function practice(openModal, closeModal, cardHTML, onDone) {
   show();
 }
 // Brüllen auf Knopfdruck (Löwe auf der Startseite): bewusst angetippt, deshalb auch bei ausgeschalteten Spielklängen hörbar
-export function roarNow() { S.play('roar', VOL.roar ?? 1); }
+export function roarNow(voice) { const [rate, echo] = VOICE[voice] || [1, false]; S.play('roar', VOL.roar ?? 1, rate, echo); }
 
 // ======================= Löwen-Rang im Profil =======================
 // Punkte = Partien + 2 × Siege. Junges → Löwe → Rudelführer → König

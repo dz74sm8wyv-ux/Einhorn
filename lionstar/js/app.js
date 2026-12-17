@@ -1,8 +1,9 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=17';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=17';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=17';
-import { initLandscape } from './landscape.js?v=17';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=17';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=18';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=18';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=18';
+import { initLandscape } from './landscape.js?v=18';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=18';
+import { isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=18';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -13,14 +14,15 @@ function applyTheme() {
   document.documentElement.classList.toggle('dk', d);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', d ? '#140f36' : '#2c2370');
   window.lionstarNacht?.(d ? true : null);
+  if (!d && window.lionstarWeltWunsch) window.lionstarWelt?.(window.lionstarWeltWunsch);
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=17';
-import { MATCH_URL, OWNER } from './config.js?v=17';
-import { legalHTML } from './legal.js?v=17';
-import { BUILD } from './net.js?v=17';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat } from './extras.js?v=17';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=18';
+import { MATCH_URL, OWNER } from './config.js?v=18';
+import { legalHTML } from './legal.js?v=18';
+import { BUILD } from './net.js?v=18';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=18';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -89,6 +91,7 @@ function getProf() {
     if (old && typeof old === 'object') { for (const k of ['av', 'pet', 'petName', 'motto', 'preset']) if (old[k] !== undefined) p[k] = old[k]; }
     localStorage.setItem('ls-profile', JSON.stringify(p));
   }
+  p.px = pubPx(); // Plus-Verzierungen, die andere am Tisch sehen (Rahmen, Brüll-Effekt, Stimme, Sieg-Animation)
   return p;
 }
 const saveProf = p => localStorage.setItem('ls-profile', JSON.stringify(p));
@@ -117,7 +120,7 @@ const mottoOf = pr => pr?.motto ? `<span class="motto">„${esc(pr.motto)}“</s
 // aufgeräumtes Namensschild: Avatar-Blase (mit Online-Punkt und Begleiter-Plakette), Name, darunter der Spruch
 const petBadge = pr => { const p = PETS[pr?.pet | 0]; return p ? `<span class="pbadge" title="${esc(pr.petName || '')}">${petIcon(p)}</span>` : ''; };
 const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate${dot === false ? ' offl' : ''}">
-  <span class="pav">${avOf(pr)}${petBadge(pr)}${dot !== undefined ? `<i class="pdot ${dot ? 'on' : ''}"></i>` : ''}</span>
+  <span class="pav${pr?.px?.frame && pr.px.frame !== 'none' ? ' fr-' + pr.px.frame : ''}">${avOf(pr)}${petBadge(pr)}${dot !== undefined ? `<i class="pdot ${dot ? 'on' : ''}"></i>` : ''}</span>
   <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? `<em>${T('du')}</em>` : ''}${pr?.bot ? `<span class="botl">🤖 ${T(LEVEL_NAME[pr.bot] || 'Bot')}</span>` : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${dot !== undefined && !pr?.bot ? `<span class="onl ${dot ? 'on' : 'off'}">${dot ? T('online') : T('offline')}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}${T('mit {n}', { n: esc(pr.petName) })}` : ''}</span>` : ''}</span>
   ${pts !== undefined ? `<span class="ppts">${pts}</span>` : ''}</span>`;
 const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}${petOf(v.profs?.[pi])}`;
@@ -221,10 +224,12 @@ const cycleTheme = () => { localStorage.setItem('ls-theme', THEMES[(THEMES.index
 const CSTYLES = ['auto', 'A', 'B', 'C'];
 const CSTYLE_TXT = { auto: '🃏 Karten: passend zum Design', A: '🃏 Karten: Gravur hell', B: '🃏 Karten: Gravur Nacht', C: '🃏 Karten: Savanne' };
 const cstyle = () => CSTYLES.includes(localStorage.getItem('ls-cards')) ? localStorage.getItem('ls-cards') : 'auto';
-const applyCardStyle = () => setCardStyle(cstyle() === 'auto' ? (isDark() ? 'B' : 'A') : cstyle());
+const applyCardStyle = () => { setCardStyle(cstyle() === 'auto' ? (isDark() ? 'B' : 'A') : cstyle()); const P = isPlus() ? px() : null; setPlusDeck(P && P.deck !== 'auto' ? P.deck : null, P?.sign ? initials() : ''); };
+const initials = () => (localStorage.getItem('ls-name') || '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2) || 'L';
+const syncPlus = () => { applyPlus(); applyCardStyle(); setMusicPack(isPlus() ? px().music : 'savanna'); };
 const cardBtn = () => `<button class="sec cardbtn" data-cstyle>${T(CSTYLE_TXT[cstyle()])}</button>`;
 const cycleCards = () => { localStorage.setItem('ls-cards', CSTYLES[(CSTYLES.indexOf(cstyle()) + 1) % CSTYLES.length]); applyCardStyle(); };
-applyCardStyle();
+syncPlus(); bindHolo();
 
 // ---------- Karten ----------
 const seenFace = new Set();
@@ -290,7 +295,7 @@ function home(prefillCode = '') {
     </footer>
   </div>`;
   const roarBtn = document.getElementById('roar'); let roarT = 0;
-  roarBtn.onclick = () => { if (Date.now() - roarT < 1200) return; roarT = Date.now(); roarNow(); buzz(60); roarBtn.classList.remove('roaring'); void roarBtn.offsetWidth; roarBtn.classList.add('roaring'); setTimeout(() => roarBtn.classList.remove('roaring'), 1500); };
+  roarBtn.onclick = () => { if (Date.now() - roarT < 1200) return; roarT = Date.now(); roarNow(isPlus() ? px().voice : undefined); buzz(60); roarBtn.classList.remove('roaring'); void roarBtn.offsetWidth; roarBtn.classList.add('roaring'); setTimeout(() => roarBtn.classList.remove('roaring'), 1500); };
   liveLion(roarBtn);
   if (!prefillCode && newsDue()) { const tryNews = (k = 0) => { if (net || !$modal.classList.contains('hidden')) return; if (document.querySelector('.intro') && k < 10) return setTimeout(() => tryNews(k + 1), 600); showNews(); }; setTimeout(tryNews, 900); }
   document.getElementById('hset').onclick = () => showSettings(() => reHome());
@@ -401,6 +406,7 @@ function botDialog(name) {
     $modal.querySelectorAll('[data-nights]').forEach(b => b.onclick = () => { nights = +b.dataset.nights; localStorage.setItem('ls-nights', nights); draw(); });
     const hd = $modal.querySelector('details.house'); if (hd) { hd.open = hOpen; hd.ontoggle = () => { hOpen = hd.open; }; }
     $modal.querySelectorAll('[data-house]').forEach(b => b.onclick = () => { house[b.dataset.house] = !house[b.dataset.house]; localStorage.setItem('ls-house', JSON.stringify(house)); draw(); });
+    bindHouseSets($modal, () => house, h => { house = h; localStorage.setItem('ls-house', JSON.stringify(house)); draw(); });
     document.getElementById('bgo').onclick = () => {
       localStorage.setItem('ls-botn', n); localStorage.setItem('ls-botlv', lv); localStorage.setItem('ls-mode', mode);
       const set = { n, lv, mode, nights, house }; localStorage.setItem('ls-botlast', JSON.stringify(set));
@@ -604,8 +610,15 @@ const houseRules = (mode, h, edit) => {
   const list = HOUSE_RULES.filter(([k]) => k !== 'magic' || mode === 'adv');
   if (mode === 'easy') return '';
   if (!edit) { const on = list.filter(([k]) => houseOf(h)[k]); return `<div class="muted hrsum">${T('Hausregeln:')} ${on.length ? on.map(([, i, n]) => i + ' ' + T(n)).join(' · ') : T('keine')}</div>`; }
-  return `<details class="house"><summary>🏠 ${T('Hausregeln')} <small>${list.filter(([k]) => houseOf(h)[k]).map(([, i]) => i).join(' ')}</small></summary><div class="hrules">${list.map(([k, i, n]) => `<button class="sec small ${houseOf(h)[k] ? 'on' : ''}" data-house="${k}" aria-pressed="${!!houseOf(h)[k]}">${i} ${T(n)}</button>`).join('')}</div><div class="muted small">${T('Gedächtnisstütze: deine gesehenen Karten zeigen ihren Wert klein, nur für dich.')}<br>${T('Löwenmut: Wer mit einer nie gesehenen Karte brüllt und gewinnt, bekommt −3.')}<br>${T('Stern-Bonus: Eine Nacht mit genau 0 gibt −5.')}<br>${T('Schnelle Nacht: Nur 30 Karten. Ist der Stapel leer, hat jeder noch einen Zug.')}</div></details>`;
+  return `<details class="house"><summary>🏠 ${T('Hausregeln')} <small>${list.filter(([k]) => houseOf(h)[k]).map(([, i]) => i).join(' ')}</small></summary><div class="hrules">${list.map(([k, i, n]) => `<button class="sec small ${houseOf(h)[k] ? 'on' : ''}" data-house="${k}" aria-pressed="${!!houseOf(h)[k]}">${i} ${T(n)}</button>`).join('')}</div><div class="muted small">${T('Gedächtnisstütze: deine gesehenen Karten zeigen ihren Wert klein, nur für dich.')}<br>${T('Löwenmut: Wer mit einer nie gesehenen Karte brüllt und gewinnt, bekommt −3.')}<br>${T('Stern-Bonus: Eine Nacht mit genau 0 gibt −5.')}<br>${T('Schnelle Nacht: Nur 30 Karten. Ist der Stapel leer, hat jeder noch einen Zug.')}</div>${isPlus() ? hsetsHTML(list) : ''}</details>`;
 };
+// Eigene Hausregel-Sets (Plus): bis zu 3 speichern, mit einem Tipp wählen
+const hsetsHTML = list => { const S = houseSets(); return `<div class="hsets"><span class="muted small">📝 ${T('Deine Sets:')}</span>${S.map((x, i) => `<span class="hset"><button class="sec small" data-hset="${i}">${esc(x.name)} <small>${list.filter(([k]) => houseOf(x.house)[k]).map(([, ic]) => ic).join('')}</small></button><button class="x" data-hdel="${i}" aria-label="${T('Löschen')}">✕</button></span>`).join('')}<button class="sec small" data-hsave>💾 ${T('Speichern')}</button></div>`; };
+function bindHouseSets(root, cur, set) {
+  root.querySelectorAll('[data-hset]').forEach(b => b.onclick = () => set(houseOf(houseSets()[+b.dataset.hset].house)));
+  root.querySelectorAll('[data-hdel]').forEach(b => b.onclick = () => { dropHouseSet(+b.dataset.hdel); set(cur()); });
+  root.querySelectorAll('[data-hsave]').forEach(b => b.onclick = () => { const n = houseSets().length; saveHouseSet(T('Set {n}', { n: Math.min(3, n + 1) }), cur()); toast('💾 ' + T('Hausregeln gespeichert')); set(cur()); });
+}
 let lobbyHouseOpen = false;
 const nightsRow = cur => `<div class="row nights"><span class="muted">${T('Länge:')}</span>${[3, 5, 8].map(k => `<button class="sec ${cur === k ? 'on' : ''}" data-nights="${k}">${k === 3 ? '⚡ ' : ''}${T('{n} Nächte', { n: k })}</button>`).join('')}</div>`;
 function renderLobby() {
@@ -646,6 +659,7 @@ function renderLobby() {
   $app.querySelectorAll('[data-nights]').forEach(b => b.onclick = () => { localStorage.setItem('ls-nights', b.dataset.nights); net.setOpts({ ...opts, nights: +b.dataset.nights }); });
   const lhd = $app.querySelector('details.house'); if (lhd) { lhd.open = lobbyHouseOpen; lhd.ontoggle = () => { lobbyHouseOpen = lhd.open; }; }
   $app.querySelectorAll('[data-house]').forEach(b => b.onclick = () => { const h = houseOf(opts.house); h[b.dataset.house] = !h[b.dataset.house]; localStorage.setItem('ls-house', JSON.stringify(h)); net.setOpts({ ...opts, house: h }); });
+  bindHouseSets($app, () => houseOf(opts.house), h => { localStorage.setItem('ls-house', JSON.stringify(h)); net.setOpts({ ...opts, house: h }); });
   $app.querySelectorAll('[data-eve]').forEach(b => b.onclick = () => net.setOpts({ ...opts, evening: +b.dataset.eve }));
   $app.querySelectorAll('[data-timer]').forEach(b => b.onclick = () => { localStorage.setItem('ls-timer', b.dataset.timer); net.setOpts({ ...opts, timer: +b.dataset.timer }); });
   document.getElementById('start')?.addEventListener('click', () => net.start());
@@ -912,7 +926,7 @@ function playFx(f, v, pv) {
   playFx2(f, v, pv);
 }
 function playFx2(f, v, pv) {
-  sfx(f.kind);
+  sfx(f.kind, v.profs?.[f.p]?.px?.voice);
   const mine = f.p === v.me && !v.watch;
   const P = v.players[f.p];
   const deck = document.querySelector('.pile.deck .card'), disc = document.querySelector('.pile.disc .card');
@@ -1009,11 +1023,25 @@ function playFx2(f, v, pv) {
   }
 }
 const EMO_FX = ['✨', '💛', '⭐', '🌠', '💫'];
+// Sieg-Animationen (Plus, Wahl der Gewinnerin oder des Gewinners): Löwenparade oder Sternschnuppen
+function lionParade() {
+  if (reduced.matches) return fireworks(6);
+  const d = document.createElement('div'); d.className = 'parade';
+  d.innerHTML = Array.from({ length: 5 }, (_, i) => `<span style="animation-delay:${i * .35}s">${i % 2 ? '🦁' : '👑'}</span>`).join('');
+  $fx.appendChild(d); setTimeout(() => d.remove(), 6000); fxConfetti(60);
+}
+function starRain() {
+  if (reduced.matches) return fireworks(6);
+  const d = document.createElement('div'); d.className = 'starrain';
+  d.innerHTML = Array.from({ length: 22 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;animation-delay:${(Math.random() * 2.4).toFixed(2)}s;animation-duration:${(1.4 + Math.random()).toFixed(2)}s"></i>`).join('');
+  $fx.appendChild(d); setTimeout(() => d.remove(), 5200);
+}
 // Große Ansage für alle, wenn jemand brüllt
 function callShow(v) {
   buzz([80, 60, 80, 60, 160]);
   const me = v.caller === v.me && !v.watch;
-  const d = document.createElement('div'); d.className = 'callfx';
+  const rx = v.profs?.[v.caller]?.px?.roar;
+  const d = document.createElement('div'); d.className = 'callfx' + (rx ? ' rx-' + rx : '');
   d.innerHTML = `<div class="cuni lionroar">${lionSVG('roar', 1.5)}</div><div class="cwow">${me ? T('Du brüllst') : T('{n} brüllt', { n: esc(v.players[v.caller].name) })}</div><div class="cname">${T('BRÜLL!')}</div>
     <div class="csub">${T('Jetzt haben alle anderen nur noch einen Zug ✨')}</div>`;
   $fx.appendChild(d); setTimeout(() => d.remove(), 3800);
@@ -1308,7 +1336,7 @@ function render() {
   snapRects();
   $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}">
     <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span>${roundLbl}</span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
-    <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${(() => { let i = 0; return EMOTE_GROUPS.map(g => `<div class="emog">${g.map(e => `<button data-act="emote" data-e="${i++}" aria-label="${e}">${e}</button>`).join('')}</div>`).join(''); })()}</div>
+    <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${(() => { let i = 0; return EMOTE_GROUPS.map((g, gi) => gi === 4 && !isPlus() ? (i += g.length, '') : `<div class="emog${gi === 4 ? ' plus' : ''}">${g.map(e => `<button data-act="emote" data-e="${i++}" aria-label="${e}">${e}</button>`).join('')}</div>`).join(''); })()}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
       ${skyHTML}
@@ -1324,6 +1352,7 @@ function render() {
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm">${plate(v.profs?.[v.me], me.name, { me: !W, extra: (v.caller === v.me ? `<span class="badge">🦁 ${T('Brüll')}</span>` : '') + prTag(v.me), pts: ptsOf(me) })}</div>
+      ${!W && isPlus() && px().pet && PETS[v.profs?.[v.me]?.pet | 0] ? `<span class="tpet" aria-hidden="true">${petIcon(PETS[v.profs[v.me].pet | 0])}</span>` : ''}
       <div class="hand"${me.cards.length > 4 ? ` style="--card-w: calc(var(--mw) * var(--fit, 1) * ${(4 / me.cards.length).toFixed(3)})"` : ''}>${myCards}</div>
       ${easySum}
     </section>
@@ -1349,6 +1378,7 @@ function render() {
       if (won) pr.wins++;
       const rk = rankOf(pr); if (rk.i > rk0) setTimeout(() => { toast(`${rk.ic} ${T('Neuer Rang: {r}!', { r: T(rk.n) })}`, 4000); sfx('win'); fxConfetti(50); }, 2600);
       saveProf(pr); net?.updateProf?.(net.anon ? { ...pr, petName: '', motto: '' } : pr);
+      noteRivals(v); noteCup(v);
       if (net?.weekly === weekKey()) { const w = getWeekly(), my = v.players[v.me].total; w.tries++; if (w.best === null || my < w.best) { w.best = my; if (w.tries > 1) setTimeout(() => toast('🗓️ ' + T('Neuer Wochen-Bestwert: {n}', { n: my }), 3600), 3200); } w.won = w.won || !!won; try { localStorage.setItem('ls-weekly', JSON.stringify(w)); } catch {} }
       trackEv('game'); if (won) { trackEv('win'); if (v.profs?.some(x => x?.bot === 'king')) trackEv('kingWin'); }
     }
@@ -1365,7 +1395,7 @@ function render() {
   if (reveal) {
     const rr = v.roundResult;
     setTimeout(() => {
-      if (v.phase === 'gameOver') { const ed = v.series?.eve?.done; fxConfetti(ed ? 160 : 110); fxBanner(ed ? T('🏆 Der Spieleabend ist entschieden!') : T('🏆 Spielende!'), 'big'); fireworks(ed ? 14 : 8); sfx('win'); }
+      if (v.phase === 'gameOver') { const ed = v.series?.eve?.done; fxConfetti(ed ? 160 : 110); fxBanner(ed ? T('🏆 Der Spieleabend ist entschieden!') : T('🏆 Spielende!'), 'big'); const wi = v.gameResult?.ranking.find(r => r.winner)?.i, wa = v.profs?.[wi]?.px?.win; if (wa === 'parade') lionParade(); else if (wa === 'stars') starRain(); else fireworks(ed ? 14 : 8); sfx('win'); }
       else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner(T(easy ? 'Sternschnuppe für dich! 🌠' : 'Nachtsieg! 🦁')); }
     }, 900);
   }
@@ -1728,6 +1758,29 @@ function showScores() {
 // Einstellungen (Startseite): Sprache, Schrift, Akku, Design, Karten, Klänge
 // Was weiß ich über meine eigenen verdeckten Karten? (für Tipps)
 const seenSum = v => { const cs = v.players[v.me]?.cards || []; const kn = cs.filter(c => c.up ? c.v !== undefined : seenIds.has(c.id)); return { all: kn.length === cs.length, sum: kn.reduce((a, c) => a + (c.up ? c.v : seenIds.get(c.id)), 0), n: cs.length }; };
+// ---------- Lionstar Plus ----------
+// Ohne Plus: was drin ist und dass der Kauf mit dem Store-Start kommt. Mit Plus (oder Vorschau): alle Extras einstellen.
+function showPlus(back) {
+  const on = isPlus(), P = px(), pr = getProf(), st = stats(pr);
+  const chips = k => `<div class="pxopts">${OPTS[k].map(([val, ic, n]) => `<button class="sec small ${P[k] === val ? 'on' : ''}" data-px="${k}" data-val="${val}">${ic} ${T(n)}</button>`).join('')}</div>`;
+  const tog = k => `<button class="sec small ${P[k] ? 'on' : ''}" data-pxt="${k}" aria-pressed="${!!P[k]}">${P[k] ? T('an') : T('aus')}</button>`;
+  const perk = ([ic, n, d, k]) => `<div class="perk"><span class="pic">${ic}</span><div><b>${T(n)}</b><small>${T(d)}</small>${on && k ? (OPTS[k] ? chips(k) : ['anim', 'holo', 'sign', 'pet'].includes(k) ? tog(k) : '') : ''}</div></div>`;
+  const pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : '–';
+  const statsHTML = `<div class="pstats">${[[T('Partien'), pr.games || 0], [T('Siege'), pr.wins || 0], [T('Siegquote'), pct(pr.wins || 0, pr.games || 0)], [T('Erfolgreich gebrüllt'), st.calls || 0], [T('Löwenpaare'), st.twins || 0], [T('Rudel'), st.packs || 0], [T('Aktionen genutzt'), st.actions || 0], [T('Beste Serie'), st.bestStreak || 0]].map(([n, x]) => `<div><b>${x}</b><small>${n}</small></div>`).join('')}</div>`;
+  const R = Object.entries(rivals()).sort((a, b) => (b[1].w + b[1].l) - (a[1].w + a[1].l)).slice(0, 6);
+  const rivalsHTML = R.length ? `<ul class="rivals">${R.map(([n, r]) => `<li><span>${AVATARS[r.av] || '🦁'} ${esc(n)}</span><b class="${r.w >= r.l ? 'up' : 'down'}">${r.w} : ${r.l}</b></li>`).join('')}</ul>` : `<div class="muted small">${T('Noch keine Spiele gegen Freunde.')}</div>`;
+  const C = cups();
+  const cupsHTML = C.length ? `<div class="cups">${C.slice(0, 12).map(c => `<span title="${esc(c.with.join(', '))}">🏆</span>`).join('')}</div>` : `<div class="muted small">${T('Gewinne einen Spieleabend, dann steht hier dein erster Pokal.')}</div>`;
+  openModal(`<div class="pluspage"><div class="phead"><span class="pstar">⭐</span><h2>Lionstar Plus</h2><div class="muted">${T('Einmal 1,99 €. Nur Verschönerungen, nie Vorteile im Spiel. Keine Werbung, kein Abo.')}</div></div>
+    ${on ? `<div class="pon">✅ ${T('Plus ist aktiv')}${localStorage.getItem('ls-plus-bought') ? '' : ' · ' + T('Vorschau')}</div>` : `<div class="pbuy"><b>${T('Bald im App Store und bei Google Play')}</b><small>${T('Kaufen geht nur in der App. In der Web-Version kannst du hier sehen, was drin ist.')}</small></div>`}
+    <div class="perks">${PERKS.map(perk).join('')}</div>
+    ${on ? `<h3>📊 ${T('Große Statistik')}</h3>${statsHTML}<h3>⚔️ ${T('Rivalen-Bilanz')}</h3>${rivalsHTML}<h3>🏆 ${T('Pokal-Vitrine')}</h3>${cupsHTML}` : ''}
+    <button id="pxdone" class="go">${T('Fertig')}</button></div>`, 'plus');
+  const again = () => { syncPlus(); showPlus(back); };
+  $modal.querySelectorAll('[data-px]').forEach(b => b.onclick = () => { setPx(b.dataset.px, b.dataset.val); if (b.dataset.px === 'voice') roarNow(b.dataset.val); again(); });
+  $modal.querySelectorAll('[data-pxt]').forEach(b => b.onclick = () => { setPx(b.dataset.pxt, !px()[b.dataset.pxt]); again(); });
+  document.getElementById('pxdone').onclick = () => { closeModal(); back?.(); };
+}
 const hapticOn = () => localStorage.getItem('ls-haptic') !== '0';
 const tipsOn = () => localStorage.getItem('ls-tips') !== '0';
 const hapticBtn = () => `<button class="sec ${hapticOn() ? 'on' : ''}" data-hap aria-pressed="${hapticOn()}">📳 ${T('Vibration')}: ${hapticOn() ? T('an') : T('aus')}</button>`;
@@ -1737,10 +1790,12 @@ function showSettings(after) {
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
     <div class="setgrid">${themeBtn()}${cardBtn()}${bigBtn()}${ecoBtn()}${calmBtn()}${hapticBtn()}${tipsBtn()}</div>
     ${audioBtns()}
+    <button class="plusbtn" data-plus>⭐ Lionstar Plus${isPlus() ? ' · ' + T('aktiv') : ''}</button>
     <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
     <button data-m="close">${T('Fertig')}</button>`, 'settings');
   $modal.querySelectorAll('[data-report]').forEach(b => b.onclick = showReport);
   const again = () => { after?.(); showSettings(after); };
+  $modal.querySelectorAll('[data-plus]').forEach(b => b.onclick = () => showPlus(again));
   $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); again(); });
   $modal.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); again(); });
   $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); again(); });
@@ -1777,6 +1832,9 @@ function showReport() {
 function showInfo(tab = 'about') {
   openModal(`<h2>ℹ️ Lionstar</h2>${legalHTML(getLang(), tab)}<button data-m="close">${T('Schließen')}</button>`, 'info');
   $modal.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => showInfo(b.dataset.ltab));
+  // Vorschau von Lionstar Plus für Tests vor dem Store-Start: 7× auf die Versionsnummer tippen
+  const ver = $modal.querySelector('.ver'); let taps = 0, tt = 0;
+  if (ver) ver.onclick = () => { clearTimeout(tt); tt = setTimeout(() => { taps = 0; }, 1500); if (++taps < 7) return; taps = 0; setPlus(!isPlus()); syncPlus(); toast(isPlus() ? '⭐ ' + T('Plus-Vorschau an') : T('Plus-Vorschau aus')); };
 }
 
 function showMenu() {

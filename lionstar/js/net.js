@@ -4,9 +4,9 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=17';
-import * as BOT from './bot.js?v=17';
-import { RELAY_URL } from './config.js?v=17';
+import * as E from './engine.js?v=18';
+import * as BOT from './bot.js?v=18';
+import { RELAY_URL } from './config.js?v=18';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -23,9 +23,11 @@ const int = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
 export function sanProf(p) {
   if (!p || typeof p !== 'object') return null;
   const pid = typeof p.pid === 'string' && /^[a-z0-9-]{8,40}$/.test(p.pid) ? p.pid : null;
-  return { pid, av: int(p.av, AVATARS.length - 1), wins: int(p.wins, 99999), games: int(p.games, 99999), pet: int(p.pet, PETS.length - 1), petName: txt(p.petName, 16), motto: txt(p.motto, 44) };
+  const PXV = { frame: ['none', 'gold', 'rainbow', 'stars', 'night'], roar: ['gold', 'star', 'flame'], voice: ['proud', 'deep', 'young', 'echo'], win: ['fireworks', 'parade', 'stars'] };
+  const px = p.px && typeof p.px === 'object' ? Object.fromEntries(Object.entries(PXV).map(([k, ok]) => [k, ok.includes(p.px[k]) ? p.px[k] : ok[0]])) : null;
+  return { pid, av: int(p.av, AVATARS.length - 1), wins: int(p.wins, 99999), games: int(p.games, 99999), pet: int(p.pet, PETS.length - 1), petName: txt(p.petName, 16), motto: txt(p.motto, 44), px };
 }
-const pubProf = p => p ? { av: p.av, wins: p.wins, games: p.games, pet: p.pet, petName: p.petName, motto: p.motto, bot: p.bot } : null;
+const pubProf = p => p ? { av: p.av, wins: p.wins, games: p.games, pet: p.pet, petName: p.petName, motto: p.motto, bot: p.bot, px: p.px || null } : null;
 
 export const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/;
 

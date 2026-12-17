@@ -3,7 +3,7 @@
 // Alles selbst erzeugt (Rezepte in soundkit.js) – bis auf das Brüllen: das ist ein echter Löwe
 // (sounds/roar.mp3, Freesound 69570 von Bidone, CC0). Lädt die Datei nicht, bleibt das erzeugte Brüllen.
 
-import { PICKS } from './soundkit.js?v=17';
+import { PICKS } from './soundkit.js?v=18';
 
 let ac = null, master = null, rev = null, bufs = null, building = null;
 const SR = 44100;
@@ -54,11 +54,13 @@ export function unlock() { return ctx(); }
 let idleT = null, hold = false;
 export function keepAlive(on) { hold = on; if (on) { clearTimeout(idleT); ac?.resume().catch(() => {}); } else idle(); }
 function idle() { clearTimeout(idleT); if (!hold) idleT = setTimeout(() => { if (!hold && ac?.state === 'running') ac.suspend().catch(() => {}); }, 15000); }
-export function play(name, vol = 1) {
+export function play(name, vol = 1, rate = 1, echo = false) {
   const c = ctx(); if (!c || !bufs || !bufs[name]) return;
   const go = () => {
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = bufs[name]; g.gain.value = vol;
-    s.connect(g); g.connect(master); if (name !== 'roar') g.connect(rev); s.start(); idle();
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = bufs[name]; g.gain.value = vol; s.playbackRate.value = rate;
+    s.connect(g); g.connect(master); if (name !== 'roar') g.connect(rev); s.start();
+    if (echo) for (const [d, v] of [[.32, .45], [.66, .22]]) { const e = c.createBufferSource(), eg = c.createGain(); e.buffer = bufs[name]; e.playbackRate.value = rate; eg.gain.value = vol * v; e.connect(eg); eg.connect(master); eg.connect(rev); e.start(c.currentTime + d); }
+    idle();
   };
   if (c.state === 'running') go(); else if (c.state === 'suspended') c.resume().then(() => c.state === 'running' && go()).catch(() => {});
 }

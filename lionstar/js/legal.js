@@ -1,6 +1,6 @@
 // Info-Seite: Impressum/Kontakt, Datenschutz, Nutzungsbedingungen, Lizenzen (Deutsch und Englisch).
 // Die Texte folgen den Entwürfen in den Projektdateien (lionstar-start/). Inhaberdaten kommen aus js/config.js.
-import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=17';
+import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=18';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const L = {
@@ -8,7 +8,7 @@ const L = {
     tabs: { about: 'Über', imp: 'Impressum', dsg: 'Datenschutz', agb: 'Nutzung', lic: 'Lizenzen' },
     about: v => `<p><b>Lionstar</b> ist ein Kartenspiel für 2 bis 5 Personen: Tief spielen, laut brüllen. Gemacht in Deutschland.</p>
       <ul><li>Kein Konto, keine Werbung, kein Tracking</li><li>Name, Profil und Statistiken bleiben auf deinem Gerät</li><li>Online-Spiele sind Ende-zu-Ende verschlüsselt</li></ul>
-      <p class="muted">Version ${esc(v)}</p>`,
+      <p class="muted ver">Version ${esc(v)}</p>`,
     show: 'Anbieter und Kontakt anzeigen',
     later: 'Angaben folgen vor dem Store-Start.',
     imp: o => `<h3>Etwas melden</h3><p>Fehler, Ideen oder ein Problem mit Mitspielern? Schreib uns über die Kontaktangaben unten. Wir antworten so schnell wie möglich.</p>
@@ -16,8 +16,8 @@ const L = {
       ${owner(o, 'de')}`,
     dsg: o => `<p><b>Kurz gesagt:</b> Kein Konto, keine Werbung, keine Analyse- oder Tracking-Dienste. Name, Avatar, Einstellungen und Statistiken bleiben auf deinem Gerät.</p>
       <h3>Verantwortlich</h3><p>Verantwortlich ist der Anbieter laut Impressum.</p>${owner(o, 'de')}
-      <h3>Auf deinem Gerät</h3><p>Gespeichert werden Spielername, Avatar, Begleiter, Spruch, Sprache, Darstellung, Ton, Abzeichen, Statistiken und der letzte Spielraum. Das ist für das Spiel unbedingt nötig (§ 25 Abs. 2 TDDDG, Art. 6 Abs. 1 lit. b DSGVO). Löschen: App deinstallieren oder die Website-Daten im Browser entfernen.</p>
-      <h3>Online spielen</h3><p>Beim Online-Spiel gehen Spielername, Avatar, Begleiter, Spruch, Spielzüge, Emojis und die App-Version an die Mitspieler, Ende-zu-Ende verschlüsselt. ${RELAY_URL
+      <h3>Auf deinem Gerät</h3><p>Gespeichert werden Spielername, Avatar, Begleiter, Spruch, Sprache, Darstellung, Ton, Abzeichen, Statistiken, Plus-Einstellungen, Rivalen-Bilanz und der letzte Spielraum. Das ist für das Spiel unbedingt nötig (§ 25 Abs. 2 TDDDG, Art. 6 Abs. 1 lit. b DSGVO). Löschen: App deinstallieren oder die Website-Daten im Browser entfernen.</p>
+      <h3>Online spielen</h3><p>Beim Online-Spiel gehen Spielername, Avatar, Begleiter, Spruch, gewählte Plus-Verzierungen (Rahmen, Brüll-Effekt, Stimme, Sieg-Animation), Spielzüge, Emojis und die App-Version an die Mitspieler, Ende-zu-Ende verschlüsselt. ${RELAY_URL
         ? 'Die Weiterleitung läuft über unseren Vermittlungsdienst bei Cloudflare, Inc. (USA) mit Vertrag zur Auftragsverarbeitung und Zertifizierung nach dem EU-U.S. Data Privacy Framework. Cloudflare sieht nur verschlüsselte Daten und Verbindungsdaten wie die IP-Adresse. Gespeicherte Raumnachrichten werden 12 Stunden nach der letzten Aktivität gelöscht.'
         : 'Die Weiterleitung läuft über die öffentlichen MQTT-Server von HiveMQ (Deutschland) und EMQX (Standort auch außerhalb der EU möglich). Sie sehen nur verschlüsselte Daten und Verbindungsdaten wie die IP-Adresse.'} Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p>
       ${MATCH_URL ? '<h3>Online-Suche</h3><p>Bei der Suche nach fremden Mitspielern werden Spielart, Tischgröße, App-Version und ein zufälliger Name (zum Beispiel „Löwe 482“) an unseren Dienst bei Cloudflare übertragen. Fremde sehen nicht deinen Spielernamen, deinen Spruch oder den Namen deines Begleiters.</p>' : ''}
@@ -33,7 +33,7 @@ const L = {
     tabs: { about: 'About', imp: 'Legal notice', dsg: 'Privacy', agb: 'Terms', lic: 'Licenses' },
     about: v => `<p><b>Lionstar</b> is a card game for 2 to 5 players: play low, roar loud. Made in Germany.</p>
       <ul><li>No account, no ads, no tracking</li><li>Your name, profile and statistics stay on your device</li><li>Online games are end-to-end encrypted</li></ul>
-      <p class="muted">Version ${esc(v)}</p>`,
+      <p class="muted ver">Version ${esc(v)}</p>`,
     show: 'Show provider and contact details',
     later: 'Details will follow before the store launch.',
     imp: o => `<h3>Report something</h3><p>Found a bug, have an idea or a problem with other players? Write to us using the contact details below. We answer as soon as we can.</p>
@@ -41,8 +41,8 @@ const L = {
       ${owner(o, 'en')}`,
     dsg: o => `<p><b>In short:</b> No account, no ads, no analytics or tracking. Your name, avatar, settings and statistics stay on your device.</p>
       <h3>Controller</h3><p>The controller is the provider named in the legal notice.</p>${owner(o, 'en')}
-      <h3>On your device</h3><p>Lionstar stores your player name, avatar, companion, motto, language, display and sound settings, badges, statistics and your last game room. This is strictly necessary for the game (§ 25 (2) TDDDG, Art. 6 (1)(b) GDPR). To delete it, uninstall the app or clear the website data in your browser.</p>
-      <h3>Playing online</h3><p>When you play online, your player name, avatar, companion, motto, moves, emojis and app version are sent to the other players, end-to-end encrypted. ${RELAY_URL
+      <h3>On your device</h3><p>Lionstar stores your player name, avatar, companion, motto, language, display and sound settings, badges, statistics, Plus settings, rival record and your last game room. This is strictly necessary for the game (§ 25 (2) TDDDG, Art. 6 (1)(b) GDPR). To delete it, uninstall the app or clear the website data in your browser.</p>
+      <h3>Playing online</h3><p>When you play online, your player name, avatar, companion, motto, chosen Plus decorations (frame, roar effect, voice, victory animation), moves, emojis and app version are sent to the other players, end-to-end encrypted. ${RELAY_URL
         ? 'Messages are relayed by our own service at Cloudflare, Inc. (USA), under a data processing agreement and certified under the EU-U.S. Data Privacy Framework. Cloudflare only sees encrypted data and connection data such as your IP address. Stored room messages are deleted 12 hours after the last activity.'
         : 'Messages are relayed by the public MQTT servers of HiveMQ (Germany) and EMQX (possibly outside the EU). They only see encrypted data and connection data such as your IP address.'} Legal basis: Art. 6 (1)(b) GDPR.</p>
       ${MATCH_URL ? '<h3>Online matchmaking</h3><p>When you look for players you don’t know, the game mode, table size, app version and a random name (for example “Lion 482”) are sent to our service at Cloudflare. Strangers never see your player name, motto or companion name.</p>' : ''}

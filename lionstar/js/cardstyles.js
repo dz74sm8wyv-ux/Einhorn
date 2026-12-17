@@ -295,12 +295,12 @@ function faceG(v, k, magicKey = null) {
 }
 
 // Neue Rückseiten R5 bis R7
-export function backNew(i, crestSvg) {
+export function backNew(i, crestSvg, label = 'LIONSTAR') {
   const gg = id('G'), crest = (s, cx = 100, cy = 150) => `<g transform="translate(${cx - 100 * s} ${cy - 100 * s}) scale(${s})">${crestSvg.replace(/<svg[^>]*>/, '').replace('</svg>', '')}</g>`;
   const wrap = (bg, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs>${goldGrad(gg)}</defs><rect width="200" height="300" rx="16" fill="url(#${gg})"/><rect x="4" y="4" width="192" height="292" rx="13" fill="${bg}"/>${inner}</svg>`;
   if (i === 0) return wrap('#10163c', `<rect x="12" y="12" width="176" height="276" rx="9" fill="none" stroke="url(#${gg})" stroke-width="1"/><rect x="17" y="17" width="166" height="266" rx="7" fill="none" stroke="#d9b864" stroke-width=".35"/>
     <circle cx="100" cy="150" r="46" fill="none" stroke="url(#${gg})" stroke-width="1.2"/><circle cx="100" cy="150" r="52" fill="none" stroke="#d9b864" stroke-width=".4" stroke-dasharray="1 3"/>${crest(.36)}
-    <text x="100" y="236" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="13" letter-spacing="6" fill="url(#${gg})">LIONSTAR</text><path d="${star(100, 66, 6, 4, .3)}" fill="url(#${gg})"/>`);
+    <text x="100" y="236" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="${label.length > 4 ? 13 : 22}" letter-spacing="${label.length > 4 ? 6 : 8}" fill="url(#${gg})">${label}</text><path d="${star(100, 66, 6, 4, .3)}" fill="url(#${gg})"/>`);
   if (i === 1) { const rays = Array.from({ length: 32 }, (_, j) => { const a = j * Math.PI / 16, L = j % 8 === 0 ? 74 : j % 4 === 0 ? 56 : j % 2 ? 40 : 46; return `<path d="M${f1(100 + Math.cos(a - .05) * 20)} ${f1(150 + Math.sin(a - .05) * 20)} L${f1(100 + Math.cos(a) * L)} ${f1(150 + Math.sin(a) * L)} L${f1(100 + Math.cos(a + .05) * 20)} ${f1(150 + Math.sin(a + .05) * 20)}Z" fill="${j % 8 === 0 ? `url(#${gg})` : '#d9b864'}" opacity="${j % 8 === 0 ? 1 : .55}"/>`; }).join('');
     return wrap('#0e1a33', `<rect x="12" y="12" width="176" height="276" rx="9" fill="none" stroke="url(#${gg})" stroke-width="1"/>${[86, 92].map(r => `<circle cx="100" cy="150" r="${r}" fill="none" stroke="#d9b864" stroke-width=".4" opacity=".6"/>`).join('')}${rays}<circle cx="100" cy="150" r="20" fill="#0e1a33" stroke="url(#${gg})" stroke-width="1"/>${crest(.17)}`); }
   const stripes = Array.from({ length: 40 }, (_, j) => `<line x1="${-100 + j * 10}" y1="0" x2="${j * 10 + 100}" y2="300" stroke="#c9a85a" stroke-width=".5" opacity=".45"/>`).join('');

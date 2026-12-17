@@ -1,6 +1,6 @@
 // Lionstar – eigenes Kartendeck (SVG): Werte 0 … 12, Rückseite mit Sternbild Löwe, Zauberkarten für Advanced.
 // Sprachneutral: auf den Karten stehen nur Zahl, Motiv und ein englisches Wort. Die 0 (Lionstar) ist die beste Karte.
-import { faceStyled, magicStyled, backR, STYLES } from './cardstyles.js?v=17';
+import { faceStyled, magicStyled, backR, STYLES, STYLES3, backNew } from './cardstyles.js?v=18';
 let uid = 0; const U = () => 'q' + (uid++).toString(36);
 
 export const INFO = {
@@ -180,7 +180,11 @@ function actIcon(ic, col) {
 let cardStyle = 'A';
 export function setCardStyle(st) { if (STYLES.includes(st) && st !== cardStyle) { cardStyle = st; cache.clear(); } }
 export const getCardStyle = () => cardStyle;
+// Lionstar Plus: exklusive Decks (Seide, Nachtfolie, Art déco, Abendhimmel) und Signatur-Rückseite mit eigenen Initialen
+let plusDeck = null, signBack = '';
+export function setPlusDeck(d, sign = '') { d = STYLES3[d] ? d : null; sign = String(sign || '').toUpperCase().replace(/[^A-ZÄÖÜ]/g, '').slice(0, 3); if (d !== plusDeck || sign !== signBack) { plusDeck = d; signBack = sign; cache.clear(); } }
 export function face(v, k = 0) {
+  if (plusDeck) return STYLES3[plusDeck](v, k);
   if (STYLES.includes(cardStyle)) return faceStyled(cardStyle, v, k);
   return faceClassic(v, k);
 }
@@ -205,6 +209,7 @@ function faceClassic(v, k = 0) {
 }
 
 export function magic(key) {
+  if (plusDeck) return STYLES3[plusDeck](0, 0, key);
   if (STYLES.includes(cardStyle)) return magicStyled(cardStyle, key);
   const i = MAGIC[key];
   const m = {
@@ -239,6 +244,7 @@ function backFrame(g, inner, gold = '#e8c46a') {
 }
 export const BACKS = ['opal', 'rain', 'leo', 'aurora'];
 export function back(style = 0) {
+  if (signBack) return backNew(0, lionCrest('bs' + style), signBack);
   return backR(style % 4, lionCrest('bc' + style));
 }
 export function backClassic(style = 0) {
@@ -314,7 +320,7 @@ let inst = 0, backStyle = 0;
 // Rückseite: hell 0/1, dunkel 2/3, wechselt jede Runde
 export function setBackStyle(i) { backStyle = i; }
 export function cardMarkup(c) {
-  const key = !c || (c.v === undefined && !c.m) ? 'b' + backStyle : (c.m ? 'm' + c.m : 'v' + c.v + '_' + ((c.k ?? 0) % 4)) + cardStyle;
+  const key = !c || (c.v === undefined && !c.m) ? 'b' + backStyle : (c.m ? 'm' + c.m : 'v' + c.v + '_' + ((c.k ?? 0) % 4)) + (plusDeck || cardStyle);
   let t = cache.get(key);
   // Rückseiten (ohne Schrift, ~250 Elemente) als zwischengespeichertes Bild: deutlich weniger DOM und flüssigere Flüge
   if (key[0] === 'b') {
