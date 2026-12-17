@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../css/style.css"><style>body{background:#888;margin:10px;font:14px sans-serif}.r{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.r>div{width:120px}.r svg{width:120px;height:180px;display:block}h3{margin:6px 0}</style></head><body><div id="o"></div>
+<script type="module">
+import { STYLES3, backNew } from '../js/cardstyles.js?v=15';
+import { lionCrest } from '../js/cards.js?v=15';
+const M = ['wunschruf', 'brueller', 'finsternis', 'komet', 'pranke'];
+const NAMES = { D: 'D Elfenbein & Gold (hell)', DN: 'D Nacht (dieselbe Idee dunkel)', E: 'E Nachtfolie mit Sternbild', F: 'F Art déco', G: 'G Abendhimmel' };
+let h = '';
+for (const s in STYLES3) h += `<h3>${NAMES[s]}</h3><div class="r" data-s="${s}">${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(v => `<div>${STYLES3[s](v, v % 4)}</div>`).join('')}${M.map(m => `<div>${STYLES3[s](0, 0, m)}</div>`).join('')}</div>`;
+h += `<h3>Rückseiten</h3><div class="r" data-s="R">${[0,1,2].map(i => `<div>${backNew(i, lionCrest('b' + i))}</div>`).join('')}</div>`;
+document.getElementById('o').innerHTML = h; window.done = true;
+</script></body></html>

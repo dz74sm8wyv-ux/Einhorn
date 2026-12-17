@@ -203,3 +203,107 @@ export function backR(i, crestSvg) {
 export const STYLES = ['A', 'B', 'C'];
 export function faceStyled(style, v, k = 0) { return style === 'C' ? faceCsvg(v, k) : frameAB(v, k, style === 'B'); }
 export function magicStyled(style, key) { return style === 'C' ? faceCsvg(0, 0, key) : frameAB(0, 0, style === 'B', key); }
+
+// ======================= Runde 3 (17.12.2026): ruhigere, edlere Entwürfe =======================
+// Leitidee: große, klare Zahl als Held der Karte, viel Ruhe, ein einziges feines Motiv.
+//   D Elfenbein & Gold (hell)   E Nachtfolie (Sternbild mit so vielen Sternen wie der Wert)
+//   F Art déco (Strahlenfächer)  G Abendhimmel (sanfter Farbverlauf, Horizont-Silhouette)
+// Rückseiten: R5 Monogramm, R6 Sternenkompass, R7 Seidenstreifen
+const defsFor = (bg, ink, night) => { const gg = id('G'), h = id('h'), ar = id('A');
+  return { gg, h, ar, defs: `${goldGrad(gg)}<pattern id="${h}" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="3" height="3" fill="${bg}"/><line x1="0" y1="0" x2="0" y2="3" stroke="${night ? '#d9b864' : ink}" stroke-width="${night ? .7 : 1}"/></pattern><marker id="${ar}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#b8862b"/></marker>` }; };
+// kleines Motiv: das bekannte Gravur-Motiv, verkleinert über der Zahl
+const miniMotif = (v, magicKey, ink, night, d, cx, cy, s) => { const inner = (magicKey ? magicA(magicKey, ink, d.h, night) : motifA(v, ink, night ? 'night' : 'day', d.h)).replace(/url\(#GG\)/g, `url(#${d.gg})`).replace(/url\(#AR\)/g, `url(#${d.ar})`);
+  return `<g transform="translate(${f1(cx - 100 * s)} ${f1(cy - 140 * s)}) scale(${s})">${inner}</g>`; };
+const bigNum = (t, x, y, size, fill, ink, sw = 1.4) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="${size}" fill="${fill}" stroke="${ink}" stroke-width="${sw}" paint-order="stroke">${t}</text>`;
+const cornersN = (t, fill, ink, x = 24, y = 46, size = 26, under = false, dot = '') => [0, 180].map(r => `<g transform="rotate(${r} 100 150)"><text x="${x}" y="${y}" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="${t.length > 1 ? size * .82 : size}" fill="${fill}" stroke="${ink}" stroke-width=".6" paint-order="stroke">${t}</text>${under ? `<rect x="${x - 8}" y="${y + 4}" width="16" height="1.8" fill="${fill}"/>` : ''}${dot ? `<circle cx="${x}" cy="${y + (under ? 13 : 10)}" r="2.6" fill="${dot}"/>` : ''}</g>`).join('');
+const wordOf = (v, magicKey) => magicKey ? MNAME[magicKey] : ACT[v] ? ACT[v].toUpperCase() : NAME[v];
+
+function faceD(v, k, magicKey = null, night = false) {
+  const bg = night ? '#10163c' : '#fbf6ea', ink = night ? '#e9d08a' : '#1b2350', d = defsFor(bg, ink, night), kind = ACT[v];
+  const t = magicKey ? '' : String(v), u = v === 6 || v === 9, acc = kind ? ACOL[kind] : null;
+  const pg = kind ? `<g class="pg"><circle cx="100" cy="84" r="26" fill="${bg}" stroke="${acc}" stroke-width="1.6"/>${picto(kind, 100, 86, .72, ink, acc, bg)}</g>` : '';
+  const motif = kind ? '' : magicKey ? miniMotif(0, magicKey, ink, night, d, 100, 140, .78) : miniMotif(v, null, ink, night, d, 100, 88, .4);
+  const num = magicKey ? '' : bigNum(t, 100, 205, t.length > 1 ? 92 : 108, `url(#${d.gg})`, ink, 1.2) + (u ? `<rect x="80" y="214" width="40" height="3" rx="1.5" fill="url(#${d.gg})"/>` : '');
+  const r = rng(v * 7 + k * 13 + 1), dust = Array.from({ length: 4 }, () => `<path d="${twinkle(30 + r() * 140, 70 + r() * 150, 1.4 + r() * 1.4)}" fill="url(#${d.gg})" opacity=".8"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs>${d.defs}</defs>
+    <rect width="200" height="300" rx="16" fill="url(#${d.gg})"/><rect x="4" y="4" width="192" height="292" rx="13" fill="${bg}"/>
+    <g class="sc">${dust}<rect x="12" y="12" width="176" height="276" rx="9" fill="none" stroke="url(#${d.gg})" stroke-width="1"/>${acc ? `<rect x="16" y="16" width="168" height="268" rx="7" fill="none" stroke="${acc}" stroke-width="1.6"/>` : `<rect x="16" y="16" width="168" height="268" rx="7" fill="none" stroke="${ink}" stroke-width=".35"/>`}</g>
+    <g class="mo">${motif}${num}</g>${pg}
+    <g class="lb"><text x="100" y="${magicKey ? 236 : 250}" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="${kind || magicKey ? 12 : 9}" letter-spacing="3" fill="${!night && kind === 'sneak' ? '#a87800' : acc || ink}">${wordOf(v, magicKey)}</text></g>
+    <g class="cn">${magicKey ? [0, 180].map(rr => `<g transform="rotate(${rr} 100 150)"><path d="${star(30, 36, 8, 4, .32)}" fill="url(#${d.gg})"/></g>`).join('') : cornersN(t, `url(#${d.gg})`, ink, 30, 44, 22, u, acc)}</g></svg>`;
+}
+
+// E Nachtfolie: der Wert als Sternbild (v Sterne), dazu die große Folienzahl
+function faceE(v, k, magicKey = null) {
+  const bg = '#0b1030', ink = '#0b1030', d = defsFor('#141a46', '#e9d08a', true), kind = ACT[v], acc = kind ? ACOL[kind] : null;
+  const t = magicKey ? '' : String(v), u = v === 6 || v === 9;
+  const r = rng(v * 101 + k * 29 + 3);
+  let cons = '';
+  if (!magicKey && v > 0) { // Sternbild: v Sterne auf einem sanften Bogen über der Zahl, verbunden
+    const pts = Array.from({ length: v }, (_, i) => { const a = Math.PI * (1.08 + .84 * (v === 1 ? .5 : i / (v - 1))); const rr = 58 + (r() - .5) * 16; return [100 + Math.cos(a) * rr * 1.05, 128 + Math.sin(a) * rr * .9 + (r() - .5) * 8]; });
+    cons = `${pts.slice(1).map((p, i) => `<line x1="${f1(pts[i][0])}" y1="${f1(pts[i][1])}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="#d9b864" stroke-width=".6" opacity=".7"/>`).join('')}${pts.map(([x, y], i) => `<path d="${twinkle(x, y, i === (v >> 1) ? 5 : 3.4)}" fill="#fff6d0"/>`).join('')}`;
+  }
+  if (!magicKey && v === 0) cons = `<circle cx="100" cy="92" r="24" fill="none" stroke="url(#${d.gg})" stroke-width="1.2"/>${lionF(100, 92, .2, { ink: '#e9d08a', m1: `url(#${d.h})`, m2: '#2a3170', face: '#0f1538', w: 4 })}`;
+  const sky = Array.from({ length: 26 }, () => `<circle cx="${f1(14 + r() * 172)}" cy="${f1(14 + r() * 272)}" r="${f1(.3 + r() * .7)}" fill="#fff" opacity="${f1(.2 + r() * .45)}"/>`).join('');
+  const pg = kind ? `<g class="pg"><circle cx="100" cy="242" r="22" fill="#141a46" stroke="${acc}" stroke-width="1.6"/>${picto(kind, 100, 243, .6, '#e9d08a', acc, '#141a46')}</g>` : '';
+  const halo = acc ? `<circle cx="100" cy="165" r="58" fill="none" stroke="${acc}" stroke-width="1" opacity=".55"/><circle cx="100" cy="165" r="64" fill="none" stroke="${acc}" stroke-width=".4" opacity=".4" stroke-dasharray="2 3"/>` : '';
+  const g = id('r');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs>${d.defs}<radialGradient id="${g}" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#232b6e"/><stop offset="1" stop-color="${bg}"/></radialGradient></defs>
+    <rect width="200" height="300" rx="16" fill="url(#${d.gg})"/><rect x="3.5" y="3.5" width="193" height="293" rx="13" fill="url(#${g})"/>
+    <g class="sc">${sky}<rect x="11" y="11" width="178" height="278" rx="10" fill="none" stroke="url(#${d.gg})" stroke-width=".8" opacity=".9"/>${halo}</g>
+    <g class="mo">${magicKey ? miniMotif(0, magicKey, '#e9d08a', true, d, 100, 140, .8) : cons + bigNum(t, 100, 200, t.length > 1 ? 88 : 104, `url(#${d.gg})`, '#0b1030', 1) + (u ? `<rect x="82" y="208" width="36" height="3" rx="1.5" fill="url(#${d.gg})"/>` : '')}</g>${pg}
+    <g class="lb">${kind ? '' : `<text x="100" y="${magicKey ? 238 : 252}" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="${magicKey ? 12 : 9}" letter-spacing="3" fill="#e9d08a">${wordOf(v, magicKey)}</text>`}</g>
+    <g class="cn">${magicKey ? [0, 180].map(rr => `<g transform="rotate(${rr} 100 150)"><path d="${star(30, 36, 8, 4, .32)}" fill="url(#${d.gg})"/></g>`).join('') : cornersN(t, `url(#${d.gg})`, '#0b1030', 28, 42, 22, u, acc)}</g></svg>`;
+}
+
+// F Art déco: Strahlenfächer hinter einem Zahl-Medaillon, Stufenecken, Champagner auf Mitternacht
+function faceF(v, k, magicKey = null) {
+  const bg = '#111427', d = defsFor('#151a33', '#e8d3a0', true), kind = ACT[v], acc = kind ? ACOL[kind] : '#e8d3a0';
+  const t = magicKey ? '' : String(v), u = v === 6 || v === 9, n = 15 + (k % 2) * 4;
+  const fan = Array.from({ length: n }, (_, i) => { const a = Math.PI * (1 + i / (n - 1)); return `<line x1="100" y1="232" x2="${f1(100 + Math.cos(a) * 170)}" y2="${f1(232 + Math.sin(a) * 170)}" stroke="url(#${d.gg})" stroke-width="${i % 2 ? .5 : 1.1}" opacity="${i % 2 ? .45 : .8}"/>`; }).join('');
+  const arcs = [52, 60, 66].map((r, i) => `<path d="M${100 - r} 232 A${r} ${r} 0 0 1 ${100 + r} 232" fill="none" stroke="url(#${d.gg})" stroke-width="${i === 1 ? 1.4 : .6}"/>`).join('');
+  const steps = [0, 1, 2, 3].map(q => `<g transform="${['', 'translate(200 0) scale(-1 1)', 'translate(0 300) scale(1 -1)', 'translate(200 300) scale(-1 -1)'][q]}"><path d="M14 44 V14 H44 M20 34 V20 H34 M26 28 V26 H28" fill="none" stroke="url(#${d.gg})" stroke-width="1.1"/></g>`).join('');
+  const pg = kind ? `<g class="pg"><path d="M100 54 L124 78 L100 102 L76 78Z" fill="#151a33" stroke="${acc}" stroke-width="1.6"/>${picto(kind, 100, 79, .55, '#e8d3a0', acc, '#151a33')}</g>` : '';
+  const top = kind ? '' : magicKey ? miniMotif(0, magicKey, '#e8d3a0', true, d, 100, 120, .62) : miniMotif(v, null, '#e8d3a0', true, d, 100, 84, .34);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs>${d.defs}</defs>
+    <rect width="200" height="300" rx="16" fill="url(#${d.gg})"/><rect x="4" y="4" width="192" height="292" rx="13" fill="${bg}"/>
+    <g class="sc"><clipPath id="${d.gg}c"><rect x="10" y="10" width="180" height="280" rx="9"/></clipPath><g clip-path="url(#${d.gg}c)">${fan}</g>${arcs}<rect x="10" y="10" width="180" height="280" rx="9" fill="none" stroke="url(#${d.gg})" stroke-width="1"/>${steps}</g>
+    <g class="mo">${top}${magicKey ? '' : `<circle cx="100" cy="176" r="46" fill="${bg}" stroke="${acc}" stroke-width="1.6"/><circle cx="100" cy="176" r="41" fill="none" stroke="url(#${d.gg})" stroke-width=".6"/>${bigNum(t, 100, t.length > 1 ? 198 : 203, t.length > 1 ? 56 : 72, `url(#${d.gg})`, bg, 1)}${u ? `<rect x="88" y="208" width="24" height="2.4" fill="url(#${d.gg})"/>` : ''}`}</g>${pg}
+    <g class="lb"><rect x="54" y="244" width="92" height="18" fill="${bg}"/><text x="100" y="257" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="${kind || magicKey ? 11 : 8.5}" letter-spacing="3" fill="${acc}">${wordOf(v, magicKey)}</text></g>
+    <g class="cn">${magicKey ? '' : cornersN(t, `url(#${d.gg})`, bg, 34, 52, 18, u, kind ? acc : '')}</g></svg>`;
+}
+
+// G Abendhimmel: weicher Verlauf je nach Wert (niedrig = goldener Morgen, hoch = tiefe Nacht), kleine Silhouette
+const SKYG = [['#fff1d2', '#ffc98f', '#f29a7a'], ['#ffd9b0', '#f0a07f', '#b0679a'], ['#e7a6a8', '#9a6fae', '#4a3f86'], ['#7c6bb4', '#3c3b84', '#1a1d4e']];
+function faceG(v, k, magicKey = null) {
+  const kind = ACT[v], acc = kind ? ACOL[kind] : null, t = magicKey ? '' : String(v), u = v === 6 || v === 9;
+  const sk = SKYG[magicKey ? 3 : Math.min(3, Math.floor(v / 3.25))], dark = magicKey || v >= 7, ink = dark ? '#fff6e0' : '#3a2350';
+  const d = defsFor('#2a2050', '#fff6e0', true), g = id('s'), r = rng(v * 17 + k * 5 + 11);
+  const stars = dark ? Array.from({ length: 18 }, () => `<circle cx="${f1(16 + r() * 168)}" cy="${f1(16 + r() * 140)}" r="${f1(.4 + r() * .8)}" fill="#fff" opacity="${f1(.35 + r() * .5)}"/>`).join('') : '';
+  const mx = kind ? 156 : 140 - k * 8, my = kind ? 52 : 70;
+  const sun = dark ? `<circle cx="${mx}" cy="${my}" r="11" fill="#fff6e0" opacity=".9"/><circle cx="${mx + 5}" cy="${my - 4}" r="10" fill="${sk[2]}"/>` : `<circle cx="100" cy="220" r="40" fill="#fff6e0" opacity=".55"/><circle cx="100" cy="220" r="26" fill="#fff6e0" opacity=".8"/>`;
+  const hills = `<path d="M8 236 Q50 214 92 230 T200 224 V292 H8Z" fill="#2a1f48" opacity=".55"/><path d="M8 252 Q60 236 110 250 T200 246 V292 H8Z" fill="#1d1638"/>`;
+  const acacia = (x, s) => `<g transform="translate(${x} 246) scale(${s})" fill="#1d1638"><path d="M-1 0 L1 0 L2 -20 L-2 -20Z"/><path d="M-22 -20 Q0 -32 22 -20 Q0 -24 -22 -20Z"/></g>`;
+  const pg = kind ? `<g class="pg"><circle cx="100" cy="88" r="27" fill="#fff8ee" stroke="${acc}" stroke-width="2"/>${picto(kind, 100, 90, .72, '#3a2350', acc, '#fff8ee')}</g>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs>${d.defs}<linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sk[2]}"/><stop offset=".6" stop-color="${sk[1]}"/><stop offset="1" stop-color="${sk[0]}"/></linearGradient></defs>
+    <rect width="200" height="300" rx="16" fill="url(#${d.gg})"/><rect x="4" y="4" width="192" height="292" rx="13" fill="url(#${g})"/>
+    <g class="sc">${stars}${sun}<rect x="11" y="11" width="178" height="278" rx="10" fill="none" stroke="#fff6e0" stroke-width=".7" opacity=".7"/></g>
+    <g class="gr">${hills}${acacia(40 + k * 6, .8)}${acacia(160 - k * 5, .6)}</g>
+    <g class="mo">${magicKey ? miniMotif(0, magicKey, '#fff6e0', true, d, 100, 136, .74) : bigNum(t, 100, 192, t.length > 1 ? 92 : 112, '#fff8ee', dark ? '#1d1638' : '#7a3f5a', 1.6) + (u ? `<rect x="80" y="200" width="40" height="3" rx="1.5" fill="#fff8ee"/>` : '')}</g>${pg}
+    <g class="lb"><text x="100" y="275" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="${kind || magicKey ? 11.5 : 9}" letter-spacing="3" fill="${acc || '#fff6e0'}">${wordOf(v, magicKey)}</text></g>
+    <g class="cn">${magicKey ? '' : cornersN(t, '#fff8ee', dark ? '#1d1638' : '#7a3f5a', 28, 44, 22, u, acc)}</g></svg>`;
+}
+
+// Neue Rückseiten R5 bis R7
+export function backNew(i, crestSvg) {
+  const gg = id('G'), crest = (s, cx = 100, cy = 150) => `<g transform="translate(${cx - 100 * s} ${cy - 100 * s}) scale(${s})">${crestSvg.replace(/<svg[^>]*>/, '').replace('</svg>', '')}</g>`;
+  const wrap = (bg, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs>${goldGrad(gg)}</defs><rect width="200" height="300" rx="16" fill="url(#${gg})"/><rect x="4" y="4" width="192" height="292" rx="13" fill="${bg}"/>${inner}</svg>`;
+  if (i === 0) return wrap('#10163c', `<rect x="12" y="12" width="176" height="276" rx="9" fill="none" stroke="url(#${gg})" stroke-width="1"/><rect x="17" y="17" width="166" height="266" rx="7" fill="none" stroke="#d9b864" stroke-width=".35"/>
+    <circle cx="100" cy="150" r="46" fill="none" stroke="url(#${gg})" stroke-width="1.2"/><circle cx="100" cy="150" r="52" fill="none" stroke="#d9b864" stroke-width=".4" stroke-dasharray="1 3"/>${crest(.36)}
+    <text x="100" y="236" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="13" letter-spacing="6" fill="url(#${gg})">LIONSTAR</text><path d="${star(100, 66, 6, 4, .3)}" fill="url(#${gg})"/>`);
+  if (i === 1) { const rays = Array.from({ length: 32 }, (_, j) => { const a = j * Math.PI / 16, L = j % 8 === 0 ? 74 : j % 4 === 0 ? 56 : j % 2 ? 40 : 46; return `<path d="M${f1(100 + Math.cos(a - .05) * 20)} ${f1(150 + Math.sin(a - .05) * 20)} L${f1(100 + Math.cos(a) * L)} ${f1(150 + Math.sin(a) * L)} L${f1(100 + Math.cos(a + .05) * 20)} ${f1(150 + Math.sin(a + .05) * 20)}Z" fill="${j % 8 === 0 ? `url(#${gg})` : '#d9b864'}" opacity="${j % 8 === 0 ? 1 : .55}"/>`; }).join('');
+    return wrap('#0e1a33', `<rect x="12" y="12" width="176" height="276" rx="9" fill="none" stroke="url(#${gg})" stroke-width="1"/>${[86, 92].map(r => `<circle cx="100" cy="150" r="${r}" fill="none" stroke="#d9b864" stroke-width=".4" opacity=".6"/>`).join('')}${rays}<circle cx="100" cy="150" r="20" fill="#0e1a33" stroke="url(#${gg})" stroke-width="1"/>${crest(.17)}`); }
+  const stripes = Array.from({ length: 40 }, (_, j) => `<line x1="${-100 + j * 10}" y1="0" x2="${j * 10 + 100}" y2="300" stroke="#c9a85a" stroke-width=".5" opacity=".45"/>`).join('');
+  return wrap('#f7efdc', `<clipPath id="${gg}k"><rect x="4" y="4" width="192" height="292" rx="13"/></clipPath><g clip-path="url(#${gg}k)">${stripes}</g><rect x="12" y="12" width="176" height="276" rx="9" fill="none" stroke="url(#${gg})" stroke-width="1.2"/><circle cx="100" cy="150" r="40" fill="#f7efdc" stroke="url(#${gg})" stroke-width="1.4"/>${crest(.34)}`);
+}
+export const STYLES3 = { D: (v, k, m) => faceD(v, k, m, false), DN: (v, k, m) => faceD(v, k, m, true), E: faceE, F: faceF, G: faceG };
