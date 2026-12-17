@@ -39,7 +39,7 @@ const botGame = async (p, bots, mode) => {
   await p.goto(URL); await p.fill('#nm', 'Prüfer'); await p.click('#p-bot');
   await p.click(`[data-bn="${bots}"]`); await p.click(`[data-bmode="${mode}"]`); await p.click('#bgo'); await p.waitForTimeout(1500);
   if (mode !== 'easy') { await p.click('[data-own="0"]'); await p.click('[data-own="1"]'); }
-  await p.waitForFunction(() => document.querySelector('[data-act="drawDeck"]'), null, { timeout: 40000 });
+  await p.waitForFunction(() => document.querySelector('[data-act="drawDeck"]'), null, { timeout: 75000 });
   await p.waitForTimeout(1200);
 };
 

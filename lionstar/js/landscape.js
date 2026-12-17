@@ -2,8 +2,8 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { lionStill } from './ambient.js?v=15';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=15';
+import { lionStill } from './ambient.js?v=16';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=16';
 
 const LAYERS = [
   // ext: die Ebene wird nach unten verlängert (gleiche Form, nur mehr Fuß), damit nie eine Lücke zur nächsten Ebene entsteht
@@ -25,7 +25,7 @@ export function initLandscape(canvas) {
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=15', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./landworker.js?v=16', import.meta.url), { type: 'module' });
     worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); window.lsLandKick?.(); };
     worker.onerror = () => { worker = null; pending.clear(); };
   } catch { worker = null; }
@@ -58,7 +58,7 @@ export function initLandscape(canvas) {
   // flüssig mit 60 Bildern/s (auch auf 120-Hz-Bildschirmen gleichmäßig); bei verstecktem Tab oder „Akku sparen“ steht die Schleife ganz
   const FRAME = 1000 / 60;
   let running = false, lastDraw = -1e9, dirty = true;
-  const still = () => reduced || document.documentElement.classList.contains('eco');
+  const still = () => document.documentElement.classList.contains('eco') || document.documentElement.classList.contains('calm');
   const loop = t => {
     if (document.hidden) { running = false; lastT = 0; return; }
     if (t - lastDraw >= FRAME - 2) {

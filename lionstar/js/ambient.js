@@ -965,7 +965,7 @@ export function initAmbient() {
   // zwei ruhige Spuren: Einhörner auf der Wiese, und Kleinigkeiten am Himmel bzw. im Gras – nie zu viel gleichzeitig
   const lane = (list, first, gap) => {
     let k = Math.random() * list.length | 0, busy = false;
-    const run = async () => { if (!document.hidden && !busy && !document.documentElement.classList.contains('eco')) { busy = true; try { await list[k++ % list.length](amb); } catch {} busy = false; } setTimeout(run, gap()); };
+    const run = async () => { if (!document.hidden && !busy && !document.documentElement.classList.contains('eco') && !document.documentElement.classList.contains('calm')) { busy = true; try { await list[k++ % list.length](amb); } catch {} busy = false; } setTimeout(run, gap()); };
     setTimeout(run, first);
   };
   // ruhig: lange Pausen, damit es nie überladen wirkt

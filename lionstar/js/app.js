@@ -1,8 +1,8 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=15';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=15';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=15';
-import { initLandscape } from './landscape.js?v=15';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=15';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=16';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=16';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=16';
+import { initLandscape } from './landscape.js?v=16';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=16';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -16,11 +16,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=15';
-import { MATCH_URL } from './config.js?v=15';
-import { legalHTML } from './legal.js?v=15';
-import { BUILD } from './net.js?v=15';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats } from './extras.js?v=15';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=16';
+import { MATCH_URL, OWNER } from './config.js?v=16';
+import { legalHTML } from './legal.js?v=16';
+import { BUILD } from './net.js?v=16';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats } from './extras.js?v=16';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -73,7 +73,7 @@ const seenIds = new Map(); let seenKey = null;
 let revealTimer = null;
 let modalKind = null;
 let viewN = 0;
-if (window.TS_BROKERS) window.__ls = () => ({ viewN, view, modalKind, uiMode, sel, wishVal, callConfirm }); // nur für lokale Tests
+if (window.TS_BROKERS) window.__ls = () => ({ viewN, view, modalKind, uiMode, sel, wishVal, callConfirm, shareResult, showReport, _setView: x => { view = x; } }); // nur für lokale Tests
 let prev = null;         // vorherige Sicht (für Animationen)
 let lastFx = null, lastEmote = null, emoOpen = false, prevAim = false;
 let uiMode = null;       // 'pranke' | 'constel' | 'twin' – lokale Auswahl-Modi
@@ -207,6 +207,12 @@ applyEco();
 navigator.getBattery?.().then(b => { const chk = () => { ecoAuto = !b.charging && b.level <= .2; applyEco(); }; chk(); b.addEventListener('levelchange', chk); b.addEventListener('chargingchange', chk); }).catch(() => {});
 const ecoBtn = () => `<button class="sec ecobtn ${isEco() ? 'on' : ''}" data-eco aria-pressed="${isEco()}">🔋 ${T('Akku sparen')}: ${isEco() ? T('an') : T('aus')}</button>`;
 const toggleEco = () => { localStorage.setItem('ls-eco', isEco() ? '0' : '1'); applyEco(); };
+// Weniger Bewegung (Barrierefreiheit): ohne eigene Wahl wie die Geräte-Einstellung „Bewegung reduzieren“
+const isCalm = () => { const c = localStorage.getItem('ls-calm'); return c === null ? matchMedia('(prefers-reduced-motion: reduce)').matches : c === '1'; };
+const applyCalm = () => document.documentElement.classList.toggle('calm', isCalm());
+applyCalm();
+const calmBtn = () => `<button class="sec calmbtn ${isCalm() ? 'on' : ''}" data-calm aria-pressed="${isCalm()}">🍃 ${T('Weniger Bewegung')}: ${isCalm() ? T('an') : T('aus')}</button>`;
+const toggleCalm = () => { localStorage.setItem('ls-calm', isCalm() ? '0' : '1'); applyCalm(); };
 const THEME_TXT = { auto: '🌓 Design: wie Gerät', light: '☀️ Design: hell', dark: '🌙 Design: dunkel' };
 const themeBtn = () => `<button class="sec themebtn" data-theme>${T(THEME_TXT[theme()])}</button>`;
 const cycleTheme = () => { localStorage.setItem('ls-theme', THEMES[(THEMES.indexOf(theme()) + 1) % 3]); applyTheme(); };
@@ -228,8 +234,8 @@ function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
   let inner;
   // Glanz, der einmal über eine frisch aufgedeckte Karte wandert
   if (isFace(c)) { const sk = `${c.id || 'x'}:${c.v}:${c.m || ''}:${c.k ?? ''}`; if (!seenFace.has(sk)) { seenFace.add(sk); if (seenFace.size > 400) seenFace.clear(); cls += ' shine'; } }
-  if (!isFace(c)) inner = `<div class="card back ${cls}" ${attrs}>${cardMarkup(null)}</div>`;
-  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}${c.m ? '' : `<b class="bn" aria-hidden="true">${vn(c.v)}</b>`}</div>`;
+  if (!isFace(c)) inner = `<div class="card back ${cls}" ${attrs} role="img" aria-label="${T('Verdeckte Karte')}">${cardMarkup(null)}</div>`;
+  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} role="img" aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}${c.m ? '' : `<b class="bn" aria-hidden="true">${vn(c.v)}</b>`}</div>`;
   return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
 }
 const lionSVG = (mood = 'happy', s = 1.6) => `<svg viewBox="0 0 200 200" aria-hidden="true">${lionHead(100, 104, s, mood)}</svg>`;
@@ -263,7 +269,8 @@ function home(prefillCode = '') {
     </div>
     <div class="hright">
       ${prefillCode ? `<div class="panel invite"><div class="muted">${T('Einladung in Raum {c}', { c: '<b>' + esc(prefillCode) + '</b>' })}</div><button id="joinpre" class="go">${T('Beitreten')}</button></div>` : ''}
-      ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>` : ''}
+      ${saved && saved.state && saved.hostKey ? (saved.local ? `<div class="panel cont"><div class="ctop"><b>🤖 ${T('Dein Spiel gegen Bots')}</b>${saved.info ? `<span class="muted">${T(saved.info.mode === 'easy' ? 'Runde {r} von {n}' : 'Nacht {r} von {n}', { r: saved.info.round, n: saved.info.rounds })}</span>` : ''}</div>${saved.info ? `<div class="ctot">${saved.info.totals.map(([n, t, me]) => `<span class="${me ? 'me' : ''}">${esc(me ? T('du') : n)} <b>${t}</b></span>`).join('')}</div>` : ''}<div class="row"><button id="resume" class="go">▶ ${T('Weiterspielen')}</button><button id="dropsave" class="sec small">${T('Neu anfangen')}</button></div></div>`
+        : `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>`) : ''}
       ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<button id="rejoin" class="sec small">↩ ${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button>` : ''}
       <div class="play">
         <button class="pbig bot" id="p-bot"><span class="pi">🤖</span><b>${T('Gegen Bots')}</b><small>${T('sofort, auch ohne Internet')}</small></button>
@@ -328,6 +335,7 @@ function home(prefillCode = '') {
   document.getElementById('prac').onclick = () => practice(openModal, closeModal, cardHTML, (r, n) => { if (r) toast(T('{r} von {n} auf Anhieb richtig! 🦁', { r, n })); });
   document.getElementById('tut').onclick = () => tutorial(openModal, closeModal, cardHTML, ok => { if (ok) toast(T('Super! Probier es jetzt gegen einen Bot. 🤖')); });
   document.getElementById('bdg').onclick = () => showBadges();
+  document.getElementById('dropsave')?.addEventListener('click', () => { localStorage.removeItem('ls-host'); reHome(); });
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: saved.anon ? anonProf() : getProf(), anon: saved.anon }));
   document.getElementById('rejoin')?.addEventListener('click', () => { if (last.anon) return startClient(last.code, last.anon, true); const n = getName(); if (n) startClient(last.code, n); });
   document.getElementById('rules').onclick = () => showRules();
@@ -364,17 +372,30 @@ function botDialog(name) {
   };
   draw();
 }
+// Zuletzt gespielt: Namen und Avatare der Mitspieler aus Freundesrunden (nicht Bots, nicht anonyme Online-Spiele), nur auf diesem Gerät
+let recentGid = null, inviteNames = [];
+const getRecent = () => { try { return JSON.parse(localStorage.getItem('ls-recent')) || []; } catch { return []; } };
+function noteRecent(v) {
+  if (!v.gid || v.gid === recentGid || net?.local || net?.anon || v.phase === 'lobby') return;
+  recentGid = v.gid;
+  let r = getRecent();
+  v.players.forEach((p, i) => { if (i === v.me || v.profs?.[i]?.bot) return; r = r.filter(x => x.n !== p.name); r.unshift({ n: p.name, av: v.profs?.[i]?.av ?? 0, t: Date.now() }); });
+  try { localStorage.setItem('ls-recent', JSON.stringify(r.slice(0, 8))); } catch {}
+}
 function friendsDialog(name, code = '') {
   let mode = getMode();
+  const recent = getRecent(), pick = new Set();
   const draw = () => {
     openModal(`<h2>👫 ${T('Mit Freunden')}</h2>
+      ${recent.length ? `<h3>${T('Zuletzt gespielt')}</h3><div class="recent">${recent.map((r, i) => `<button class="sec small ${pick.has(i) ? 'on' : ''}" data-rc="${i}" aria-pressed="${pick.has(i)}">${AVATARS[r.av] || '🦁'} ${esc(r.n)}</button>`).join('')}</div><div class="muted small">${T('Tippe Namen an: Der Raum zeigt dir dann, wen du einladen wolltest.')}</div>` : ''}
       <h3>${T('Neuen Raum erstellen')}</h3><div class="modes small">${modeCards(mode, 'data-fmode')}</div>
       <button id="create" class="go">${T('Raum erstellen · {m}', { m: md(mode).name })}</button>
       <h3>${T('Oder mit Code beitreten')}</h3>
       <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(code)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">${T('Beitreten')}</button></div>
       <button class="sec" data-m="close">${T('Zurück')}</button>`);
     $modal.querySelectorAll('[data-fmode]').forEach(b => b.onclick = () => { code = document.getElementById('code').value; mode = b.dataset.fmode; draw(); });
-    document.getElementById('create').onclick = () => { localStorage.setItem('ls-mode', mode); closeModal(); startHost({ name, prof: getProf(), opts: { mode, nights: savedNights(), timer: +(localStorage.getItem('ls-timer') || 0), house: houseOf(savedHouse()) } }); };
+    $modal.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => { code = document.getElementById('code').value; const i = +b.dataset.rc; pick.has(i) ? pick.delete(i) : pick.add(i); draw(); });
+    document.getElementById('create').onclick = () => { localStorage.setItem('ls-mode', mode); inviteNames = [...pick].map(i => recent[i].n); closeModal(); startHost({ name, prof: getProf(), opts: { mode, nights: savedNights(), timer: +(localStorage.getItem('ls-timer') || 0), house: houseOf(savedHouse()) } }); };
     document.getElementById('join').onclick = () => {
       const c = document.getElementById('code').value.trim().toUpperCase();
       if (!CODE_RE.test(c)) return toast(T('Ungültiger Code: 5 Zeichen, nur Buchstaben und Ziffern 2–9 (ohne I, L, O).'));
@@ -461,7 +482,7 @@ function trackEv(ev, n = 1) {
 const handlers = {
   onStatus: s => { status = s; renderStatus(); },
   onLobby: l => { if (!net) return; lobby = l; if (!l.started) renderLobby(); },
-  onView: v => { if (!net) return; view = v; viewN++; render(); },
+  onView: v => { if (!net) return; view = v; viewN++; noteRecent(v); render(); },
   onReveal: r => { if (r.cardId && r.v !== undefined) seenIds.set(r.cardId, r.v); revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
   onError: e => toast(T(e)),
   onFatal: e => { toast(T(e), 4000); localStorage.removeItem('ls-last'); home(); },
@@ -506,6 +527,7 @@ function startClient(code, name, anon = false) {
 }
 
 function leave() {
+  inviteNames = [];
   const go = () => { if (isHost) net?.close(); else { net?.close(); localStorage.removeItem('ls-last'); } home(); };
   if (isHost && net?.local && view && view.phase !== 'gameOver') return confirmModal(T('Spiel beenden?'), T('Die Partie gegen die Bots wird beendet.'), T('Beenden'), go);
   if (isHost && view && view.phase !== 'gameOver') return confirmModal(T('Raum schließen?'), T('Das Spiel endet für alle Mitspieler.'), T('Schließen'), go);
@@ -542,6 +564,7 @@ function renderLobby() {
     <h2>${T('Raum')}</h2>
     <div class="panel"><div class="code">${esc(code)}</div>
       <div class="muted" style="text-align:center">${T('Code an deine Freunde schicken – oder den Link teilen.')}</div>
+      ${inviteNames.length && isHost ? `<div class="invhint">💌 ${T('Schick den Link an: {n}', { n: inviteNames.map(esc).join(', ') })}</div>` : ''}
       <button id="share" class="sec">${T('Einladungslink teilen')}</button>
       ${net?.local ? '' : `<details class="qrbox"><summary>📱 ${T('QR-Code zum Einscannen')}</summary>${qrSVG(link)}</details>`}</div>
     <div class="panel"><div class="muted">${T('Spielart')}</div>
@@ -1537,7 +1560,9 @@ function showRound() {
       <details open><summary>${T(easy ? 'Alle Runden' : 'Alle Nächte')}</summary>${roundTable(v)}</details>
       ${seriesTable(v)}
       ${!v.isHost ? `<div class="muted">🔁 ${T('Revanche? Der Gastgeber kann sofort ein neues Spiel mit allen starten.')}</div>` : ''}
+      <button class="sec small" id="shres">📤 ${T('Ergebnis als Bild teilen')}</button>
       ${actions}</div>`, 'round');
+    document.getElementById('shres').onclick = shareResult;
   } else {
     const order = rr.rows.map((r, i) => i).sort((a, b) => rr.rows[a].sum - rr.rows[b].sum || rr.rows[a].score - rr.rows[b].score);
     const cards = rr.rows.map((r, i) => {
@@ -1569,6 +1594,33 @@ function showRound() {
   });
 }
 
+// Teilen-Bild nach dem Spiel: Podest als PNG (1080×1350), ohne Profilsprüche, nur Spielnamen und Punkte
+async function shareResult() {
+  const v = view, go = v?.gameResult; if (!go) return;
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#12163a'); bg.addColorStop(1, '#2a2160'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 140; i++) { g.globalAlpha = .2 + Math.random() * .6; g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(Math.random() * W, Math.random() * H * .7, Math.random() * 2.2, 0, 7); g.fill(); }
+  g.globalAlpha = 1; const gold = g.createLinearGradient(0, 0, W, 0); gold.addColorStop(0, '#b8862b'); gold.addColorStop(.5, '#f6d77a'); gold.addColorStop(1, '#b8862b');
+  g.strokeStyle = gold; g.lineWidth = 6; g.strokeRect(30, 30, W - 60, H - 60); g.lineWidth = 2; g.strokeRect(46, 46, W - 92, H - 92);
+  g.textAlign = 'center'; g.fillStyle = gold; g.font = '700 96px Fredoka, Nunito, sans-serif'; g.fillText('Lionstar', W / 2, 190);
+  g.fillStyle = '#e9d9a8'; g.font = '700 34px Nunito, sans-serif'; g.fillText(T(v.mode === 'easy' ? 'nach {r} Runden' : 'nach {r} Nächten', { r: v.rounds }), W / 2, 250);
+  const easy = v.mode === 'easy', rk = go.ranking.slice(0, 5);
+  const podium = [[1, W / 2, 560, 1.25], [2, W / 2 - 300, 640, 1], [3, W / 2 + 300, 690, .9]];
+  podium.forEach(([place, x, y, s]) => { const r = rk[place - 1]; if (!r) return;
+    g.font = `${Math.round(150 * s)}px sans-serif`; g.fillText(avOf(v.profs?.[r.i]), x, y - 60);
+    g.fillStyle = '#fff'; g.font = `800 ${Math.round(46 * s)}px Nunito, sans-serif`; g.fillText(r.name.slice(0, 14), x, y + 10);
+    g.fillStyle = gold; g.font = `700 ${Math.round(38 * s)}px Nunito, sans-serif`; g.fillText(easy ? `${r.stars} 🌠` : `${r.total} ${T('Punkte')}`, x, y + 60);
+    g.fillRect(x - 120 * s, y + 90, 240 * s, 900 - (y + 90)); g.fillStyle = '#12163a'; g.font = `800 ${Math.round(60 * s)}px Fredoka, sans-serif`; g.fillText(['🥇', '🥈', '🥉'][place - 1], x, y + 160); g.fillStyle = gold; });
+  rk.slice(3).forEach((r, k) => { g.fillStyle = '#e9d9a8'; g.font = '700 38px Nunito, sans-serif'; g.fillText(`${k + 4}. ${r.name.slice(0, 14)} · ${easy ? r.stars + ' 🌠' : r.total}`, W / 2, 1010 + k * 56); });
+  g.fillStyle = '#e9d9a8'; g.font = '700 30px Nunito, sans-serif'; g.fillText(T('Tief spielen. Laut brüllen.'), W / 2, H - 110);
+  g.font = '600 26px Nunito, sans-serif'; g.fillText(new Date().toLocaleDateString(getLang()), W / 2, H - 70);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')); const file = new File([blob], 'lionstar.png', { type: 'image/png' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: 'Lionstar', text: T('Unser Lionstar-Ergebnis 🦁') });
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  const url = c.toDataURL('image/png');
+  openModal(`<h2>📤 ${T('Ergebnis-Bild')}</h2><img src="${url}" alt="${T('Ergebnis-Bild')}" style="width:100%;border-radius:14px"><p class="muted">${T('Lange auf das Bild drücken oder rechts klicken, um es zu speichern.')}</p><a class="btn" href="${url}" download="lionstar.png">${T('Bild speichern')}</a><button class="sec" data-m="close">${T('Zurück')}</button>`);
+}
 // Spannung bei der Wertung: von der höchsten zur kleinsten Summe deckt jede Karte einzeln auf, die Summe zählt hoch
 function suspense() {
   if (reduced.matches) return;
@@ -1598,18 +1650,42 @@ function showScores() {
 function showSettings(after) {
   openModal(`<h2>⚙️ ${T('Einstellungen')}</h2>
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
-    <div class="setgrid">${themeBtn()}${cardBtn()}${bigBtn()}${ecoBtn()}</div>
+    <div class="setgrid">${themeBtn()}${cardBtn()}${bigBtn()}${ecoBtn()}${calmBtn()}</div>
     ${audioBtns()}
-    <button class="sec small" data-info>ℹ️ ${T('Info, Datenschutz und Impressum')}</button>
+    <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
     <button data-m="close">${T('Fertig')}</button>`, 'settings');
+  $modal.querySelectorAll('[data-report]').forEach(b => b.onclick = showReport);
   const again = () => { after?.(); showSettings(after); };
   $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); again(); });
   $modal.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); again(); });
   $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); again(); });
+  $modal.querySelectorAll('[data-calm]').forEach(b => b.onclick = () => { toggleCalm(); again(); });
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); again(); });
   $modal.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); again(); });
   $modal.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
   bindAudio($modal, again);
+}
+// Fehler melden: Spielstand und Gerät ohne Namen oder persönliche Daten, zum Kopieren oder per E-Mail
+const errLog = [];
+addEventListener('error', e => { errLog.push(String(e.message).slice(0, 160)); if (errLog.length > 5) errLog.shift(); });
+addEventListener('unhandledrejection', e => { errLog.push(String(e.reason?.message || e.reason).slice(0, 160)); if (errLog.length > 5) errLog.shift(); });
+function reportText(what) {
+  const v = view, ua = navigator.userAgent.replace(/\(([^)]*)\)/, (m, x) => '(' + x.split(';').slice(0, 2).join(';') + ')');
+  return [`Lionstar Fehlerbericht`, `Was ist passiert: ${what || '-'}`, `Version: ${BUILD}`, `Gerät: ${ua}`, `Bildschirm: ${innerWidth}×${innerHeight} @${devicePixelRatio}`,
+    `Sprache: ${getLang()} · Design: ${localStorage.getItem('ls-theme') || 'auto'} · Karten: ${localStorage.getItem('ls-cards') || 'auto'}`,
+    v ? `Spiel: ${v.mode}, Nacht ${v.round}/${v.rounds}, Phase ${v.phase}, ${v.players.length} Plätze, ${net?.local ? 'gegen Bots' : isHost ? 'Gastgeber' : 'Gast'}` : 'Spiel: keins',
+    v ? `Letzte Züge: ${v.log.slice(-3).map(l => Array.isArray(l) ? l[0] : l).join(' | ')}` : '', errLog.length ? `Fehler: ${errLog.join(' | ')}` : ''].filter(Boolean).join('\n');
+}
+function showReport() {
+  openModal(`<h2>🐞 ${T('Fehler melden')}</h2><p class="muted">${T('Beschreib kurz, was passiert ist. Version, Gerät und Spielstand hängen wir ohne Namen an.')}</p>
+    <textarea id="rq" rows="4" maxlength="600" placeholder="${T('Zum Beispiel: Nach dem Brüllen blieb das Spiel hängen.')}"></textarea>
+    <details><summary class="muted">${T('Was wird mitgeschickt?')}</summary><pre id="rp" class="rpre"></pre></details>
+    <div class="row"><button class="sec" id="rcopy">📋 ${T('Kopieren')}</button>${OWNER?.email ? `<button id="rmail">✉️ ${T('Per E-Mail')}</button>` : ''}</div>
+    <button class="sec" data-m="close">${T('Zurück')}</button>`, 'report');
+  const q = document.getElementById('rq'), pre = document.getElementById('rp');
+  const upd = () => { pre.textContent = reportText(q.value.trim()); }; q.oninput = upd; upd();
+  document.getElementById('rcopy').onclick = async () => { try { await navigator.clipboard.writeText(reportText(q.value.trim())); toast(T('Kopiert. Schick es uns gern per Nachricht.')); } catch { pre.parentElement.open = true; toast(T('Bitte den Text markieren und kopieren.')); } };
+  document.getElementById('rmail')?.addEventListener('click', () => { location.href = `mailto:${OWNER.email}?subject=${encodeURIComponent('Lionstar Fehler')}&body=${encodeURIComponent(reportText(q.value.trim()))}`; });
 }
 function showInfo(tab = 'about') {
   openModal(`<h2>ℹ️ Lionstar</h2>${legalHTML(getLang(), tab)}<button data-m="close">${T('Schließen')}</button>`, 'info');
@@ -1622,15 +1698,18 @@ function showMenu() {
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
     ${bigBtn()}
     ${ecoBtn()}
+    ${calmBtn()}
     ${themeBtn()}
     ${cardBtn()}
     ${audioBtns()}
-    <button class="sec small" data-info>ℹ️ ${T('Info, Datenschutz und Impressum')}</button>
+    <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
     <button class="${net?.local ? 'sec' : 'danger'}" id="m-lv">${T(net?.local ? 'Spiel beenden' : isHost ? 'Raum schließen' : 'Spiel verlassen')}</button><button data-m="close">${T('Zurück')}</button>`);
   $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); closeModal(); render(); });
   $modal.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
+  $modal.querySelectorAll('[data-report]').forEach(b => b.onclick = showReport);
   $modal.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); closeModal(); render(); });
   $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); closeModal(); render(); });
+  $modal.querySelectorAll('[data-calm]').forEach(b => b.onclick = () => { toggleCalm(); closeModal(); render(); });
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); closeModal(); render(); });
   $modal.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); closeModal(); render(); });
   bindAudio($modal, () => { closeModal(); showMenu(); });
