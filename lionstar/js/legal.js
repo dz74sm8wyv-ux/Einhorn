@@ -52,6 +52,7 @@ const L = {
 const LIBS = [
   ['MQTT.js', 'MIT', 'https://github.com/mqttjs/MQTT.js'],
   ['QR Code Generator (Kazuhiko Arase)', 'MIT', 'https://github.com/kazuhikoarase/qrcode-generator'],
+  ['Lion roar „Lion loud.mp3“ (Bidone, Freesound)', 'CC0', 'https://freesound.org/people/Bidone/sounds/69570/'],
 ];
 
 export function legalHTML(lang, tab = 'imp') {

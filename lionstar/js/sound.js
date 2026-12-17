@@ -1,6 +1,7 @@
 // Klangprofil von Lionstar: alle Klänge werden einmal beim Start in Puffer gerechnet (OfflineAudioContext)
 // und dann nur noch abgespielt – das kostet beim Spielen fast nichts und klingt immer gleich gut.
-// Kein Download nötig, alles selbst erzeugt. Die Rezepte stehen in soundkit.js.
+// Alles selbst erzeugt (Rezepte in soundkit.js) – bis auf das Brüllen: das ist ein echter Löwe
+// (sounds/roar.mp3, Freesound 69570 von Bidone, CC0, von Florestan ausgesucht). Lädt die Datei nicht, bleibt das erzeugte Brüllen.
 
 import { PICKS } from './soundkit.js?v=12';
 
@@ -29,6 +30,11 @@ async function build() {
     if (peak > .95) for (const d of ch) for (let i = 0; i < d.length; i++) d[i] *= .95 / peak; // nie übersteuern
     B[k] = buf;
   }
+  try { // echtes Löwengebrüll statt Synthesizer
+    const r = await fetch('sounds/roar.mp3'); if (!r.ok) throw 0;
+    const data = await r.arrayBuffer(), c = new OAC(2, SR, SR);
+    B.roar = await new Promise((ok, no) => { const p = c.decodeAudioData(data, ok, no); if (p && p.then) p.then(ok, no); });
+  } catch (e) { /* Synth-Brüllen bleibt */ }
   return B;
 }
 
