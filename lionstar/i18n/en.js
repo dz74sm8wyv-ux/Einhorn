@@ -1,5 +1,9 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  'Die Savanne lebt: 30 neue Szenen im Hintergrund, von Erdmännchen und Flamingos bis zum Elefanten, der duscht.': 'The savanna comes alive: 30 new background scenes, from meerkats and flamingos to an elephant taking a shower.',
+  'Neuer Himmel: Polarlicht, Wetterleuchten in der Ferne, Wolken-Tiere und ein Sternbild, das golden aufwacht.': 'A new sky: northern lights, distant sheet lightning, cloud animals and a constellation that wakes up in gold.',
+  'Im Spiel wächst der Mond Nacht für Nacht. In der letzten Nacht ist Vollmond.': 'In a game the moon grows night by night. On the last night it is full.',
+  'Die Tiere fiebern mit: Sie jubeln bei Löwenpaar und Rudel, und am Ende gibt es ein Gruppenbild auf dem Felsen.': 'The animals cheer along: they celebrate pairs and prides, and at the end there is a group photo on the rock.',
   'Tag und Nacht': 'Day and night',
   'Immer Tag': 'Always day',
   'Immer Abend': 'Always evening',

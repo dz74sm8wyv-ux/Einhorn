@@ -905,7 +905,7 @@ async function fishing(amb) {
   const rod = el(u.el, 'rod', '<svg viewBox="0 0 60 60"><path d="M50 40 L8 6" stroke="#8a6a4a" stroke-width="2.4" stroke-linecap="round"/><path class="line" d="M8 6 L6 56" stroke="#fff" stroke-width=".8"/></svg>');
   await wait(5000);
   rod.classList.add('bite'); await wait(900);
-  const r0 = u.el.getBoundingClientRect(); const st = el(amb, 'caught', '⭐', `left:${r0.left - 10}px;top:${r0.top + r0.height * .7}px`);
+  const r0 = u.el.getBoundingClientRect(); const st = el(amb, 'caught' + (isNight() ? ' up' : ''), '⭐', `left:${r0.left - 10}px;top:${r0.top + r0.height * .7}px`);
   await wait(1600); st.remove(); rod.remove(); gait(u, 'stand'); await wait(300); await wink(u);
   leave(u).then(() => dropActor(u));
   await new Promise(res => { pond.step = () => { if (offLeft(pond)) { pond.step = null; res(); } }; }); dropActor(pond);
@@ -963,10 +963,339 @@ export function roarAll() {
   const amb = document.getElementById('amb'); if (!amb) return;
   for (const w of amb.querySelectorAll('.walker')) { w.classList.add('roaring'); setTimeout(() => w.classList.remove('roaring'), 1900); }
   const m = el(amb, 'roarwave'); setTimeout(() => m.remove(), 2200);
+  setTimeout(dove, 900);
 }
 
-const GROUND = { hopper, grazer, kiss, sofa, drink, lions, rocket, lionCuddle, pride, cubPlay, roarStar, starRun, nap, tag, carry, picnic, fishing, choir, hammock };
-const AIR = { plane, balloon, bunny, shooting, leo, lionCloud, rainbowSlide, rain, season, fullMoon, lionBalloon, lanterns, starTrain, waterfall, fireworks: () => fireworks() };
+
+// ====================== Stufe 4: 30 neue Hintergrund-Szenen ======================
+// Regeln: nur transform/opacity animieren, keine Filter, ruhig und immer hinter den Karten
+const MAND = ['gold', 'white', 'rose', 'dusk']; // Löwen mit Mähne
+const anyMane = () => MAND[Math.random() * MAND.length | 0];
+const calmNow = () => { const h = document.documentElement.classList; return reduced.matches || h.contains('calm') || h.contains('eco'); };
+// Requisite, die selbst läuft (v in Bodenpixeln pro Sekunde, negativ = nach links)
+const walkOff = (a, v) => new Promise(res => { a.step = dt => { a.gx += v * dt; if (v < 0 ? offLeft(a) : offRight(a)) { a.step = null; res(); } }; });
+const walkTo = (a, v, gx) => new Promise(res => { a.step = dt => { a.gx += v * dt; if (v < 0 ? a.gx <= gx : a.gx >= gx) { a.step = null; res(); } }; });
+const scrollOff = a => new Promise(res => { a.step = () => { if (offLeft(a)) { a.step = null; res(); } }; });
+// Kind-Element im Löwen (wandert mit), Position in Prozent der Figur
+const onLion = (a, cls, html, x, y) => { const e = document.createElement('div'); e.className = 'onl ' + cls; e.innerHTML = html;
+  e.style.cssText = `left:${(a.faceLeft ? 100 - x : x)}%;top:${y}%`; a.el.appendChild(e); return e; };
+
+const MEERKAT = `<svg viewBox="0 0 24 46"><ellipse cx="12" cy="31" rx="7" ry="13" fill="#d9b48a"/><ellipse cx="12" cy="33" rx="4" ry="9" fill="#f3e1c6"/><path d="M5 44 q7 3 14 0" stroke="#b8926a" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <g class="mh"><ellipse cx="12" cy="13" rx="6" ry="6.5" fill="#d9b48a"/><path d="M15 10.5 q6 2 6.5 4.5 q-3 1.2 -6.5 0Z" fill="#d9b48a"/><circle cx="21.4" cy="15" r="1.2" fill="#3a2a1c"/><ellipse cx="14.6" cy="12" rx="2" ry="2.2" fill="#5a4030"/><circle cx="15" cy="11.5" r=".7" fill="#fff"/><circle cx="8" cy="8.5" r="2" fill="#c49a70"/></g>
+  <g class="pw"><path d="M9 22 q-2 3 0 5 M15 22 q2 3 0 5" stroke="#c49a70" stroke-width="2.6" stroke-linecap="round" fill="none"/></g></svg>`;
+const ZEBRA = `<svg viewBox="0 0 104 80"><g class="zl a"><rect x="22" y="44" width="5" height="32" rx="2" fill="#f4f1ea"/><rect x="66" y="44" width="5" height="32" rx="2" fill="#f4f1ea"/></g><g class="zl b"><rect x="30" y="44" width="5" height="32" rx="2" fill="#e2ddd2"/><rect x="74" y="44" width="5" height="32" rx="2" fill="#e2ddd2"/></g>
+  <path d="M18 34 q-8 6 -6 16" stroke="#2c2a36" stroke-width="2" fill="none"/><ellipse cx="50" cy="38" rx="32" ry="14" fill="#f7f4ee"/><path d="M30 26 q-3 12 0 24 M40 24 q-3 14 0 28 M50 24 q-3 14 0 28 M60 24 q-3 14 0 28 M70 26 q-3 12 0 22" stroke="#2c2a36" stroke-width="3.4" fill="none"/>
+  <path d="M72 34 L86 10 L95 13 L84 40Z" fill="#f7f4ee"/><path d="M76 30 L82 22 M80 34 L86 25" stroke="#2c2a36" stroke-width="2.4"/><path d="M73 30 L86 7" stroke="#2c2a36" stroke-width="3" stroke-linecap="round"/><ellipse cx="94" cy="15" rx="8" ry="5" fill="#f7f4ee"/><ellipse cx="100" cy="16" rx="3" ry="3.4" fill="#4a4652"/><circle cx="91" cy="12.5" r="1.3" fill="#2c2a36"/></svg>`;
+const FLAMINGO = `<svg viewBox="0 0 34 64"><g class="la"><path d="M17 34 V62" stroke="#e8748e" stroke-width="1.8"/></g><g class="lb"><path d="M14 34 V62" stroke="#e8748e" stroke-width="1.8"/></g><ellipse cx="15" cy="30" rx="10" ry="6" fill="#ff9fb4"/><path d="M6 29 q4 -3 10 -1" stroke="#ffc2cf" stroke-width="2" fill="none"/>
+  <path d="M22 28 C30 20 20 14 24 6" stroke="#ff9fb4" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="25" cy="6" r="3.2" fill="#ff9fb4"/><path d="M27.5 5 l5 3 -4.5 1.2Z" fill="#3a2a2e"/><circle cx="25.6" cy="5" r=".7" fill="#3a2a2e"/></svg>`;
+const ELEPHANT = `<svg viewBox="0 0 110 84" overflow="visible"><rect x="22" y="50" width="12" height="30" rx="5" fill="#a9a3bd"/><rect x="58" y="50" width="12" height="30" rx="5" fill="#a9a3bd"/><path d="M12 40 q-6 6 -4 14" stroke="#a9a3bd" stroke-width="2.4" fill="none"/><ellipse cx="46" cy="44" rx="34" ry="24" fill="#bdb7d1"/>
+  <rect x="30" y="52" width="12" height="28" rx="5" fill="#bdb7d1"/><rect x="66" y="52" width="12" height="28" rx="5" fill="#bdb7d1"/><g class="tr"><path d="M90 40 C102 48 100 62 94 72" stroke="#bdb7d1" stroke-width="7" fill="none" stroke-linecap="round"/></g>
+  <circle cx="80" cy="34" r="16" fill="#bdb7d1"/><ellipse cx="72" cy="35" rx="10" ry="13" fill="#d3c3da"/><circle cx="87" cy="30" r="1.9" fill="#3a3448"/><path d="M84 46 q4 2 7 0" stroke="#efe6d6" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+const RHINO = `<svg viewBox="0 0 120 80"><rect x="24" y="48" width="13" height="28" rx="5" fill="#9b95ad"/><rect x="74" y="48" width="13" height="28" rx="5" fill="#9b95ad"/><path d="M16 40 q-6 4 -4 12" stroke="#9b95ad" stroke-width="2" fill="none"/><ellipse cx="56" cy="44" rx="40" ry="22" fill="#b3adc6"/>
+  <rect x="32" y="50" width="13" height="26" rx="5" fill="#b3adc6"/><rect x="82" y="50" width="13" height="26" rx="5" fill="#b3adc6"/><path d="M88 30 Q114 33 117 50 Q104 61 88 56Z" fill="#b3adc6"/><path d="M107 40 L113 21 L116 42Z" fill="#efe6d6"/><path d="M99 37 L102 29 L105 37Z" fill="#efe6d6"/>
+  <circle cx="99" cy="42" r="1.7" fill="#3a3448"/><path d="M90 31 l2 -8 4 7Z" fill="#9b95ad"/></svg>`;
+const ROCK = `<svg viewBox="0 0 160 60"><path d="M4 60 C8 30 30 12 66 10 C104 8 140 22 156 60Z" fill="#b6a5c9"/><path d="M20 60 C26 36 46 22 74 20 C100 19 124 30 136 60Z" fill="#c8b9d8"/><path d="M40 26 C60 16 92 14 116 24" stroke="#ddd2e8" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+const FIRE = `<svg viewBox="0 0 60 50"><g class="flm"><path d="M30 6 C40 18 44 26 38 38 C34 44 26 44 22 38 C16 28 22 20 30 6Z" fill="#ffb347"/><path d="M30 18 C36 26 36 32 33 38 C31 41 28 41 26 38 C24 32 26 26 30 18Z" fill="#ffe27a"/></g>
+  <path d="M10 46 L50 38 M10 38 L50 46" stroke="#8a5c3e" stroke-width="6" stroke-linecap="round"/></svg>`;
+const KITE = `<svg viewBox="0 0 130 170" overflow="visible"><path d="M128 168 Q70 120 24 40" stroke="#fff" stroke-width="1" fill="none" opacity=".8"/>
+  <g class="kt"><path d="M24 8 L40 34 L24 60 L8 34Z" fill="#26306e"/><path d="M24 8 L40 34 L24 34Z" fill="#e9bd55"/><path d="M24 34 L8 34 L24 60Z" fill="#e9bd55"/><path d="M24 26 l2 5 5 .5-3.8 3.4 1.2 5-4.4-2.7-4.4 2.7 1.2-5-3.8-3.4 5-.5Z" fill="#fff6d8"/>
+  <path d="M24 60 q-6 10 0 18 q6 8 0 18" stroke="#e9bd55" stroke-width="1.2" fill="none"/><path d="M20 70 l8 -3 M20 84 l8 -3" stroke="#ff9ab0" stroke-width="3" stroke-linecap="round"/></g></svg>`;
+const BALL = `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#fff6e8"/><path d="M1 10 H19" stroke="#ff7a8a" stroke-width="4"/><path d="M10 1 V19" stroke="#7cc8ff" stroke-width="3"/></svg>`;
+const giraffe = (x, s) => `<g transform="translate(${x} 0) scale(${s})" class="gf"><path d="M10 60 V40 M22 60 V40 M14 60 V42 M26 60 V42" stroke="currentColor" stroke-width="2.6"/><ellipse cx="18" cy="38" rx="13" ry="6"/><g class="gn"><path d="M26 36 L34 6 L39 7 L32 38Z"/><ellipse cx="38" cy="6" rx="6" ry="3.4"/><path d="M34 2 v-4 M37 2 v-4" stroke="currentColor" stroke-width="1.6"/></g></g>`;
+
+// 1 Schmetterlingsjagd: Junges springt nach einem Schmetterling, verfehlt ihn und plumpst aufs Hinterteil
+async function butterfly(amb) {
+  const top = rndTop() + 1.5, sz = 36, w = sz * ASPECT;
+  const c = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, kind: 'cub' });
+  const bf = document.createElement('div'); bf.className = 'hanchor'; bf.style.top = `calc(${top}vh - ${sz * .3}px)`; bf.innerHTML = '<i class="bfl">🦋</i>'; amb.appendChild(bf);
+  const b = addActor({ el: bf, w: 0, ax: 0, gx: c.gx - w * 1.4 }); b.step = (dt, t) => { b.gx -= 30 * dt; b.dy = Math.sin(t / 380) * 14; };
+  await goTo(c, 'walk', B().toGround(innerWidth * R(.5, .7))); gait(c, 'stand'); await wait(700);
+  for (let i = 0; i < 2; i++) { await hop(c, sz * .7, 520); await wait(500); }
+  b.step = (dt, t) => { b.gx -= 60 * dt; b.up = (b.up || 0) + 40 * dt; b.dy = Math.sin(t / 300) * 10 - b.up; if (offLeft(b) || b.up > vh(35)) { b.step = null; dropActor(b); } };
+  await hop(c, sz * .9, 600); c.el.classList.add('plop'); gait(c, 'lie'); await wait(1800);
+  c.el.classList.remove('plop'); gait(c, 'stand'); await wait(400); await wink(c);
+  await goOff(c, 'walk'); dropActor(c);
+}
+
+// 2 Mittagsschlaf auf dem Felsen: Schwanz zuckt, er gähnt und schläft weiter
+async function rockNap(amb) {
+  const sz = 58, w = sz * ASPECT, top = rndTop(), groundY = vh(top) + sz * .985;
+  const gx = B().toGround(innerWidth + w);
+  const rock = prop(amb, ROCK, 'rock', w * 1.5, w * .56, groundY + 6, gx, 0);
+  const lion = el(rock.el, 'rocklion sleep', rigSVG(true, 'lie', anyMane()), `--sz:${sz}px`);
+  const zz = setInterval(() => { const r = lion.getBoundingClientRect(); if (r.right > 0 && r.left < innerWidth) { const z = el(amb, 'zfree', 'z', `left:${r.left + r.width * .2}px;top:${r.top + r.height * .2}px`); setTimeout(() => z.remove(), 2600); } }, 1500);
+  setTimeout(() => { lion.classList.remove('sleep'); lion.classList.add('roaring', 'yawn'); setTimeout(() => { lion.classList.remove('roaring', 'yawn'); lion.classList.add('sleep'); }, 1700); }, 9000);
+  await scrollOff(rock); clearInterval(zz); dropActor(rock);
+}
+
+// 3 Wasserloch-Spiegel: zwei Löwinnen trinken, ihr Spiegelbild wackelt im Wasser
+async function waterhole(amb) {
+  const sz = 56, w = sz * ASPECT, top = 58 + Math.random() * 2, groundY = vh(top) + sz * .985;
+  const PW = w * 2, PH = PW * .22, gx = B().toGround(innerWidth + PW / 2 + 10);
+  const pond = prop(amb, POND, 'pond', PW, PH, groundY + PH * .8, gx, 0);
+  await wait(3500);
+  const L = [0, 1].map(i => unicorn(amb, { topVh: top, sz: sz * (i ? .94 : 1), faceLeft: true, gait: 'walk', sx: innerWidth + w * (.8 + i * 1.1), kind: 'lioness' }));
+  L.forEach(a => { a.el.style.zIndex = 1; });
+  await Promise.all(L.map((a, i) => go(a, 'walk', () => a.gx <= pond.gx - PW * .32 + i * PW * .42 + w * .4)));
+  const refl = L.map((a, i) => { const r = el(amb, 'refl', `<div>${rigSVG(true, 'drink', 'lioness')}</div>`, `--sz:${a.sz}px;top:${groundY - 2}px;height:${PH * .7}px`);
+    return addActor({ el: r, w: a.w, ax: a.w / 2, gx: a.gx, step() { this.gx = a.gx; } }); });
+  L.forEach(a => { gait(a, 'stand'); a.v = 0; }); await wait(500); L.forEach(a => gait(a, 'drink')); pond.el.classList.add('sip');
+  await wait(7000); pond.el.classList.remove('sip'); refl.forEach(dropActor);
+  L.forEach(a => gait(a, 'stand')); await wait(500); await wink(L[1]);
+  await Promise.all(L.map(a => goOff(a, 'walk').then(() => dropActor(a))));
+  await scrollOff(pond); dropActor(pond);
+}
+
+// 4 Erdmännchen-Wache: drei Erdmännchen drehen gleichzeitig die Köpfe
+async function meerkats(amb) {
+  const top = rndTop(), H = 46, groundY = vh(top) + 60;
+  const gx = B().toGround(innerWidth + 60);
+  const m = prop(amb, `<div class="mks">${MEERKAT}${MEERKAT}${MEERKAT}</div>`, 'mk', 84, H, groundY, gx, 1);
+  m.el.classList.add('up');
+  const turns = setInterval(() => m.el.classList.toggle('lookl'), 2400);
+  await scrollOff(m); clearInterval(turns); dropActor(m);
+}
+
+// 5 Giraffen-Parade: Schattenrisse ziehen über den Horizont
+async function giraffes(amb) {
+  const g = el(amb, 'giraffes', `<svg viewBox="0 0 150 64">${giraffe(0, 1)}${giraffe(52, .86)}${giraffe(98, .7)}</svg>`);
+  const ltr = Math.random() < .5, y0 = vh(R(43, 46)) - 52, D = 70000, t0 = performance.now();
+  g.classList.toggle('rtl', !ltr);
+  await new Promise(res => { const a = addActor({ el: g, step() { const k = (performance.now() - t0) / D; if (k >= 1) { a.step = null; dropActor(a); res(); return; }
+    const x = ltr ? -160 + (innerWidth + 320) * k : innerWidth + 160 - (innerWidth + 320) * k; g.style.transform = `translate3d(${x}px,${y0}px,0)`; } }); });
+}
+
+// 6 Zebra-Verwirrung: ein Zebra mit acht Beinen? Es sind zwei – sie trennen sich, ein Löwe staunt
+async function zebras(amb) {
+  const top = rndTop(), W = 92, H = 70, groundY = vh(top) + 62;
+  const z1 = prop(amb, `<div class="iw">${ZEBRA}</div>`, 'zebra walking flipz', W, H, groundY, B().toGround(innerWidth + W), 1);
+  const z2 = prop(amb, `<div class="iw">${ZEBRA}</div>`, 'zebra walking flipz', W, H, groundY + 1, B().toGround(innerWidth + W + 9), 0);
+  const p1 = walkTo(z1, -34, B().toGround(innerWidth * .55)), p2 = walkTo(z2, -34, B().toGround(innerWidth * .55) + 9);
+  await Promise.all([p1, p2]);
+  z1.el.classList.remove('walking'); z2.el.classList.remove('walking'); await wait(900);
+  addFx(amb, 'zzz q', '❓', `${groundY - H - 10}px`, z1.gx, 2600);
+  await wait(1200);
+  z1.el.classList.add('walking'); z2.el.classList.add('walking'); z2.el.classList.remove('flipz');
+  await Promise.all([walkOff(z1, -40).then(() => dropActor(z1)), walkOff(z2, 30).then(() => dropActor(z2))]);
+}
+
+// 7 Flamingo-Ballett: drei Flamingos wechseln gleichzeitig das Standbein
+async function flamingos(amb) {
+  const top = 58 + Math.random() * 2, groundY = vh(top) + 60, PW = 190, PH = 42;
+  const gx = B().toGround(innerWidth + PW);
+  const pond = prop(amb, POND, 'pond', PW, PH, groundY + 14, gx, 0);
+  const f = prop(amb, `<div class="fls">${FLAMINGO}${FLAMINGO}${FLAMINGO}</div>`, 'fl', 120, 64, groundY, gx, 1);
+  const sw = setInterval(() => f.el.classList.toggle('sw'), 3000);
+  await scrollOff(pond); clearInterval(sw); dropActor(f); dropActor(pond);
+}
+
+// 8 Elefant duscht: Rüssel hoch, Wasser spritzt, kleiner Regenbogen
+async function elephant(amb) {
+  const top = rndTop(), W = 100, H = 76, groundY = vh(top) + 64;
+  const e = prop(amb, '<div class="iw">' + ELEPHANT + '<div class="shower">' + '<i></i>'.repeat(9) + '</div><svg class="rb" viewBox="0 0 60 30">' + ['#ff9ab0', '#ffe98a', '#a8e6a0', '#9fd2ff'].map((c, i) => `<path d="M${4 + i * 3} 30 A${26 - i * 3} ${24 - i * 3} 0 0 1 ${56 - i * 3} 30" stroke="${c}" stroke-width="2.6" fill="none"/>`).join('') + '</svg></div>', 'ele walking flipz', W, H, groundY, B().toGround(innerWidth + W), 1);
+  await walkTo(e, -26, B().toGround(innerWidth * R(.5, .7)));
+  e.step = null; e.el.classList.remove('walking'); await wait(600);
+  e.el.classList.add('up'); await wait(700); e.el.classList.add('spray'); await wait(4200);
+  e.el.classList.remove('spray'); await wait(300); e.el.classList.remove('up'); await wait(1800);
+  e.el.classList.add('walking'); await walkOff(e, -26); dropActor(e);
+}
+
+// 10 Nashorn-Vogel-Freundschaft: Vogel reitet mit, hüpft und pickt
+async function rhino(amb) {
+  const top = rndTop(), W = 110, H = 72, groundY = vh(top) + 62, ltr = Math.random() < .5;
+  const r = prop(amb, '<div class="iw">' + RHINO + '<i class="bird">🐦</i></div>', 'rhino walking' + (ltr ? '' : ' flipz'), W, H, groundY, B().toGround(ltr ? -W : innerWidth + W), 1);
+  await walkOff(r, ltr ? 22 : -22); dropActor(r);
+}
+
+// 11 Sternbild erwacht: die Löwen-Linien werden golden, der Löwe nickt
+async function leoAwake(amb) {
+  const e = document.createElement('div'); e.className = 'leo';
+  e.style.top = (3 + Math.random() * 8) + 'vh'; e.style.left = (8 + Math.random() * 50) + 'vw';
+  e.innerHTML = `<svg viewBox="0 0 100 90"><g class="ln">${LEO_LINES.map(([a, b], i) => `<line x1="${LEO[a][0]}" y1="${LEO[a][1]}" x2="${LEO[b][0]}" y2="${LEO[b][1]}" style="animation-delay:${2 + i * .25}s"/>`).join('')}
+    ${LEO.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 2 || i === 8 ? 2.6 : 1.8}" style="animation-delay:${i * .18}s"/>`).join('')}</g></svg>`;
+  amb.appendChild(e); await wait(6000); e.classList.add('awake'); await wait(7000); e.classList.add('out'); await wait(2500); e.remove();
+}
+
+// 12 Polarlicht-Vorhang (selten, nur nachts)
+async function aurora(amb) {
+  const a = el(amb, 'aurora', '<i></i><i></i><i></i>');
+  await wait(300); a.classList.add('on'); await wait(20000); a.classList.remove('on'); await wait(4000); a.remove();
+}
+
+// 13 Sternschnuppen-Wunsch: ein Junges schließt die Augen und wünscht sich was
+async function wish(amb) {
+  if (!isNight()) return groom(amb);
+  const sz = 38, w = sz * ASPECT, top = rndTop() + 1.5;
+  const c = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, kind: 'cub' });
+  await goTo(c, 'walk', B().toGround(innerWidth * R(.45, .65))); gait(c, 'stand'); await wait(600);
+  shootingStar(amb, true); await wait(800);
+  c.el.classList.add('sleep');
+  for (let i = 0; i < 3; i++) { addFx(amb, 'zzz note', ['✨', '💫', '⭐'][i], `calc(${top}vh - ${sz * .2}px)`, c.gx + R(-10, 10), 2600); await wait(700); }
+  await wait(1200); c.el.classList.remove('sleep'); await wink(c);
+  await goOff(c, 'walk'); dropActor(c);
+}
+
+// 15 Wolken-Tiere: Elefant, Giraffe und Schildkröte aus Wolken ziehen vorbei
+async function cloudZoo(amb) {
+  const C = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+  const shapes = [
+    [C(40, 40, 22), C(60, 36, 20), C(24, 44, 14), C(78, 30, 14), C(88, 40, 7), C(92, 50, 6), C(94, 59, 5), C(30, 60, 7), C(52, 60, 7)].join(''), // Elefant
+    [C(30, 60, 16), C(48, 58, 14), C(60, 44, 7), C(66, 32, 6), C(71, 21, 6), C(78, 14, 7), C(28, 74, 5), C(50, 74, 5)].join(''), // Giraffe
+    [C(46, 50, 20), C(30, 54, 12), C(62, 54, 12), C(74, 48, 8), C(28, 66, 5), C(64, 66, 5)].join(''), // Schildkröte
+  ];
+  const s = shapes[Math.random() * shapes.length | 0];
+  const c = el(amb, 'czoo', `<svg viewBox="0 0 110 90"><g fill="#fff">${s}</g></svg>`);
+  const ltr = Math.random() < .5, y0 = vh(R(6, 20)), D = 55000, t0 = performance.now();
+  await new Promise(res => { const a = addActor({ el: c, step() { const k = (performance.now() - t0) / D; if (k >= 1) { a.step = null; dropActor(a); res(); return; }
+    const x = ltr ? -160 + (innerWidth + 320) * k : innerWidth + 160 - (innerWidth + 320) * k; c.style.transform = `translate3d(${x}px,${y0}px,0)`; c.style.opacity = Math.min(1, k * 8, (1 - k) * 8) * .85; } }); });
+}
+
+// 16 Hitzeflimmern über dem Horizont (nur am Tag)
+async function heat(amb) {
+  const h = el(amb, 'heat', '<i></i><i></i><i></i><i></i>');
+  await wait(200); h.classList.add('on'); await wait(16000); h.classList.remove('on'); await wait(3000); h.remove();
+}
+
+// 17 Sommergewitter in der Ferne: lautloses Wetterleuchten
+async function storm(amb) {
+  const s = el(amb, 'storm', `<svg viewBox="0 0 200 50"><g fill="#6f6a9a">${[[30, 34, 20], [56, 28, 24], [86, 30, 22], [114, 26, 26], [146, 32, 20], [170, 36, 14]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}<rect x="10" y="34" width="176" height="16"/></g></svg><b></b>`, `left:${R(5, 55).toFixed(0)}vw`);
+  await wait(200); s.classList.add('on');
+  for (let i = 0; i < 5; i++) { await wait(R(1800, 3600)); s.classList.remove('fl'); void s.offsetWidth; s.classList.add('fl'); }
+  await wait(2500); s.classList.remove('on'); await wait(3000); s.remove();
+}
+
+// 18 Pusteblumen-Wind: Schirmchen treiben quer durchs Bild
+async function seedWind(amb) {
+  const p = el(amb, 'seedw', Array.from({ length: 14 }, () => `<i style="top:${R(10, 70).toFixed(0)}%;animation-duration:${R(10, 16).toFixed(1)}s,${R(2, 3.4).toFixed(1)}s;animation-delay:${R(0, 6).toFixed(1)}s"><b>✳</b></i>`).join(''));
+  await wait(24000); p.remove();
+}
+
+// 19 Der verlorene Ball: rollt davon, ein Elefant schießt ihn zurück
+async function lostBall(amb) {
+  const top = rndTop() + 1.5, sz = 36, w = sz * ASPECT, groundY = vh(top) + sz * .985;
+  const bel = el(amb, 'ballb', BALL, `top:${groundY - 16}px`);
+  const b = addActor({ el: bel, w: 16, ax: 8, gx: B().toGround(innerWidth + 20) });
+  const c = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'gallop', sx: innerWidth + w * 2, kind: 'cub' });
+  b.step = dt => { b.gx -= 130 * dt; bel.firstChild.style.transform = `rotate(${(-b.gx * 6) % 360}deg)`; if (offLeft(b)) b.step = null; };
+  await goTo(c, 'gallop', B().toGround(innerWidth * .22)); gait(c, 'stand'); await wait(900);
+  const ele = el(amb, 'elepeek', ELEPHANT, `top:${groundY - 70}px`); await wait(900);
+  // Ball fliegt im Bogen zurück zum Jungen
+  const g0 = B().toGround(-10), g1 = c.gx - w * .4, t0 = performance.now();
+  await new Promise(res => { b.step = () => { const k = Math.min(1, (performance.now() - t0) / 1100); b.gx = g0 + (g1 - g0) * k; b.dy = -Math.sin(k * Math.PI) * 70; if (k >= 1) { b.step = null; res(); } }; });
+  hop(c, sz * .5, 480); await wait(600); ele.classList.add('out'); await wink(c);
+  c.faceLeft = false; c.svg.classList.remove('flip');
+  b.step = dt => { b.gx += 120 * dt; bel.firstChild.style.transform = `rotate(${(b.gx * 6) % 360}deg)`; };
+  await goOff(c, 'gallop'); dropActor(c); dropActor(b); ele.remove();
+}
+
+// 20 Löwen-Selfie: Handy hoch, Blitz, Zwinkern
+async function selfie(amb) {
+  const sz = 60, w = sz * ASPECT, top = rndTop();
+  const a = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, kind: anyLion() });
+  await goTo(a, 'walk', B().toGround(innerWidth * R(.45, .7))); gait(a, 'stand'); await wait(500);
+  a.el.classList.add('look'); const ph = onLion(a, 'phone', '📱', 96, 30); await wait(1400);
+  const f = onLion(a, 'flash', '', 92, 34); await wait(700); f.remove();
+  await wait(500); ph.remove(); a.el.classList.remove('look'); await wait(300); await wink(a);
+  await leave(a); dropActor(a);
+}
+
+// 21 Großputz: Mähne wird glatt geleckt, springt dann wieder hoch
+async function groom(amb) {
+  const sz = 62, w = sz * ASPECT, top = rndTop();
+  const a = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, kind: anyMane() });
+  await goTo(a, 'walk', B().toGround(innerWidth * R(.45, .7))); gait(a, 'stand'); await wait(500);
+  a.el.classList.add('lick'); await wait(1200); a.el.classList.add('flat'); await wait(2600); a.el.classList.remove('lick'); await wait(900);
+  a.el.classList.remove('flat'); a.el.classList.add('boing'); await wait(900); a.el.classList.remove('boing');
+  addFx(amb, 'zzz note', '✨', `calc(${top}vh)`, a.gx - w * .3, 2400); await wink(a);
+  await leave(a); dropActor(a);
+}
+
+// 22 Kronen-Anprobe: Krone rutscht über die Augen, Kopfschütteln, sitzt
+async function crownTry(amb) {
+  const sz = 62, w = sz * ASPECT, top = rndTop();
+  const a = unicorn(amb, { topVh: top, sz, faceLeft: true, gait: 'walk', sx: innerWidth + w, kind: anyMane() });
+  await goTo(a, 'walk', B().toGround(innerWidth * R(.45, .7))); gait(a, 'stand'); await wait(400);
+  a.el.classList.add('look'); const cr = onLion(a, 'crown', '👑', 80, 14); await wait(1100);
+  cr.classList.add('slip'); await wait(1500); a.el.classList.add('shake'); await wait(1300); a.el.classList.remove('shake');
+  cr.classList.remove('slip'); cr.classList.add('sit'); await wait(900); a.el.classList.remove('look'); await wait(200); await wink(a);
+  cr.style.left = (a.faceLeft ? 18 : 82) + '%';
+  await leave(a); dropActor(a);
+}
+
+// 23 Trommelkreis am Abendfeuer
+async function drums(amb) {
+  if (!isNight() && !document.documentElement.classList.contains('dusk')) return crownTry(amb);
+  const sz = 50, w = sz * ASPECT, top = rndTop(), groundY = vh(top) + sz * .985;
+  const fire = prop(amb, FIRE + '<b class="glow"></b>', 'fire', 46, 40, groundY + 4, B().toGround(innerWidth + 60), 2);
+  await wait(2500);
+  const L = [0, 1, 2].map(i => unicorn(amb, { topVh: top + (i === 1 ? -.6 : .3), sz: sz * (i === 2 ? .6 : 1), faceLeft: true, gait: 'walk', sx: innerWidth + w * (1 + i), kind: [anyMane(), 'lioness', 'cub'][i] }));
+  L[1].el.style.zIndex = 0;
+  const spots = [-w * .75, w * .1, w * .8];
+  await Promise.all(L.map((a, i) => go(a, 'walk', () => a.gx <= fire.gx + spots[i])));
+  L.forEach(a => { gait(a, 'lie'); a.v = 0; a.el.classList.add('drum'); });
+  const notes = setInterval(() => addFx(amb, 'zzz note', ['🥁', '♪', '♫'][Math.random() * 3 | 0], `calc(${top}vh)`, fire.gx + R(-w, w), 2600), 700);
+  await wait(9000); clearInterval(notes); L.forEach(a => a.el.classList.remove('drum'));
+  await wink(L[2]); L.forEach(a => gait(a, 'stand'));
+  await Promise.all(L.map(a => leave(a).then(() => dropActor(a))));
+  await scrollOff(fire); dropActor(fire);
+}
+
+// 24 Drachen steigen lassen: Löwe läuft mit einem Sternendrachen über die Wiese
+async function kite(amb) {
+  const sz = 56, w = sz * ASPECT, ltr = Math.random() < .5;
+  const a = unicorn(amb, { topVh: rndTop(), sz, faceLeft: !ltr, gait: 'walk', sx: ltr ? -w : innerWidth + w, kind: anyLion() });
+  const k = document.createElement('div'); k.className = 'onl kite' + (ltr ? '' : ' rtl'); k.innerHTML = `<div>${KITE}</div>`;
+  k.style.cssText = ltr ? 'right:70%;bottom:42%' : 'left:70%;bottom:42%'; a.el.appendChild(k);
+  await goOff(a, 'walk'); dropActor(a);
+}
+
+// 26 Brief-Taube: landet bei „Brüll!“ mit einem Brief
+function dove() {
+  const amb = document.getElementById('amb'); if (!amb || calmNow()) return;
+  const d = el(amb, 'dove', '<b>🕊️</b><i>💌</i>', `left:${R(55, 80).toFixed(0)}vw;top:${R(54, 60).toFixed(0)}vh`);
+  setTimeout(() => d.remove(), 6500);
+}
+
+// ---------- Reaktionen auf das Spiel ----------
+const edgeKats = (cls, n, fx) => {
+  const amb = document.getElementById('amb'); if (!amb || calmNow()) return;
+  for (const side of n > 1 ? ['l', 'r'] : [Math.random() < .5 ? 'l' : 'r']) {
+    const m = el(amb, `edgek ${side} ${cls}`, `<div class="mks">${MEERKAT.repeat(n > 1 ? 2 : 1)}</div>${fx ? `<i>${fx}</i><i>${fx}</i>` : ''}`);
+    setTimeout(() => m.classList.add('up'), 30); setTimeout(() => m.classList.remove('up'), 3200); setTimeout(() => m.remove(), 4200);
+  }
+};
+// 27 Zuschauer am Rand jubeln bei Löwenpaar/Rudel
+export const cheer = big => edgeKats('cheer', 2, big ? '👑' : '🎉');
+// 28 Mitgefühl: ein Erdmännchen hält sich die Augen zu
+export const sympathy = () => edgeKats('cover', 1, '');
+// 29 Glückssterne: eine 0 auf der Hand lässt drei Sterne fallen
+export function luckyStars() {
+  const amb = document.getElementById('amb'); if (!amb || calmNow()) return;
+  for (let i = 0; i < 3; i++) { const s = el(amb, 'lstar', '⭐', `left:${R(10, 90).toFixed(0)}vw;animation-delay:${i * .45}s`); setTimeout(() => s.remove(), 4200); }
+}
+// 30 Rudel-Finale: Gruppenbild auf dem Felsen, Sieger in der Mitte
+export async function prideFinale() {
+  const amb = document.getElementById('amb'); if (!amb || calmNow() || amb.querySelector('.finale')) return;
+  const f = el(amb, 'finale', `<div class="frk">${ROCK}</div>
+    <div class="fl1">${rigSVG(false, 'stand', 'lioness')}</div><div class="fl2">${rigSVG(true, 'stand', 'dusk')}</div><div class="fl3">${rigSVG(false, 'stand', 'cub')}</div>
+    <div class="fwin">${rigSVG(false, 'stand', 'gold')}<i>👑</i></div><b class="flash"></b>`);
+  await wait(50); f.classList.add('on'); await wait(2600); f.classList.add('snap'); await wait(7000); f.classList.remove('on'); await wait(1500); f.remove();
+}
+// 14 Mondphasen: der Mond wächst Nacht für Nacht, in der letzten Nacht ist Vollmond
+let moonEl = null;
+export function moonPhase(round, rounds) {
+  const amb = document.getElementById('amb'); if (!amb) return;
+  if (!round || !rounds) { moonEl?.remove(); moonEl = null; return; }
+  const k = Math.min(1, round / rounds), dx = (k * 2.2 * 20).toFixed(1);
+  if (!moonEl) { moonEl = el(amb, 'mphase', ''); }
+  moonEl.innerHTML = `<svg viewBox="-24 -24 48 48"><defs><clipPath id="mpc"><circle r="20"/></clipPath></defs><circle r="20" fill="#fff6d8"/><g clip-path="url(#mpc)"><circle cx="${-dx}" r="21" fill="#232a5e" opacity=".88"/></g><circle cx="-6" cy="-5" r="3" fill="#efe2b8" opacity=".6"/><circle cx="7" cy="6" r="2.2" fill="#efe2b8" opacity=".5"/></svg>`;
+  moonEl.title = `${round}/${rounds}`;
+}
+
+const GROUND = { hopper, grazer, kiss, sofa, drink, lions, rocket, lionCuddle, pride, cubPlay, roarStar, starRun, nap, tag, carry, picnic, fishing, choir, hammock,
+  butterfly, rockNap, waterhole, meerkats, zebras, flamingos, elephant, rhino, wish, lostBall, selfie, groom, crownTry, drums, kite, prideFinale };
+const AIR = { plane, balloon, bunny, shooting, leo, lionCloud, rainbowSlide, rain, season, fullMoon, lionBalloon, lanterns, starTrain, waterfall, fireworks: () => fireworks(),
+  giraffes, leoAwake, aurora, cloudZoo, heat, storm, seedWind, luckyStars, cheer: () => cheer(true), sympathy, dove, moon: () => moonPhase(3, 5) };
 export function initAmbient() {
   const amb = document.getElementById('amb');
   if (!amb || reduced.matches) return;
@@ -974,15 +1303,16 @@ export function initAmbient() {
   // zwei ruhige Spuren: Einhörner auf der Wiese, und Kleinigkeiten am Himmel bzw. im Gras – nie zu viel gleichzeitig
   const lane = (list, first, gap) => {
     let k = Math.random() * list.length | 0, busy = false;
-    const run = async () => { if (!document.hidden && !busy && !document.documentElement.classList.contains('eco') && !document.documentElement.classList.contains('calm')) { busy = true; try { await list[k++ % list.length](amb); } catch {} busy = false; } setTimeout(run, gap()); };
+    const run = async () => { if (!window.__noLane && !document.hidden && !busy && !document.documentElement.classList.contains('eco') && !document.documentElement.classList.contains('calm')) { busy = true; try { await list[k++ % list.length](amb); } catch {} busy = false; } setTimeout(run, gap()); };
     setTimeout(run, first);
   };
   // ruhig: lange Pausen, damit es nie überladen wirkt
   dayNight(amb);
-  lane(shuffleArr([pride, cubPlay, roarStar, starRun, nap, hopper, kiss, grazer, lions, drink, lionCuddle, rocket, tag, carry, picnic, fishing, choir, hammock]), 8000, () => 22000 + Math.random() * 18000);
+  lane(shuffleArr([pride, cubPlay, roarStar, starRun, nap, hopper, kiss, grazer, lions, drink, lionCuddle, rocket, tag, carry, picnic, fishing, choir, hammock,
+    butterfly, rockNap, waterhole, meerkats, zebras, flamingos, elephant, rhino, wish, lostBall, selfie, groom, crownTry, drums, kite]), 8000, () => 22000 + Math.random() * 18000);
   // Himmel: nachts Sterne, Mond und Laternen; tagsüber Wolken, Regenbogen, Ballons; dazu Jahreszeit und Regen
   const sky = () => { const n = document.documentElement.classList.contains('night'), d = document.documentElement.classList.contains('dusk');
-    const pool = n ? [shooting, leo, fullMoon, lanterns, starTrain, shooting] : d ? [lanterns, shooting, starTrain, lionBalloon, waterfall] : [lionCloud, rainbowSlide, lionBalloon, balloon, waterfall, starTrain, plane, rain, bunny, lionCloud];
+    const pool = n ? [shooting, leo, leoAwake, fullMoon, lanterns, starTrain, shooting, storm, Math.random() < .35 ? aurora : shooting] : d ? [lanterns, shooting, starTrain, lionBalloon, waterfall, giraffes, storm] : [lionCloud, cloudZoo, rainbowSlide, lionBalloon, balloon, waterfall, starTrain, plane, rain, bunny, cloudZoo, heat, seedWind, giraffes];
     return pool[Math.random() * pool.length | 0](amb); };
   lane([sky], 15000, () => 28000 + Math.random() * 24000);
   // Jahreszeit (im Dezember Schnee) gelegentlich zusätzlich

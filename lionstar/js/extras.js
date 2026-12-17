@@ -1,7 +1,7 @@
 // Spielgefühl: ruhige Klänge und Musik, Intro, Abzeichen, Tagesaufgabe, Tipps für die ersten Partien, QR-Code
-import { T } from './i18n.js?v=18';
-import qrcode from './vendor/qrcode.js?v=18';
-import * as S from './sound.js?v=18';
+import { T } from './i18n.js?v=19';
+import qrcode from './vendor/qrcode.js?v=19';
+import * as S from './sound.js?v=19';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -254,12 +254,11 @@ export function rankOf(p) {
 }
 
 // ======================= „Was ist neu?“ (einmal pro Update) =======================
-export const NEWS = { id: 17, items: [
-  ['🦁', 'Der Löwe auf der Startseite lebt: Er blinzelt, schaut dir nach und schläft nachts. Tipp ihn an!'],
-  ['🗓️', 'Wochen-Challenge: Jede Woche die gleichen Karten für alle. Schaffst du den besten Wert?'],
-  ['⚡', 'Noch eine Partie: Ein Tipp startet ein Spiel mit deinen letzten Bot-Einstellungen.'],
-  ['👑', 'Löwen-Rang: Vom Jungen bis zum König, mit jeder Partie geht es weiter.'],
-  ['🏅', 'Auszeichnungen am Spielende, Bots mit eigenem Charakter und neue Hausregeln (Löwenmut, Stern-Bonus, Schnelle Nacht).'],
+export const NEWS = { id: 18, items: [
+  ['🌍', 'Die Savanne lebt: 30 neue Szenen im Hintergrund, von Erdmännchen und Flamingos bis zum Elefanten, der duscht.'],
+  ['🌌', 'Neuer Himmel: Polarlicht, Wetterleuchten in der Ferne, Wolken-Tiere und ein Sternbild, das golden aufwacht.'],
+  ['🌙', 'Im Spiel wächst der Mond Nacht für Nacht. In der letzten Nacht ist Vollmond.'],
+  ['🎉', 'Die Tiere fiebern mit: Sie jubeln bei Löwenpaar und Rudel, und am Ende gibt es ein Gruppenbild auf dem Felsen.'],
 ] };
 export function newsDue() {
   if (navigator.webdriver) return false; // automatische Tests nicht unterbrechen

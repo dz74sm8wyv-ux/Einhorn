@@ -1,9 +1,9 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=18';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=18';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=18';
-import { initLandscape } from './landscape.js?v=18';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=18';
-import { isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=18';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=19';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=19';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=19';
+import { initLandscape } from './landscape.js?v=19';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=19';
+import { isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=19';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -18,11 +18,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=18';
-import { MATCH_URL, OWNER } from './config.js?v=18';
-import { legalHTML } from './legal.js?v=18';
-import { BUILD } from './net.js?v=18';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=18';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=19';
+import { MATCH_URL, OWNER } from './config.js?v=19';
+import { legalHTML } from './legal.js?v=19';
+import { BUILD } from './net.js?v=19';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=19';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -256,6 +256,7 @@ const getMode = () => { const m = localStorage.getItem('ls-mode'); return MODE[m
 const rankHTML = p => { const r = rankOf(p); return `<span class="rank" title="${r.next ? T('Noch {n} Punkte bis {r}', { n: r.next.at - r.pts, r: T(r.next.n) }) : ''}">${r.ic} <b>${T(r.n)}</b>${r.next ? `<i style="--p:${(r.prog * 100).toFixed(0)}%"></i>` : ''}</span>`; };
 const pstat = p => `${rankHTML(p)} 🏆 ${p.wins} ${T(p.wins === 1 ? 'Sieg' : 'Siege')} · 🎲 ${p.games} ${T(p.games === 1 ? 'Spiel' : 'Spiele')}${petOf(p)}`;
 function home(prefillCode = '') {
+  moonPhase(0);
   view = null; lobby = null; net = null; isHost = false; closeModal(); uiMode = null;
   heartbeat(false);
   const name = localStorage.getItem('ls-name') || localStorage.getItem('ts-name') || '';
@@ -940,7 +941,7 @@ function playFx2(f, v, pv) {
     else fly(old('disc') || src, drawnEl || seat, faceImg(pv?.discardTop), 850);
     glitter(src, 8);
     if (mine) buzz(8); // sanfter Stups beim Ziehen
-    if (mine && f.from === 'deck' && v.drawn?.v === 0 && v.drawn.m === undefined) setTimeout(() => { const d = document.querySelector('.drawnbox') || drawnEl; glitter(d, 22, '🌟'); sfx('star'); buzz([20, 40, 20]); fxBanner('🌟 ' + T('Eine Null! Die beste Karte im Spiel.'), 'soft'); }, 900);
+    if (mine && f.from === 'deck' && v.drawn?.v === 0 && v.drawn.m === undefined) setTimeout(() => { const d = document.querySelector('.drawnbox') || drawnEl; glitter(d, 22, '🌟'); luckyStars(); sfx('star'); buzz([20, 40, 20]); fxBanner('🌟 ' + T('Eine Null! Die beste Karte im Spiel.'), 'soft'); }, 900);
   } else if (f.kind === 'discard') {
     const from = old('drawn') || (mine ? document.querySelector('.piles') : seat);
     fly(from, disc, faceImg(pubTop), 750, { arc: .6 });
@@ -990,11 +991,11 @@ function playFx2(f, v, pv) {
     if (f.ok) {
       f.idx.forEach((i, k) => fly(old(`c${f.p}:${i}`) || seat, disc, faceImg({ v: f.v }), 800, { arc: -.6, delay: k * 140 }));
       fly(from, $card(f.p, f.idx[0]), backImg(), 850, { delay: 300 });
-      setTimeout(() => { glitter(seat, f.idx.length >= 3 ? 30 : 18, '🦁'); if (f.idx.length >= 3) { fxConfetti(45); glitter(seat, 14, '👑'); } sfx('star'); }, 600);
+      setTimeout(() => { glitter(seat, f.idx.length >= 3 ? 30 : 18, '🦁'); if (f.idx.length >= 3) { fxConfetti(45); glitter(seat, 14, '👑'); } sfx('star'); cheer(f.idx.length >= 3); }, 600);
       if (mine) buzz(f.idx.length >= 3 ? [40, 50, 40, 50, 90] : [30, 40, 60]);
       fxBanner(`🦁 ${lbl}! ` + T('{n} hat jetzt {k} Karten', { n: mine ? T('Du') : P.name, k: P.cards.length }));
     } else {
-      seat?.classList.add('shake'); setTimeout(() => seat?.classList.remove('shake'), 900);
+      seat?.classList.add('shake'); setTimeout(() => seat?.classList.remove('shake'), 900); sympathy();
       fly(from, $card(f.p, f.add), backImg(), 850, { delay: 250 });
       fxBanner(T('{l} daneben – die Karten bleiben bis zum nächsten Zug offen, eine Karte kommt dazu', { l: lbl }), 'soft');
     }
@@ -1125,6 +1126,7 @@ function render() {
   // Rückseite R1 Banknote, R2 Art déco, R3 Sternbild, R4 Elfenbein – wechselt jede Nacht, für alle gleich
   applyCardStyle();
   setBackStyle(((v.round || 1) - 1) % 4);
+  moonPhase(v.phase === 'lobby' ? 0 : v.round, v.rounds);
   if (seenKey !== v.gid + ':' + v.round) { seenKey = v.gid + ':' + v.round; seenIds.clear(); }
   if (v.drawn?.id && v.drawn.v !== undefined) seenIds.set(v.drawn.id, v.drawn.v);
   for (const p of v.players) for (const c of p.cards) if (c.v !== undefined && c.m === undefined) seenIds.set(c.id, c.v);
@@ -1395,7 +1397,7 @@ function render() {
   if (reveal) {
     const rr = v.roundResult;
     setTimeout(() => {
-      if (v.phase === 'gameOver') { const ed = v.series?.eve?.done; fxConfetti(ed ? 160 : 110); fxBanner(ed ? T('🏆 Der Spieleabend ist entschieden!') : T('🏆 Spielende!'), 'big'); const wi = v.gameResult?.ranking.find(r => r.winner)?.i, wa = v.profs?.[wi]?.px?.win; if (wa === 'parade') lionParade(); else if (wa === 'stars') starRain(); else fireworks(ed ? 14 : 8); sfx('win'); }
+      if (v.phase === 'gameOver') { const ed = v.series?.eve?.done; fxConfetti(ed ? 160 : 110); fxBanner(ed ? T('🏆 Der Spieleabend ist entschieden!') : T('🏆 Spielende!'), 'big'); const wi = v.gameResult?.ranking.find(r => r.winner)?.i, wa = v.profs?.[wi]?.px?.win; if (wa === 'parade') lionParade(); else if (wa === 'stars') starRain(); else fireworks(ed ? 14 : 8); prideFinale(); sfx('win'); }
       else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner(T(easy ? 'Sternschnuppe für dich! 🌠' : 'Nachtsieg! 🦁')); }
     }, 900);
   }
