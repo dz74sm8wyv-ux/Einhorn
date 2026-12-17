@@ -1,5 +1,11 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  'Einstellungen': 'Settings',
+  'Brüllen': 'Roar',
+  'Dein Name': 'Your name',
+  'Lernen': 'Learn',
+  'Üben': 'Practise',
+  'Regeln': 'Rules',
   'Aktionen üben: Check, Sneak, Switch': 'Practise the actions: Check, Sneak, Switch',
   '{r} von {n} auf Anhieb richtig! 🦁': '{r} of {n} right first time! 🦁',
   'Hausregeln:': 'House rules:',

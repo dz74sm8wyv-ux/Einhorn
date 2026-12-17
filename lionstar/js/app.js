@@ -1,8 +1,8 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=14';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=14';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=14';
-import { initLandscape } from './landscape.js?v=14';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=14';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=15';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=15';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=15';
+import { initLandscape } from './landscape.js?v=15';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=15';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -16,11 +16,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=14';
-import { MATCH_URL } from './config.js?v=14';
-import { legalHTML } from './legal.js?v=14';
-import { BUILD } from './net.js?v=14';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, stats } from './extras.js?v=14';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=15';
+import { MATCH_URL } from './config.js?v=15';
+import { legalHTML } from './legal.js?v=15';
+import { BUILD } from './net.js?v=15';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats } from './extras.js?v=15';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -249,34 +249,37 @@ function home(prefillCode = '') {
   const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const saved = jget('ls-host'), last = jget('ls-last');
   const mode = getMode();
-  $app.innerHTML = `<div class="home">
-    <div class="hero"><div class="hlogo crest">${lionCrest('hl')}</div><h1 class="ltitle">Lionstar</h1><div class="claim"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
-    <div class="panel"><label class="muted" for="nm">${T('Dein Profil')}</label>
-      <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar wählen')}">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="${T('z. B. Flo')}" value="${esc(name)}" autocomplete="nickname"></div>
-      <div class="muted pstat">${pstat(prof)}</div>
-      ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
-      <button class="badges" id="bdg" aria-label="${T('Abzeichen')}">${badgeRow(prof)}</button>
-      <button class="sec small" id="pedit">✏️ ${T('Avatar, Begleiter und Spruch')}</button></div>
-    ${dailyHTML()}
-    <div class="play">
-      <button class="pbig bot" id="p-bot"><span class="pi">🤖</span><b>${T('Gegen Bots')}</b><small>${T('sofort, auch ohne Internet')}</small></button>
-      <button class="pbig fr" id="p-fr"><span class="pi">👫</span><b>${T('Mit Freunden')}</b><small>${T('Raum erstellen oder beitreten')}</small></button>
-      <button class="pbig on" id="p-on"><span class="pi">🌍</span><b>${T('Online')}</b><small>${T('gegen Spieler aus aller Welt')}</small></button>
+  const nb = earned(prof).length;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  $app.innerHTML = `<div class="home h2">
+    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">🏅 <b>${nb}/${BADGES.length}</b></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">⚙️ <span>${T('Einstellungen')}</span></button></div>
+    <div class="hleft">
+      <div class="hero"><button class="hlogo crest" id="roar" aria-label="${T('Brüllen')}">${lionCrest('hl')}<i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle">Lionstar</h1><div class="claim"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
+      <div class="panel prof2">
+        <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar, Begleiter und Spruch')}">${avOf(prof)}<em>✏️</em></button><div class="pcol"><input id="nm" maxlength="16" placeholder="${T('Dein Name')}" value="${esc(name)}" autocomplete="nickname" aria-label="${T('Dein Name')}"><div class="muted pstat">${pstat(prof)}</div></div></div>
+        ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
+      </div>
+      ${dailyHTML()}
     </div>
-    ${prefillCode ? `<div class="panel"><div class="muted">${T('Einladung in Raum {c}', { c: '<b>' + esc(prefillCode) + '</b>' })}</div><button id="joinpre" class="go">${T('Beitreten')}</button></div>` : ''}
-    ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>` : ''}
-    ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button></div>` : ''}
-    <div class="row two"><button id="tut" class="sec">🎓 ${T('In 60 Sekunden lernen')}</button><button id="rules" class="sec">${T('Spielregeln')}</button></div>
-    <button id="prac" class="sec small">🧩 ${T('Aktionen üben: Check, Sneak, Switch')}</button>
-    <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
-    ${bigBtn()}
-    ${ecoBtn()}
-    ${themeBtn()}
-    ${cardBtn()}
-    ${audioBtns()}
-    <div class="muted" style="text-align:center">${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>
-    <button class="sec small infob" data-info>ℹ️ ${T('Info, Datenschutz und Impressum')}</button>
+    <div class="hright">
+      ${prefillCode ? `<div class="panel invite"><div class="muted">${T('Einladung in Raum {c}', { c: '<b>' + esc(prefillCode) + '</b>' })}</div><button id="joinpre" class="go">${T('Beitreten')}</button></div>` : ''}
+      ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>` : ''}
+      ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<button id="rejoin" class="sec small">↩ ${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button>` : ''}
+      <div class="play">
+        <button class="pbig bot" id="p-bot"><span class="pi">🤖</span><b>${T('Gegen Bots')}</b><small>${T('sofort, auch ohne Internet')}</small></button>
+        <button class="pbig fr" id="p-fr"><span class="pi">👫</span><b>${T('Mit Freunden')}</b><small>${T('Raum erstellen oder beitreten')}</small></button>
+        <button class="pbig on" id="p-on"><span class="pi">🌍</span><b>${T('Online')}</b><small>${T('gegen Spieler aus aller Welt')}</small></button>
+      </div>
+      <div class="learn"><button class="sec" id="tut"><span>🎓</span>${T('Lernen')}</button><button class="sec" id="prac"><span>🧩</span>${T('Üben')}</button><button class="sec" id="rules"><span>📖</span>${T('Regeln')}</button></div>
+    </div>
+    <footer class="hfoot">
+      ${standalone ? '' : `<div class="muted">📲 ${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>`}
+      <button class="linkbtn" data-info>${T('Info, Datenschutz und Impressum')}</button>
+    </footer>
   </div>`;
+  const roarBtn = document.getElementById('roar'); let roarT = 0;
+  roarBtn.onclick = () => { if (Date.now() - roarT < 1200) return; roarT = Date.now(); roarNow(); buzz(60); roarBtn.classList.remove('roaring'); void roarBtn.offsetWidth; roarBtn.classList.add('roaring'); setTimeout(() => roarBtn.classList.remove('roaring'), 1500); };
+  document.getElementById('hset').onclick = () => showSettings(() => reHome());
   $app.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
   $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); reHome(); });
   $app.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); reHome(); });
@@ -309,14 +312,13 @@ function home(prefillCode = '') {
     };
   };
   document.getElementById('av').onclick = editProf;
-  document.getElementById('pedit').onclick = editProf;
   let presetT = 0;
   document.getElementById('nm').addEventListener('input', e => { clearTimeout(presetT); presetT = setTimeout(() => showPreset(e.target.value), 350); });
   const showPreset = async val => {
     if (!(await applyPreset(val))) return;
-    const p = getProf(), av = document.getElementById('av'); if (av) av.textContent = avOf(p);
+    const p = getProf(), av = document.getElementById('av'); if (av) av.innerHTML = avOf(p) + '<em>✏️</em>';
     const st = document.querySelector('.pstat'); if (st) st.innerHTML = pstat(p);
-    document.querySelector('.pmotto')?.remove(); if (p.motto) st?.insertAdjacentHTML('afterend', `<div class="pmotto">${mottoOf(p)}</div>`);
+    document.querySelector('.pmotto')?.remove(); if (p.motto) document.querySelector('.prof2 .row')?.insertAdjacentHTML('afterend', `<div class="pmotto">${mottoOf(p)}</div>`);
   };
   const nameOr = async () => { const n = getName(); if (n) await applyPreset(n); return n; };
   document.getElementById('p-bot').onclick = async () => { const n = await nameOr(); if (n) botDialog(n); };
@@ -1592,7 +1594,24 @@ function showScores() {
 }
 
 // Info-Seite (Impressum, Datenschutz, Nutzungsbedingungen, Lizenzen) – Apple verlangt den Datenschutz-Link in der App
-function showInfo(tab = 'imp') {
+// Einstellungen (Startseite): Sprache, Schrift, Akku, Design, Karten, Klänge
+function showSettings(after) {
+  openModal(`<h2>⚙️ ${T('Einstellungen')}</h2>
+    <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
+    <div class="setgrid">${themeBtn()}${cardBtn()}${bigBtn()}${ecoBtn()}</div>
+    ${audioBtns()}
+    <button class="sec small" data-info>ℹ️ ${T('Info, Datenschutz und Impressum')}</button>
+    <button data-m="close">${T('Fertig')}</button>`, 'settings');
+  const again = () => { after?.(); showSettings(after); };
+  $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); again(); });
+  $modal.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); again(); });
+  $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); again(); });
+  $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); again(); });
+  $modal.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); again(); });
+  $modal.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
+  bindAudio($modal, again);
+}
+function showInfo(tab = 'about') {
   openModal(`<h2>ℹ️ Lionstar</h2>${legalHTML(getLang(), tab)}<button data-m="close">${T('Schließen')}</button>`, 'info');
   $modal.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => showInfo(b.dataset.ltab));
 }

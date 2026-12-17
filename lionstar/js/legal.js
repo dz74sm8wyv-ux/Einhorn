@@ -1,18 +1,21 @@
 // Info-Seite: Impressum/Kontakt, Datenschutz, Nutzungsbedingungen, Lizenzen (Deutsch und Englisch).
 // Die Texte folgen den Entwürfen in den Projektdateien (lionstar-start/). Inhaberdaten kommen aus js/config.js.
-import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=14';
+import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=15';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const L = {
   de: {
-    tabs: { imp: 'Impressum', dsg: 'Datenschutz', agb: 'Nutzung', lic: 'Lizenzen' },
+    tabs: { about: 'Über', imp: 'Impressum', dsg: 'Datenschutz', agb: 'Nutzung', lic: 'Lizenzen' },
+    about: v => `<p><b>Lionstar</b> ist ein Kartenspiel für 2 bis 5 Personen: Tief spielen, laut brüllen. Gemacht in Deutschland.</p>
+      <ul><li>Kein Konto, keine Werbung, kein Tracking</li><li>Name, Profil und Statistiken bleiben auf deinem Gerät</li><li>Online-Spiele sind Ende-zu-Ende verschlüsselt</li></ul>
+      <p class="muted">Version ${esc(v)}</p>`,
+    show: 'Anbieter und Kontakt anzeigen',
     later: 'Angaben folgen vor dem Store-Start.',
-    imp: o => `<h3>Angaben gemäß § 5 DDG</h3><p>${o.name ? `${esc(o.name)}<br>${esc(o.street)}<br>${esc(o.city)}<br>Deutschland` : L.de.later}</p>
-      <h3>Kontakt</h3><p>${o.email ? `E-Mail: <a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : L.de.later}${o.phone ? `<br>Telefon: ${esc(o.phone)}` : ''}</p>
+    imp: o => `<h3>Etwas melden</h3><p>Fehler, Ideen oder ein Problem mit Mitspielern? Schreib uns über die Kontaktangaben unten. Wir antworten so schnell wie möglich.</p>
       <h3>Verbraucherstreitbeilegung</h3><p>Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
-      <h3>Etwas melden</h3><p>Fehler, Ideen oder ein Problem mit Mitspielern? Schreib uns${o.email ? ` an <a href="mailto:${esc(o.email)}?subject=Lionstar">${esc(o.email)}</a>` : ''}. Wir antworten so schnell wie möglich.</p>`,
+      ${owner(o, 'de')}`,
     dsg: o => `<p><b>Kurz gesagt:</b> Kein Konto, keine Werbung, keine Analyse- oder Tracking-Dienste. Name, Avatar, Einstellungen und Statistiken bleiben auf deinem Gerät.</p>
-      <h3>Verantwortlich</h3><p>${o.name ? `${esc(o.name)}, ${esc(o.street)}, ${esc(o.city)}${o.email ? `, ${esc(o.email)}` : ''}` : L.de.later}</p>
+      <h3>Verantwortlich</h3><p>Verantwortlich ist der Anbieter laut Impressum.</p>${owner(o, 'de')}
       <h3>Auf deinem Gerät</h3><p>Gespeichert werden Spielername, Avatar, Begleiter, Spruch, Sprache, Darstellung, Ton, Abzeichen, Statistiken und der letzte Spielraum. Das ist für das Spiel unbedingt nötig (§ 25 Abs. 2 TDDDG, Art. 6 Abs. 1 lit. b DSGVO). Löschen: App deinstallieren oder die Website-Daten im Browser entfernen.</p>
       <h3>Online spielen</h3><p>Beim Online-Spiel gehen Spielername, Avatar, Begleiter, Spruch, Spielzüge, Emojis und die App-Version an die Mitspieler, Ende-zu-Ende verschlüsselt. ${RELAY_URL
         ? 'Die Weiterleitung läuft über unseren Vermittlungsdienst bei Cloudflare, Inc. (USA) mit Vertrag zur Auftragsverarbeitung und Zertifizierung nach dem EU-U.S. Data Privacy Framework. Cloudflare sieht nur verschlüsselte Daten und Verbindungsdaten wie die IP-Adresse. Gespeicherte Raumnachrichten werden 12 Stunden nach der letzten Aktivität gelöscht.'
@@ -27,14 +30,17 @@ const L = {
     lic: 'Lionstar nutzt diese freien Bausteine:',
   },
   en: {
-    tabs: { imp: 'Legal notice', dsg: 'Privacy', agb: 'Terms', lic: 'Licenses' },
+    tabs: { about: 'About', imp: 'Legal notice', dsg: 'Privacy', agb: 'Terms', lic: 'Licenses' },
+    about: v => `<p><b>Lionstar</b> is a card game for 2 to 5 players: play low, roar loud. Made in Germany.</p>
+      <ul><li>No account, no ads, no tracking</li><li>Your name, profile and statistics stay on your device</li><li>Online games are end-to-end encrypted</li></ul>
+      <p class="muted">Version ${esc(v)}</p>`,
+    show: 'Show provider and contact details',
     later: 'Details will follow before the store launch.',
-    imp: o => `<h3>Provider (§ 5 DDG, Germany)</h3><p>${o.name ? `${esc(o.name)}<br>${esc(o.street)}<br>${esc(o.city)}<br>Germany` : L.en.later}</p>
-      <h3>Contact</h3><p>${o.email ? `Email: <a href="mailto:${esc(o.email)}">${esc(o.email)}</a>` : L.en.later}${o.phone ? `<br>Phone: ${esc(o.phone)}` : ''}</p>
+    imp: o => `<h3>Report something</h3><p>Found a bug, have an idea or a problem with other players? Write to us using the contact details below. We answer as soon as we can.</p>
       <h3>Consumer dispute resolution</h3><p>We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer arbitration board.</p>
-      <h3>Report something</h3><p>Found a bug, have an idea or a problem with other players? Write to us${o.email ? ` at <a href="mailto:${esc(o.email)}?subject=Lionstar">${esc(o.email)}</a>` : ''}. We answer as soon as we can.</p>`,
+      ${owner(o, 'en')}`,
     dsg: o => `<p><b>In short:</b> No account, no ads, no analytics or tracking. Your name, avatar, settings and statistics stay on your device.</p>
-      <h3>Controller</h3><p>${o.name ? `${esc(o.name)}, ${esc(o.street)}, ${esc(o.city)}${o.email ? `, ${esc(o.email)}` : ''}` : L.en.later}</p>
+      <h3>Controller</h3><p>The controller is the provider named in the legal notice.</p>${owner(o, 'en')}
       <h3>On your device</h3><p>Lionstar stores your player name, avatar, companion, motto, language, display and sound settings, badges, statistics and your last game room. This is strictly necessary for the game (§ 25 (2) TDDDG, Art. 6 (1)(b) GDPR). To delete it, uninstall the app or clear the website data in your browser.</p>
       <h3>Playing online</h3><p>When you play online, your player name, avatar, companion, motto, moves, emojis and app version are sent to the other players, end-to-end encrypted. ${RELAY_URL
         ? 'Messages are relayed by our own service at Cloudflare, Inc. (USA), under a data processing agreement and certified under the EU-U.S. Data Privacy Framework. Cloudflare only sees encrypted data and connection data such as your IP address. Stored room messages are deleted 12 hours after the last activity.'
@@ -49,6 +55,14 @@ const L = {
     lic: 'Lionstar uses these open-source components:',
   },
 };
+// Anbieterangaben (§ 5 DDG) nicht ganz oben, sondern mit einem Tipp aufklappbar (zwei Klicks von jeder Seite)
+function owner(o, lang) {
+  const de = lang === 'de', t = L[lang] || L.en;
+  const body = o.name ? `${esc(o.name)}<br>${esc(o.street)}<br>${esc(o.city)}<br>${de ? 'Deutschland' : 'Germany'}` : t.later;
+  const contact = `${o.email ? `${de ? 'E-Mail' : 'Email'}: <a href="mailto:${esc(o.email)}?subject=Lionstar">${esc(o.email)}</a>` : ''}${o.phone ? `${o.email ? '<br>' : ''}${de ? 'Telefon' : 'Phone'}: ${esc(o.phone)}` : ''}`;
+  return `<details class="owner"><summary>📇 ${t.show}</summary><h3>${de ? 'Angaben gemäß § 5 DDG' : 'Provider (§ 5 DDG, Germany)'}</h3><p>${body}</p>${contact ? `<h3>${de ? 'Kontakt' : 'Contact'}</h3><p>${contact}</p>` : ''}</details>`;
+}
+const VERSION = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1] || '–';
 const LIBS = [
   ['MQTT.js', 'MIT', 'https://github.com/mqttjs/MQTT.js'],
   ['QR Code Generator (Kazuhiko Arase)', 'MIT', 'https://github.com/kazuhikoarase/qrcode-generator'],
@@ -59,6 +73,6 @@ export function legalHTML(lang, tab = 'imp') {
   const t = L[lang] || L.en, o = OWNER || {};
   const body = tab === 'lic'
     ? `<p>${t.lic}</p><ul>${LIBS.map(([n, l, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a> · ${l}</li>`).join('')}</ul><p class="muted">Lionstar © ${new Date().getFullYear()}${o.name ? ' ' + esc(o.name) : ''}</p>`
-    : t[tab](o);
+    : ['imp', 'dsg', 'agb'].includes(tab) ? t[tab](o) : t.about(VERSION);
   return `<div class="ltabs">${Object.entries(t.tabs).map(([k, n]) => `<button class="sec small ${k === tab ? 'on' : ''}" data-ltab="${k}">${n}</button>`).join('')}</div><div class="legal">${body}</div>`;
 }
