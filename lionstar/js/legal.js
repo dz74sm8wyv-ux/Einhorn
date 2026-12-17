@@ -1,6 +1,6 @@
 // Info-Seite: Impressum/Kontakt, Datenschutz, Nutzungsbedingungen, Lizenzen (Deutsch und Englisch).
 // Die Texte folgen den Entwürfen in den Projektdateien (lionstar-start/). Inhaberdaten kommen aus js/config.js.
-import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=20';
+import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=21';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const L = {
