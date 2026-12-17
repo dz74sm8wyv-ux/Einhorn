@@ -65,7 +65,7 @@ function newIds(state) {
 export function createGame(players, opts = {}, rnd = secureRnd) {
   if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) throw new Error('2–5 Spieler');
   const mode = MODES.includes(opts.mode) ? opts.mode : 'normal';
-  const rounds = mode === 'easy' ? EASY_ROUNDS : (opts.nights === 8 ? 8 : 5);
+  const rounds = mode === 'easy' ? EASY_ROUNDS : ([3, 8].includes(opts.nights) ? opts.nights : 5);
   const state = {
     rnd, mode, rounds,
     players: players.map(p => ({ id: p.id, name: p.name, cards: [], total: 0, stars: 0, history: [], ready: false, turns: 0, pranke: 0 })),

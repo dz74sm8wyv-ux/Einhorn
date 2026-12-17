@@ -1,8 +1,8 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=11';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=11';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=11';
-import { initLandscape } from './landscape.js?v=11';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=11';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=12';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=12';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=12';
+import { initLandscape } from './landscape.js?v=12';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=12';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -16,11 +16,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=11';
-import { MATCH_URL } from './config.js?v=11';
-import { legalHTML } from './legal.js?v=11';
-import { BUILD } from './net.js?v=11';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=11';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=12';
+import { MATCH_URL } from './config.js?v=12';
+import { legalHTML } from './legal.js?v=12';
+import { BUILD } from './net.js?v=12';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=12';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -68,10 +68,12 @@ let status = '';
 let sel = [];            // ausgewählte eigene Kartenindizes
 let lastSeqModal = -1;   // für Rundenende-Modal
 let revealQueue = [];
+// Karten, die ich in dieser Nacht schon gesehen habe (Kartenid -> Wert): für die Brüll-Vorschau
+const seenIds = new Map(); let seenKey = null;
 let revealTimer = null;
 let modalKind = null;
 let viewN = 0;
-if (window.TS_BROKERS) window.__ls = () => ({ viewN, view, modalKind, uiMode, sel, wishVal }); // nur für lokale Tests
+if (window.TS_BROKERS) window.__ls = () => ({ viewN, view, modalKind, uiMode, sel, wishVal, callConfirm }); // nur für lokale Tests
 let prev = null;         // vorherige Sicht (für Animationen)
 let lastFx = null, lastEmote = null, emoOpen = false, prevAim = false;
 let uiMode = null;       // 'pranke' | 'constel' | 'twin' – lokale Auswahl-Modi
@@ -331,20 +333,22 @@ function home(prefillCode = '') {
 const LEVEL_NAME = { cub: 'Junges', lioness: 'Löwin', king: 'König' };
 const LEVEL_WHO = { cub: 'verspielt, macht Fehler', lioness: 'merkt sich ihre Karten', king: 'zählt Karten, brüllt im richtigen Moment' };
 function botDialog(name) {
-  let n = +(localStorage.getItem('ls-botn') || 1), lv = localStorage.getItem('ls-botlv') || 'lioness', mode = getMode();
+  let n = +(localStorage.getItem('ls-botn') || 1), lv = localStorage.getItem('ls-botlv') || 'lioness', mode = getMode(), nights = savedNights();
   const draw = () => {
     openModal(`<h2>🤖 ${T('Gegen Bots')}</h2>
       <h3>${T('Wie viele Bots?')}</h3><div class="row seg">${[1, 2, 3, 4].map(k => `<button class="sec ${k === n ? 'on' : ''}" data-bn="${k}">${k}</button>`).join('')}</div>
       <h3>${T('Wie stark?')}</h3><div class="lvls">${[...Object.keys(LEVEL_NAME), 'mix'].map(k => `<button class="sec lvl ${k === lv ? 'on' : ''}" data-lv="${k}"><b>${k === 'mix' ? '🎲 ' + T('Gemischt') : { cub: '🐾 ', lioness: '🦁 ', king: '👑 ' }[k] + T(LEVEL_NAME[k])}</b><small>${k === 'mix' ? T('Junges, Löwin und König') : T(LEVEL_WHO[k])}</small></button>`).join('')}</div>
       <h3>${T('Spielart')}</h3><div class="modes small">${modeCards(mode, 'data-bmode')}</div>
+      ${mode !== 'easy' ? nightsRow(nights) : ''}
       <div class="row"><button class="sec" data-m="close">${T('Zurück')}</button><button id="bgo" class="go">▶ ${T('Los geht’s!')}</button></div>`);
     $modal.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { n = +b.dataset.bn; draw(); });
     $modal.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv = b.dataset.lv; draw(); });
     $modal.querySelectorAll('[data-bmode]').forEach(b => b.onclick = () => { mode = b.dataset.bmode; draw(); });
+    $modal.querySelectorAll('[data-nights]').forEach(b => b.onclick = () => { nights = +b.dataset.nights; localStorage.setItem('ls-nights', nights); draw(); });
     document.getElementById('bgo').onclick = async () => {
       localStorage.setItem('ls-botn', n); localStorage.setItem('ls-botlv', lv); localStorage.setItem('ls-mode', mode);
       closeModal();
-      startHost({ name, prof: getProf(), opts: { mode, nights: +(localStorage.getItem('ls-nights') || 5), local: true } });
+      startHost({ name, prof: getProf(), opts: { mode, nights, local: true } });
       await net.ready;
       const L = ['cub', 'lioness', 'king'];
       for (let i = 0; i < n; i++) net.addBot(lv === 'mix' ? L[(i + 1) % 3] : lv);
@@ -363,7 +367,7 @@ function friendsDialog(name, code = '') {
       <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(code)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">${T('Beitreten')}</button></div>
       <button class="sec" data-m="close">${T('Zurück')}</button>`);
     $modal.querySelectorAll('[data-fmode]').forEach(b => b.onclick = () => { code = document.getElementById('code').value; mode = b.dataset.fmode; draw(); });
-    document.getElementById('create').onclick = () => { localStorage.setItem('ls-mode', mode); closeModal(); startHost({ name, prof: getProf(), opts: { mode, nights: +(localStorage.getItem('ls-nights') || 5) } }); };
+    document.getElementById('create').onclick = () => { localStorage.setItem('ls-mode', mode); closeModal(); startHost({ name, prof: getProf(), opts: { mode, nights: savedNights(), timer: +(localStorage.getItem('ls-timer') || 0) } }); };
     document.getElementById('join').onclick = () => {
       const c = document.getElementById('code').value.trim().toUpperCase();
       if (!CODE_RE.test(c)) return toast(T('Ungültiger Code: 5 Zeichen, nur Buchstaben und Ziffern 2–9 (ohne I, L, O).'));
@@ -451,7 +455,7 @@ const handlers = {
   onStatus: s => { status = s; renderStatus(); },
   onLobby: l => { if (!net) return; lobby = l; if (!l.started) renderLobby(); },
   onView: v => { if (!net) return; view = v; viewN++; render(); },
-  onReveal: r => { revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
+  onReveal: r => { if (r.cardId && r.v !== undefined) seenIds.set(r.cardId, r.v); revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
   onError: e => toast(T(e)),
   onFatal: e => { toast(T(e), 4000); localStorage.removeItem('ls-last'); home(); },
   onOutdated: (ver, code) => {
@@ -507,6 +511,9 @@ function renderStatus() {
 }
 
 // ---------- Lobby ----------
+// Spiellänge: 3 Nächte = kurzes Spiel (ca. 10 Minuten), 5 = Standard, 8 = lang
+const savedNights = () => [3, 5, 8].includes(+localStorage.getItem('ls-nights')) ? +localStorage.getItem('ls-nights') : 5;
+const nightsRow = cur => `<div class="row nights"><span class="muted">${T('Länge:')}</span>${[3, 5, 8].map(k => `<button class="sec ${cur === k ? 'on' : ''}" data-nights="${k}">${k === 3 ? '⚡ ' : ''}${T('{n} Nächte', { n: k })}</button>`).join('')}</div>`;
 function renderLobby() {
   if (view) return;
   const code = lobby?.code || net?.code || '…';
@@ -521,8 +528,9 @@ function renderLobby() {
       ${net?.local ? '' : `<details class="qrbox"><summary>📱 ${T('QR-Code zum Einscannen')}</summary>${qrSVG(link)}</details>`}</div>
     <div class="panel"><div class="muted">${T('Spielart')}</div>
       ${isHost ? `<div class="modes small">${modeCards(opts.mode, 'data-lmode')}</div>
-        ${opts.mode !== 'easy' ? `<div class="row nights"><span class="muted">${T('Länge:')}</span><button class="sec ${opts.nights === 5 ? 'on' : ''}" data-nights="5">${T('{n} Nächte', { n: 5 })}</button><button class="sec ${opts.nights === 8 ? 'on' : ''}" data-nights="8">${T('{n} Nächte', { n: 8 })}</button></div>` : `<div class="muted">${T('3 Runden, je 6 Züge')}</div>`}`
-      : `<div class="lmode"><b>${md(opts.mode).name}</b> · ${md(opts.mode).who}${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: opts.nights }) : ' · ' + T('3 Runden')}</div>`}</div>
+        ${opts.mode !== 'easy' ? nightsRow(opts.nights) : `<div class="muted">${T('3 Runden, je 6 Züge')}</div>`}
+        ${net?.local ? '' : `<div class="row nights"><span class="muted">⏱ ${T('Zugzeit:')}</span>${[0, 30, 60].map(k => `<button class="sec ${(opts.timer || 0) === k ? 'on' : ''}" data-timer="${k}">${k ? T('{n} s', { n: k }) : T('aus')}</button>`).join('')}</div>`}`
+      : `<div class="lmode"><b>${md(opts.mode).name}</b> · ${md(opts.mode).who}${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: opts.nights }) : ' · ' + T('3 Runden')}${opts.timer ? ' · ⏱ ' + T('{n} s', { n: opts.timer }) : ''}</div>`}</div>
     <div class="panel"><div class="muted">${T('Spieler ({n}/5)', { n: players.length })}</div>
       <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? `<span class="host">${T('Gastgeber')}</span>` : '' })}
       ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
@@ -539,6 +547,7 @@ function renderLobby() {
   };
   $app.querySelectorAll('[data-lmode]').forEach(b => b.onclick = () => { localStorage.setItem('ls-mode', b.dataset.lmode); net.setOpts({ ...opts, mode: b.dataset.lmode }); });
   $app.querySelectorAll('[data-nights]').forEach(b => b.onclick = () => { localStorage.setItem('ls-nights', b.dataset.nights); net.setOpts({ ...opts, nights: +b.dataset.nights }); });
+  $app.querySelectorAll('[data-timer]').forEach(b => b.onclick = () => { localStorage.setItem('ls-timer', b.dataset.timer); net.setOpts({ ...opts, timer: +b.dataset.timer }); });
   document.getElementById('start')?.addEventListener('click', () => net.start());
   document.getElementById('back').onclick = leave;
   $app.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => net.kick(b.dataset.kick));
@@ -959,6 +968,22 @@ const canPranke = v => {
   return v.mode === 'adv' && me.pranke > 0 && v.phase === 'turn' && v.turn !== v.me && v.topBy !== null && v.topBy !== v.me && v.discardTop && v.discardTop.m === undefined && !me.away;
 };
 
+// Countdowns: Rückkehr-Frist für weggegangene Spieler (60 s, erst danach kann der Gastgeber überspringen)
+// und das Zug-Zeitlimit. Die Zahlen zählt ein Sekundentakt hoch, ohne das ganze Spiel neu zu zeichnen.
+const AWAY_GRACE = 60000;
+const offSince = new Map();
+let tlView = null, tlDeadline = null;
+setInterval(() => {
+  const now = Date.now(); let due = false;
+  document.querySelectorAll('[data-until]').forEach(el => {
+    const left = Math.max(0, Math.ceil((+el.dataset.until - now) / 1000));
+    el.querySelector('i').textContent = left;
+    el.classList.toggle('low', left <= 10);
+    if (!left && el.dataset.rerender) due = true;
+  });
+  if (due && view) render();
+}, 1000);
+
 let renderHeld = false, renderPending = false;
 function render() {
   if (renderHeld) { renderPending = true; return; } // während Wischen/Ziehen nicht neu zeichnen
@@ -967,6 +992,9 @@ function render() {
   // Rückseite R1 Banknote, R2 Art déco, R3 Sternbild, R4 Elfenbein – wechselt jede Nacht, für alle gleich
   applyCardStyle();
   setBackStyle(((v.round || 1) - 1) % 4);
+  if (seenKey !== v.gid + ':' + v.round) { seenKey = v.gid + ':' + v.round; seenIds.clear(); }
+  if (v.drawn?.id && v.drawn.v !== undefined) seenIds.set(v.drawn.id, v.drawn.v);
+  for (const p of v.players) for (const c of p.cards) if (c.v !== undefined && c.m === undefined) seenIds.set(c.id, c.v);
   const me = v.players[v.me];
   const myTurn = v.turn === v.me;
   const n = v.players.length;
@@ -1041,13 +1069,13 @@ function render() {
       } else if (ab === 'prowl') {
         prompt = T('👀 <b>Sneak:</b> Tippe eine verdeckte Karte eines Mitspielers an – nur du siehst sie.');
         const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => x.pi !== v.me && !x.p.away && x.p.cards.some(c => !c.up));
-        aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🐾 ${T('Welche Karte willst du sehen?')}</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: c.up ? 'dim' : 'pick', attrs: c.up ? '' : `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
+        aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🐾 ${T('Welche Karte willst du sehen?')}<small>${T('Tippe eine verdeckte Karte. Nur du siehst ihren Wert.')}</small></div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: c.up ? 'dim' : 'pick', attrs: c.up ? '' : `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
       } else if (ab === 'pounce') {
         if (sel.length !== 1) { prompt = T('🔄 <b>Switch:</b> Tippe zuerst die eigene Karte an, die du hergibst.'); pickOwn = () => true; }
         else {
           prompt = T('🦁 … und jetzt die Karte eines Mitspielers, die du dir blind schnappst.'); pickOwn = () => true;
           const rows = v.players.map((p, pi) => ({ p, pi })).filter(x => x.pi !== v.me && !x.p.away && x.p.cards.length);
-          aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🦁 ${T('Welche Karte schnappst du dir?')}</div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: 'pick', attrs: `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
+          aimHTML = `<div class="aim glass n${Math.min(4, rows.length)}"><div class="aimt">🦁 ${T('Welche Karte schnappst du dir?')}<small>${T('Deine markierte Karte wandert dorthin, diese Karte kommt zu dir. Der Tausch ist blind.')}</small></div>${rows.map(({ p, pi }) => `<div class="aimrow"><span>${who(v, pi)}</span><div class="hand">${p.cards.map((c, ci) => cardHTML(c, { cls: 'pick', attrs: `data-tp="${pi}" data-i="${ci}"` })).join('')}</div></div>`).join('')}</div>`;
         }
       } else if (ab === 'wunschruf') {
         if (wishVal === null) {
@@ -1104,8 +1132,17 @@ function render() {
     buttons = `<button data-act="back">👋 ${T('Wieder mitspielen')}</button>`;
     pickOwn = () => false; aimHTML = '';
   }
-  const awayTag = pi => v.players[pi].away ? `<span class="badge away" title="${T('übersprungen')}">💤 ${T('weg')}</span>`
-    : (v.isHost && live && !v.online?.[pi] ? ` <button class="skipbtn" data-skip="${pi}" aria-label="${T('{n} überspringen', { n: esc(v.players[pi].name) })}">⏭ ${T('Überspringen')}</button>` : '');
+  const now = Date.now();
+  v.players.forEach((p, pi) => { if (!live || p.away || v.online?.[pi] !== false) offSince.delete(p.id); else if (!offSince.has(p.id)) offSince.set(p.id, now); });
+  const awayTag = pi => {
+    if (v.players[pi].away) return `<span class="badge away" title="${T('übersprungen')}">💤 ${T('weg')}</span>`;
+    const since = offSince.get(v.players[pi].id);
+    if (!since) return '';
+    if (now - since < AWAY_GRACE) return ` <span class="badge cd" data-until="${since + AWAY_GRACE}"${v.isHost ? ' data-rerender="1"' : ''} title="${T('Wartet auf Rückkehr')}">⏳ <i>${Math.ceil((since + AWAY_GRACE - now) / 1000)}</i></span>`;
+    return v.isHost ? ` <button class="skipbtn" data-skip="${pi}" aria-label="${T('{n} überspringen', { n: esc(v.players[pi].name) })}">⏭ ${T('Überspringen')}</button>` : '';
+  };
+  if (tlView !== v) { tlView = v; tlDeadline = v.tl != null && live ? now + v.tl : null; }
+  const timerHTML = tlDeadline && live && v.tlMax ? `<span class="tchip ${v.turn === v.me ? 'mine' : ''}" data-until="${tlDeadline}" title="${T('Zeit für diesen Zug')}">⏱ <i>${Math.max(0, Math.ceil((tlDeadline - now) / 1000))}</i></span>` : '';
   const pairsOf = () => new Set();
   const pendTag = pi => v.pending && v.pending.need[pi] ? (v.pending.done[pi] ? '<span class="badge">✓</span>' : '<span class="badge wait">…</span>') : '';
   const prTag = pi => adv && v.players[pi].pranke ? `<span class="badge paw" title="Paw">🐾${v.players[pi].pranke > 1 ? '×' + v.players[pi].pranke : ''}</span>` : '';
@@ -1170,7 +1207,7 @@ function render() {
         ${drawn}
       </div>
       <div class="log">${v.log.slice(-1).map(l => `<div>${esc(Array.isArray(l) ? T(l[0], l[1]) : l)}</div>`).join('')}</div>
-      <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${prompt}</div>${(() => { const t = tipFor(v, getProf().games || 0); return t ? `<div class="ftip">💡 ${T(t)}</div>` : ''; })()}</div>
+      <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${timerHTML}${prompt}</div>${(() => { const t = tipFor(v, getProf().games || 0); return t ? `<div class="ftip">💡 ${T(t)}</div>` : ''; })()}</div>
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm">${plate(v.profs?.[v.me], me.name, { me: true, extra: (v.caller === v.me ? `<span class="badge">🦁 ${T('Brüll')}</span>` : '') + prTag(v.me), pts: ptsOf(me) })}</div>
@@ -1401,7 +1438,15 @@ $modal.addEventListener('click', e => {
 
 function callConfirm() {
   const v = view; if (!v) return;
-  openModal(`<div class="callq"><div class="cu">${lionSVG('roar', 1.5)}</div><h2>${T('Wirklich brüllen?')}</h2><div>${T('Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.')}</div>
+  // Vorschau: was weiß ich über meine eigenen Karten?
+  const mine = v.players[v.me].cards, kn = mine.filter(c => seenIds.has(c.id));
+  const sum = kn.reduce((a, c) => a + seenIds.get(c.id), 0);
+  const known = kn.length === mine.length
+    ? T('Du kennst alle deine {n} Karten: Summe <b>{s}</b>.', { n: mine.length, s: sum })
+    : kn.length ? T('Du kennst {k} von {n} Karten (Summe {s}). {u} sind unbekannt.', { k: kn.length, n: mine.length, s: sum, u: mine.length - kn.length })
+    : T('Du kennst keine deiner {n} Karten. Mutig!', { n: mine.length });
+  openModal(`<div class="callq"><div class="cu">${lionSVG('roar', 1.5)}</div><h2>${T('Wirklich brüllen?')}</h2>
+    <div class="known">${mine.map(c => `<span class="kc ${seenIds.has(c.id) ? '' : 'q'}">${seenIds.has(c.id) ? vn(seenIds.get(c.id)) : '?'}</span>`).join('')}</div><div class="kt">${known}</div><div>${T('Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.')}</div>
     <div class="muted">${T('Hast du dann die kleinste Summe (auch gleichauf), bekommst du 0 Punkte. Sonst deine Summe +7.')}</div></div>
     <div class="row"><button class="sec" data-m="close">${T('Abbrechen')}</button><button id="mok" class="danger">🦁 ${T('Ja, Brüll!')}</button></div>`);
   document.getElementById('mok').onclick = () => { closeModal(); send({ type: 'call' }); };
@@ -1565,7 +1610,7 @@ const RULES = {
     <li><b>Löwenpaar und Rudel:</b> Statt einfach zu tauschen, wählst du 2 (Löwenpaar) oder mehr (Rudel) eigene Karten, die gleich sind. Sie werden für alle aufgedeckt. Sind alle gleich, kommen sie auf die Ablage und die gezogene Karte liegt an ihrer Stelle – du hast weniger Karten. Sonst bleiben sie offen liegen, bis du wieder dran bist (dann werden sie wieder umgedreht), und die gezogene Karte kommt verdeckt dazu.</li>
     <li><b>Brüll!</b> Zu Beginn deines Zugs darfst du brüllen statt zu ziehen. Alle anderen haben noch einen Zug.</li>
     <li><b>Wertung:</b> Jede Person bekommt ihre Summe. Wer gebrüllt hat und die kleinste Summe hat (auch gleichauf), bekommt 0, sonst Summe +7.</li>
-    <li>Nach 5 Nächten (oder 8) gewinnt die kleinste Gesamtsumme.</li></ul>`,
+    <li>Nach 5 Nächten (kurz 3, lang 8) gewinnt die kleinste Gesamtsumme.</li></ul>`,
   adv: `<h3>🌠 Advanced</h3><ul><li>Alles wie Normal, dazu 10 <b>Zauberkarten</b> ohne Wert. Wer eine vom Stapel zieht, führt sie sofort aus, der Zug endet.<br>
     ✨ <b>Wishcall</b> – nenne einen Wert. Die nächste Person im Uhrzeigersinn, die ihn hat, gibt ihn dir; du gibst eine eigene Karte dafür. Beide liegen danach offen.<br>
     🦁 <b>Roar</b> – alle anderen decken eine verdeckte Karte ihrer Wahl auf.<br>

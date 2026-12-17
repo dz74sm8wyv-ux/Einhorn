@@ -60,6 +60,8 @@ const drawDisc = (s, v) => { const t = cur(s); s.deck.unshift(C(v)); act(s, t, {
   act(s, 'B', { type: 'startPick', idx: [0, 1] }); act(s, 'C', { type: 'startPick', idx: [0, 1] });
   eq(s.phase, 'turn', 'danach Zugphase');
   ok(E.createGame(P(2), { mode: 'normal', nights: 8 }).rounds === 8, 'lange Partie 8 Nächte');
+  ok(E.createGame(P(2), { mode: 'normal', nights: 3 }).rounds === 3, 'kurzes Spiel 3 Nächte');
+  ok(E.createGame(P(2), { mode: 'normal', nights: 4 }).rounds === 5, 'unbekannte Länge fällt auf 5 zurück');
 }
 // ---------- Tauschen: eingetauschte Karten liegen verdeckt ----------
 {

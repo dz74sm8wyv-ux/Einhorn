@@ -4,9 +4,9 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=11';
-import * as BOT from './bot.js?v=11';
-import { RELAY_URL } from './config.js?v=11';
+import * as E from './engine.js?v=12';
+import * as BOT from './bot.js?v=12';
+import { RELAY_URL } from './config.js?v=12';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -193,10 +193,12 @@ async function claimIdentity(code) {
 }
 
 // ---------------- Gastgeber ----------------
+// Spieloptionen: Modus, Länge (3 kurz / 5 / 8 Nächte), Zug-Zeitlimit online (0 = aus, 30 oder 60 Sekunden)
+export const normOpts = o => ({ mode: E.MODES.includes(o?.mode) ? o.mode : 'normal', nights: [3, 5, 8].includes(o?.nights) ? o.nights : 5, timer: [0, 30, 60].includes(o?.timer) ? o.timer : 0 });
 export class Host {
   constructor(h, { code, name, prof, resume, opts }) {
     this.h = h; this.prof = sanProf(prof);
-    this.opts = { mode: E.MODES.includes(opts?.mode) ? opts.mode : 'normal', nights: opts?.nights === 8 ? 8 : 5 };
+    this.opts = normOpts(opts);
     this.seats = [];     // {id, name, pub, lastN, key(CryptoKey, wird nicht gespeichert)}
     this.presence = {};  // id -> bool
     this.revealN = 0;
@@ -207,7 +209,7 @@ export class Host {
   async init({ name, resume }) {
     if (resume) {
       this.hostKey = resume.hostKey; this.state = resume.state ? E.deserialize(resume.state) : null;
-      this.seats = resume.seats; this.revealN = resume.revealN || 0; this.series = resume.series || null; this.opts = resume.opts || this.opts;
+      this.seats = resume.seats; this.revealN = resume.revealN || 0; this.series = resume.series || null; this.opts = normOpts(resume.opts || this.opts);
       const hs = this.seats.find(s => s.id === 'host'); if (hs && this.prof) hs.prof = this.prof;
     } else {
       this.hostKey = await newKeyPair();
@@ -318,8 +320,8 @@ export class Host {
     this.push();
   }
   newGame() { this.state = null; this.start(); }
-  // Spielmodus (nur vor dem Start änderbar): { mode: 'easy' | 'normal' | 'adv', nights: 5 | 8 }
-  setOpts(o) { if (this.state) return; this.opts = { mode: E.MODES.includes(o?.mode) ? o.mode : 'normal', nights: o?.nights === 8 ? 8 : 5 }; this.push(); }
+  // Spielmodus (nur vor dem Start änderbar): { mode: 'easy' | 'normal' | 'adv', nights: 3 | 5 | 8, timer: 0 | 30 | 60 }
+  setOpts(o) { if (this.state) return; this.opts = normOpts(o); this.push(); }
   updateProf(p) { this.prof = sanProf(p); const hs = this.seats.find(s => s.id === 'host'); if (hs) hs.prof = this.prof; this.push(); }
   // Serie: Ergebnisse aufeinanderfolgender Spiele mit genau denselben Mitspielern
   seriesKey() { return this.seats.map(s => s.prof?.pid || s.id).sort().join('|'); }
@@ -352,7 +354,7 @@ export class Host {
     return { code: this.code, started: !!this.state, opts: this.opts, players: this.seats.map(s => ({ name: s.name, online: this.online(s.id), token: s.id, prof: pubProf(s.prof) })) };
   }
   viewOf(id) {
-    return this.state ? { ...E.viewFor(this.state, id), online: this.seats.map(x => this.online(x.id)), profs: this.seats.map(x => pubProf(x.prof)), series: this.seriesFor(), isHost: id === 'host', code: this.code } : null;
+    return this.state ? { ...E.viewFor(this.state, id), online: this.seats.map(x => this.online(x.id)), profs: this.seats.map(x => pubProf(x.prof)), series: this.seriesFor(), isHost: id === 'host', code: this.code, tl: this.deadline ? Math.max(0, this.deadline - Date.now()) : null, tlMax: (this.opts.timer || 0) * 1000 } : null;
   }
   async toSeat(id, msg) {
     if (id === 'host') return this.deliverLocal(msg);
@@ -404,8 +406,28 @@ export class Host {
       return;
     }
   }
+  // Zug-Zeitlimit (nur online, nur für Menschen): läuft die Zeit ab, zieht das Spiel für die Person und wirft ab
+  turnClock() {
+    const st = this.state, lim = this.local ? 0 : this.opts.timer || 0;
+    const seat = st && this.seats.find(x => x.id === st.players[st.turn]?.id);
+    const live = st && ['turn', 'drawn', 'ability'].includes(st.phase) && seat && !seat.bot && !st.players[st.turn].away;
+    if (!lim || !live) { clearTimeout(this.turnT); this.tKey = null; this.deadline = null; return; }
+    const key = st.round + ':' + st.turnCount;
+    if (this.tKey === key) return;
+    this.tKey = key; this.deadline = Date.now() + lim * 1000; clearTimeout(this.turnT);
+    this.turnT = setTimeout(() => this.timeUp(key, seat.id), lim * 1000 + 300);
+  }
+  timeUp(key, id) {
+    const st = this.state; if (this.closed || !st || this.tKey !== key) return;
+    for (let i = 0; i < 6 && st.players[st.turn]?.id === id && st.round + ':' + st.turnCount === key; i++) {
+      const a = st.phase === 'turn' ? { type: 'drawDeck' } : st.phase === 'drawn' ? (st.drawn?.from === 'discard' ? { type: 'returnDiscard' } : { type: 'discardDrawn' }) : st.phase === 'ability' ? { type: 'skipAbility' } : null;
+      if (!a || !E.applyAction(st, id, a).ok) break;
+    }
+    this.tKey = null; this.push();
+  }
   push() {
     if (this.closed) return;
+    this.turnClock();
     setTimeout(() => this.botTick(), 0);
     this.record();
     this.save();
@@ -429,7 +451,7 @@ export class Host {
     });
   }
   async close() {
-    this.closed = true; clearInterval(this.hostT);
+    this.closed = true; clearInterval(this.hostT); clearTimeout(this.turnT);
     localStorage.removeItem('ls-host');
     await this.ready;
     clearTimeout(this.botT);

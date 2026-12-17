@@ -1140,3 +1140,17 @@ html.dk .ftip { background: rgba(74,60,24,.92); color: #fff1c4; }
 /* leere Ablage deutlich als Platz erkennbar */
 .pile.disc .card.empty { background: rgba(255,255,255,.45); border: 2px dashed rgba(125,110,168,.75); }
 html.dk .pile.disc .card.empty { background: rgba(30,24,70,.45); border-color: rgba(200,190,255,.55); }
+/* Countdowns: Rückkehr-Frist und Zug-Zeitlimit */
+.badge.cd,.tchip{display:inline-flex;align-items:center;gap:.2em;font-variant-numeric:tabular-nums;border-radius:999px;padding:.05em .5em;font-size:.82em;background:rgba(255,255,255,.55);color:#4a3a10;border:1px solid rgba(180,140,40,.45)}
+.tchip{margin-right:.45em;font-weight:700}
+.tchip.mine{background:#fff3c4}
+.badge.cd.low,.tchip.low{background:#ffd9cf;color:#8a2a10;border-color:#e07a5a}
+html.dk .badge.cd,html.dk .tchip{background:rgba(20,26,50,.7);color:#ffe7a8;border-color:rgba(255,210,90,.4)}
+html.dk .badge.cd.low,html.dk .tchip.low{background:rgba(120,30,20,.75);color:#ffd2c4}
+.aimt small{display:block;font-weight:400;font-size:.78em;opacity:.8;margin-top:.15em}
+.callq .known{display:flex;gap:.35em;justify-content:center;margin:.5em 0 .2em}
+.callq .kc{min-width:1.9em;padding:.25em .3em;border-radius:.45em;background:#fffaf0;border:1.5px solid #c9a13b;font-weight:800;color:#3a2c08;text-align:center}
+.callq .kc.q{background:rgba(120,110,90,.18);border-style:dashed;color:#8a7a50}
+.callq .kt{text-align:center;margin-bottom:.4em}
+html.dk .callq .kc{background:#1c2340;color:#ffe7a8}
+.row.nights>.muted{white-space:nowrap}

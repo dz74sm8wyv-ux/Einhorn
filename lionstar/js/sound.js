@@ -2,7 +2,7 @@
 // und dann nur noch abgespielt – das kostet beim Spielen fast nichts und klingt immer gleich gut.
 // Kein Download nötig, alles selbst erzeugt. Die Rezepte stehen in soundkit.js.
 
-import { PICKS } from './soundkit.js?v=11';
+import { PICKS } from './soundkit.js?v=12';
 
 let ac = null, master = null, rev = null, bufs = null, building = null;
 const SR = 44100;

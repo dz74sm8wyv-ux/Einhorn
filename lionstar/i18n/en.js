@@ -1,5 +1,14 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  'Zugzeit:': 'Turn time:',
+  '{n} s': '{n} s',
+  'Tippe eine verdeckte Karte. Nur du siehst ihren Wert.': 'Tap a face-down card. Only you see its value.',
+  'Deine markierte Karte wandert dorthin, diese Karte kommt zu dir. Der Tausch ist blind.': 'Your marked card goes there and this card comes to you. The swap is blind.',
+  'Wartet auf Rückkehr': 'Waiting for them to return',
+  'Zeit für diesen Zug': 'Time left for this turn',
+  'Du kennst alle deine {n} Karten: Summe <b>{s}</b>.': 'You know all {n} of your cards: total <b>{s}</b>.',
+  'Du kennst {k} von {n} Karten (Summe {s}). {u} sind unbekannt.': 'You know {k} of {n} cards (total {s}). {u} are unknown.',
+  'Du kennst keine deiner {n} Karten. Mutig!': 'You know none of your {n} cards. Brave!',
   'Info, Datenschutz und Impressum': 'Info, privacy and legal notice',
   'Löwe': 'Lion',
   '🌓 Design: wie Gerät': '🌓 Theme: like device',
@@ -463,7 +472,7 @@ const rules = {
     <li><b>Lion Pair and Pride:</b> Instead of a normal swap, pick 2 (Lion Pair) or more (Pride) of your cards that are equal. They are revealed to everyone. If they all match, they go to the discard and the drawn card takes their place – you have fewer cards. If not, they stay face up until your next turn (then they are turned face down again), and the drawn card is added to your hand face down.</li>
     <li><b>Roar!</b> At the start of your turn you may roar instead of drawing. Everyone else gets one more turn.</li>
     <li><b>Scoring:</b> Everyone scores their sum. Whoever roared scores 0 with the lowest sum (ties count), otherwise sum +7.</li>
-    <li>After 5 nights (or 8) the lowest total wins.</li></ul>`,
+    <li>After 5 nights (short 3, long 8) the lowest total wins.</li></ul>`,
   adv: `<h3>🌠 Advanced</h3><ul><li>Everything as in Normal, plus 10 <b>magic cards</b> without a value. Draw one from the deck and it happens at once; your turn ends.<br>
     ✨ <b>Wishcall</b> – name a value. The next player clockwise who has it gives it to you; you give one of your cards in return. Both lie face up afterwards.<br>
     🦁 <b>Roar</b> – everyone else reveals a face-down card of their choice.<br>
