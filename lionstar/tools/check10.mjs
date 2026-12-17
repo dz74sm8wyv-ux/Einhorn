@@ -39,7 +39,13 @@ const botGame = async (p, bots, mode) => {
   await p.goto(URL); await p.fill('#nm', 'Prüfer'); await p.click('#p-bot');
   await p.click(`[data-bn="${bots}"]`); await p.click(`[data-bmode="${mode}"]`); await p.click('#bgo'); await p.waitForTimeout(1500);
   if (mode !== 'easy') { await p.click('[data-own="0"]'); await p.click('[data-own="1"]'); }
-  await p.waitForFunction(() => document.querySelector('[data-act="drawDeck"]'), null, { timeout: 75000 });
+  // warten, bis man selbst ziehen darf; zwischendurch gemeinsame Wahl (Komet, Brüller) mitmachen
+  const t0 = Date.now();
+  while (!(await p.$('[data-act="drawDeck"]'))) {
+    if (Date.now() - t0 > 75000) throw new Error('Timeout 75000ms: kein eigener Zug');
+    if (await p.$('[data-own]')) await p.click('[data-own]', { timeout: 1500 }).catch(() => {}); // nach der Startwahl gibt es antippbare eigene Karten nur bei einer gemeinsamen Wahl
+    await p.waitForTimeout(500);
+  }
   await p.waitForTimeout(1200);
 };
 
@@ -64,7 +70,7 @@ await step(6, 'Layout auf 8 Geräten (hell und dunkel, große Schrift): nichts r
     const r = await p.evaluate(() => { const t = document.querySelector('.table'), tr = t.getBoundingClientRect(), out = [];
       if (tr.bottom > innerHeight + 2 || tr.right > innerWidth + 2) out.push('Tisch größer als Bildschirm');
       for (const sel of ['.center', '.opps', '.mine', '.actions']) { const box = t.querySelector(sel); if (!box) continue; const r = box.getBoundingClientRect(); if (r.bottom > tr.bottom + 1) out.push(sel + ' unten abgeschnitten');
-        for (const ch of box.children) { const c = ch.getBoundingClientRect(); if (c.height && (c.top < r.top - 1 || c.bottom > r.bottom + 1)) out.push(sel + ' > ' + ch.className.split(' ')[0]); } }
+        for (const ch of box.children) { const c = ch.getBoundingClientRect(); if (c.height && (c.top < r.top - 1 || c.bottom > r.bottom + 1)) out.push(sel + ' > ' + ch.className.split(' ')[0] + ` [${Math.round(c.top)}-${Math.round(c.bottom)} in ${Math.round(r.top)}-${Math.round(r.bottom)}: ${ch.innerText.replace(/\s+/g, ' ').slice(0, 120)}]`); } }
       return out; });
     if (r.length || p.errs.length) bad.push(`${n}: ${[...r, ...p.errs].join(', ')}`);
     await p.context().close();

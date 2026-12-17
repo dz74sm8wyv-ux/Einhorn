@@ -1,8 +1,8 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=16';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=16';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=16';
-import { initLandscape } from './landscape.js?v=16';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=16';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=17';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=17';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=17';
+import { initLandscape } from './landscape.js?v=17';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=17';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -16,11 +16,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=16';
-import { MATCH_URL, OWNER } from './config.js?v=16';
-import { legalHTML } from './legal.js?v=16';
-import { BUILD } from './net.js?v=16';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat } from './extras.js?v=16';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=17';
+import { MATCH_URL, OWNER } from './config.js?v=17';
+import { legalHTML } from './legal.js?v=17';
+import { BUILD } from './net.js?v=17';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat } from './extras.js?v=17';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -673,12 +673,14 @@ function overflows(t) {
   }
   return false;
 }
+let fitT = 0;
+document.fonts?.ready.then(() => { fitCache.clear(); fitTable(); });
 function fitTable() {
   const t = $app.querySelector('.table'); if (!t || t.classList.contains('aiming')) return;
   const key = [innerWidth, innerHeight, t.className, t.querySelectorAll('.card').length, t.querySelector('.prompt')?.textContent.length >> 4, !!t.querySelector('.drawnbox'), document.documentElement.className].join('|');
   const hit = fitCache.get(key);
   const apply = ([fit, tight]) => { t.style.setProperty('--fit', fit); t.classList.toggle('tight', tight >= 1); t.classList.toggle('tight2', tight >= 2); };
-  if (hit) { apply(hit); return; }
+  if (hit) { apply(hit); if (!overflows(t)) return; } // Zwischenspeicher passt nicht immer (z. B. anderer Zeilenumbruch): dann neu messen
   let best = [1, 0];
   apply(best);
   if (overflows(t)) {
@@ -1201,7 +1203,7 @@ function render() {
     const waitFor = v.players.filter((p, i) => pd.need[i] && !pd.done[i]).map(p => esc(p.name)).join(', ');
     if (need) {
       prompt = pd.kind === 'brueller' ? '🦁 ' + T('Roar von {n}! Tippe eine deiner verdeckten Karten an – sie wird für alle aufgedeckt.', { n: esc(v.players[pd.by].name) })
-        : T('💫 Komet! Tippe eine deiner verdeckten Karten an – sie wandert zur nächsten Person im Uhrzeigersinn.');
+        : T('💫 Komet! Tippe eine verdeckte Karte an – sie wandert im Uhrzeigersinn weiter.');
       pickOwn = c => !c.up;
     } else prompt = `${pd.kind === 'brueller' ? '🦁' : '💫'} ` + T('Warte auf: {w} …', { w: waitFor });
   } else if (v.phase === 'roundOver') {
@@ -1328,7 +1330,7 @@ function render() {
     <div class="actions">${buttons}</div>
   </div>`;
   renderStatus();
-  fitTable();
+  fitTable(); clearTimeout(fitT); fitT = setTimeout(fitTable, 450); // zweite Messung, falls Schrift oder Bilder nachladen und sich die Höhe ändert
 
   // ---- Ereignis-Effekte ----
   if (pv && !newRound) {

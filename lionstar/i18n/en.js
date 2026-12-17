@@ -399,7 +399,7 @@ const strings = {
  "🦁 … und jetzt die Karte eines Mitspielers, die du dir blind schnappst.": "🦁 … now the other player’s card you blindly grab.",
  "✨ Wunschruf: Welchen Wert wünschst du dir? Die nächste Person im Uhrzeigersinn, die ihn hat, gibt ihn dir.": "✨ Wishcall: which value do you wish for? The next player clockwise who has it gives it to you.",
  "🌑 Mondfinsternis: Bei wem sollen alle offenen Karten wieder verdeckt werden?": "🌑 Eclipse: whose face-up cards should be turned face down?",
- "💫 Komet! Tippe eine deiner verdeckten Karten an – sie wandert zur nächsten Person im Uhrzeigersinn.": "💫 Comet! Tap one of your face-down cards – it moves to the next player clockwise.",
+ "💫 Komet! Tippe eine verdeckte Karte an – sie wandert im Uhrzeigersinn weiter.": "💫 Comet! Tap one of your face-down cards – it moves to the next player clockwise.",
  "Du wirst gerade übersprungen, weil du weg warst. Deine Karten bleiben liegen.": "You are being skipped because you were away. Your cards stay on the table.",
  "Welche Karte willst du sehen?": "Which card do you want to see?",
  "Welche Karte schnappst du dir?": "Which card do you grab?",
