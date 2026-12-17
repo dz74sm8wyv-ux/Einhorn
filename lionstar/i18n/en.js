@@ -1,5 +1,12 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  'Löwenmut: Wer mit einer nie gesehenen Karte brüllt und gewinnt, bekommt −3.': 'Lion\'s courage: roar and win while holding a card you never saw and you get −3.',
+  'Stern-Bonus: Eine Nacht mit genau 0 gibt −5.': 'Star bonus: a night with exactly 0 gives −5.',
+  'Schnelle Nacht: Nur 30 Karten. Ist der Stapel leer, hat jeder noch einen Zug.': 'Quick night: only 30 cards. When the deck runs out, everyone gets one more turn.',
+  'Der Stapel ist leer': 'The deck is empty',
+  'Löwenmut −3': 'Lion\'s courage −3',
+  'Stern-Bonus −5': 'Star bonus −5',
+  'Der Stapel ist leer – alle anderen haben noch einen Zug.': 'The deck is empty – everyone else gets one more turn.',
   'Ergebnis als Bild teilen': 'Share result as image',
   'Tief spielen. Laut brüllen.': 'Play low. Roar loud.',
   'Unser Lionstar-Ergebnis 🦁': 'Our Lionstar result 🦁',

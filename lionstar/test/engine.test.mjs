@@ -81,6 +81,26 @@ const drawDisc = (s, v) => { const t = cur(s); s.deck.unshift(C(v)); act(s, t, {
     act(m, cur(m), { type: 'call' });
     ok(m.moments.length === 1 && /brüllt/.test(m.moments[0][0]), 'Brüll landet im Rückblick');
   }
+  // Neue Hausregeln: Löwenmut, Stern-Bonus, Schnelle Nacht
+  {
+    const f = E.createGame(P(3), { mode: 'normal', house: { fast: true } }, seeded(21));
+    ok(f.deck.length === E.FAST_CARDS - 13, 'Schnelle Nacht: nur 30 Karten im Spiel');
+    for (const p of f.players) act(f, p.id, { type: 'startPick', idx: [0, 1] });
+    let guard = 0; while (f.deck.length && guard++ < 200) { const t = cur(f); act(f, t, { type: 'drawDeck' }); act(f, t, { type: 'discardDrawn' }); if (f.phase === 'ability') act(f, t, { type: 'skipAbility' }); }
+    ok(f.finalBy === 'deck' && f.finalTurnsLeft === 2, 'Schnelle Nacht: leerer Stapel = letzte Runde');
+    const z = game('normal', 2, 31); z.house = E.normHouse({ zero: true, brave: true });
+    const A = z.players[0], B = z.players[1];
+    A.cards = [C(0), C(0), C(0), C(0)]; A.seen = A.cards.slice(0, 3).map(c => c.id); B.cards = [C(9), C(9), C(9), C(9)];
+    z.turn = 0; act(z, 'A', { type: 'call' });
+    while (z.phase !== 'roundOver' && z.phase !== 'gameOver') { const t = cur(z); act(z, t, { type: 'drawDeck' }); act(z, t, { type: 'discardDrawn' }); if (z.phase === 'ability') act(z, t, { type: 'skipAbility' }); }
+    const row = z.roundResult.rows[0];
+    ok(row.score === E.ZERO_BONUS + E.BRAVE_BONUS, 'Stern-Bonus und Löwenmut zusammen −8 (' + row.score + ')');
+    const z2 = game('normal', 2, 32); z2.house = E.normHouse({ brave: true });
+    z2.players[0].cards = [C(1), C(1), C(1), C(1)]; z2.players[0].seen = z2.players[0].cards.map(c => c.id); z2.players[1].cards = [C(9), C(9), C(9), C(9)];
+    z2.turn = 0; act(z2, 'A', { type: 'call' });
+    while (z2.phase !== 'roundOver' && z2.phase !== 'gameOver') { const t = cur(z2); act(z2, t, { type: 'drawDeck' }); act(z2, t, { type: 'discardDrawn' }); if (z2.phase === 'ability') act(z2, t, { type: 'skipAbility' }); }
+    ok(z2.roundResult.rows[0].score === 0, 'Kein Löwenmut, wenn alle Karten bekannt sind');
+  }
 }
 // ---------- Tauschen: eingetauschte Karten liegen verdeckt ----------
 {

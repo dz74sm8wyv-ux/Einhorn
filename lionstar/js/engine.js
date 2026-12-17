@@ -61,7 +61,11 @@ function keep(state) { (state.moments ||= []).push(state.log[state.log.length - 
 //   magic   Zauberkarten im Stapel (nur Advanced)
 //   memo    Gedächtnisstütze: gesehene eigene Karten zeigen ihren Wert klein in der Ecke (nur für einen selbst)
 //   preview Brüll-Vorschau vor dem Brüllen
-export const HOUSE_DEFAULT = { twins: true, magic: true, memo: false, preview: true };
+//   brave   Löwenmut: wer mit mindestens einer nie gesehenen eigenen Karte brüllt und gewinnt, bekommt −3
+//   zero    Stern-Bonus: Nachtsumme genau 0 gibt −5
+//   fast    Schnelle Nacht: nur 30 Karten im Spiel; ist der Stapel leer, haben alle anderen noch einen Zug
+export const HOUSE_DEFAULT = { twins: true, magic: true, memo: false, preview: true, brave: false, zero: false, fast: false };
+export const BRAVE_BONUS = -3, ZERO_BONUS = -5, FAST_CARDS = 30;
 export function normHouse(h) { const o = { ...HOUSE_DEFAULT }; for (const k in o) if (typeof h?.[k] === 'boolean') o[k] = h[k]; return o; }
 
 function newIds(state) {
@@ -96,8 +100,9 @@ export function startRound(state, startIdx) {
   state.discard = [];
   for (const p of state.players) {
     p.cards = state.deck.splice(0, 4);
-    p.ready = !!p.away; p.turns = 0; p.pranke = 0;
+    p.ready = !!p.away; p.turns = 0; p.pranke = 0; p.seen = [];
   }
+  if (state.house?.fast && state.mode !== 'easy') state.deck = state.deck.slice(0, Math.max(8, FAST_CARDS - 4 * state.players.length));
   // erste Ablagekarte: eine Zahlenkarte (Zauberkarten werden untergemischt)
   let fi = state.deck.findIndex(c => c.m === undefined);
   const first = state.deck.splice(fi, 1)[0];
@@ -328,7 +333,7 @@ export function applyAction(state, pid, a) {
       if (!old) return err('Wähle eine eigene Karte');
       const nc = state.drawn.card, from = state.drawn.from;
       nc.up = false; // eingetauschte Karten liegen immer verdeckt
-      me.cards[a.i] = nc;
+      me.cards[a.i] = nc; (me.seen ||= []).push(nc.id); // die gezogene Karte hat man gesehen
       state.drawn = null;
       toDiscard(state, old, pi);
       fx(state, { kind: 'exchange', p: pi, i: a.i, from, up: nc.up });
@@ -344,7 +349,7 @@ export function applyAction(state, pid, a) {
       const idx = [...new Set(a.idx || [])].sort((x, y) => x - y);
       if (idx.length < 2 || idx.some(i => !me.cards[i])) return err('Wähle mindestens 2 eigene Karten');
       const nc = state.drawn.card, from = state.drawn.from;
-      state.drawn = null;
+      state.drawn = null; (me.seen ||= []).push(nc.id);
       const vals = idx.map(i => me.cards[i].v);
       const ok = vals.every(v => v === vals[0]);
             nc.up = false;
@@ -562,6 +567,12 @@ function endTurn(state) {
     if (state.finalTurnsLeft <= 0) return endRound(state);
   }
   if (state.mode === 'easy' && active(state).every(i => state.players[i].turns >= EASY_TURNS)) return endRound(state);
+  // Schnelle Nacht: leerer Stapel läutet die letzte Runde ein
+  if (state.house?.fast && state.mode !== 'easy' && !state.deck.length && state.finalBy === null) {
+    state.finalBy = 'deck'; state.finalTurnsLeft = active(state).length - 1;
+    log(state, 'Der Stapel ist leer – alle anderen haben noch einen Zug.'); keep(state);
+    if (state.finalTurnsLeft <= 0) return endRound(state);
+  }
   // Stapel leer und nichts zum Mischen (z. B. viele Fehlversuche): die Nacht endet
   if (!state.deck.length && state.discard.length < 2) { log(state, 'Keine Karten mehr zum Ziehen – die Nacht endet.'); return endRound(state); }
   state.phase = 'turn';
@@ -605,6 +616,12 @@ export function scoreRound(players, mode, caller) {
 
 function endRound(state) {
   const { sums, raw, pairs, scores, notes, winners } = scoreRound(state.players, state.mode, state.caller);
+  const H = state.house || HOUSE_DEFAULT;
+  if (state.mode !== 'easy') state.players.forEach((p, i) => {
+    if (p.away) return;
+    if (H.zero && sums[i] === 0) { scores[i] += ZERO_BONUS; notes[i].push(`Stern-Bonus ${ZERO_BONUS}`); }
+    if (H.brave && state.caller === i && winners.includes(i) && p.cards.some(c => !c.up && !(p.seen || []).includes(c.id))) { scores[i] += BRAVE_BONUS; notes[i].push(`Löwenmut ${BRAVE_BONUS}`); }
+  });
   const rows = state.players.map((p, i) => {
     const before = p.total;
     p.total += scores[i];
@@ -671,6 +688,7 @@ export function viewFor(state, pid) {
 }
 
 function done(state, reveals) {
+  for (const r of reveals) if (r.to === r.owner) { const p = state.players.find(x => x.id === r.owner); if (p && !(p.seen ||= []).includes(r.cardId)) p.seen.push(r.cardId); }
   state.seq++;
   return { ok: true, reveals };
 }

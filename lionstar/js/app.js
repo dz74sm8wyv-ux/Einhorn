@@ -543,14 +543,14 @@ function renderStatus() {
 // Spiellänge: 3 Nächte = kurzes Spiel (ca. 10 Minuten), 5 = Standard, 8 = lang
 const savedNights = () => [3, 5, 8].includes(+localStorage.getItem('ls-nights')) ? +localStorage.getItem('ls-nights') : 5;
 // Hausregeln: vor dem Spiel ein- und ausschaltbar, alle sehen sie
-const HOUSE_RULES = [['twins', '🦁', 'Löwenpaar und Rudel'], ['magic', '✨', 'Zauberkarten'], ['memo', '🧠', 'Gedächtnisstütze'], ['preview', '🔮', 'Brüll-Vorschau']];
+const HOUSE_RULES = [['twins', '🦁', 'Löwenpaar und Rudel'], ['magic', '✨', 'Zauberkarten'], ['memo', '🧠', 'Gedächtnisstütze'], ['preview', '🔮', 'Brüll-Vorschau'], ['brave', '💪', 'Löwenmut (−3)'], ['zero', '🌟', 'Stern-Bonus (−5)'], ['fast', '⚡', 'Schnelle Nacht']];
 const savedHouse = () => { try { return JSON.parse(localStorage.getItem('ls-house')) || {}; } catch { return {}; } };
-const houseOf = h => ({ twins: true, magic: true, memo: false, preview: true, ...(h || {}) });
+const houseOf = h => ({ twins: true, magic: true, memo: false, preview: true, brave: false, zero: false, fast: false, ...(h || {}) });
 const houseRules = (mode, h, edit) => {
   const list = HOUSE_RULES.filter(([k]) => k !== 'magic' || mode === 'adv');
   if (mode === 'easy') return '';
   if (!edit) { const on = list.filter(([k]) => houseOf(h)[k]); return `<div class="muted hrsum">${T('Hausregeln:')} ${on.length ? on.map(([, i, n]) => i + ' ' + T(n)).join(' · ') : T('keine')}</div>`; }
-  return `<details class="house"><summary>🏠 ${T('Hausregeln')} <small>${list.filter(([k]) => houseOf(h)[k]).map(([, i]) => i).join(' ')}</small></summary><div class="hrules">${list.map(([k, i, n]) => `<button class="sec small ${houseOf(h)[k] ? 'on' : ''}" data-house="${k}" aria-pressed="${!!houseOf(h)[k]}">${i} ${T(n)}</button>`).join('')}</div><div class="muted small">${T('Gedächtnisstütze: deine gesehenen Karten zeigen ihren Wert klein, nur für dich.')}</div></details>`;
+  return `<details class="house"><summary>🏠 ${T('Hausregeln')} <small>${list.filter(([k]) => houseOf(h)[k]).map(([, i]) => i).join(' ')}</small></summary><div class="hrules">${list.map(([k, i, n]) => `<button class="sec small ${houseOf(h)[k] ? 'on' : ''}" data-house="${k}" aria-pressed="${!!houseOf(h)[k]}">${i} ${T(n)}</button>`).join('')}</div><div class="muted small">${T('Gedächtnisstütze: deine gesehenen Karten zeigen ihren Wert klein, nur für dich.')}<br>${T('Löwenmut: Wer mit einer nie gesehenen Karte brüllt und gewinnt, bekommt −3.')}<br>${T('Stern-Bonus: Eine Nacht mit genau 0 gibt −5.')}<br>${T('Schnelle Nacht: Nur 30 Karten. Ist der Stapel leer, hat jeder noch einen Zug.')}</div></details>`;
 };
 let lobbyHouseOpen = false;
 const nightsRow = cur => `<div class="row nights"><span class="muted">${T('Länge:')}</span>${[3, 5, 8].map(k => `<button class="sec ${cur === k ? 'on' : ''}" data-nights="${k}">${k === 3 ? '⚡ ' : ''}${T('{n} Nächte', { n: k })}</button>`).join('')}</div>`;
@@ -1235,7 +1235,7 @@ function render() {
   const skyHTML = adv && live ? `<div class="sky" aria-label="${T('Sternenhimmel')}: ${v.sky}">${T('Sternenhimmel')} ${Array.from({ length: v.skyMax }, (_, i) => `<b class="${i < v.sky ? '' : 'off'}">★</b>`).join('')} <span>${T('noch {k}', { k: v.sky })}</span></div>` : '';
   const myTurnNo = Math.min(v.easyTurns, me.turns + (myTurn && live ? 1 : 0));
   const pawsHTML = easy && live ? `<div class="paws">${T(myTurn ? 'Dein Zug {a} von {b}' : 'Züge {a} von {b}', { a: myTurnNo, b: v.easyTurns })} ${Array.from({ length: v.easyTurns }, (_, i) => `<span class="${i < myTurnNo ? 'on' : ''}">🐾</span>`).join('')}</div>` : '';
-  const finalHTML = v.finalBy !== null && live ? `<div class="lastround">${v.finalBy === 'sky' ? '🌌 ' + T('Der Himmel ist dunkel') : '🦁 ' + T('{n} hat gebrüllt', { n: esc(v.players[v.caller].name) })} · ${T(v.finalLeft === 1 ? 'noch {k} Zug' : 'noch {k} Züge', { k: v.finalLeft ?? '?' })}</div>` : '';
+  const finalHTML = v.finalBy !== null && live ? `<div class="lastround">${v.finalBy === 'sky' ? '🌌 ' + T('Der Himmel ist dunkel') : v.finalBy === 'deck' ? '⚡ ' + T('Der Stapel ist leer') : '🦁 ' + T('{n} hat gebrüllt', { n: esc(v.players[v.caller].name) })} · ${T(v.finalLeft === 1 ? 'noch {k} Zug' : 'noch {k} Züge', { k: v.finalLeft ?? '?' })}</div>` : '';
   const easySum = easy && live ? `<div class="esum">${T('Deine Summe:')} <b>${me.cards.reduce((s, c) => s + (c.v ?? 0), 0)}</b> <small>👀 ${T('nur du siehst deine Karten')}</small></div>` : '';
   const roundLbl = T(easy ? 'Runde {a} von {b}' : 'Nacht {a} von {b}', { a: v.round, b: v.rounds });
   snapRects();
@@ -1571,12 +1571,12 @@ function showRound() {
       const called = rr.caller === i;
       const S = T('Summe');
       const calc = easy ? `${S} <b>${vn(r.sum)}</b>${r.winner ? ' → 🌠 ' + T('Sternschnuppe') : ''}`
-        : called ? (r.winner ? `${S} ${vn(r.sum)} → ${T('Brüll! geglückt')} = <b>0</b>` : `${S} ${vn(r.sum)} + 7 = <b>${vn(r.score)}</b>`) : `${S} = <b>${vn(r.score)}</b>`;
+        : called ? (r.winner ? `${S} ${vn(r.sum)} → ${T('Brüll! geglückt')} = <b>${vn(r.score)}</b>` : `${S} ${vn(r.sum)} + 7 = <b>${vn(r.score)}</b>`) : `${S} = <b>${vn(r.score)}</b>`;
       const why = [r.winner ? (easy ? '🌠 ' + T('kleinste Summe') : '👑 ' + T('kleinste Summe dieser Nacht')) : '', called ? (r.winner ? '🦁 ' + T('Brüll! geglückt') : '🦁 ' + T('Brüll! daneben +7')) : ''].filter(Boolean).join(' · ') || T('Summe der Karten');
       return `<div class="sc ${r.winner ? 'win' : ''}" style="animation-delay:${order.indexOf(i) * .12}s">
         <div class="sch"><span>${r.winner ? '👑 ' : ''}${avOf(v.profs?.[i])} <b>${esc(r.name)}</b>${rr.caller === i ? ` <span class="badge">🦁 ${T('Brüll')}</span>` : ''}</span><span class="pts">${easy ? (r.winner ? '+1 🌠' : '') : (r.score >= 0 ? '+' : '') + vn(r.score)}</span></div>
         <div class="scc">${cs.map((c, k) => `<span class="mini${pr.has(k) ? ' pr' : ''}${r.wasUp?.[k] ? ' wu' : ''}">${c.m ? (MAGIC_IC[c.m] || '✦') : pr.has(k) ? `<s>${vn(c.v)}</s>` : vn(c.v)}</span>`).join('<i>+</i>')}<i>=</i><span class="sum">${vn(r.sum)}</span></div>
-        <div class="scl"><span>${calc}</span><small>${why}</small></div>
+        <div class="scl"><span>${calc}</span><small>${why}${(r.notes || []).filter(x => /Löwenmut|Stern-Bonus/.test(x)).map(x => ' · ' + (x.startsWith('Löwenmut') ? '💪 ' + T('Löwenmut −3') : '🌟 ' + T('Stern-Bonus −5'))).join('')}</small></div>
         ${easy ? `<div class="sct">${T('Sternschnuppen:')} <b>${r.stars}</b></div>` : `<div class="sct">${T('Gesamt:')} ${vn(r.before)} ${r.score < 0 ? '−' : '+'} ${Math.abs(r.score)} = <b>${vn(r.total)}</b></div>`}
       </div>`;
     });
