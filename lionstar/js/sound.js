@@ -1,9 +1,9 @@
 // Klangprofil von Lionstar: alle Klänge werden einmal beim Start in Puffer gerechnet (OfflineAudioContext)
 // und dann nur noch abgespielt – das kostet beim Spielen fast nichts und klingt immer gleich gut.
 // Alles selbst erzeugt (Rezepte in soundkit.js) – bis auf das Brüllen: das ist ein echter Löwe
-// (sounds/roar.mp3, Freesound 69570 von Bidone, CC0, von Florestan ausgesucht). Lädt die Datei nicht, bleibt das erzeugte Brüllen.
+// (sounds/roar.mp3, Freesound 69570 von Bidone, CC0). Lädt die Datei nicht, bleibt das erzeugte Brüllen.
 
-import { PICKS } from './soundkit.js?v=12';
+import { PICKS } from './soundkit.js?v=13';
 
 let ac = null, master = null, rev = null, bufs = null, building = null;
 const SR = 44100;
