@@ -7,7 +7,7 @@ const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'nu
 const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
 // ======================= Klänge (js/sound.js) und ruhige Musik =======================
-let musicOn = false, musicT = null, padNodes = [];
+let musicOn = false, musicT = null, padNodes = [], musicBus = null, heartT = null;
 export const soundOn = () => localStorage.getItem('ls-sound') !== '0';
 export const musicWanted = () => localStorage.getItem('ls-music') === '1';
 // iOS: Audio erst nach einer Berührung erlaubt
@@ -25,7 +25,7 @@ const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3];
 export function startMusic() {
   const c = S.audioCtx(); if (!c || musicOn) return;
   musicOn = true; S.keepAlive(true);
-  const bus = c.createGain(); bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(.35, c.currentTime + 4); bus.connect(S.masterNode()); bus.connect(S.reverbNode());
+  const bus = c.createGain(); musicBus = bus; bus.gain.setValueAtTime(0, c.currentTime); bus.gain.linearRampToValueAtTime(heartT ? .12 : .35, c.currentTime + 4); bus.connect(S.masterNode()); bus.connect(S.reverbNode());
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.connect(bus);
   for (const [f, v] of [[130.8, .05], [196, .035], [261.6 * 1.004, .025], [329.6 * .997, .015]]) { const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = v; l.frequency.value = .07 + Math.random() * .05; lg.gain.value = v * .5; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(lp); o.start(); l.start(); padNodes.push(o, l); }
   padNodes.push(bus);
@@ -40,7 +40,7 @@ export function startMusic() {
 export function stopMusic() {
   musicOn = false; S.keepAlive(false); clearTimeout(musicT);
   for (const n of padNodes) { try { n.stop ? n.stop() : n.disconnect(); } catch {} }
-  padNodes = [];
+  padNodes = []; musicBus = null;
 }
 export function setSound(on) { localStorage.setItem('ls-sound', on ? '1' : '0'); if (on) { S.unlock(); setTimeout(() => sfx('star'), 400); } }
 export function setMusic(on) { localStorage.setItem('ls-music', on ? '1' : '0'); if (on) startMusic(); else stopMusic(); }
@@ -115,9 +115,10 @@ export function track(prof, ev, n = 1) {
 
 // ======================= Tipps in den ersten 3 Partien =======================
 const AB_TIP = { glance: 'Check: Tippe eine deiner verdeckten Karten an, um sie dir anzusehen.', prowl: 'Sneak: Tippe eine verdeckte Karte eines Mitspielers an, um sie heimlich anzusehen.', pounce: 'Switch: Wähle eine eigene Karte und eine fremde, sie werden blind getauscht.' };
-export function tipFor(v, games) {
-  if (games >= 3 || !v) return '';
+export function tipFor(v, games, known) {
+  if (games >= 5 || !v) return '';
   const my = v.turn === v.me;
+  if (my && v.phase === 'turn' && v.mode !== 'easy' && v.finalBy === null && known?.all && known.sum <= 6) return ['Deine Summe ist niedrig ({s}). Jetzt brüllen?', { s: known.sum }];
   if (v.phase === 'start') return 'Tippe zwei deiner Karten an und merk sie dir gut. Du siehst sie danach nicht mehr.';
   if (!my) return v.phase === 'pending' ? '' : 'Schau zu, was die anderen ablegen. Hohe Karten auf der Ablage verraten, was sie loswerden wollten.';
   if (v.phase === 'turn') return v.mode === 'easy' ? 'Nimm die Ablage, wenn sie niedrig ist, sonst zieh vom Stapel. Am Ende zählt die kleinste Summe.' : 'Ziehe vom Stapel oder nimm die Ablage. Glaubst du, du hast die kleinste Summe? Dann brülle!';
@@ -231,3 +232,47 @@ export function practice(openModal, closeModal, cardHTML, onDone) {
 }
 // Brüllen auf Knopfdruck (Löwe auf der Startseite): bewusst angetippt, deshalb auch bei ausgeschalteten Spielklängen hörbar
 export function roarNow() { S.play('roar', VOL.roar ?? 1); }
+
+// ======================= Löwen-Rang im Profil =======================
+// Punkte = Partien + 2 × Siege. Junges → Löwe → Rudelführer → König
+export const RANKS = [{ at: 0, ic: '🐾', n: 'Junges' }, { at: 10, ic: '🦁', n: 'Löwe' }, { at: 40, ic: '🌟', n: 'Rudelführer' }, { at: 100, ic: '👑', n: 'König' }];
+export function rankOf(p) {
+  const pts = (p.games || 0) + 2 * (p.wins || 0);
+  let i = 0; while (i + 1 < RANKS.length && pts >= RANKS[i + 1].at) i++;
+  const nx = RANKS[i + 1];
+  return { i, ...RANKS[i], pts, next: nx || null, prog: nx ? (pts - RANKS[i].at) / (nx.at - RANKS[i].at) : 1 };
+}
+
+// ======================= „Was ist neu?“ (einmal pro Update) =======================
+export const NEWS = { id: 17, items: [
+  ['🦁', 'Der Löwe auf der Startseite lebt: Er blinzelt, schaut dir nach und schläft nachts. Tipp ihn an!'],
+  ['🗓️', 'Wochen-Challenge: Jede Woche die gleichen Karten für alle. Schaffst du den besten Wert?'],
+  ['⚡', 'Noch eine Partie: Ein Tipp startet ein Spiel mit deinen letzten Bot-Einstellungen.'],
+  ['👑', 'Löwen-Rang: Vom Jungen bis zum König, mit jeder Partie geht es weiter.'],
+  ['🏅', 'Auszeichnungen am Spielende, Bots mit eigenem Charakter und neue Hausregeln (Löwenmut, Stern-Bonus, Schnelle Nacht).'],
+] };
+export function newsDue() {
+  if (navigator.webdriver) return false; // automatische Tests nicht unterbrechen
+  const seen = +(localStorage.getItem('ls-news') || 0);
+  if (!localStorage.getItem('ls-name')) { localStorage.setItem('ls-news', NEWS.id); return false; } // neue Spieler: nichts nachholen
+  return seen < NEWS.id;
+}
+export const newsSeen = () => localStorage.setItem('ls-news', NEWS.id);
+
+// ======================= Herzschlag nach dem Brüllen =======================
+// Während der letzten Züge: leiser, tiefer Doppelschlag; die Musik wird dabei leiser
+function thump(c, t, v) {
+  const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+  o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(42, t + .16);
+  lp.type = 'lowpass'; lp.frequency.value = 180;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+  o.connect(lp); lp.connect(g); g.connect(S.masterNode()); o.start(t); o.stop(t + .25);
+}
+export function heartbeat(on) {
+  if (!!heartT === !!on) return;
+  const c = S.audioCtx();
+  if (musicBus && c) { musicBus.gain.cancelScheduledValues(c.currentTime); musicBus.gain.linearRampToValueAtTime(on ? .12 : .35, c.currentTime + 1.2); }
+  if (!on) { clearInterval(heartT); heartT = null; return; }
+  const beat = () => { if (!soundOn() || document.hidden || !c) return; const t = c.currentTime + .03; thump(c, t, .5); thump(c, t + .24, .32); };
+  heartT = setInterval(beat, 1050); beat();
+}

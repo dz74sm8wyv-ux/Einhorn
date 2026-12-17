@@ -282,6 +282,7 @@ export function applyAction(state, pid, a) {
       const c = drawOne(state);
       if (!c) return err('Keine Karten mehr im Stapel');
       if (c.m !== undefined) return castMagic(state, pi, c, reveals);
+      if (c.v <= 1) aw(me, 'lucky');
       state.drawn = { card: c, from: 'deck' };
       state.phase = 'drawn';
       fx(state, { kind: 'draw', p: pi, from: 'deck' });
@@ -306,7 +307,7 @@ export function applyAction(state, pid, a) {
       if (easy) return err('Im Einfach-Modus endet die Runde von selbst');
       if (state.phase !== 'turn') return err('Nicht jetzt');
       if (state.caller !== null || state.finalBy !== null) return err('Die letzte Runde läuft schon');
-      state.caller = pi;
+      state.caller = pi; state.callTurns = me.turns || 0;
       state.finalBy = 'call';
       state.finalTurnsLeft = state.players.length - 1; // jeder andere Platz kommt noch einmal dran; Abwesende verbrauchen ihren Zug in advance()
       fx(state, { kind: 'call', p: pi });
@@ -358,7 +359,7 @@ export function applyAction(state, pid, a) {
         for (let k = idx.length - 1; k >= 1; k--) me.cards.splice(idx[k], 1);
         me.cards[idx[0]] = nc;
         for (const c of gone) toDiscard(state, c, pi);
-        fx(state, { kind: 'twin', p: pi, idx, ok: true, from, v: vals[0] });
+        fx(state, { kind: 'twin', p: pi, idx, ok: true, from, v: vals[0] }); aw(me, 'twin');
         log(state, idx.length === 2 ? '🦁 Löwenpaar! {n} legt {k}× die {v} ab und hat nur noch {c} Karten.' : '🦁 Rudel! {n} legt {k}× die {v} ab und hat nur noch {c} Karten.', { n: name, k: idx.length, v: vname(vals[0]), c: me.cards.length }); keep(state);
       } else {
         for (const i of idx) me.cards[i].up = true;
@@ -387,7 +388,7 @@ export function applyAction(state, pid, a) {
       const c = state.players[ti].cards[a.i];
       if (!c || c.up) return err('Wähle eine verdeckte Karte');
       reveals.push({ to: pid, owner: a.target, cardId: c.id, v: c.v, k: c.k });
-      fx(state, { kind: 'prowl', p: pi, tp: ti, ti: a.i });
+      fx(state, { kind: 'prowl', p: pi, tp: ti, ti: a.i }); aw(me, 'sneak');
       log(state, '🐾 {p0} schleicht sich an und schaut eine Karte von {p1} an.', { p0: name, p1: state.players[ti].name });
       endTurn(state);
       return done(state, reveals);
@@ -401,7 +402,7 @@ export function applyAction(state, pid, a) {
       if (!mc || !oc) return err('Wähle eine eigene und eine fremde Karte');
       [me.cards[a.own], other.cards[a.i]] = [oc, mc];
       mc.up = false; oc.up = false; // geklaute oder weggegebene Karten liegen danach verdeckt
-      fx(state, { kind: 'pounce', p: pi, own: a.own, tp: ti, ti: a.i });
+      fx(state, { kind: 'pounce', p: pi, own: a.own, tp: ti, ti: a.i }); aw(me, 'switch');
       log(state, '🦁 {p0} springt und tauscht blind eine Karte mit {p1}.', { p0: name, p1: other.name }); keep(state);
       endTurn(state);
       return done(state, reveals);
@@ -614,6 +615,28 @@ export function scoreRound(players, mode, caller) {
   return { sums, raw, pairs, scores, notes, winners };
 }
 
+// Auszeichnungen am Spielende: kleine Zähler pro Person über das ganze Spiel
+function aw(p, k, n = 1) { const A = p.aw || (p.aw = {}); A[k] = (A[k] || 0) + n; }
+export const AWARDS = [
+  { k: 'roar', ic: '📣', n: 'Mutigster Brüll', low: true },   // erfolgreich gebrüllt nach den wenigsten eigenen Zügen
+  { k: 'switch', ic: '🔄', n: 'Meister-Switch' },
+  { k: 'lucky', ic: '🍀', n: 'Glückspilz' },                  // die meisten 0 und 1 vom Stapel gezogen
+  { k: 'night', ic: '🌙', n: 'Tiefste Nacht', low: true },
+  { k: 'twin', ic: '💞', n: 'Paar-Profi' },
+  { k: 'sneak', ic: '🐾', n: 'Spürnase' },
+];
+function awards(P) {
+  const out = [];
+  for (const d of AWARDS) {
+    const vals = P.map(p => p.away ? undefined : p.aw?.[d.k]).map(v => (v === undefined || (!d.low && v <= 0)) ? null : v);
+    const ok = vals.filter(v => v !== null); if (!ok.length) continue;
+    const best = d.low ? Math.min(...ok) : Math.max(...ok);
+    const is = vals.map((v, i) => v === best ? i : -1).filter(i => i >= 0);
+    if (d.k === 'night' && is.length === P.length) continue; // alle gleich: keine Auszeichnung
+    out.push({ k: d.k, is, val: best });
+  }
+  return out.slice(0, 4);
+}
 function endRound(state) {
   const { sums, raw, pairs, scores, notes, winners } = scoreRound(state.players, state.mode, state.caller);
   const H = state.house || HOUSE_DEFAULT;
@@ -621,6 +644,12 @@ function endRound(state) {
     if (p.away) return;
     if (H.zero && sums[i] === 0) { scores[i] += ZERO_BONUS; notes[i].push(`Stern-Bonus ${ZERO_BONUS}`); }
     if (H.brave && state.caller === i && winners.includes(i) && p.cards.some(c => !c.up && !(p.seen || []).includes(c.id))) { scores[i] += BRAVE_BONUS; notes[i].push(`Löwenmut ${BRAVE_BONUS}`); }
+  });
+  state.players.forEach((p, i) => {
+    if (p.away) return;
+    const A = p.aw || (p.aw = {});
+    if (A.night === undefined || scores[i] < A.night) A.night = scores[i];
+    if (state.caller === i && winners.includes(i) && (A.roar === undefined || state.callTurns < A.roar)) A.roar = state.callTurns;
   });
   const rows = state.players.map((p, i) => {
     const before = p.total;
@@ -644,6 +673,7 @@ function endRound(state) {
     const order = P.map((p, i) => i).sort(cmp);
     const best = order[0], worst = order[order.length - 1];
     state.gameResult = { mode: state.mode, ranking: order.map(i => ({ i, name: P[i].name, total: P[i].total, stars: P[i].stars, winner: cmp(i, best) === 0, loser: cmp(i, worst) === 0 && cmp(worst, best) !== 0 })) };
+    state.gameResult.awards = awards(P);
     state.phase = 'gameOver';
     const ws = state.gameResult.ranking.filter(r => r.winner).map(r => r.name);
     log(state, ws.length > 1 ? 'Spielende! {w} gewinnen.' : 'Spielende! {w} gewinnt.', { w: ws.join(' & ') });

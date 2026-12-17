@@ -192,9 +192,20 @@ async function claimIdentity(code) {
   return { ident: { ...(await newKeyPair()), n: 0 }, storeKey: null };
 }
 
+const BOT_EMOTES = {
+  cub: { proud: ['🤩', '🥳', '😂'], worried: ['😱', '🙈', '😨'], robbed: ['🙀', '😢', '😱'], oops: ['🙈', '😬'], happy: ['🥳', '🤩', '🙌'], sad: ['😢', '🥺'] },
+  lioness: { proud: ['😏', '👏'], worried: ['🤔', '😬'], robbed: ['😡', '🤔'], oops: ['😬', '🤔'], happy: ['😏', '👏', '💖'], sad: ['😢', '🤔'] },
+  king: { proud: ['😎', '🦁', '🔥'], worried: ['😏', '🤔'], robbed: ['😏', '😡'], oops: ['😏'], happy: ['😎', '🦁', '👏'], sad: ['😴', '🤔'] },
+};
+// Fester Zufall aus einem Text (Wochen-Challenge): mulberry32
+export function seeded(str) {
+  let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
 // ---------------- Gastgeber ----------------
 // Spieloptionen: Modus, Länge (3 kurz / 5 / 8 Nächte), Zug-Zeitlimit online (0 = aus, 30 oder 60 Sekunden)
-export const normOpts = o => ({ mode: E.MODES.includes(o?.mode) ? o.mode : 'normal', nights: [3, 5, 8].includes(o?.nights) ? o.nights : 5, timer: [0, 30, 60].includes(o?.timer) ? o.timer : 0, house: E.normHouse(o?.house) });
+export const normOpts = o => ({ mode: E.MODES.includes(o?.mode) ? o.mode : 'normal', nights: [3, 5, 8].includes(o?.nights) ? o.nights : 5, timer: [0, 30, 60].includes(o?.timer) ? o.timer : 0, house: E.normHouse(o?.house), evening: [0, 3, 5].includes(o?.evening) ? o.evening : 0 });
 export class Host {
   constructor(h, { code, name, prof, resume, opts }) {
     this.h = h; this.prof = sanProf(prof);
@@ -203,6 +214,7 @@ export class Host {
     this.presence = {};  // id -> bool
     this.revealN = 0;
     this.local = !!(resume ? resume.local : opts?.local); // nur gegen Bots auf diesem Gerät, ohne Server
+    this.weekly = (resume ? resume.weekly : opts?.weekly) || null; // Wochen-Challenge: fester Kartenstapel für alle in dieser Woche
     this.code = resume?.code || code || newCode();
     this.ready = this.init({ name, resume }).catch(e => h.onError?.('Startfehler: ' + e.message));
   }
@@ -278,6 +290,15 @@ export class Host {
         return;
       }
       let seat = this.seats.find(s => s.id === id);
+      if (!seat && this.state && !this.local) {
+        // Spiel läuft schon: als Zuschauer dabei sein (sieht nur, was alle sehen; kann nichts tun)
+        this.watchers = (this.watchers || []).filter(w => now - w.at < 4 * 3600e3);
+        let w = this.watchers.find(x => x.id === id);
+        if (!w) { if (this.watchers.length >= 12) { this.mesh.publish(`${this.base}/dn/${id}/e`, await enc(key, { k: 'fatal', error: 'Es schauen schon sehr viele zu. Versuch es später noch einmal.' })); return; } w = { id }; this.watchers.push(w); }
+        Object.assign(w, { key, name, at: now });
+        this.push();
+        return;
+      }
       if (!seat) {
         const deny = this.state ? 'Das Spiel läuft bereits – neue Spieler können erst beim nächsten Spiel dazukommen.'
           : this.seats.length >= E.MAX_PLAYERS ? 'Der Raum ist voll (max. 5 Spieler).' : null;
@@ -316,7 +337,7 @@ export class Host {
   send(action) { this.act('host', action); }
   start() {
     if (this.seats.length < E.MIN_PLAYERS) return this.h.onError?.('Mindestens 2 Spieler nötig.');
-    this.state = E.createGame(this.seats.map(s => ({ id: s.id, name: s.name })), this.opts);
+    this.state = E.createGame(this.seats.map(s => ({ id: s.id, name: s.name })), this.opts, this.weekly ? seeded(this.weekly) : undefined);
     this.push();
   }
   newGame() { this.state = null; this.start(); }
@@ -332,12 +353,25 @@ export class Host {
     if (this.series.games.some(g => g.gid === st.gid)) return;
     const pk = this.seats.map(s => s.prof?.pid || s.id);
     this.series.games.push({ gid: st.gid, rounds: st.round, res: st.players.map((p, i) => ({ k: pk[i], name: p.name, total: p.total, win: !!st.gameResult.ranking.find(r => r.i === i)?.winner, lose: !!st.gameResult.ranking.find(r => r.i === i)?.loser })) });
-    if (this.series.games.length > 30) this.series.games.shift();
+    if (this.series.games.length > 30) { this.series.games.shift(); if (this.series.eve) this.series.eve.from--; }
+    // Spieleabend: N Spiele hintereinander, Platzpunkte (1. = Spielerzahl−1 … Letzte/r = 0), am Ende ein Pokal
+    const ev = this.opts.evening, gi = this.series.games.length - 1;
+    if (ev && (!this.series.eve || this.series.eve.done || this.series.eve.n !== ev || this.series.eve.from < 0)) this.series.eve = { from: gi, n: ev, done: false };
+    else if (!ev) this.series.eve = null;
+    if (this.series.eve && gi - this.series.eve.from + 1 >= this.series.eve.n) this.series.eve.done = true;
   }
   seriesFor() {
     if (!this.series || this.series.key !== this.seriesKey()) return null;
     const pk = this.seats.map(s => s.prof?.pid || s.id);
-    return { games: this.series.games.map(g => ({ rounds: g.rounds, res: pk.map(k => g.res.find(r => r.k === k) || null) })) };
+    const games = this.series.games.map(g => ({ rounds: g.rounds, res: pk.map(k => g.res.find(r => r.k === k) || null) }));
+    const e = this.series.eve;
+    let eve = null;
+    if (e) {
+      const eg = games.slice(Math.max(0, e.from)), n = pk.length;
+      const pts = pk.map((k, i) => eg.reduce((a, g) => { const r = g.res[i]; if (!r) return a; const better = g.res.filter(x => x && x.total < r.total).length; return a + Math.max(0, n - 1 - better); }, 0));
+      eve = { n: e.n, played: eg.length, done: e.done, pts, from: Math.max(0, e.from) };
+    }
+    return { games, eve };
   }
   kick(id) {
     if (this.state || id === 'host') return;
@@ -355,6 +389,12 @@ export class Host {
   }
   viewOf(id) {
     return this.state ? { ...E.viewFor(this.state, id), online: this.seats.map(x => this.online(x.id)), profs: this.seats.map(x => pubProf(x.prof)), series: this.seriesFor(), isHost: id === 'host', code: this.code, tl: this.deadline ? Math.max(0, this.deadline - Date.now()) : null, tlMax: (this.opts.timer || 0) * 1000 } : null;
+  }
+  // Zuschauer-Sicht: aus Sicht des Gastgebers, aber ohne alles, was nur der Gastgeber sehen darf
+  watchView() {
+    const v = this.viewOf('host'); if (!v) return null;
+    const hide = c => c && c.mine ? { id: c.id, up: false } : c;
+    return { ...v, watch: true, isHost: false, players: v.players.map(p => ({ ...p, cards: p.cards.map(hide) })), drawn: v.drawn && v.drawn.from !== 'discard' ? { from: v.drawn.from } : v.drawn, watchers: this.watchers.length };
   }
   async toSeat(id, msg) {
     if (id === 'host') return this.deliverLocal(msg);
@@ -425,8 +465,33 @@ export class Host {
     }
     this.tKey = null; this.push();
   }
+  // Bots mit Charakter: reagieren ab und zu mit einem Emote auf das Spielgeschehen (Junges verspielt, Löwin schlau, König lässig)
+  botReact() {
+    const st = this.state; if (!st || !this.seats.some(s => s.bot)) return;
+    const key = st.fx ? 'f' + st.fx.n : '', rk = st.phase === 'roundOver' || st.phase === 'gameOver' ? 'r' + st.round : '';
+    const evs = [];
+    if (st.fx && key !== this.reactFx) {
+      this.reactFx = key; const f = st.fx, by = st.players[f.p]?.id;
+      if (f.kind === 'call') evs.push([by, 'proud'], ...this.seats.filter(s => s.bot && s.id !== by).map(s => [s.id, 'worried']));
+      if (f.kind === 'pounce') evs.push([st.players[f.tp]?.id, 'robbed']);
+      if (f.kind === 'twin') evs.push([by, f.ok ? 'proud' : 'oops']);
+    }
+    if (rk && rk !== this.reactRound && st.roundResult) {
+      this.reactRound = rk;
+      st.roundResult.rows.forEach((r, i) => { const id = st.players[i].id; if (r.winner) evs.push([id, 'happy']); else if (st.roundResult.caller === i) evs.push([id, 'sad']); });
+    }
+    const now = Date.now(); if (now - (this.reactAt || 0) < 5000) return;
+    const cand = evs.map(([id, mood]) => [this.seats.find(s => s.id === id && s.bot), mood]).filter(([s]) => s);
+    if (!cand.length || Math.random() > .45) return;
+    const [seat, mood] = cand[Math.random() * cand.length | 0];
+    const em = BOT_EMOTES[seat.bot]?.[mood]; if (!em) return;
+    const e = E.EMOTES.indexOf(em[Math.random() * em.length | 0]); if (e < 0) return;
+    this.reactAt = now;
+    setTimeout(() => { if (this.closed || !this.state) return; if (E.applyAction(this.state, seat.id, { type: 'emote', e }).ok) this.push(); }, 700 + Math.random() * 900);
+  }
   push() {
     if (this.closed) return;
+    this.botReact();
     this.turnClock();
     setTimeout(() => this.botTick(), 0);
     this.record();
@@ -442,11 +507,15 @@ export class Host {
       if (s.id === 'host' || !s.key) continue;
       enc(s.key, { k: 'state', ver: BUILD, ps, lobby, view: this.viewOf(s.id) }).then(p => this.mesh.publish(`${this.base}/dn/${s.id}/s`, p, true));
     }
+    if (this.watchers?.length && this.state) {
+      const wv = this.watchView();
+      for (const w of this.watchers) enc(w.key, { k: 'state', ver: BUILD, ps, lobby, view: wv }).then(p => this.mesh.publish(`${this.base}/dn/${w.id}/s`, p, true));
+    }
   }
   save() {
     if (this.closed) return;
     save('ls-host', {
-      code: this.code, hostKey: this.hostKey, revealN: this.revealN, at: Date.now(), opts: this.opts, local: this.local, anon: !!this.anon,
+      code: this.code, hostKey: this.hostKey, revealN: this.revealN, at: Date.now(), opts: this.opts, local: this.local, anon: !!this.anon, weekly: this.weekly,
       seats: this.seats.map(({ key, ...s }) => s), state: this.state ? E.serialize(this.state) : null, series: this.series || null,
       info: this.state ? { round: this.state.round, rounds: this.state.rounds, mode: this.state.mode, totals: this.state.players.map(p => [p.name, p.total, p.id === 'host']) } : null,
     });

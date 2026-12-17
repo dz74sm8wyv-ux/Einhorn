@@ -362,8 +362,9 @@ export function lionCrest(id = 'lc') {
   <path d="M100 66 C128 66 141 84 141 104 C141 124 132 138 120 148 C113 156 107 160 100 160 C93 160 87 156 80 148 C68 138 59 124 59 104 C59 84 72 66 100 66Z" fill="url(#${id}sh)"/>
   <path d="M100 70 C108 70 112 78 110 92 L106 118 H94 L90 92 C88 78 92 70 100 70Z" fill="#f8dcae" opacity=".75"/>
   <path d="M74 92 Q84 84 94 92" stroke="#8a5225" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/><path d="M106 92 Q116 84 126 92" stroke="#8a5225" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>
-  <path d="M75 100 Q84 93 94 100 Q84 106 75 100Z" fill="url(#${id}eye)" stroke="#2a170a" stroke-width="2"/><ellipse cx="85" cy="100" rx="2.6" ry="3.4" fill="#1a0e06"/><circle cx="86.6" cy="98.4" r="1.2" fill="#fff"/>
-  <path d="M106 100 Q116 93 125 100 Q116 106 106 100Z" fill="url(#${id}eye)" stroke="#2a170a" stroke-width="2"/><ellipse cx="115" cy="100" rx="2.6" ry="3.4" fill="#1a0e06"/><circle cx="116.6" cy="98.4" r="1.2" fill="#fff"/>
+  <g class="eyes"><path d="M75 100 Q84 93 94 100 Q84 106 75 100Z" fill="url(#${id}eye)" stroke="#2a170a" stroke-width="2"/><path d="M106 100 Q116 93 125 100 Q116 106 106 100Z" fill="url(#${id}eye)" stroke="#2a170a" stroke-width="2"/>
+  <g class="pu"><ellipse cx="85" cy="100" rx="2.6" ry="3.4" fill="#1a0e06"/><circle cx="86.6" cy="98.4" r="1.2" fill="#fff"/><ellipse cx="115" cy="100" rx="2.6" ry="3.4" fill="#1a0e06"/><circle cx="116.6" cy="98.4" r="1.2" fill="#fff"/></g></g>
+  <g class="shut" opacity="0"><path d="M75 100 Q84 105 94 100 M106 100 Q116 105 125 100" stroke="#2a170a" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
   <path d="M93 103 Q92 112 95 120 M107 103 Q108 112 105 120" stroke="#9c6230" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".6"/>
   <ellipse cx="88" cy="136" rx="14" ry="10" fill="#fbe8c8"/><ellipse cx="112" cy="136" rx="14" ry="10" fill="#fbe8c8"/>
   <g fill="#9c6a40" opacity=".55"><circle cx="85" cy="134" r="1"/><circle cx="89" cy="138" r="1"/><circle cx="84" cy="139" r="1"/><circle cx="115" cy="134" r="1"/><circle cx="111" cy="138" r="1"/><circle cx="116" cy="139" r="1"/></g>
@@ -371,5 +372,7 @@ export function lionCrest(id = 'lc') {
   <path d="M88 120 C93 116 107 116 112 120 C110 128 105 131 100 132 C95 131 90 128 88 120Z" fill="#7d3f33"/><path d="M95 121 Q100 119 105 121" stroke="#c88576" stroke-width="1.4" fill="none" stroke-linecap="round"/>
   <path d="M100 132 V138 M100 138 Q94 144 88 141 M100 138 Q106 144 112 141" stroke="#4a2414" stroke-width="1.8" fill="none" stroke-linecap="round"/>
   <ellipse cx="100" cy="149" rx="10" ry="6" fill="#f2d6ac"/>
+  <g class="mo" opacity="0"><path d="M86 140 Q100 136 114 140 Q112 158 100 160 Q88 158 86 140Z" fill="#5a1f1a"/><path d="M90 147 Q100 152 110 147 Q106 156 100 157 Q94 156 90 147Z" fill="#c2585a"/><path d="M89 141 L91 146 L93 141 M107 141 L109 146 L111 141" fill="#fff6e4"/></g>
+  <g class="zzz" opacity="0" font-family="sans-serif" font-weight="700" fill="#ffe7a3"><text x="146" y="62" font-size="16">z</text><text x="158" y="46" font-size="12">z</text><text x="167" y="33" font-size="9">z</text></g>
 </svg>`;
 }

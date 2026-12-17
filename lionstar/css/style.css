@@ -1252,3 +1252,54 @@ html.calm #amb { display: none; }
 html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 a.btn{display:block;text-align:center;padding:12px 16px;border-radius:999px;background:linear-gradient(135deg,#ffb86b,#ff7fa8);color:#fff;font-weight:800;text-decoration:none;margin:6px 0}
 #rq{font:inherit;width:100%;border-radius:12px;padding:10px}
+/* Lebendiger Start-Löwe: blinzelt, schaut dem Finger nach, schläft abends, brüllt mit offenem Maul */
+.hlogo .pu { transition: transform .25s ease-out; }
+.hlogo .eyes { transform-box: view-box; transform-origin: 100px 100px; transition: transform .09s; }
+.hlogo.blink .eyes { transform: scaleY(.08); }
+.hlogo .mo, .hlogo .shut, .hlogo .zzz { transition: opacity .25s; }
+.hlogo.roaring .mo { opacity: 1; }
+.hlogo.sleep:not(.roaring) .eyes { opacity: 0; }
+.hlogo.sleep:not(.roaring) .shut { opacity: 1; }
+.hlogo.sleep:not(.roaring) .zzz { opacity: 1; }
+.hlogo.sleep:not(.roaring) .zzz text { animation: zFloat 3s ease-in-out infinite; }
+.hlogo.sleep .zzz text:nth-child(2) { animation-delay: .5s; } .hlogo.sleep .zzz text:nth-child(3) { animation-delay: 1s; }
+.hlogo.sleep:not(.roaring) svg { animation: sleepBreath 4s ease-in-out infinite; }
+@keyframes zFloat { 0%,100% { opacity: .2; transform: translateY(3px); } 50% { opacity: 1; transform: translateY(-3px); } }
+@keyframes sleepBreath { 0%,100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+html.calm .hlogo .zzz text, html.calm .hlogo.sleep svg { animation: none !important; }
+.rank { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; position: relative; padding-bottom: 3px; }
+.rank i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px; background: rgba(120,90,200,.18); overflow: hidden; }
+.rank i::after { content: ''; position: absolute; inset: 0; width: var(--p); background: linear-gradient(90deg,#ffd86e,#e2a33f); border-radius: 3px; }
+.qstart { display: flex; align-items: center; gap: 10px; justify-content: center; }
+.qstart small { opacity: .8; font-weight: 600; }
+button.weekly { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 20px; text-align: left; color: var(--ink); text-shadow: none; font-size: .88rem;
+  background: linear-gradient(135deg, rgba(226,236,255,.92), rgba(240,228,255,.88)); box-shadow: 0 4px 14px rgba(90,80,200,.16); border: 0; width: 100%; }
+button.weekly .wic { font-size: 1.5rem; } button.weekly span:nth-child(2) { display: flex; flex-direction: column; gap: 1px; } button.weekly small { color: var(--muted); font-weight: 600; }
+button.weekly .wbest { margin-left: auto; font-weight: 900; white-space: nowrap; }
+html.dk button.weekly { background: linear-gradient(135deg, rgba(40,48,110,.9), rgba(66,40,100,.88)); color: #eef0ff; }
+html.dk button.weekly small { color: #c9c4f0; }
+.news { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 14px; text-align: left; }
+.news > div { display: flex; gap: 12px; align-items: flex-start; }
+.news span { font-size: 1.5rem; line-height: 1.2; } .news p { margin: 0; }
+.awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 10px 0; }
+.aw { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1px; padding: 8px 6px; border-radius: 16px; background: linear-gradient(160deg, #fffbe6, #ffeef7); box-shadow: 0 3px 10px rgba(200,150,60,.2); animation: awIn .5s backwards cubic-bezier(.3,1.4,.5,1); }
+.aw .awi { font-size: 1.6rem; } .aw b { font-size: .85rem; } .aw span { font-weight: 700; font-size: .85rem; } .aw small { font-size: .72rem; color: var(--muted); }
+html.dk .aw { background: linear-gradient(160deg, rgba(74,58,30,.9), rgba(66,36,74,.88)); color: #fff3d6; }
+html.dk .aw small { color: #e5d6b8; }
+@keyframes awIn { from { opacity: 0; transform: scale(.6); } }
+html.calm .aw { animation: none; }
+.eve { margin: 10px 0; padding: 10px 12px; border-radius: 18px; background: linear-gradient(160deg, rgba(255,251,230,.95), rgba(240,232,255,.9)); box-shadow: 0 3px 12px rgba(120,90,200,.15); text-align: center; }
+.eve.done { background: linear-gradient(160deg, #fff4c8, #ffe0ef); box-shadow: 0 4px 18px rgba(220,160,40,.35); }
+.eve .trophy { font-size: 3rem; line-height: 1; animation: trophyIn .9s cubic-bezier(.3,1.5,.5,1) both .4s; }
+.eve .champ { font-size: 1.15rem; font-weight: 900; margin: 2px 0 6px; }
+.evel { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-direction: column; gap: 4px; }
+.evel li { display: flex; justify-content: space-between; padding: 4px 10px; border-radius: 10px; background: rgba(255,255,255,.55); }
+.evel li.top { background: rgba(255,216,110,.5); font-weight: 800; }
+html.dk .eve { background: linear-gradient(160deg, rgba(60,50,110,.9), rgba(74,50,90,.9)); color: #fff3d6; }
+html.dk .evel li { background: rgba(255,255,255,.08); } html.dk .evel li.top { background: rgba(226,173,63,.35); }
+@keyframes trophyIn { from { opacity: 0; transform: scale(.3) rotate(-20deg); } }
+html.calm .eve .trophy { animation: none; }
+button.weekly { flex-direction: row; justify-content: flex-start; min-height: 0; padding: 9px 14px; }
+button.weekly small { font-size: .75rem; }
+.news > div > span { flex: none; width: 2rem; text-align: center; }
+.news > div > p { flex: 1; }

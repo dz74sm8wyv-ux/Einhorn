@@ -94,7 +94,8 @@ await step(8, 'Klänge: alle erzeugt, nicht übersteuert, Brüllen am kräftigst
 await step(9, 'Komplettes Spiel im Browser: 2 Menschen + 2 Bots über lokale Server, alle sehen dasselbe', async () => {
   if (QUICK) return [true, 'übersprungen (QUICK=1)'];
   const r = run('node', ['test/e2e.mjs'], { MODE: 'normal', N: '2', BOTS: 'cub,king', URL });
-  return [r.ok, r.out.split('\n').filter(l => l.trim()).slice(-1)[0]];
+  const w = run('node', ['test/watch.mjs'], { URL });
+  return [r.ok && w.ok, r.out.split('\n').filter(l => l.trim()).slice(-1)[0] + ' · Zuschauen: ' + w.out.split('\n').filter(l => l.trim()).slice(-1)[0]];
 });
 await step(10, 'Matchmaking-Server: Warteschlange, Gruppen, Abbruch', async () => {
   // Durable Object mit Platzhalter-Sockets durchspielen (ohne Cloudflare)
