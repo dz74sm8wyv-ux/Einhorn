@@ -1,8 +1,8 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=13';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=13';
-import { initAmbient, fireworks, roarAll } from './ambient.js?v=13';
-import { initLandscape } from './landscape.js?v=13';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=13';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=14';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS } from './engine.js?v=14';
+import { initAmbient, fireworks, roarAll } from './ambient.js?v=14';
+import { initLandscape } from './landscape.js?v=14';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle } from './cards.js?v=14';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -16,11 +16,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=13';
-import { MATCH_URL } from './config.js?v=13';
-import { legalHTML } from './legal.js?v=13';
-import { BUILD } from './net.js?v=13';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, stats } from './extras.js?v=13';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=14';
+import { MATCH_URL } from './config.js?v=14';
+import { legalHTML } from './legal.js?v=14';
+import { BUILD } from './net.js?v=14';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, stats } from './extras.js?v=14';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -267,6 +267,7 @@ function home(prefillCode = '') {
     ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>` : ''}
     ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button></div>` : ''}
     <div class="row two"><button id="tut" class="sec">🎓 ${T('In 60 Sekunden lernen')}</button><button id="rules" class="sec">${T('Spielregeln')}</button></div>
+    <button id="prac" class="sec small">🧩 ${T('Aktionen üben: Check, Sneak, Switch')}</button>
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
     ${bigBtn()}
     ${ecoBtn()}
@@ -322,6 +323,7 @@ function home(prefillCode = '') {
   document.getElementById('p-fr').onclick = async () => { const n = await nameOr(); if (n) friendsDialog(n, prefillCode); };
   document.getElementById('p-on').onclick = async () => { const n = await nameOr(); if (n) onlineDialog(n); };
   document.getElementById('joinpre')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startClient(prefillCode, n); });
+  document.getElementById('prac').onclick = () => practice(openModal, closeModal, cardHTML, (r, n) => { if (r) toast(T('{r} von {n} auf Anhieb richtig! 🦁', { r, n })); });
   document.getElementById('tut').onclick = () => tutorial(openModal, closeModal, cardHTML, ok => { if (ok) toast(T('Super! Probier es jetzt gegen einen Bot. 🤖')); });
   document.getElementById('bdg').onclick = () => showBadges();
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: saved.anon ? anonProf() : getProf(), anon: saved.anon }));
@@ -333,22 +335,25 @@ function home(prefillCode = '') {
 const LEVEL_NAME = { cub: 'Junges', lioness: 'Löwin', king: 'König' };
 const LEVEL_WHO = { cub: 'verspielt, macht Fehler', lioness: 'merkt sich ihre Karten', king: 'zählt Karten, brüllt im richtigen Moment' };
 function botDialog(name) {
-  let n = +(localStorage.getItem('ls-botn') || 1), lv = localStorage.getItem('ls-botlv') || 'lioness', mode = getMode(), nights = savedNights();
+  let n = +(localStorage.getItem('ls-botn') || 1), lv = localStorage.getItem('ls-botlv') || 'lioness', mode = getMode(), nights = savedNights(), house = houseOf(savedHouse()), hOpen = false;
   const draw = () => {
     openModal(`<h2>🤖 ${T('Gegen Bots')}</h2>
       <h3>${T('Wie viele Bots?')}</h3><div class="row seg">${[1, 2, 3, 4].map(k => `<button class="sec ${k === n ? 'on' : ''}" data-bn="${k}">${k}</button>`).join('')}</div>
       <h3>${T('Wie stark?')}</h3><div class="lvls">${[...Object.keys(LEVEL_NAME), 'mix'].map(k => `<button class="sec lvl ${k === lv ? 'on' : ''}" data-lv="${k}"><b>${k === 'mix' ? '🎲 ' + T('Gemischt') : { cub: '🐾 ', lioness: '🦁 ', king: '👑 ' }[k] + T(LEVEL_NAME[k])}</b><small>${k === 'mix' ? T('Junges, Löwin und König') : T(LEVEL_WHO[k])}</small></button>`).join('')}</div>
       <h3>${T('Spielart')}</h3><div class="modes small">${modeCards(mode, 'data-bmode')}</div>
       ${mode !== 'easy' ? nightsRow(nights) : ''}
+      ${houseRules(mode, house, true)}
       <div class="row"><button class="sec" data-m="close">${T('Zurück')}</button><button id="bgo" class="go">▶ ${T('Los geht’s!')}</button></div>`);
     $modal.querySelectorAll('[data-bn]').forEach(b => b.onclick = () => { n = +b.dataset.bn; draw(); });
     $modal.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv = b.dataset.lv; draw(); });
     $modal.querySelectorAll('[data-bmode]').forEach(b => b.onclick = () => { mode = b.dataset.bmode; draw(); });
     $modal.querySelectorAll('[data-nights]').forEach(b => b.onclick = () => { nights = +b.dataset.nights; localStorage.setItem('ls-nights', nights); draw(); });
+    const hd = $modal.querySelector('details.house'); if (hd) { hd.open = hOpen; hd.ontoggle = () => { hOpen = hd.open; }; }
+    $modal.querySelectorAll('[data-house]').forEach(b => b.onclick = () => { house[b.dataset.house] = !house[b.dataset.house]; localStorage.setItem('ls-house', JSON.stringify(house)); draw(); });
     document.getElementById('bgo').onclick = async () => {
       localStorage.setItem('ls-botn', n); localStorage.setItem('ls-botlv', lv); localStorage.setItem('ls-mode', mode);
       closeModal();
-      startHost({ name, prof: getProf(), opts: { mode, nights, local: true } });
+      startHost({ name, prof: getProf(), opts: { mode, nights, house, local: true } });
       await net.ready;
       const L = ['cub', 'lioness', 'king'];
       for (let i = 0; i < n; i++) net.addBot(lv === 'mix' ? L[(i + 1) % 3] : lv);
@@ -367,7 +372,7 @@ function friendsDialog(name, code = '') {
       <div class="row"><input id="code" maxlength="5" placeholder="ABCDE" value="${esc(code)}" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700"><button id="join" class="sec">${T('Beitreten')}</button></div>
       <button class="sec" data-m="close">${T('Zurück')}</button>`);
     $modal.querySelectorAll('[data-fmode]').forEach(b => b.onclick = () => { code = document.getElementById('code').value; mode = b.dataset.fmode; draw(); });
-    document.getElementById('create').onclick = () => { localStorage.setItem('ls-mode', mode); closeModal(); startHost({ name, prof: getProf(), opts: { mode, nights: savedNights(), timer: +(localStorage.getItem('ls-timer') || 0) } }); };
+    document.getElementById('create').onclick = () => { localStorage.setItem('ls-mode', mode); closeModal(); startHost({ name, prof: getProf(), opts: { mode, nights: savedNights(), timer: +(localStorage.getItem('ls-timer') || 0), house: houseOf(savedHouse()) } }); };
     document.getElementById('join').onclick = () => {
       const c = document.getElementById('code').value.trim().toUpperCase();
       if (!CODE_RE.test(c)) return toast(T('Ungültiger Code: 5 Zeichen, nur Buchstaben und Ziffern 2–9 (ohne I, L, O).'));
@@ -513,6 +518,17 @@ function renderStatus() {
 // ---------- Lobby ----------
 // Spiellänge: 3 Nächte = kurzes Spiel (ca. 10 Minuten), 5 = Standard, 8 = lang
 const savedNights = () => [3, 5, 8].includes(+localStorage.getItem('ls-nights')) ? +localStorage.getItem('ls-nights') : 5;
+// Hausregeln: vor dem Spiel ein- und ausschaltbar, alle sehen sie
+const HOUSE_RULES = [['twins', '🦁', 'Löwenpaar und Rudel'], ['magic', '✨', 'Zauberkarten'], ['memo', '🧠', 'Gedächtnisstütze'], ['preview', '🔮', 'Brüll-Vorschau']];
+const savedHouse = () => { try { return JSON.parse(localStorage.getItem('ls-house')) || {}; } catch { return {}; } };
+const houseOf = h => ({ twins: true, magic: true, memo: false, preview: true, ...(h || {}) });
+const houseRules = (mode, h, edit) => {
+  const list = HOUSE_RULES.filter(([k]) => k !== 'magic' || mode === 'adv');
+  if (mode === 'easy') return '';
+  if (!edit) { const on = list.filter(([k]) => houseOf(h)[k]); return `<div class="muted hrsum">${T('Hausregeln:')} ${on.length ? on.map(([, i, n]) => i + ' ' + T(n)).join(' · ') : T('keine')}</div>`; }
+  return `<details class="house"><summary>🏠 ${T('Hausregeln')} <small>${list.filter(([k]) => houseOf(h)[k]).map(([, i]) => i).join(' ')}</small></summary><div class="hrules">${list.map(([k, i, n]) => `<button class="sec small ${houseOf(h)[k] ? 'on' : ''}" data-house="${k}" aria-pressed="${!!houseOf(h)[k]}">${i} ${T(n)}</button>`).join('')}</div><div class="muted small">${T('Gedächtnisstütze: deine gesehenen Karten zeigen ihren Wert klein, nur für dich.')}</div></details>`;
+};
+let lobbyHouseOpen = false;
 const nightsRow = cur => `<div class="row nights"><span class="muted">${T('Länge:')}</span>${[3, 5, 8].map(k => `<button class="sec ${cur === k ? 'on' : ''}" data-nights="${k}">${k === 3 ? '⚡ ' : ''}${T('{n} Nächte', { n: k })}</button>`).join('')}</div>`;
 function renderLobby() {
   if (view) return;
@@ -529,8 +545,9 @@ function renderLobby() {
     <div class="panel"><div class="muted">${T('Spielart')}</div>
       ${isHost ? `<div class="modes small">${modeCards(opts.mode, 'data-lmode')}</div>
         ${opts.mode !== 'easy' ? nightsRow(opts.nights) : `<div class="muted">${T('3 Runden, je 6 Züge')}</div>`}
-        ${net?.local ? '' : `<div class="row nights"><span class="muted">⏱ ${T('Zugzeit:')}</span>${[0, 30, 60].map(k => `<button class="sec ${(opts.timer || 0) === k ? 'on' : ''}" data-timer="${k}">${k ? T('{n} s', { n: k }) : T('aus')}</button>`).join('')}</div>`}`
-      : `<div class="lmode"><b>${md(opts.mode).name}</b> · ${md(opts.mode).who}${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: opts.nights }) : ' · ' + T('3 Runden')}${opts.timer ? ' · ⏱ ' + T('{n} s', { n: opts.timer }) : ''}</div>`}</div>
+        ${houseRules(opts.mode, opts.house, true)}
+        ${net?.local ? '' : `<div class="row nights tm"><span class="muted">⏱ ${T('Zugzeit:')}</span>${[0, 30, 60].map(k => `<button class="sec ${(opts.timer || 0) === k ? 'on' : ''}" data-timer="${k}">${k ? T('{n} s', { n: k }) : T('aus')}</button>`).join('')}</div>`}`
+      : `<div class="lmode"><b>${md(opts.mode).name}</b> · ${md(opts.mode).who}${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: opts.nights }) : ' · ' + T('3 Runden')}${opts.timer ? ' · ⏱ ' + T('{n} s', { n: opts.timer }) : ''}</div>${houseRules(opts.mode, opts.house, false)}`}</div>
     <div class="panel"><div class="muted">${T('Spieler ({n}/5)', { n: players.length })}</div>
       <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? `<span class="host">${T('Gastgeber')}</span>` : '' })}
       ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
@@ -547,6 +564,8 @@ function renderLobby() {
   };
   $app.querySelectorAll('[data-lmode]').forEach(b => b.onclick = () => { localStorage.setItem('ls-mode', b.dataset.lmode); net.setOpts({ ...opts, mode: b.dataset.lmode }); });
   $app.querySelectorAll('[data-nights]').forEach(b => b.onclick = () => { localStorage.setItem('ls-nights', b.dataset.nights); net.setOpts({ ...opts, nights: +b.dataset.nights }); });
+  const lhd = $app.querySelector('details.house'); if (lhd) { lhd.open = lobbyHouseOpen; lhd.ontoggle = () => { lobbyHouseOpen = lhd.open; }; }
+  $app.querySelectorAll('[data-house]').forEach(b => b.onclick = () => { const h = houseOf(opts.house); h[b.dataset.house] = !h[b.dataset.house]; localStorage.setItem('ls-house', JSON.stringify(h)); net.setOpts({ ...opts, house: h }); });
   $app.querySelectorAll('[data-timer]').forEach(b => b.onclick = () => { localStorage.setItem('ls-timer', b.dataset.timer); net.setOpts({ ...opts, timer: +b.dataset.timer }); });
   document.getElementById('start')?.addEventListener('click', () => net.start());
   document.getElementById('back').onclick = leave;
@@ -1055,7 +1074,7 @@ function render() {
       buttons = `${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}${T('Mit Karte {i} tauschen', { i: sel[0] + 1 })}</button>` : ''}
         ${fromDisc ? `<button class="sec" data-act="returnDiscard">↩ ${T('Zurücklegen')}</button>` : ''}
         ${!fromDisc ? `<button class="sec" data-act="discardDrawn">${T('Abwerfen')}${abk ? ` + ${AB[abk].icon} ${AB[abk].name}` : ''}</button>` : ''}
-        ${!easy && me.cards.length >= 2 ? `<button class="sec" data-act="twin">🦁 ${T('Löwenpaar / Rudel')}</button>` : ''}
+        ${!easy && v.house?.twins !== false && me.cards.length >= 2 ? `<button class="sec" data-act="twin">🦁 ${T('Löwenpaar / Rudel')}</button>` : ''}
         ${easy && sel.length ? `<button class="sec" data-act="undo">↩ ${T('Rückgängig')}</button>` : ''}
         ${easy ? `<button class="sec" data-act="tip">💡 ${T('Tipp')}</button>` : ''}`;
     } else prompt = T(v.drawn.from === 'discard' ? '{n} hat die Ablage genommen …' : '{n} hat eine Karte gezogen …', { n: esc(turnName) });
@@ -1165,7 +1184,9 @@ function render() {
     const can = myTurn || v.phase === 'start' || v.phase === 'pending' || uiMode === 'pranke' ? pickOwn(c, i) : false;
     const cls = (sel.includes(i) ? 'sel ' : '') + (can ? 'pick ' : '') + (myPairs.has(i) ? 'pair ' : '') + (tip && tip.i === i ? 'tipglow ' : '') + (sel.includes(i) ? '' : animCls(c, v.me, i));
     const dropOwn = myTurn && (v.phase === 'drawn' || v.phase === 'turn') ? ` data-drop="own" data-i="${i}"` : '';
-    const lbl = v.phase === 'start' && sel.includes(i) ? '👀' : c.up ? T('offen') : String(i + 1);
+    // Gedächtnisstütze (Hausregel): gesehene verdeckte Karte zeigt ihren Wert klein unter der Karte, nur für einen selbst
+    const memo = v.house?.memo && !c.up && !c.mine && seenIds.has(c.id) ? `<em class="memo">👁 ${vn(seenIds.get(c.id))}</em>` : '';
+    const lbl = v.phase === 'start' && sel.includes(i) ? '👀' : c.up ? T('offen') : memo ? `${i + 1} ${memo}` : String(i + 1);
     return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: (can ? `data-own="${i}"` : '') + dropOwn + ` data-p="${v.me}" data-c="${i}"`, label: lbl });
   }).join('');
 
@@ -1446,7 +1467,7 @@ function callConfirm() {
     : kn.length ? T('Du kennst {k} von {n} Karten (Summe {s}). {u} sind unbekannt.', { k: kn.length, n: mine.length, s: sum, u: mine.length - kn.length })
     : T('Du kennst keine deiner {n} Karten. Mutig!', { n: mine.length });
   openModal(`<div class="callq"><div class="cu">${lionSVG('roar', 1.5)}</div><h2>${T('Wirklich brüllen?')}</h2>
-    <div class="known">${mine.map(c => `<span class="kc ${seenIds.has(c.id) ? '' : 'q'}">${seenIds.has(c.id) ? vn(seenIds.get(c.id)) : '?'}</span>`).join('')}</div><div class="kt">${known}</div><div>${T('Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.')}</div>
+    ${v.house?.preview === false ? '' : `<div class="known">${mine.map(c => `<span class="kc ${seenIds.has(c.id) ? '' : 'q'}">${seenIds.has(c.id) ? vn(seenIds.get(c.id)) : '?'}</span>`).join('')}</div><div class="kt">${known}</div>`}<div>${T('Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.')}</div>
     <div class="muted">${T('Hast du dann die kleinste Summe (auch gleichauf), bekommst du 0 Punkte. Sonst deine Summe +7.')}</div></div>
     <div class="row"><button class="sec" data-m="close">${T('Abbrechen')}</button><button id="mok" class="danger">🦁 ${T('Ja, Brüll!')}</button></div>`);
   document.getElementById('mok').onclick = () => { closeModal(); send({ type: 'call' }); };
@@ -1489,6 +1510,12 @@ function seriesTable(v) {
   return `<h3>🌠 ${T('Eure Serie (gleiche Runde)')}</h3><table class="score sheet"><tr><th></th>${v.players.map((p, i) => `<th>${avOf(v.profs?.[i])}<br>${esc(p.name)}</th>`).join('')}</tr>${rows}
     <tr class="sum"><td>${T('Siege')}</td>${wins.map(w => `<td><b>${w}</b></td>`).join('')}</tr><tr><td>${T('Letzte')}</td>${losses.map(w => `<td>${w}</td>`).join('')}</tr></table>`;
 }
+// Rückblick: die wichtigsten Momente der Nacht (Brüll, Löwenpaare, Switch, Zauber) nacheinander eingeblendet
+function recapHTML(v) {
+  const m = (v.moments || []).slice(-8);
+  if (!m.length) return '';
+  return `<details class="recap" open><summary>🎬 ${T('Rückblick der Nacht')}</summary><ol>${m.map((l, k) => `<li style="animation-delay:${.6 + k * .45}s">${esc(Array.isArray(l) ? T(l[0], l[1]) : l)}</li>`).join('')}</ol></details>`;
+}
 function showRound() {
   const v = view; if (!v || !v.roundResult) return;
   const rr = v.roundResult, go = v.gameResult, easy = v.mode === 'easy';
@@ -1529,6 +1556,7 @@ function showRound() {
     openModal(`<h2>${T(easy ? 'Runde {r} – Wertung' : 'Nacht {r} – Wertung', { r: v.round })}</h2>
       <div class="muted">${easy ? T('Die kleinste Summe bekommt eine Sternschnuppe.') : T('Jede Person bekommt ihre Kartensumme.') + (rr.caller !== null ? ' ' + T('Wer gebrüllt hat: kleinste Summe (auch gleichauf) = 0, sonst +7.') : '') + (rr.finalBy === 'sky' ? ' ' + T('Der Sternenhimmel war dunkel.') : '')}</div>
       <div class="scs">${order.map(i => cards[i]).join('')}</div>
+      ${recapHTML(v)}
       <div class="muted">${T('Es beginnt: {n}', { n: esc(v.players[rr.nextStart].name) })}</div>
       ${actions}`, 'round');
     suspense();

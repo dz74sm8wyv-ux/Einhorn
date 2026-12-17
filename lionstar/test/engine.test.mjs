@@ -62,6 +62,25 @@ const drawDisc = (s, v) => { const t = cur(s); s.deck.unshift(C(v)); act(s, t, {
   ok(E.createGame(P(2), { mode: 'normal', nights: 8 }).rounds === 8, 'lange Partie 8 Nächte');
   ok(E.createGame(P(2), { mode: 'normal', nights: 3 }).rounds === 3, 'kurzes Spiel 3 Nächte');
   ok(E.createGame(P(2), { mode: 'normal', nights: 4 }).rounds === 5, 'unbekannte Länge fällt auf 5 zurück');
+  // Hausregeln
+  {
+    const h = E.createGame(P(2), { mode: 'adv', house: { magic: false, twins: false } }, seeded(7));
+    ok(h.house.magic === false && h.house.twins === false && h.house.preview === true, 'Hausregeln übernommen, Rest Standard');
+    ok([...h.deck, ...h.discard, ...h.players.flatMap(p => p.cards)].every(c => c.m === undefined), 'ohne Zauberkarten kein Zauber im Stapel');
+    ok(E.createGame(P(2), { mode: 'adv' }, seeded(7)).deck.some(c => c.m !== undefined), 'Standard: Zauberkarten im Stapel');
+    for (const p of h.players) act(h, p.id, { type: 'startPick', idx: [0, 1] });
+    const t = h.players[h.turn].id; act(h, t, { type: 'drawDeck' });
+    ok(!act(h, t, { type: 'twin', idx: [0, 1] }).ok, 'Löwenpaar ausgeschaltet wird abgelehnt');
+    ok(E.viewFor(h, 'A').house.twins === false, 'Sicht zeigt Hausregeln');
+    ok(E.normHouse({ memo: 'ja', preview: false }).memo === false && E.normHouse({ preview: false }).preview === false, 'nur echte Schalter zählen');
+  }
+  // Rückblick: wichtige Momente der Nacht
+  {
+    const m = game('normal', 2, 11);
+    ok(Array.isArray(E.viewFor(m, 'A').moments) && m.moments.length === 0, 'Nacht beginnt ohne Momente');
+    act(m, cur(m), { type: 'call' });
+    ok(m.moments.length === 1 && /brüllt/.test(m.moments[0][0]), 'Brüll landet im Rückblick');
+  }
 }
 // ---------- Tauschen: eingetauschte Karten liegen verdeckt ----------
 {

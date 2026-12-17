@@ -4,9 +4,9 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=13';
-import * as BOT from './bot.js?v=13';
-import { RELAY_URL } from './config.js?v=13';
+import * as E from './engine.js?v=14';
+import * as BOT from './bot.js?v=14';
+import { RELAY_URL } from './config.js?v=14';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -194,7 +194,7 @@ async function claimIdentity(code) {
 
 // ---------------- Gastgeber ----------------
 // Spieloptionen: Modus, Länge (3 kurz / 5 / 8 Nächte), Zug-Zeitlimit online (0 = aus, 30 oder 60 Sekunden)
-export const normOpts = o => ({ mode: E.MODES.includes(o?.mode) ? o.mode : 'normal', nights: [3, 5, 8].includes(o?.nights) ? o.nights : 5, timer: [0, 30, 60].includes(o?.timer) ? o.timer : 0 });
+export const normOpts = o => ({ mode: E.MODES.includes(o?.mode) ? o.mode : 'normal', nights: [3, 5, 8].includes(o?.nights) ? o.nights : 5, timer: [0, 30, 60].includes(o?.timer) ? o.timer : 0, house: E.normHouse(o?.house) });
 export class Host {
   constructor(h, { code, name, prof, resume, opts }) {
     this.h = h; this.prof = sanProf(prof);

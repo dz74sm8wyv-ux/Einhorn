@@ -1,7 +1,7 @@
 // Spielgefühl: ruhige Klänge und Musik, Intro, Abzeichen, Tagesaufgabe, Tipps für die ersten Partien, QR-Code
-import { T } from './i18n.js?v=13';
-import qrcode from './vendor/qrcode.js?v=13';
-import * as S from './sound.js?v=13';
+import { T } from './i18n.js?v=14';
+import qrcode from './vendor/qrcode.js?v=14';
+import * as S from './sound.js?v=14';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -172,6 +172,60 @@ export function tutorial(openModal, closeModal, cardHTML, onDone) {
       else { el.classList.add('nope'); setTimeout(() => el.classList.remove('nope'), 500); }
     });
     if (s.task === 'roar') document.querySelector('.troar').onclick = e => { e.currentTarget.classList.add('go'); sfx('roar'); done(); };
+  };
+  show();
+}
+
+// ======================= Übungsmodus „Lern die Aktionen“ =======================
+// Drei Mini-Rätsel zu Check, Sneak und Switch. Jede Antwort bekommt sofort eine Erklärung.
+export function practice(openModal, closeModal, cardHTML, onDone) {
+  const C = (v, extra = '') => cardHTML({ v, k: v % 4, up: true }, { attrs: extra });
+  const D = () => cardHTML({});
+  const Q = v => `<span class="pq">${v}</span>`;
+  const puzzles = [
+    { h: '👁 Check', p: 'Du kennst zwei deiner Karten (1 und 3), zwei sind noch verdeckt. Du ziehst eine 6. Was ist am klügsten?',
+      body: `<div class="tcards"><div class="tdrawn">${C(6)}<small>${T('Gezogen')}</small></div><span class="tarrow">·</span>${C(1)}${C(3)}${D()}${D()}</div>`,
+      opts: [
+        ['Die 6 abwerfen und mit Check eine verdeckte eigene Karte ansehen', true, 'Genau. Die 6 ist höher als deine bekannten Karten. Mit Check erfährst du gratis, was unter einer verdeckten Karte liegt.'],
+        ['Die 6 gegen die 3 tauschen', false, 'Dann hättest du 3 Punkte mehr. Eine Karte gegen eine kleinere bekannte Karte zu tauschen, lohnt sich nie.'],
+        ['Die 6 abwerfen und die Aktion auslassen', false, 'Das geht, verschenkt aber Wissen. Check kostet dich nichts.'],
+      ] },
+    { h: '👀 Sneak', p: 'Lea hat nur noch 3 Karten und wirkt sehr sicher. Ben hat 4 Karten und schon viele Punkte. Du ziehst eine 8.',
+      body: `<div class="tcards"><div class="tdrawn">${C(8)}<small>${T('Gezogen')}</small></div><span class="tarrow">·</span><div class="pwho"><b>Lea</b><div>${D()}${D()}${D()}</div></div><div class="pwho"><b>Ben</b><div>${D()}${D()}${D()}${D()}</div></div></div>`,
+      opts: [
+        ['Die 8 abwerfen und mit Sneak bei Lea schauen', true, 'Richtig. Lea ist die gefährlichste Gegnerin. Wenn du ihre Karten kennst, weißt du, ob du brüllen kannst oder ob sie bald brüllt.'],
+        ['Mit Sneak bei Ben schauen', false, 'Ben liegt eh hinten. Sein Wissen hilft dir in dieser Nacht kaum.'],
+        ['Die 8 behalten und gegen eine verdeckte Karte tauschen', false, 'Eine 8 ist eine hohe Karte. Ohne zu wissen, was du hergibst, ist das meist ein schlechter Tausch.'],
+      ] },
+    { h: '🔄 Switch', p: 'Du weißt, dass du eine 12 hast. Mit Sneak hast du vorhin bei Ben eine 0 gesehen. Du ziehst eine 10.',
+      body: `<div class="tcards"><div class="tdrawn">${C(10)}<small>${T('Gezogen')}</small></div><span class="tarrow">·</span>${C(12)}<span class="tarrow">⇄</span><div class="pwho"><b>Ben</b><div>${D()}${Q('0')}</div></div></div>`,
+      opts: [
+        ['Die 10 abwerfen und mit Switch deine 12 gegen Bens 0 tauschen', true, 'Perfekt. Du gewinnst 12 Punkte, Ben verliert 12. Switch ist am stärksten, wenn du die fremde Karte schon kennst.'],
+        ['Die 10 gegen deine 12 tauschen', false, 'Das spart nur 2 Punkte. Mit Switch holst du dir stattdessen die 0.'],
+        ['Mit Switch eine zufällige Karte von Ben nehmen', false, 'Blind tauschen ist ein Glücksspiel. Du kennst doch schon die 0, also nimm sie.'],
+      ] },
+  ];
+  let k = 0, right = 0;
+  const show = () => {
+    const s = puzzles[k];
+    const order = s.opts.map((o, i) => i).sort(() => Math.random() - .5);
+    openModal(`<div class="tut prac"><div class="tdots">${puzzles.map((x, i) => `<i class="${i <= k ? 'on' : ''}"></i>`).join('')}</div>
+      <h2>${s.h}</h2><p>${T(s.p)}</p>${s.body}
+      <div class="popts">${order.map(i => `<button class="sec" data-po="${i}">${T(s.opts[i][0])}</button>`).join('')}</div>
+      <div class="pfb" aria-live="polite"></div>
+      <div class="row"><button class="sec" id="tskip">${T('Beenden')}</button><button id="tnext" disabled>${k === puzzles.length - 1 ? T('Fertig') : T('Weiter')}</button></div></div>`, 'tut');
+    let first = true;
+    const next = document.getElementById('tnext'), fb = document.querySelector('.pfb');
+    document.getElementById('tskip').onclick = () => { closeModal(); onDone(right, puzzles.length); };
+    next.onclick = () => { sfx('tick'); if (++k < puzzles.length) show(); else { closeModal(); onDone(right, puzzles.length); } };
+    document.querySelectorAll('[data-po]').forEach(b => b.onclick = () => {
+      const [, ok, why] = s.opts[+b.dataset.po];
+      document.querySelectorAll('[data-po]').forEach(x => x.classList.remove('good', 'bad'));
+      b.classList.add(ok ? 'good' : 'bad');
+      fb.innerHTML = `${ok ? '✅' : '❌'} ${T(why)}`;
+      if (ok) { if (first) right++; sfx('star'); next.disabled = false; next.classList.add('pulse'); } else sfx('tick');
+      first = false;
+    });
   };
   show();
 }

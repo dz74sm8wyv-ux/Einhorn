@@ -4,12 +4,13 @@
 //   cub   = „Junges“  – spielt fröhlich und eher zufällig, vergisst schnell
 //   lioness = „Löwin“ – merkt sich ihre Karten, tauscht klug, brüllt bei niedriger Summe
 //   king  = „König“   – zählt zusätzlich alle gesehenen Karten, merkt sich fremde Karten und brüllt im richtigen Moment
-import { buildDeck, abilityOf } from './engine.js?v=13';
+import { buildDeck, abilityOf } from './engine.js?v=14';
 
 export const LEVELS = ['cub', 'lioness', 'king'];
 export const BOT_NAMES = { cub: ['Pip', 'Tami', 'Fips', 'Lulu'], lioness: ['Zuri', 'Ama', 'Lea', 'Kaya'], king: ['Leo', 'Rex', 'Baraka', 'Ari'] };
 
-export let KING_MARGIN = 2, KING_MAX = 10;
+export let KING_MARGIN = 2, KING_MAX = 10, KING_BLUFF = .45;
+export function tuneBluff(b) { KING_BLUFF = b; }
 export function tune(m, x) { KING_MARGIN = m; KING_MAX = x; }
 export const stats = { judged: 0, forced: 0 };
 export function newMem() { return { known: {}, round: 0, dc: 0, seen: [] }; }
@@ -22,7 +23,7 @@ const val = (mem, c) => c.up || c.mine ? c.v : mem.known[c.id];
 function unknownMean(v, mem, level) {
   if (level !== 'king') return 6;
   const left = {};
-  for (const c of buildDeck(v.mode)) if (c.m === undefined) left[c.v] = (left[c.v] || 0) + 1;
+  for (const c of buildDeck(v.mode, v.house)) if (c.m === undefined) left[c.v] = (left[c.v] || 0) + 1;
   const take = x => { if (x !== undefined && left[x]) left[x]--; };
   for (const x of mem.seen) take(x);
   for (const p of v.players) for (const c of p.cards) if (c.up) take(c.v);
@@ -38,6 +39,8 @@ export function observe(v, mem, level) {
   else if (v.discardCount === mem.dc - 1) mem.seen.pop(); // jemand hat die oberste Ablagekarte genommen
   else if (v.discardCount < mem.dc) mem.seen = v.discardTop && v.discardTop.m === undefined ? [v.discardTop.v] : []; // neu gemischt
   mem.dc = v.discardCount;
+  // Löwin und König merken sich, welche Karte jemand von der Ablage nimmt: sie ist öffentlich und landet in seiner Hand
+  if (level !== 'cub' && v.drawn?.from === 'discard' && v.drawn.id && v.drawn.v !== undefined && v.turn !== v.me) mem.known[v.drawn.id] = v.drawn.v;
   // Junges vergisst ab und zu etwas
   if (level === 'cub') for (const id in mem.known) if (Math.random() < .15) delete mem.known[id];
 }
@@ -70,11 +73,14 @@ function wantsCall(v, mem, level) {
   const unknown = me.cards.filter(c => val(mem, c) === undefined).length;
   const mine = myEstimate(v, mem, level);
   const turns = me.turns || 0;
+  const mu = unknownMean(v, mem, level);
   const r = level === 'cub' ? turns >= 5 && Math.random() < .25
     : turns >= 10 ? 'forced' // irgendwann muss die Nacht enden
     : level === 'lioness' ? (unknown === 0 && mine <= 8) || (unknown <= 1 && mine <= 11 && turns >= 4)
     // König: wenn er sicher genug vorne liegt (Schätzung der anderen aus gezählten und erspähten Karten)
-    : (unknown === 0 && mine <= 5) || (turns >= 2 && unknown <= 1 && mine + unknown * 1.5 < Math.min(...others(v).map(i => oppEstimate(v, mem, level, i))) - KING_MARGIN && mine <= KING_MAX);
+    : (unknown === 0 && mine <= 5) || (turns >= 2 && unknown <= 1 && mine + unknown * 1.5 < Math.min(...others(v).map(i => oppEstimate(v, mem, level, i))) - KING_MARGIN && mine <= KING_MAX)
+      // Bluff: ab und zu früh brüllen, wenn die bekannten Karten sehr niedrig sind, auch mit einer unbekannten
+      || (turns >= 2 && turns <= 4 && unknown === 1 && mine - mu <= 3 && Math.random() < KING_BLUFF);
   if (r) stats[r === 'forced' ? 'forced' : 'judged']++;
   return !!r;
 }
@@ -113,7 +119,7 @@ export function decide(v, mem, level) {
     const d = v.drawn.v;
     const cards = me.cards;
     // Löwenpaar/Rudel: zwei bekannte gleiche Karten, deren Summe höher ist als die gezogene
-    if (v.mode !== 'easy' && level !== 'cub') {
+    if (v.mode !== 'easy' && level !== 'cub' && v.house?.twins !== false) {
       const groups = {};
       cards.forEach((c, i) => { const x = val(mem, c); if (x !== undefined && !c.up) (groups[x] = groups[x] || []).push(i); });
       for (const x in groups) if (groups[x].length >= 2 && x * groups[x].length > d + 2) return { type: 'twin', idx: groups[x] };
