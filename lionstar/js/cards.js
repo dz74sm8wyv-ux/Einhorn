@@ -1,6 +1,6 @@
 // Lionstar – eigenes Kartendeck (SVG): Werte 0 … 12, Rückseite mit Sternbild Löwe, Zauberkarten für Advanced.
 // Sprachneutral: auf den Karten stehen nur Zahl, Motiv und ein englisches Wort. Die 0 (Lionstar) ist die beste Karte.
-import { faceStyled, magicStyled, backR, STYLES, STYLES3, backNew } from './cardstyles.js?v=23';
+import { faceStyled, magicStyled, backR, STYLES, STYLES3, backNew } from './cardstyles.js?v=24';
 let uid = 0; const U = () => 'q' + (uid++).toString(36);
 
 export const INFO = {
@@ -245,7 +245,9 @@ function backFrame(g, inner, gold = '#e8c46a') {
 export const BACKS = ['opal', 'rain', 'leo', 'aurora'];
 export function back(style = 0) {
   if (signBack) return backNew(0, lionCrest('bs' + style), signBack);
-  return backR(style % 4, lionCrest('bc' + style));
+  // R1–R4 und (Runde 3) R5 Monogramm, R6 Sternenkompass, R7 Seidenstreifen: wechseln jede Nacht
+  const k = style % 7;
+  return k < 4 ? backR(k, lionCrest('bc' + style)) : backNew(k - 4, lionCrest('bc' + style));
 }
 export function backClassic(style = 0) {
   const g = U(), r = brng(17 + style * 101);

@@ -1,7 +1,7 @@
 // Lionstar Plus (1,99 €, einmalig): nur Verschönerungen, nie spielentscheidend.
 // Gekauft wird später ausschließlich im App Store / Play Store. Bis dahin ist Plus gesperrt;
 // zum Ausprobieren gibt es eine Vorschau (7× auf die Versionsnummer unter „Info“ tippen).
-import { T } from './i18n.js?v=23';
+import { T } from './i18n.js?v=24';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 export const isPlus = () => localStorage.getItem('ls-plus') === '1';
