@@ -1,5 +1,8 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  'Extras': 'Extras',
+  'In dieser Version sind alle Extras kostenlos freigeschaltet. Viel Spaß!': 'In this version all extras are unlocked for free. Have fun!',
+  'Alle Extras sind jetzt für alle kostenlos: fünf neue Kartendecks, Tische, Löwenstimmen und mehr. Tippe auf „Extras“.': 'All extras are now free for everyone: five new card decks, tables, lion voices and more. Tap “Extras”.',
   'Einmalkauf, kein Abo. Nur Verschönerungen, nie Vorteile im Spiel. Keine Werbung.': 'One-time purchase, no subscription. Only cosmetics, never an advantage in the game. No ads.',
   'Plus kaufen': 'Get Plus',
   'Käufe wiederherstellen': 'Restore purchases',
