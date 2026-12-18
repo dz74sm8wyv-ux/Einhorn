@@ -61,6 +61,17 @@ function picto(kind, cx, cy, s, ink, accent, paper) {
   return `<g transform="translate(${cx} ${cy}) scale(${s})">${g}</g>`;
 }
 
+// Klarere Aktionssymbole (Stil G): Check = Auge auf der eigenen Karte, Sneak = Seitenblick zur fremden Karte, Switch = Tauschkreis
+function picto2(kind, cx, cy, s, ink, accent, paper) {
+  const card = (x, y, r, inner = '') => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-12" y="-17" width="24" height="34" rx="4" fill="${paper}" stroke="${ink}" stroke-width="1.6"/>${inner}</g>`;
+  const eye = (k = 1, lid = false) => `<g transform="scale(${k})"><path d="M-12 0Q0 -10 12 0Q0 10 -12 0Z" fill="${paper}" stroke="${ink}" stroke-width="1.6"/><circle r="4.6" fill="${accent}" stroke="${ink}" stroke-width="1"/><circle r="2" fill="${ink}"/>${lid ? `<path d="M-12.5 -1Q0 -8 12.5 -1" fill="${ink}" stroke="${ink}" stroke-width="1.4" stroke-linejoin="round"/>` : ''}</g>`;
+  let g = '';
+  if (kind === 'check') g = card(0, 0, 0, eye(.92));
+  if (kind === 'sneak') g = `<g transform="translate(-15 -9)">${eye(.95, true)}</g><path d="M-5 -4.5 L2 -.5" fill="none" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2.5 2.5"/><path d="M7 3.5 L.1 3.5 L3.6 -2.5Z" fill="${accent}"/>` + card(14, 8, 10, `<text y="6" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="16" fill="${ink}">?</text>`);
+  if (kind === 'switch') g = card(-10, 0, -8) + card(10, 0, 8) + `<path d="M-20 -21 A24 24 0 0 1 20 -21" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round"/><path d="M25 -15 L22 -27 L13 -20Z" fill="${accent}"/><path d="M20 21 A24 24 0 0 1 -20 21" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round"/><path d="M-25 15 L-22 27 L-13 20Z" fill="${accent}"/>`;
+  return `<g transform="translate(${cx} ${cy}) scale(${s})">${g}</g>`;
+}
+
 // ---------- Stil A und B: Gravur & Gold ----------
 function motifA(v, ink, accent, hatch) {
   const L = (sc, x = 100, y = 140) => lionF(x, y, sc, { ink, m1: `url(#${hatch})`, m2: accent === 'night' ? '#2a3170' : '#f3e4bd', face: accent === 'night' ? '#0f1538' : '#fbf6ea', w: 1 / sc * .8 });
@@ -284,7 +295,7 @@ function faceG(v, k, magicKey = null) {
   const sun = dark ? `<circle cx="${mx}" cy="${my}" r="11" fill="#fff6e0" opacity=".9"/><circle cx="${mx + 5}" cy="${my - 4}" r="10" fill="${sk[2]}"/>` : `<circle cx="100" cy="220" r="40" fill="#fff6e0" opacity=".55"/><circle cx="100" cy="220" r="26" fill="#fff6e0" opacity=".8"/>`;
   const hills = `<path d="M8 236 Q50 214 92 230 T200 224 V292 H8Z" fill="#2a1f48" opacity=".55"/><path d="M8 252 Q60 236 110 250 T200 246 V292 H8Z" fill="#1d1638"/>`;
   const acacia = (x, s) => `<g transform="translate(${x} 246) scale(${s})" fill="#1d1638"><path d="M-1 0 L1 0 L2 -20 L-2 -20Z"/><path d="M-22 -20 Q0 -32 22 -20 Q0 -24 -22 -20Z"/></g>`;
-  const pg = kind ? `<g class="pg"><circle cx="100" cy="88" r="27" fill="#fff8ee" stroke="${acc}" stroke-width="2"/>${picto(kind, 100, 90, .72, '#3a2350', acc, '#fff8ee')}</g>` : '';
+  const pg = kind ? `<g class="pg"><circle cx="100" cy="88" r="27" fill="#fff8ee" stroke="${acc}" stroke-width="2"/>${picto2(kind, 100, 88, .8, '#3a2350', acc, '#fff8ee')}</g>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs>${d.defs}<linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sk[2]}"/><stop offset=".6" stop-color="${sk[1]}"/><stop offset="1" stop-color="${sk[0]}"/></linearGradient></defs>
     <rect width="200" height="300" rx="16" fill="url(#${d.gg})"/><rect x="4" y="4" width="192" height="292" rx="13" fill="url(#${g})"/>
     <g class="sc">${stars}${sun}<rect x="11" y="11" width="178" height="278" rx="10" fill="none" stroke="#fff6e0" stroke-width=".7" opacity=".7"/></g>
