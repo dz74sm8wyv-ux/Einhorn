@@ -1,10 +1,11 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=26';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=26';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=26';
-import { initLandscape } from './landscape.js?v=26';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=26';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=26';
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=26';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=27';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=27';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=27';
+import { initLandscape } from './landscape.js?v=27';
+import { clawShow } from './clawshow.js?v=27';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=27';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=27';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=27';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -19,11 +20,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=26';
-import { MATCH_URL, OWNER } from './config.js?v=26';
-import { legalHTML } from './legal.js?v=26';
-import { BUILD } from './net.js?v=26';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=26';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=27';
+import { MATCH_URL, OWNER } from './config.js?v=27';
+import { legalHTML } from './legal.js?v=27';
+import { BUILD } from './net.js?v=27';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=27';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -1424,7 +1425,12 @@ function render() {
 
   if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== v.gid + ':' + v.seq) {
     lastSeqModal = v.gid + ':' + v.seq;
-    setTimeout(() => { if (view === v || (view && view.seq === v.seq)) showRound(); }, reveal && !reduced.matches ? 3000 : 0);
+    const claw = !isCalm() && !reduced.matches && (!window.TS_BROKERS || window.__claw) && v.roundResult;
+    setTimeout(() => { if (!(view === v || (view && view.seq === v.seq))) return;
+      if (claw) { let shown = false; const go = () => { if (shown) return; shown = true; if (view && view.seq === v.seq) showRound(); };
+        try { clawShow(v, { names: v.players.map(p => p.name), avatars: v.players.map((p, i) => avOf(v.profs?.[i])), sfx }).then(go, go); } catch { go(); }
+        setTimeout(go, 15000); } // Sicherheitsnetz: Wertung kommt in jedem Fall
+      else showRound(); }, reveal && !reduced.matches ? (claw ? 1600 : 3000) : 0);
   }
   if (v.phase !== 'roundOver' && v.phase !== 'gameOver' && modalKind === 'round') closeModal();
 }

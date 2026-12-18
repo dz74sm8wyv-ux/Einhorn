@@ -1,5 +1,7 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  'Neue Wertung: Eine Löwenkralle schlitzt die Leinwand auf, und eure Karten schweben nacheinander auf die Stapel. Tippen überspringt.': 'New scoring: a lion\'s claw slashes the canvas open and your cards float onto the stacks one by one. Tap to skip.',
+  'Auf Laptop und Tablet sind die Karten jetzt deutlich größer.': 'Cards are now much bigger on laptops and tablets.',
   'Extras': 'Extras',
   'In dieser Version sind alle Extras kostenlos freigeschaltet. Viel Spaß!': 'In this version all extras are unlocked for free. Have fun!',
   'Alle Extras sind jetzt für alle kostenlos: fünf neue Kartendecks, Tische, Löwenstimmen und mehr. Tippe auf „Extras“.': 'All extras are now free for everyone: five new card decks, tables, lion voices and more. Tap “Extras”.',
