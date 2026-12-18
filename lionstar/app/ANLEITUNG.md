@@ -22,7 +22,7 @@ Diese Hülle (Capacitor 9) packt die fertige Web-App in eine echte Store-App. Da
 ## iPhone-App bauen und hochladen
 
 1. `npm run ios` (kopiert die aktuelle Web-App und öffnet Xcode).
-2. In Xcode links auf „App“ klicken, Reiter „Signing & Capabilities“: Team = dein Apple-Konto wählen (Xcode → Settings → Accounts, dort mit deiner Apple-ID anmelden). Bundle Identifier: `de.goldenclawgames.lionstar`.
+2. In Xcode links auf „App“ klicken, Reiter „Signing & Capabilities“: Team = dein Apple-Konto wählen (Xcode → Settings → Accounts, dort mit deiner Apple-ID anmelden). Bundle Identifier: `de.goldenclawgames.lionstar`. Mit „+ Capability“ die Fähigkeit **In-App Purchase** hinzufügen (für Lionstar Plus, Produkt-ID `de.goldenclawgames.lionstar.plus`).
 3. Unter „General“: Version `1.0.0`, Build `1`. Bei jedem neuen Upload die Build-Nummer um 1 erhöhen.
 4. iPhone per Kabel anschließen, oben als Ziel wählen, ▶ drücken: Lionstar läuft auf dem eigenen iPhone.
 5. Ziel „Any iOS Device“ wählen, Menü „Product → Archive“, danach „Distribute App → App Store Connect → Upload“.
