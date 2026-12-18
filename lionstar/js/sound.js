@@ -3,7 +3,7 @@
 // Alles selbst erzeugt (Rezepte in soundkit.js) – bis auf das Brüllen: das ist ein echter Löwe
 // (sounds/roar.mp3, Freesound 69570 von Bidone, CC0). Lädt die Datei nicht, bleibt das erzeugte Brüllen.
 
-import { PICKS } from './soundkit.js?v=21';
+import { PICKS } from './soundkit.js?v=22';
 
 let ac = null, master = null, rev = null, bufs = null, building = null;
 const SR = 44100;

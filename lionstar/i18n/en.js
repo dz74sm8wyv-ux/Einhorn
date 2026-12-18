@@ -1,5 +1,6 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  'Online ist da: Tippe auf „Online“ und spiel gegen Löwen aus aller Welt. Fremde sehen nur einen Zufallsnamen.': 'Online is here: tap “Online” and play against lions from all over the world. Strangers only see a random name.',
   'Die Savanne lebt: 30 neue Szenen im Hintergrund, von Erdmännchen und Flamingos bis zum Elefanten, der duscht.': 'The savanna comes alive: 30 new background scenes, from meerkats and flamingos to an elephant taking a shower.',
   'Neuer Himmel: Polarlicht, Wetterleuchten in der Ferne, Wolken-Tiere und ein Sternbild, das golden aufwacht.': 'A new sky: northern lights, distant sheet lightning, cloud animals and a constellation that wakes up in gold.',
   'Im Spiel wächst der Mond Nacht für Nacht. In der letzten Nacht ist Vollmond.': 'In a game the moon grows night by night. On the last night it is full.',
