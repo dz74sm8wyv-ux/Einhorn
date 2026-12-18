@@ -1,10 +1,10 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=25';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=25';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=25';
-import { initLandscape } from './landscape.js?v=25';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=25';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=25';
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=25';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=26';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=26';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=26';
+import { initLandscape } from './landscape.js?v=26';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=26';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=26';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=26';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -19,11 +19,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=25';
-import { MATCH_URL, OWNER } from './config.js?v=25';
-import { legalHTML } from './legal.js?v=25';
-import { BUILD } from './net.js?v=25';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=25';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=26';
+import { MATCH_URL, OWNER } from './config.js?v=26';
+import { legalHTML } from './legal.js?v=26';
+import { BUILD } from './net.js?v=26';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=26';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -686,7 +686,7 @@ function overflows(t) {
     const box = t.querySelector(sel); if (!box) continue;
     const r = lay(box, t);
     if (r.bottom > H + 1) return true;
-    for (const ch of box.children) { if (!ch.offsetHeight) continue; const c = lay(ch, t); if (c.top < r.top - 1 || c.bottom > r.bottom + 1) return true; }
+    for (const ch of box.children) { if (!ch.offsetHeight || ch.classList.contains('tpet')) continue; const c = lay(ch, t); if (c.top < r.top - 1 || c.bottom > r.bottom + 1) return true; }
   }
   return false;
 }
@@ -700,7 +700,12 @@ function fitTable() {
   if (hit) { apply(hit); if (!overflows(t)) return; } // Zwischenspeicher passt nicht immer (z. B. anderer Zeilenumbruch): dann neu messen
   let best = [1, 0];
   apply(best);
-  if (overflows(t)) {
+  if (!overflows(t) && innerWidth >= 700) {
+    // Große Bildschirme (Laptop, Tablet): Karten wachsen, solange alles passt
+    let lo = 1, hi = 1.7; apply([hi, 0]);
+    if (overflows(t)) { for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; apply([m, 0]); if (overflows(t)) hi = m; else lo = m; } best = [lo, 0]; } else best = [hi, 0];
+    apply(best);
+  } else if (overflows(t)) {
     best = null;
     for (const tight of [0, 1, 2]) {
       apply([1, tight]); if (!overflows(t)) { best = [1, tight]; break; }
