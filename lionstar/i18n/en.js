@@ -1,5 +1,14 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  'Einmalkauf, kein Abo. Nur Verschönerungen, nie Vorteile im Spiel. Keine Werbung.': 'One-time purchase, no subscription. Only cosmetics, never an advantage in the game. No ads.',
+  'Plus kaufen': 'Get Plus',
+  'Käufe wiederherstellen': 'Restore purchases',
+  'Einmalkauf über deinen App-Store-Account, kein Abo. Plus startet sofort nach dem Kauf.': 'One-time purchase through your app store account, no subscription. Plus starts right after you buy it.',
+  'Danke! Plus ist jetzt aktiv.': 'Thank you! Plus is now active.',
+  'Der Kauf wartet noch auf die Zahlung. Plus startet, sobald sie da ist.': 'The purchase is waiting for payment. Plus starts as soon as it arrives.',
+  'Der Kauf hat nicht geklappt. Bitte später noch einmal versuchen.': 'The purchase didn\'t go through. Please try again later.',
+  'Plus wiederhergestellt.': 'Plus restored.',
+  'Kein Plus-Kauf zu diesem Account gefunden.': 'No Plus purchase found for this account.',
   'Online ist da: Tippe auf „Online“ und spiel gegen Löwen aus aller Welt. Fremde sehen nur einen Zufallsnamen.': 'Online is here: tap “Online” and play against lions from all over the world. Strangers only see a random name.',
   'Die Savanne lebt: 30 neue Szenen im Hintergrund, von Erdmännchen und Flamingos bis zum Elefanten, der duscht.': 'The savanna comes alive: 30 new background scenes, from meerkats and flamingos to an elephant taking a shower.',
   'Neuer Himmel: Polarlicht, Wetterleuchten in der Ferne, Wolken-Tiere und ein Sternbild, das golden aufwacht.': 'A new sky: northern lights, distant sheet lightning, cloud animals and a constellation that wakes up in gold.',

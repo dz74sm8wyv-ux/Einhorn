@@ -1,9 +1,10 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=22';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=22';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=22';
-import { initLandscape } from './landscape.js?v=22';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=22';
-import { isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=22';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=23';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=23';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=23';
+import { initLandscape } from './landscape.js?v=23';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=23';
+import { isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=23';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=23';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -18,11 +19,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=22';
-import { MATCH_URL, OWNER } from './config.js?v=22';
-import { legalHTML } from './legal.js?v=22';
-import { BUILD } from './net.js?v=22';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=22';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=23';
+import { MATCH_URL, OWNER } from './config.js?v=23';
+import { legalHTML } from './legal.js?v=23';
+import { BUILD } from './net.js?v=23';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=23';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -230,6 +231,7 @@ const syncPlus = () => { applyPlus(); applyCardStyle(); setMusicPack(isPlus() ? 
 const cardBtn = () => `<button class="sec cardbtn" data-cstyle>${T(CSTYLE_TXT[cstyle()])}</button>`;
 const cycleCards = () => { localStorage.setItem('ls-cards', CSTYLES[(CSTYLES.indexOf(cstyle()) + 1) % CSTYLES.length]); applyCardStyle(); };
 syncPlus(); bindHolo();
+syncPurchase().then(r => { if (r !== null) syncPlus(); }); // Store-App: Plus-Kauf mit Apple/Google abgleichen
 
 // ---------- Karten ----------
 const seenFace = new Set();
@@ -1773,8 +1775,8 @@ function showPlus(back) {
   const rivalsHTML = R.length ? `<ul class="rivals">${R.map(([n, r]) => `<li><span>${AVATARS[r.av] || '🦁'} ${esc(n)}</span><b class="${r.w >= r.l ? 'up' : 'down'}">${r.w} : ${r.l}</b></li>`).join('')}</ul>` : `<div class="muted small">${T('Noch keine Spiele gegen Freunde.')}</div>`;
   const C = cups();
   const cupsHTML = C.length ? `<div class="cups">${C.slice(0, 12).map(c => `<span title="${esc(c.with.join(', '))}">🏆</span>`).join('')}</div>` : `<div class="muted small">${T('Gewinne einen Spieleabend, dann steht hier dein erster Pokal.')}</div>`;
-  openModal(`<div class="pluspage"><div class="phead"><span class="pstar">⭐</span><h2>Lionstar Plus</h2><div class="muted">${T('Einmal 1,99 €. Nur Verschönerungen, nie Vorteile im Spiel. Keine Werbung, kein Abo.')}</div></div>
-    ${on ? `<div class="pon">✅ ${T('Plus ist aktiv')}${localStorage.getItem('ls-plus-bought') ? '' : ' · ' + T('Vorschau')}</div>` : `<div class="pbuy"><b>${T('Bald im App Store und bei Google Play')}</b><small>${T('Kaufen geht nur in der App. In der Web-Version kannst du hier sehen, was drin ist.')}</small></div>`}
+  openModal(`<div class="pluspage"><div class="phead"><span class="pstar">⭐</span><h2>Lionstar Plus</h2><div class="muted">${T('Einmalkauf, kein Abo. Nur Verschönerungen, nie Vorteile im Spiel. Keine Werbung.')}</div></div>
+    ${on ? `<div class="pon">✅ ${T('Plus ist aktiv')}${localStorage.getItem('ls-plus-bought') ? '' : ' · ' + T('Vorschau')}</div>${canBuy() ? `<button id="pxrest" class="sec small">${T('Käufe wiederherstellen')}</button>` : ''}` : (canBuy() ? `<div class="pbuy"><button id="pxbuy" class="go">⭐ ${T('Plus kaufen')}${pxPrice ? ' · ' + esc(pxPrice) : ''}</button><button id="pxrest" class="sec small">${T('Käufe wiederherstellen')}</button><small>${T('Einmalkauf über deinen App-Store-Account, kein Abo. Plus startet sofort nach dem Kauf.')}</small></div>` : `<div class="pbuy"><b>${T('Bald im App Store und bei Google Play')}</b><small>${T('Kaufen geht nur in der App. In der Web-Version kannst du hier sehen, was drin ist.')}</small></div>`)}
     <div class="perks">${PERKS.map(perk).join('')}</div>
     ${on ? `<h3>📊 ${T('Große Statistik')}</h3>${statsHTML}<h3>⚔️ ${T('Rivalen-Bilanz')}</h3>${rivalsHTML}<h3>🏆 ${T('Pokal-Vitrine')}</h3>${cupsHTML}` : ''}
     <button id="pxdone" class="go">${T('Fertig')}</button></div>`, 'plus');
@@ -1782,7 +1784,16 @@ function showPlus(back) {
   $modal.querySelectorAll('[data-px]').forEach(b => b.onclick = () => { setPx(b.dataset.px, b.dataset.val); if (b.dataset.px === 'voice') roarNow(b.dataset.val); again(); });
   $modal.querySelectorAll('[data-pxt]').forEach(b => b.onclick = () => { setPx(b.dataset.pxt, !px()[b.dataset.pxt]); again(); });
   document.getElementById('pxdone').onclick = () => { closeModal(); back?.(); };
+  const buy = document.getElementById('pxbuy'), rest = document.getElementById('pxrest');
+  if (buy) buy.onclick = async () => { buy.disabled = true; const r = await buyPlus(); buy.disabled = false;
+    if (r === 'ok') { toast('⭐ ' + T('Danke! Plus ist jetzt aktiv.'), 3600); fxConfetti(80); sfx('win'); again(); }
+    else if (r === 'pending') toast(T('Der Kauf wartet noch auf die Zahlung. Plus startet, sobald sie da ist.'), 4200);
+    else if (r === 'error') toast(T('Der Kauf hat nicht geklappt. Bitte später noch einmal versuchen.'), 4200); };
+  if (rest) rest.onclick = async () => { rest.disabled = true; const ok = await restorePlus(); rest.disabled = false;
+    toast(ok ? '⭐ ' + T('Plus wiederhergestellt.') : T('Kein Plus-Kauf zu diesem Account gefunden.'), 3600); again(); };
+  if (canBuy() && !pxPrice) plusPrice().then(p => { if (p && document.getElementById('pxbuy')) { pxPrice = p; again(); } });
 }
+let pxPrice = null;
 const hapticOn = () => localStorage.getItem('ls-haptic') !== '0';
 const tipsOn = () => localStorage.getItem('ls-tips') !== '0';
 const hapticBtn = () => `<button class="sec ${hapticOn() ? 'on' : ''}" data-hap aria-pressed="${hapticOn()}">📳 ${T('Vibration')}: ${hapticOn() ? T('an') : T('aus')}</button>`;
@@ -1836,7 +1847,7 @@ function showInfo(tab = 'about') {
   $modal.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => showInfo(b.dataset.ltab));
   // Vorschau von Lionstar Plus für Tests vor dem Store-Start: 7× auf die Versionsnummer tippen
   const ver = $modal.querySelector('.ver'); let taps = 0, tt = 0;
-  if (ver) ver.onclick = () => { clearTimeout(tt); tt = setTimeout(() => { taps = 0; }, 1500); if (++taps < 7) return; taps = 0; setPlus(!isPlus()); syncPlus(); toast(isPlus() ? '⭐ ' + T('Plus-Vorschau an') : T('Plus-Vorschau aus')); };
+  if (ver && !canBuy()) ver.onclick = () => { clearTimeout(tt); tt = setTimeout(() => { taps = 0; }, 1500); if (++taps < 7) return; taps = 0; setPlus(!isPlus()); syncPlus(); toast(isPlus() ? '⭐ ' + T('Plus-Vorschau an') : T('Plus-Vorschau aus')); };
 }
 
 function showMenu() {
