@@ -1847,7 +1847,7 @@ function showInfo(tab = 'about') {
   $modal.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => showInfo(b.dataset.ltab));
   // Vorschau von Lionstar Plus für Tests vor dem Store-Start: 7× auf die Versionsnummer tippen
   const ver = $modal.querySelector('.ver'); let taps = 0, tt = 0;
-  if (ver && !canBuy()) ver.onclick = () => { clearTimeout(tt); tt = setTimeout(() => { taps = 0; }, 1500); if (++taps < 7) return; taps = 0; setPlus(!isPlus()); syncPlus(); toast(isPlus() ? '⭐ ' + T('Plus-Vorschau an') : T('Plus-Vorschau aus')); };
+  if (ver && !NATIVE) ver.onclick = () => { clearTimeout(tt); tt = setTimeout(() => { taps = 0; }, 1500); if (++taps < 7) return; taps = 0; setPlus(!isPlus()); syncPlus(); toast(isPlus() ? '⭐ ' + T('Plus-Vorschau an') : T('Plus-Vorschau aus')); };
 }
 
 function showMenu() {

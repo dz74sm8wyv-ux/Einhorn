@@ -17,6 +17,7 @@ async function page(owned, platform = 'ios') {
     } } };
   }, [owned, platform]);
   const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.route('**/js/store.js*', async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace('SELL = false', 'SELL = true') }); });
   await p.goto(URL); await p.waitForTimeout(1500); return p;
 }
 // 1. Nicht gekauft: Kaufknopf mit Preis aus dem Store, Kauf schaltet Plus frei
