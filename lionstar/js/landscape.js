@@ -2,8 +2,8 @@
 // Die Kacheln (Berge, Hügel, Wiese) entstehen im Hintergrund-Thread (landworker.js) –
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
-import { lionStill } from './ambient.js?v=29';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=29';
+import { lionStill } from './ambient.js?v=30';
+import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=30';
 
 const LAYERS = [
   // ext: die Ebene wird nach unten verlängert (gleiche Form, nur mehr Fuß), damit nie eine Lücke zur nächsten Ebene entsteht
@@ -20,20 +20,31 @@ let clouds = [], bowSprite = null, raySprite = null, fadeIn = 0;
 // Himmel (Verlauf, Strahlen, Sonnenglühen) wird nur alle ~1,2 s neu gemalt: spart pro Bild den teuersten Teil
 let skyC = null, skyAt = -1e9, skyKey = '';
 
+// Safari (und andere) können im Hintergrund-Thread scheitern, ohne einen Fehler zu melden. Dann fehlte der ganze Boden.
+// Deshalb: Fehler oder 3 s ohne Antwort -> Hintergrund-Thread aufgeben und die Kacheln im Hauptthread erzeugen.
+const lionImgs = {};
+let lastReply = 0, waitSince = 0;
+function dropWorker() {
+  if (!worker) return;
+  try { worker.terminate(); } catch {}
+  worker = null; pending.clear();
+  for (const k in lionImgs) setUnicorn(lionImgs[k], k);
+  window.lsLandKick?.();
+}
 export function initLandscape(canvas) {
   cv = canvas; ctx = cv.getContext('2d', { alpha: false });
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
     if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0;
-    worker = new Worker(new URL('./landworker.js?v=29', import.meta.url), { type: 'module' });
-    worker.onmessage = e => { const { key, bmp, meta } = e.data; pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); window.lsLandKick?.(); };
-    worker.onerror = () => { worker = null; pending.clear(); };
+    worker = new Worker(new URL('./landworker.js?v=30', import.meta.url), { type: 'module' });
+    worker.onmessage = e => { const { key, bmp, meta, err } = e.data; lastReply = performance.now(); if (err) return dropWorker(); pending.delete(key); if (key.endsWith('#' + gen)) cache.set(key, { img: bmp, meta }); else bmp.close?.(); window.lsLandKick?.(); };
+    worker.onerror = dropWorker; worker.onmessageerror = dropWorker;
   } catch { worker = null; }
   // Einhorn-Bild für die grasenden Einhörner auf der Wiese
   // Löwen verschiedener Arten als Standbilder für die Wiese und den Löwenfelsen
   for (const kind of ['gold', 'lioness', 'white', 'rose', 'dusk', 'star', 'cub']) {
     const img = new Image();
-    img.onload = async () => { if (worker) { try { const b = await createImageBitmap(img, { resizeWidth: 392, resizeHeight: 360 }); worker.postMessage({ uni: b, kind }, [b]); } catch {} } else setUnicorn(img, kind); };
+    img.onload = async () => { lionImgs[kind] = img; if (worker) { try { const b = await createImageBitmap(img, { resizeWidth: 392, resizeHeight: 360 }); worker.postMessage({ uni: b, kind }, [b]); } catch {} } else setUnicorn(img, kind); };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(lionStill(kind));
   }
   makeSprites();
@@ -84,7 +95,12 @@ function want(L, c, hh, ex = 0) {
   const v = cache.get(key);
   if (v) { v.used = performance.now(); return v; }
   if (pending.has(key)) return null;
-  if (worker) { pending.add(key); worker.postMessage({ key, id: L.id, c, hh, ex, f: L.f, R: TR }); return null; }
+  if (worker) {
+    const now = performance.now();
+    if (!pending.size) waitSince = now;
+    else if (now - waitSince > 3000 && now - lastReply > 3000) { dropWorker(); return null; }
+    pending.add(key); worker.postMessage({ key, id: L.id, c, hh, ex, f: L.f, R: TR }); return null;
+  }
   // Notlösung ohne Hintergrund-Thread: im Leerlauf erzeugen
   pending.add(key);
   const run = () => { const cnv = document.createElement('canvas'); cnv.width = Math.round(CW * TR); cnv.height = Math.round((hh + ex) * TR); const meta = genChunk(cnv.getContext('2d'), L.id, c, hh, L.f, TR, ex); pending.delete(key); cache.set(key, { img: cnv, meta }); window.lsLandKick?.(); };
