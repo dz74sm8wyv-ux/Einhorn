@@ -1,11 +1,11 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=27';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=27';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=27';
-import { initLandscape } from './landscape.js?v=27';
-import { clawShow } from './clawshow.js?v=27';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=27';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=27';
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=27';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=28';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=28';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=28';
+import { initLandscape } from './landscape.js?v=28';
+import { clawShow } from './clawshow.js?v=28';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=28';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=28';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=28';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -20,11 +20,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=27';
-import { MATCH_URL, OWNER } from './config.js?v=27';
-import { legalHTML } from './legal.js?v=27';
-import { BUILD } from './net.js?v=27';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=27';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=28';
+import { MATCH_URL, OWNER } from './config.js?v=28';
+import { legalHTML } from './legal.js?v=28';
+import { BUILD } from './net.js?v=28';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=28';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -699,20 +699,17 @@ function fitTable() {
   const hit = fitCache.get(key);
   const apply = ([fit, tight]) => { t.style.setProperty('--fit', fit); t.classList.toggle('tight', tight >= 1); t.classList.toggle('tight2', tight >= 2); };
   if (hit) { apply(hit); if (!overflows(t)) return; } // Zwischenspeicher passt nicht immer (z. B. anderer Zeilenumbruch): dann neu messen
-  let best = [1, 0];
+  // Laptop/Tablet quer: Karten bewusst etwas kleiner als der verfügbare Platz, damit Tisch und Hintergrund Luft haben
+  const cap = innerWidth >= 900 && innerWidth > innerHeight ? .75 : 1;
+  let best = [cap, 0];
   apply(best);
-  if (!overflows(t) && innerWidth >= 700) {
-    // Große Bildschirme (Laptop, Tablet): Karten wachsen, solange alles passt
-    let lo = 1, hi = 1.7; apply([hi, 0]);
-    if (overflows(t)) { for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; apply([m, 0]); if (overflows(t)) hi = m; else lo = m; } best = [lo, 0]; } else best = [hi, 0];
-    apply(best);
-  } else if (overflows(t)) {
+  if (overflows(t)) {
     best = null;
     for (const tight of [0, 1, 2]) {
-      apply([1, tight]); if (!overflows(t)) { best = [1, tight]; break; }
+      apply([cap, tight]); if (!overflows(t)) { best = [cap, tight]; break; }
       apply([.5, tight]); if (overflows(t)) continue;
-      let lo = .5, hi = 1; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; apply([m, tight]); if (overflows(t)) hi = m; else lo = m; }
-      if (lo >= .78 || tight === 2) { best = [lo, tight]; break; }
+      let lo = .5, hi = cap; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; apply([m, tight]); if (overflows(t)) hi = m; else lo = m; }
+      if (lo >= cap * .78 || tight === 2) { best = [lo, tight]; break; }
       best = best || [lo, tight];
     }
     best = best || [.5, 2];

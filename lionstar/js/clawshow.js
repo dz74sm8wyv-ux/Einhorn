@@ -1,74 +1,75 @@
-// Krallen-Wertung am Ende einer Nacht: Eine Löwenkralle schlitzt die Leinwand auf, der Löwe rollt sie hoch,
-// dahinter liegt die Sternen-Savanne. Dann schweben die Karten der Spieler abwechselnd auf ihre Stapel und die Summen zählen mit.
-// Antippen überspringt. Gibt ein Promise zurück, das nach dem Ende (oder Überspringen) erfüllt wird.
-import { cardMarkup, lionHead } from './cards.js?v=27';
+// Krallen-Wertung am Ende einer Nacht: Drei Löwenkrallen schlitzen die Tischmitte (Stapel und Ablage) von hinten auf,
+// dahinter liegt eine weiße Fläche. Darauf schweben die Karten der Spieler abwechselnd auf ihre Stapel und die Summen zählen mit.
+// Die Hände der Spieler bleiben sichtbar. Antippen überspringt. Gibt ein Promise zurück, das am Ende erfüllt wird.
+import { cardMarkup } from './cards.js?v=28';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const wait = ms => new Promise(r => setTimeout(r, ms));
-
-const PAW = `<svg viewBox="0 0 120 160" class="cpaw" aria-hidden="true"><defs><linearGradient id="cpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcf6a"/><stop offset="1" stop-color="#c9782a"/></linearGradient></defs>
-  <path d="M18 150 Q8 95 30 70 Q60 52 90 70 Q112 95 102 150Z" fill="url(#cpg)" stroke="#7a4310" stroke-width="3"/>
-  ${[[28, 52, -18], [50, 40, -6], [72, 40, 6], [93, 52, 18]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><ellipse rx="11" ry="14" fill="url(#cpg)" stroke="#7a4310" stroke-width="3"/><path d="M-6 -11 Q-2 -52 6 -11Z" fill="#fff8e8" stroke="#7a4310" stroke-width="2"/></g>`).join('')}
-  <ellipse cx="60" cy="100" rx="22" ry="17" fill="#ffe2b0" opacity=".7"/></svg>`;
-
-const LION = `<svg viewBox="0 0 220 170" class="clion" aria-hidden="true">
-  <path d="M40 120 Q30 80 70 72 L150 70 Q190 74 186 112 L184 150 L170 150 L168 120 L150 122 L148 150 L134 150 L132 124 L92 124 L90 150 L76 150 L74 124 Q60 124 56 150 L42 150Z" fill="#e8a94a" stroke="#7a4310" stroke-width="3"/>
-  <path class="ctail" d="M186 100 Q214 92 206 64" fill="none" stroke="#7a4310" stroke-width="5" stroke-linecap="round"/><circle cx="206" cy="62" r="7" fill="#b8641c"/>
-  <g transform="translate(-30 -18)">${lionHead(100, 88, .62, 'happy')}</g></svg>`;
+const CLAW = `<svg viewBox="0 0 40 90" aria-hidden="true"><defs><linearGradient id="ckg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffaf0"/><stop offset=".6" stop-color="#e9dcc0"/><stop offset="1" stop-color="#b9a27a"/></linearGradient></defs><path d="M6 0 Q8 52 30 88 Q34 60 34 0Z" fill="url(#ckg)" stroke="#5a3a14" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
 
 export function clawShow(v, { names = [], avatars = [], sfx = () => {} } = {}) {
   const rr = v.roundResult; if (!rr) return Promise.resolve();
   const n = v.players.length, rows = rr.rows;
   const hands = v.players.map(p => (p.cards || []).map((c, k) => ({ c, k })).filter(x => x.c && (x.c.v !== undefined || x.c.m)));
+  const maxK = Math.max(1, ...hands.map(h => h.length));
   const best = Math.min(...rows.map(r => r.sum));
+  // Bühne = Tischmitte (Stapel und Ablage), etwas größer, aber nie über den Bildschirm hinaus
+  const c = document.querySelector('.table .center')?.getBoundingClientRect();
+  let W = Math.min(innerWidth - 16, Math.max(300, (c?.width || 360) + 40)), H = Math.min(innerHeight * .62, Math.max(230, (c?.height || 260) + 30));
+  // Querformat: Mitspieler-Spalte links frei lassen
+  const o = document.querySelector('.table .opps')?.getBoundingClientRect();
+  const minL = o && c && o.right <= c.left + 4 ? o.right + 10 : 8;
+  W = Math.min(W, innerWidth - minL - 8);
+  const L = Math.max(minL, Math.min(innerWidth - W - 8, (c ? c.left + c.width / 2 : innerWidth / 2) - W / 2));
+  const T = Math.max(8, Math.min(innerHeight - H - 8, (c ? c.top + c.height / 2 : innerHeight / 2) - H / 2));
+  const cw = Math.max(26, Math.min(110, W / n * .55, (H - 74) / (1.5 + (maxK - 1) * .2)));
+  const off = cw * 1.5 * .2;
   const root = document.createElement('div');
   root.className = 'claw'; root.setAttribute('aria-hidden', 'true');
-  root.innerHTML = `<div class="cscene"><div class="cstars"></div><div class="cmoon"></div><div class="chill"></div>${LION}
-      <div class="ccols" style="--n:${n}">${v.players.map((p, i) => `<div class="ccol" data-i="${i}"><div class="cname">${avatars[i] || '🦁'} ${esc(names[i] || p.name)}</div><div class="cstack"></div><div class="csum">0</div></div>`).join('')}</div></div>
-    <div class="ccanvas"><div class="cweave"></div><div class="cslash"><i></i><i></i><i></i></div><div class="croll"></div></div>
-    ${PAW}<div class="cskip">⏭</div>`;
+  root.style.cssText = `left:${L}px;top:${T}px;width:${W}px;height:${H}px;--hh:${H}px`;
+  root.innerHTML = `<div class="cwhite"><div class="ccols" style="--n:${n}">${v.players.map((p, i) => `<div class="ccol" data-i="${i}"><div class="cname">${avatars[i] || '🦁'} ${esc(names[i] || p.name)}</div><div class="cstack" style="width:${cw}px;height:${cw * 1.5 + (maxK - 1) * off}px"></div><div class="csum">0</div></div>`).join('')}</div></div>
+    <div class="cslash">${[0, 1, 2].map(k => `<i style="left:${38 + k * 12}%"></i>`).join('')}</div>
+    <div class="cclaws">${[0, 1, 2].map(k => `<b style="left:${38 + k * 12}%">${CLAW}</b>`).join('')}</div>`;
   document.body.appendChild(root);
   let skipped = false, done;
   const finished = new Promise(r => { done = r; });
-  const end = () => { if (root.classList.contains('out')) return; root.classList.add('out'); setTimeout(() => { root.remove(); done(); }, 350); };
+  const end = () => { if (root.classList.contains('out')) return; root.classList.add('out'); setTimeout(() => { root.remove(); done(); }, 400); };
   root.addEventListener('pointerdown', () => { skipped = true; end(); });
 
   (async () => {
-    await wait(60); root.classList.add('in');
-    await wait(500); if (skipped) return;
-    root.classList.add('swipe'); sfx('draw');
-    await wait(420); root.classList.add('cut'); sfx('flip');
+    await wait(40); root.classList.add('poke'); sfx('draw');      // Krallen stechen von hinten durch
+    await wait(380); if (skipped) return;
+    root.classList.add('rip'); sfx('flip');                        // und reißen nach unten
+    await wait(520); if (skipped) return;
+    root.classList.add('open'); sfx('place');                     // die Leinwand klafft auf, dahinter Weiß
     await wait(650); if (skipped) return;
-    root.classList.add('roll'); sfx('place');
-    await wait(1100); if (skipped) return;
-    root.classList.add('walk');
-    // Karten schweben abwechselnd: Spieler 1 Karte 1, Spieler 2 Karte 1, …, dann Karte 2 usw.
-    const sums = Array(n).fill(0), maxK = Math.max(0, ...hands.map(h => h.length));
+    root.classList.add('cols');
+    const sums = Array(n).fill(0);
     const stackEls = [...root.querySelectorAll('.cstack')], sumEls = [...root.querySelectorAll('.csum')];
-    const step = Math.max(150, Math.min(320, 2600 / Math.max(1, maxK * n)));
-    for (let k = 0; k < maxK; k++) for (let i = 0; i < n; i++) {
+    const step = Math.max(160, Math.min(340, 2800 / (maxK * n)));
+    for (let k = 0; k < maxK; k++) for (let i = 0; i < n; i++) {    // abwechselnd: Karte 1 von allen, dann Karte 2 …
       if (skipped) return;
       const x = hands[i][k]; if (!x) continue;
       const pr = new Set(rows[i].pairs || []);
       const src = document.querySelector(`.card[data-p="${i}"][data-c="${x.k}"]`)?.getBoundingClientRect();
-      const st = stackEls[i], dst = st.getBoundingClientRect();
+      const st = stackEls[i], dst = st.getBoundingClientRect(), idx = st.childElementCount;
       const el = document.createElement('div'); el.className = 'card cfly' + (pr.has(x.k) ? ' cpair' : '');
       el.innerHTML = cardMarkup(x.c);
-      const w = dst.width, h = w * 1.5, idx = st.childElementCount;
-      const tx = dst.left, ty = dst.top + idx * Math.min(h * .2, 26), rot = ((i * 7 + k * 13) % 9) - 4;
+      const tx = dst.left, ty = dst.top + idx * off, rot = ((i * 7 + k * 13) % 7) - 3;
+      el.style.cssText = `width:${cw}px;left:0;top:${idx * off}px`;
       st.appendChild(el);
-      el.style.cssText = `width:${w}px;left:${tx - dst.left}px;top:${ty - dst.top}px;--r:${rot}deg`;
-      if (src) { el.style.transform = `translate(${src.left - tx}px,${src.top - ty}px) scale(${src.width / w})`; void el.offsetWidth; }
-      else { el.style.transform = 'translateY(-40px) scale(.6)'; el.style.opacity = '0'; void el.offsetWidth; }
+      el.style.transform = src ? `translate(${src.left - tx}px,${src.top - ty}px) scale(${src.width / cw})` : 'translateY(-30px) scale(.6)';
+      if (!src) el.style.opacity = '0';
+      void el.offsetWidth;
       el.style.transform = `rotate(${rot}deg)`; el.style.opacity = '1';
       sfx('flip');
       await wait(step);
-      if (!pr.has(x.k) && Number.isFinite(x.c.v)) { sums[i] += x.c.v; sumEls[i].textContent = sums[i]; sumEls[i].classList.remove('pop'); void sumEls[i].offsetWidth; sumEls[i].classList.add('pop'); }
+      if (!pr.has(x.k) && Number.isFinite(x.c.v)) { sums[i] += x.c.v; const s = sumEls[i]; s.textContent = sums[i]; s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
     }
-    await wait(450); if (skipped) return;
+    await wait(400); if (skipped) return;
     rows.forEach((r, i) => { sumEls[i].textContent = r.sum; if (r.sum === best) root.querySelector(`.ccol[data-i="${i}"]`).classList.add('cwin'); });
     sfx('tick');
-    await wait(1500); end();
+    await wait(1600); end();
   })();
   return finished;
 }

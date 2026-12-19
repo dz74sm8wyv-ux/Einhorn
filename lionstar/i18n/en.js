@@ -1,5 +1,6 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
+  'Auf Laptop und Tablet sind die Karten jetzt etwas größer.': 'Cards are now a little bigger on laptops and tablets.',
   'Neue Wertung: Eine Löwenkralle schlitzt die Leinwand auf, und eure Karten schweben nacheinander auf die Stapel. Tippen überspringt.': 'New scoring: a lion\'s claw slashes the canvas open and your cards float onto the stacks one by one. Tap to skip.',
   'Auf Laptop und Tablet sind die Karten jetzt deutlich größer.': 'Cards are now much bigger on laptops and tablets.',
   'Extras': 'Extras',
