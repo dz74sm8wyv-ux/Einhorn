@@ -1,11 +1,11 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=28';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=28';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=28';
-import { initLandscape } from './landscape.js?v=28';
-import { clawShow } from './clawshow.js?v=28';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=28';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=28';
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=28';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=29';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=29';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=29';
+import { initLandscape } from './landscape.js?v=29';
+import { clawShow } from './clawshow.js?v=29';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=29';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=29';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=29';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -20,11 +20,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=28';
-import { MATCH_URL, OWNER } from './config.js?v=28';
-import { legalHTML } from './legal.js?v=28';
-import { BUILD } from './net.js?v=28';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=28';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=29';
+import { MATCH_URL, OWNER } from './config.js?v=29';
+import { legalHTML } from './legal.js?v=29';
+import { BUILD } from './net.js?v=29';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=29';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -1424,9 +1424,10 @@ function render() {
     lastSeqModal = v.gid + ':' + v.seq;
     const claw = !isCalm() && !reduced.matches && (!window.TS_BROKERS || window.__claw) && v.roundResult;
     setTimeout(() => { if (!(view === v || (view && view.seq === v.seq))) return;
-      if (claw) { let shown = false; const go = () => { if (shown) return; shown = true; if (view && view.seq === v.seq) showRound(); };
-        try { clawShow(v, { names: v.players.map(p => p.name), avatars: v.players.map((p, i) => avOf(v.profs?.[i])), sfx }).then(go, go); } catch { go(); }
-        setTimeout(go, 15000); } // Sicherheitsnetz: Wertung kommt in jedem Fall
+      if (claw) { let shown = false; const go = force => { if (shown) return; shown = true; if (view && view.seq === v.seq && (force || v.gameResult)) showRound(); };
+        // Nach der Krallen-Wertung keine Wertungsliste mehr (Wunsch des Spielers); nur am Spielende kommt das Ergebnis. Die Liste bleibt über „Wertung“ erreichbar.
+        try { clawShow(v, { names: v.players.map(p => p.name), avatars: v.players.map((p, i) => avOf(v.profs?.[i])), sfx, easy: v.mode === 'easy' }).then(() => go(false), () => go(true)); } catch { go(true); }
+        setTimeout(() => go(true), 20000); } // Sicherheitsnetz, falls die Animation hängt
       else showRound(); }, reveal && !reduced.matches ? (claw ? 1600 : 3000) : 0);
   }
   if (v.phase !== 'roundOver' && v.phase !== 'gameOver' && modalKind === 'round') closeModal();

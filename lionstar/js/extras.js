@@ -1,7 +1,7 @@
 // Spielgefühl: ruhige Klänge und Musik, Intro, Abzeichen, Tagesaufgabe, Tipps für die ersten Partien, QR-Code
-import { T } from './i18n.js?v=28';
-import qrcode from './vendor/qrcode.js?v=28';
-import * as S from './sound.js?v=28';
+import { T } from './i18n.js?v=29';
+import qrcode from './vendor/qrcode.js?v=29';
+import * as S from './sound.js?v=29';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
