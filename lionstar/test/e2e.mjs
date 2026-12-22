@@ -24,6 +24,8 @@ for (const n of names) {
   p.on('console', m => { if (m.type() === 'error') errors.push(`${n} console ${m.text()}`); });
   p.nm = n; pages.push(p);
 }
+const LG = process.env.UILANG || 'de', DICT = LG === 'de' ? null : (await import(`../i18n/${LG}.js`)).default;
+const MODE_NAME = { easy: DICT?.strings['Einfach'] || 'Einfach', normal: 'Normal', adv: 'Advanced' };
 const [h] = pages;
 const st = p => p.evaluate(() => { const x = window.__ls?.(); if (!x || !x.view) return null; const v = x.view;
   return { v, modalKind: x.modalKind, uiMode: x.uiMode, sel: x.sel, wishVal: x.wishVal,
@@ -51,7 +53,7 @@ for (const p of pages.slice(1)) { await p.goto(URL + '?r=' + code); await p.fill
 const BOTS = (process.env.BOTS || '').split(',').filter(Boolean);
 for (const b of BOTS) await h.click(`[data-addbot="${b}"]`);
 await h.waitForFunction(n => document.querySelectorAll('.plist li').length === n, N + BOTS.length, { timeout: 30000 });
-await pages[1].waitForSelector(`.lmode:has-text("${(process.env.UILANG === 'en' ? { easy: 'Easy', normal: 'Normal', adv: 'Advanced' } : { easy: 'Einfach', normal: 'Normal', adv: 'Advanced' })[MODE]}")`, { timeout: 10000 });
+await pages[1].waitForSelector(`.lmode:has-text("${MODE_NAME[MODE]}")`, { timeout: 10000 });
 await shot(h, '01-lobby');
 await h.click('#start');
 for (const p of pages) await p.waitForFunction(() => window.__ls?.()?.view, null, { timeout: 20000 });
@@ -150,7 +152,7 @@ const same = others.every(o => o && o.v.phase === 'gameOver' && JSON.stringify(o
 console.log(`MODE=${MODE} N=${N} ${done ? 'fertig' : 'NICHT fertig'} nach ${steps} Schritten, ${sec}s, Runden ${end?.v.round}, gleiches Ergebnis überall: ${same}`);
 console.log('Rangliste:', res?.ranking.map(r => `${r.name} ${r.total}P${r.stars ? ' ' + r.stars + '★' : ''}${r.winner ? ' (Sieg)' : ''}`).join(', '));
 console.log('Abgedeckt:', [...fx.entries()].sort().map(([k, n]) => `${k}=${n}`).join(' '));
-if ((process.env.UILANG || 'de') === 'en') { // sichtbarer Text auf Englisch? (deutsche Reste melden)
+if (LG !== 'de') { // sichtbarer Text übersetzt? (deutsche Reste melden)
   for (const p of pages) { const tx = await p.evaluate(() => document.body.innerText);
     const de = tx.split('\n').filter(l => /\b(und|der|die|das|nicht|Runde|Karte|Karten|Spieler|zieht|Gesamt|Punkte)\b/.test(l));
     if (de.length) errors.push(`${p.nm} deutscher Text: ${de.slice(0, 5).join(' | ')}`); }

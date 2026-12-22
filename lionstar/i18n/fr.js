@@ -51,7 +51,7 @@ const strings = {
   'Set {n}': 'Sélection {n}',
   'Hausregeln gespeichert': 'Règles maison enregistrées',
   'Stolzer Ruf': 'Appel fier',
-  'Tiefer König': 'Roi grave',
+  'Tiefer König': 'Roi à la voix grave',
   'Junger Löwe': 'Jeune lion',
   'Echo im Tal': 'Écho dans la vallée',
   'Goldener Brüll': 'Rugissement doré',
