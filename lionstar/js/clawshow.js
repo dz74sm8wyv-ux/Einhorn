@@ -1,7 +1,7 @@
 // Krallen-Wertung am Ende einer Nacht: Drei Löwenkrallen schlitzen die Tischmitte (Stapel und Ablage) von hinten auf,
 // dahinter liegt eine weiße Fläche. Darauf schweben die Karten der Spieler abwechselnd auf ihre Stapel und die Summen zählen mit.
 // Die Hände der Spieler bleiben sichtbar. Antippen überspringt. Gibt ein Promise zurück, das am Ende erfüllt wird.
-import { cardMarkup } from './cards.js?v=30';
+import { cardMarkup } from './cards.js?v=31';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const wait = ms => new Promise(r => setTimeout(r, ms));

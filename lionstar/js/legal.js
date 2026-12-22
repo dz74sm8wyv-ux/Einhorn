@@ -1,6 +1,6 @@
 // Info-Seite: Impressum/Kontakt, Datenschutz, Nutzungsbedingungen, Lizenzen (Deutsch und Englisch).
 // Die Texte folgen den Entwürfen in den Projektdateien (lionstar-start/). Inhaberdaten kommen aus js/config.js.
-import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=30';
+import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=31';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const L = {
@@ -62,13 +62,18 @@ function owner(o, lang) {
   const de = lang === 'de', t = L[lang] || L.en;
   const body = o.name ? `${esc(o.name)}<br>${esc(o.street)}<br>${esc(o.city)}<br>${de ? 'Deutschland' : 'Germany'}` : t.later;
   const contact = `${o.email ? `${de ? 'E-Mail' : 'Email'}: <a href="mailto:${esc(o.email)}?subject=Lionstar">${esc(o.email)}</a>` : ''}${o.phone ? `${o.email ? '<br>' : ''}${de ? 'Telefon' : 'Phone'}: ${esc(o.phone)}` : ''}`;
-  return `<details class="owner"><summary>📇 ${t.show}</summary><h3>${de ? 'Angaben gemäß § 5 DDG' : 'Provider (§ 5 DDG, Germany)'}</h3><p>${body}</p>${contact ? `<h3>${de ? 'Kontakt' : 'Contact'}</h3><p>${contact}</p>` : ''}</details>`;
+  return `<details class="owner" open><summary>📇 ${t.show}</summary><h3>${de ? 'Angaben gemäß § 5 DDG' : 'Provider (§ 5 DDG, Germany)'}</h3><p>${body}</p>${contact ? `<h3>${de ? 'Kontakt' : 'Contact'}</h3><p>${contact}</p>` : ''}</details>`;
 }
 const VERSION = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1] || '–';
 const LIBS = [
   ['MQTT.js', 'MIT', 'https://github.com/mqttjs/MQTT.js'],
   ['QR Code Generator (Kazuhiko Arase)', 'MIT', 'https://github.com/kazuhikoarase/qrcode-generator'],
   ['Lion roar „Lion loud.mp3“ (Bidone, Freesound)', 'CC0', 'https://freesound.org/people/Bidone/sounds/69570/'],
+  ['Cinzel (Natanael Gama)', 'SIL OFL 1.1', 'https://github.com/NDISCOVER/Cinzel'],
+  ['Fredoka (Milena Brandão)', 'SIL OFL 1.1', 'https://github.com/hafontia-zz/Fredoka'],
+  ['Nunito (Vernon Adams)', 'SIL OFL 1.1', 'https://github.com/googlefonts/nunito'],
+  ['Capacitor (App-Hülle)', 'MIT', 'https://github.com/ionic-team/capacitor'],
+  ['@capgo/native-purchases', 'MPL-2.0', 'https://github.com/Cap-go/capacitor-native-purchases'],
 ];
 
 export function legalHTML(lang, tab = 'imp') {
