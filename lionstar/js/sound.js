@@ -3,7 +3,7 @@
 // Alles selbst erzeugt (Rezepte in soundkit.js) – bis auf das Brüllen: das ist ein echter Löwe
 // (sounds/roar.mp3, Freesound 69570 von Bidone, CC0). Lädt die Datei nicht, bleibt das erzeugte Brüllen.
 
-import { PICKS } from './soundkit.js?v=32';
+import { PICKS } from './soundkit.js?v=33';
 
 let ac = null, master = null, rev = null, bufs = null, building = null;
 const SR = 44100;
@@ -30,11 +30,19 @@ async function build() {
     if (peak > .95) for (const d of ch) for (let i = 0; i < d.length; i++) d[i] *= .95 / peak; // nie übersteuern
     B[k] = buf;
   }
-  try { // echtes Löwengebrüll statt Synthesizer
-    const r = await fetch('sounds/roar.mp3'); if (!r.ok) throw 0;
-    const data = await r.arrayBuffer(), c = new OAC(2, SR, SR);
-    B.roar = await new Promise((ok, no) => { const p = c.decodeAudioData(data, ok, no); if (p && p.then) p.then(ok, no); });
-  } catch (e) { /* Synth-Brüllen bleibt */ }
+  // Echtes Löwengebrüll statt Synthesizer. In der iPhone-App (WebKit) kann fetch() auf lokale Dateien oder das Dekodieren
+  // im Offline-Kontext scheitern, dann kam das metallische Ersatz-Brüllen. Deshalb mehrere Wege nacheinander.
+  const load = async () => {
+    try { const r = await fetch('sounds/roar.mp3'); if (r.ok) { const d = await r.arrayBuffer(); if (d.byteLength > 1000) return d; } } catch {}
+    return new Promise(ok => { try { const x = new XMLHttpRequest(); x.open('GET', 'sounds/roar.mp3'); x.responseType = 'arraybuffer'; x.onload = () => ok(x.response?.byteLength > 1000 ? x.response : null); x.onerror = () => ok(null); x.send(); } catch { ok(null); } });
+  };
+  const decode = (c, data) => new Promise((ok, no) => { const p = c.decodeAudioData(data, ok, no); if (p && p.then) p.then(ok, no); });
+  const data = await load();
+  window.__roarSrc = data ? 'geladen' : 'nicht geladen';
+  if (data) {
+    try { B.roar = await decode(new OAC(2, SR, SR), data.slice(0)); window.__roarSrc = 'Aufnahme'; }
+    catch { try { const C = window.AudioContext || window.webkitAudioContext, c = new C(); B.roar = await decode(c, data.slice(0)); c.close?.(); window.__roarSrc = 'Aufnahme (2)'; } catch { window.__roarSrc = 'Ersatz'; } }
+  }
   return B;
 }
 
