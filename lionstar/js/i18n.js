@@ -3,9 +3,10 @@
 import EN from '../i18n/en.js?v=35';
 import FR from '../i18n/fr.js?v=35';
 import ES from '../i18n/es.js?v=35';
+import TR from '../i18n/tr.js?v=35';
 
-export const DICTS = { en: EN, fr: FR, es: ES };
-export const LANGS = { de: 'Deutsch', en: 'English', fr: 'Français', es: 'Español' };
+export const DICTS = { en: EN, fr: FR, es: ES, tr: TR };
+export const LANGS = { de: 'Deutsch', en: 'English', fr: 'Français', es: 'Español', tr: 'Türkçe' };
 const KEY = 'ls-lang';
 function detect() {
   const saved = localStorage.getItem(KEY);
