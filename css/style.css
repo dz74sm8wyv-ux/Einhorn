@@ -83,11 +83,11 @@ h2 { margin: .2em 0; }
   background: linear-gradient(160deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 70%, rgba(255,255,255,.18) 100%); }
 
 /* ---------- Spieltisch: immer genau ein Bildschirm ---------- */
-.table { height: 100vh; height: 100dvh; overflow: hidden; max-width: 1400px; margin: 0 auto; padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+.table { height: 100vh; height: 100dvh; overflow: hidden; max-width: none; margin: 0 auto; padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
   display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "opps" "center" "mine" "actions";
-  --mw: min(19vw, 12.5dvh, 120px); --ow: min(10vw, 6.4dvh, 58px); --pw: min(16vw, 10.5dvh, 96px); }
-.table.opp3, .table.opp4 { --ow: min(8.5vw, 5.4dvh, 50px); }
+  --mw: calc(min(19vw, 12.5dvh) * var(--fit, 1)); --ow: calc(min(10vw, 6.4dvh) * var(--fit, 1)); --pw: calc(min(16vw, 10.5dvh) * var(--fit, 1)); }
+.table.opp3, .table.opp4 { --ow: calc(min(8.5vw, 5.4dvh) * var(--fit, 1)); }
 .topbar { grid-area: top; display: flex; justify-content: space-between; align-items: center; font-size: .85rem; color: var(--ink); font-weight: 700; gap: 6px; border-radius: 999px; padding: 4px 6px; }
 .topbar button { padding: 4px 12px; font-size: .9rem; min-height: 34px; }
 .opps { grid-area: opps; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-content: start; }
@@ -122,15 +122,15 @@ h2 { margin: .2em 0; }
 @media (orientation: landscape) and (min-width: 640px) {
   .table { grid-template-columns: minmax(180px, 30%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas: "top top" "opps center" "opps mine" "opps actions";
-    --mw: min(10vw, 19dvh, 140px); --ow: min(4.6vw, 9dvh, 64px); --pw: min(8vw, 16dvh, 118px); }
-  .table.opp3, .table.opp4 { --ow: min(4.2vw, 7.4dvh, 56px); }
+    --mw: calc(min(10vw, 19dvh) * var(--fit, 1)); --ow: calc(min(4.6vw, 9dvh) * var(--fit, 1)); --pw: calc(min(8vw, 16dvh) * var(--fit, 1)); }
+  .table.opp3, .table.opp4 { --ow: calc(min(4.2vw, 7.4dvh) * var(--fit, 1)); }
   .opps { flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: stretch; overflow: hidden; }
   .opp .hand { justify-content: flex-start; }
   .mine { justify-self: center; min-width: min(100%, 520px); }
 }
 /* Sehr flache Bildschirme (Handy quer) */
 @media (orientation: landscape) and (max-height: 520px) {
-  .table { gap: 4px; padding: 4px 6px; --mw: min(9vw, 21dvh); --pw: min(7vw, 17dvh); --ow: min(4.4vw, 10dvh); }
+  .table { gap: 4px; padding: 4px 6px; --mw: calc(min(9vw, 21dvh) * var(--fit, 1)); --pw: calc(min(7vw, 17dvh) * var(--fit, 1)); --ow: calc(min(4.4vw, 10dvh) * var(--fit, 1)); }
   .log { display: none; }
   .mine .nm, .opp .nm { margin-bottom: 2px; font-size: .72rem; }
   .actions button { min-height: 36px; padding: 6px 12px; }
@@ -728,3 +728,57 @@ body { background: transparent; }
 #scene, #amb { inset: 0 0 auto 0; height: 100vh; height: 100lvh; }
 body:has(.table) { padding-top: 0; padding-bottom: 0; }
 #app .table { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+/* Aktion nutzen: deutlich sichtbarer Knopf (Peek/Spy/Swap) */
+button.abil { background: linear-gradient(135deg, #ff9ad5, #b98bff 55%, #7fc8ff); color: #fff; font-weight: 800; box-shadow: 0 4px 14px rgba(185,139,255,.45), inset 0 1px 0 rgba(255,255,255,.5); text-shadow: 0 1px 2px rgba(90,60,160,.35); }
+/* Akku: Leuchten ohne dauerndes Neuzeichnen (nur Deckkraft einer fertigen Ebene animieren statt box-shadow) */
+.opp, .mine { position: relative; }
+.isturn, .opp.isturn, .mine.isturn { animation: none; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffb3d9; }
+.isturn::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 24px 6px rgba(255,170,220,.85); animation: glowop 4s ease-in-out infinite; will-change: opacity; }
+@keyframes glowop { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+.card.pick:not(.sel) { box-shadow: 0 0 0 3px rgba(195,139,255,.8), 0 3px 8px rgba(80,50,140,.35); }
+.card.pick.sel { animation: none; }
+.card.pick { animation: none; }
+.aim .card.pick { animation: aimcard .45s cubic-bezier(.3,1.6,.5,1) backwards; }
+.card.pick:not(.sel)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 5px rgba(255,158,207,.6), 0 0 14px 3px rgba(195,139,255,.6); animation: glowop 2.6s ease-in-out infinite; will-change: opacity; }
+/* Energiesparmodus: keine Hintergrund-Szenen, kein Dauerleuchten */
+html.spar #amb { display: none; }
+html.spar .isturn::after, html.spar .card.pick::after, html.spar .crown, html.spar .slide:not(.active) .knob, html.spar .logo img { animation: none; }
+html.spar .slide::before { animation: none; }
+/* Optionen */
+.opts { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.opts .opt { font-size: .9rem; } .opts .opt.on { background: linear-gradient(135deg, #ffe0f1, #e6dcff); box-shadow: 0 0 0 2px #b98bff inset; }
+/* Große Zahlen & Schrift: großes, kontrastreiches Zahlenschild auf jeder offenen Karte, größere Texte */
+.card .bignum { display: none; }
+html.gross .card.face .bignum { display: flex; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 62%; aspect-ratio: 1; align-items: center; justify-content: center;
+  border-radius: 50%; background: rgba(255,255,255,.93); color: #2a1a55; font: 900 calc(var(--card-w) * .5)/1 system-ui, -apple-system, sans-serif; letter-spacing: -.04em;
+  box-shadow: 0 0 0 2px #4b3a78, 0 2px 6px rgba(0,0,0,.3); pointer-events: none; }
+html.gross .opp .nm, html.gross .mine .nm { font-size: .9rem; }
+html.gross .ppts { font-size: 1.05em; }
+html.gross .log, html.gross .muted { font-size: 1rem; }
+html.gross .mbox { font-size: 1.1rem; }
+/* Online-Anzeige: klar sichtbar, wer da ist */
+.pdot { width: .75em; height: .75em; box-shadow: 0 0 0 2.5px #fff; }
+.pdot.on { background: #2ecc71; box-shadow: 0 0 0 2.5px #fff, 0 0 8px 2px rgba(46,204,113,.7); }
+.ost { font-size: .68em; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: #e8e1f3; color: #8b7fa8; white-space: nowrap; }
+.ost.on { background: #d6f7e4; color: #1e9d57; }
+.plate.off .pav { filter: grayscale(1); opacity: .6; }
+.plate.off .pn b { opacity: .6; }
+/* Reaktionen: mehr Auswahl, gruppiert, mit eigener Bewegung je Gefühl */
+.emobar { max-width: min(94vw, 340px); max-height: min(52dvh, 300px); overflow-y: auto; }
+.emobar button { font-size: 1.45rem; }
+.emote.shock span { animation: emoshake .09s linear .3s 12, emopop .4s ease-out 1.4s; }
+@keyframes emoshake { 0% { transform: translate(-3px, 0) rotate(-4deg); } 50% { transform: translate(3px, -1px) rotate(4deg); } 100% { transform: translate(-3px, 0) rotate(-4deg); } }
+@keyframes emopop { 50% { transform: scale(1.25); } }
+.emote.love span { animation: emobeat .5s ease-in-out .3s 4; }
+@keyframes emobeat { 0%,100% { transform: scale(1); } 30% { transform: scale(1.22); } 60% { transform: scale(.96); } }
+.emote.joy span { animation: emohop .45s cubic-bezier(.3,1.6,.5,1) .3s 4; }
+@keyframes emohop { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-18px) rotate(-8deg); } }
+/* Handy hoch: Platz für große eigene Karten – Mitspieler nebeneinander, Schritt-Leiste nur, wenn genug Höhe da ist */
+@media (orientation: portrait) and (max-width: 560px) {
+  .table.opp2 .opps, .table.opp3 .opps { flex-wrap: nowrap; }
+  .table.opp2 .opp, .table.opp3 .opp { flex: 1 1 0; min-width: 0; padding: 5px; }
+  .table.opp2 .opp .pinfo, .table.opp3 .opp .pinfo { min-width: 0; }
+  .table.opp2 .opp .hand, .table.opp3 .opp .hand { gap: 3px; }
+  .table.opp2 { --ow: calc(9.2vw * var(--fit, 1)); } .table.opp3 { --ow: calc(6vw * var(--fit, 1)); }
+}
+@media (orientation: portrait) and (max-height: 760px) { .steps { display: none; } }
