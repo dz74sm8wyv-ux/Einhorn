@@ -1542,3 +1542,12 @@ html.night #amb .mphase, html.dk #amb .mphase { opacity: .9; }
 .claw .cscore { margin-top: 4px; min-height: 1.4em; color: #3a2350; font-weight: 700; font-size: clamp(.75rem, 1.6vw, 1rem); opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s; white-space: nowrap; }
 .claw.scored .cscore { opacity: 1; transform: none; }
 .claw .cscore b { color: #7a3fd0; }
+/* Startseite auf dem Handy aufgeräumt: erst Profil und Spielen, dann Lernen, dann Aufgaben; weniger Text, kleineres Wappen */
+@media (max-width: 899px) {
+  .h2 .hleft, .h2 .hright { display: contents; }
+  .h2 .htop { order: 0; } .h2 .hero { order: 1; } .h2 .prof2 { order: 2; } .h2 .play { order: 3; } .h2 .learn { order: 4; }
+  .h2 .daily { order: 5; } .h2 button.weekly { order: 6; } .h2 .hfoot { order: 7; }
+  .h2 .hero { gap: 4px; } .h2 .hlogo svg { width: 80px; height: 80px; }
+  .h2 .daily { font-size: .85rem; padding: 8px 14px; } .h2 .daily .dst { font-size: 1.2rem; }
+  .h2 button.weekly small { display: none; } .h2 button.weekly .wic { font-size: 1.2rem; }
+}

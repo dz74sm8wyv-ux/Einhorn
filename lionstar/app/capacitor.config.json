@@ -3,7 +3,7 @@
   "appName": "Lionstar",
   "webDir": "www",
   "backgroundColor": "#1d1648",
-  "ios": { "contentInset": "never", "scrollEnabled": false },
+  "ios": { "contentInset": "never", "scrollEnabled": true },
   "android": { "allowMixedContent": false },
   "plugins": {
     "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#1d1648", "showSpinner": false },
