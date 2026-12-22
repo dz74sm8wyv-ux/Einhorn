@@ -1,7 +1,7 @@
 // Lionstar Plus als echter Kauf in der Store-App (Apple StoreKit 2 / Google Play Billing über @capgo/native-purchases).
 // In der Web-Version gibt es keinen Kauf: dort zeigt die Plus-Seite nur, was drin ist.
 // Produkt in App Store Connect und Google Play Console: Typ „Nicht-Verbrauchsartikel“ / „Einmalkauf“, ID wie PLUS_ID.
-import { setPlus } from './plus.js?v=31';
+import { setPlus } from './plus.js?v=32';
 
 export const PLUS_ID = 'de.goldenclawgames.lionstar.plus';
 // Version 1.0 erscheint ohne Kauf (Entscheidung 18.12.2026). Für 1.1 auf true setzen, sobald das Produkt in beiden Stores angelegt ist.

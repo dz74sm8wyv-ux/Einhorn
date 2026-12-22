@@ -1,7 +1,7 @@
 // Lionstar Plus (1,99 €, einmalig): nur Verschönerungen, nie spielentscheidend.
 // Gekauft wird später ausschließlich im App Store / Play Store. Bis dahin ist Plus gesperrt;
 // zum Ausprobieren gibt es eine Vorschau (7× auf die Versionsnummer unter „Info“ tippen).
-import { T } from './i18n.js?v=31';
+import { T } from './i18n.js?v=32';
 
 // Version 1.0: alle Extras für alle kostenlos. Für 1.1 auf false setzen (dann gilt nur der Kauf bzw. die Vorschau).
 export const FREE_ALL = true;
@@ -10,7 +10,8 @@ export const isPlus = () => FREE_ALL || localStorage.getItem('ls-plus') === '1';
 export function setPlus(on) { if (on) localStorage.setItem('ls-plus', '1'); else localStorage.removeItem('ls-plus'); applyPlus(); }
 
 // Gewählte Extras (nur auf diesem Gerät)
-export const PX_DEFAULT = { anim: true, holo: true, roar: 'gold', voice: 'proud', deck: 'auto', frame: 'gold', win: 'fireworks', music: 'savanna', world: 'auto', sign: !FREE_ALL, pet: true, table: 'none' };
+export const PX_DEFAULT = { anim: !FREE_ALL, holo: !FREE_ALL, // dauerhafte Glanz-Animationen kosten auf iPhones spürbar Leistung: in der Gratis-Version erst auf Wunsch
+   roar: 'gold', voice: 'proud', deck: 'auto', frame: 'gold', win: 'fireworks', music: 'savanna', world: 'auto', sign: !FREE_ALL, pet: true, table: 'none' };
 export const px = () => ({ ...PX_DEFAULT, ...ls('ls-px', {}) });
 export function setPx(k, v) { const p = px(); p[k] = v; localStorage.setItem('ls-px', JSON.stringify(p)); applyPlus(); }
 
