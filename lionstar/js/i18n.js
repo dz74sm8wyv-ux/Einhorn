@@ -2,9 +2,10 @@
 // die deutsche Texte (mit Platzhaltern wie {n}) auf die Übersetzung abbildet. Fehlt ein Eintrag, bleibt Deutsch.
 import EN from '../i18n/en.js?v=35';
 import FR from '../i18n/fr.js?v=35';
+import ES from '../i18n/es.js?v=35';
 
-export const DICTS = { en: EN, fr: FR };
-export const LANGS = { de: 'Deutsch', en: 'English', fr: 'Français' };
+export const DICTS = { en: EN, fr: FR, es: ES };
+export const LANGS = { de: 'Deutsch', en: 'English', fr: 'Français', es: 'Español' };
 const KEY = 'ls-lang';
 function detect() {
   const saved = localStorage.getItem(KEY);
