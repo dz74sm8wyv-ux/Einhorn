@@ -1,11 +1,11 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=35';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=35';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=35';
-import { initLandscape } from './landscape.js?v=35';
-import { clawShow } from './clawshow.js?v=35';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=35';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=35';
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=35';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=36';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=36';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=36';
+import { initLandscape } from './landscape.js?v=36';
+import { clawShow } from './clawshow.js?v=36';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=36';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=36';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=36';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -20,11 +20,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=35';
-import { MATCH_URL, OWNER } from './config.js?v=35';
-import { legalHTML } from './legal.js?v=35';
-import { BUILD } from './net.js?v=35';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=35';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=36';
+import { MATCH_URL, OWNER } from './config.js?v=36';
+import { legalHTML } from './legal.js?v=36';
+import { BUILD } from './net.js?v=36';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=36';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -695,9 +695,9 @@ let fitT = 0;
 document.fonts?.ready.then(() => { fitCache.clear(); fitTable(); });
 function fitTable() {
   const t = $app.querySelector('.table'); if (!t || t.classList.contains('aiming')) return;
-  const key = [innerWidth, innerHeight, t.className, t.querySelectorAll('.card').length, t.querySelector('.prompt')?.textContent.length >> 4, !!t.querySelector('.drawnbox'), document.documentElement.className].join('|');
+  const key = [innerWidth, innerHeight, t.className.replace(' scrolly', ''), t.querySelectorAll('.card').length, t.querySelector('.prompt')?.textContent.length >> 4, !!t.querySelector('.drawnbox'), document.documentElement.className].join('|');
   const hit = fitCache.get(key);
-  const apply = ([fit, tight]) => { t.style.setProperty('--fit', fit); t.classList.toggle('tight', tight >= 1); t.classList.toggle('tight2', tight >= 2); };
+  const apply = ([fit, tight, scroll]) => { t.style.setProperty('--fit', fit); t.classList.toggle('tight', tight >= 1); t.classList.toggle('tight2', tight >= 2); t.classList.toggle('scrolly', !!scroll); };
   if (hit) { apply(hit); if (!overflows(t)) return; } // Zwischenspeicher passt nicht immer (z. B. anderer Zeilenumbruch): dann neu messen
   // Laptop/Tablet quer: Karten bewusst etwas kleiner als der verfügbare Platz, damit Tisch und Hintergrund Luft haben
   const cap = innerWidth >= 900 && innerWidth > innerHeight ? .75 : 1;
@@ -709,11 +709,15 @@ function fitTable() {
       apply([cap, tight]); if (!overflows(t)) { best = [cap, tight]; break; }
       apply([.5, tight]); if (overflows(t)) continue;
       let lo = .5, hi = cap; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; apply([m, tight]); if (overflows(t)) hi = m; else lo = m; }
+      lo = Math.max(.5, lo - .012); // kleiner Puffer gegen Rundung beim nächsten Zeichnen
       if (lo >= cap * .78 || tight === 2) { best = [lo, tight]; break; }
       best = best || [lo, tight];
     }
     best = best || [.5, 2];
     apply(best);
+    // Sehr kleine Bildschirme (z. B. iPhone SE mit 5 Spielern): Passt es selbst ganz klein nicht, darf der Tisch scrollen,
+    // statt dass sich Hinweistext, Stapel und eigene Karten überdecken.
+    if (overflows(t)) { best = [.5, 2, 1]; apply(best); }
   }
   if (fitCache.size > 60) fitCache.clear();
   fitCache.set(key, best);

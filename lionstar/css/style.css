@@ -1551,3 +1551,6 @@ html.night #amb .mphase, html.dk #amb .mphase { opacity: .9; }
   .h2 .daily { font-size: .85rem; padding: 8px 14px; } .h2 .daily .dst { font-size: 1.2rem; }
   .h2 button.weekly small { display: none; } .h2 button.weekly .wic { font-size: 1.2rem; }
 }
+/* Tisch passt selbst mit kleinsten Karten nicht (fitTable): normal untereinander, die Seite scrollt */
+.table.scrolly { height: auto; min-height: 100dvh; overflow: visible; grid-template-rows: auto auto auto auto auto; }
+.table.tight2 .actions button { min-width: 0; flex: 1 1 0; padding-left: 6px; padding-right: 6px; font-size: .9rem; }
