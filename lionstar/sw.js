@@ -1,5 +1,5 @@
 // Offline-Cache: Netzwerk zuerst (für Updates), sonst Cache.
-const CACHE = 'lionstar-v35';
+const CACHE = 'lionstar-v36';
 const ASSETS = ['./', 'index.html', 'css/style.css', 'js/ambient.js', 'js/landscape.js', 'js/landgen.js', 'js/landworker.js', 'js/app.js', 'js/net.js', 'js/engine.js', 'js/cards.js', 'js/cardstyles.js', 'js/i18n.js', 'i18n/en.js', 'js/bot.js', 'js/extras.js', 'js/sound.js', 'js/soundkit.js', 'sounds/roar.mp3', 'js/config.js', 'js/legal.js', 'js/plus.js', 'js/store.js', 'js/clawshow.js', 'info.html', 'js/info-page.js', 'js/vendor/qrcode.js', 'js/vendor/mqtt.min.js',
   'fonts/cinzel7.woff2', 'fonts/fred6.ttf', 'fonts/fred7.ttf', 'fonts/nun600.ttf', 'fonts/nun800.ttf', 'fonts/nun900.ttf',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];

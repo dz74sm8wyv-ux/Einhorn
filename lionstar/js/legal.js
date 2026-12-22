@@ -1,6 +1,6 @@
 // Info-Seite: Impressum/Kontakt, Datenschutz, Nutzungsbedingungen, Lizenzen (Deutsch und Englisch).
 // Die Texte folgen den Entwürfen in den Projektdateien (lionstar-start/). Inhaberdaten kommen aus js/config.js.
-import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=34';
+import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=35';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const L = {
@@ -73,7 +73,6 @@ const LIBS = [
   ['Fredoka (Milena Brandão)', 'SIL OFL 1.1', 'https://github.com/hafontia-zz/Fredoka'],
   ['Nunito (Vernon Adams)', 'SIL OFL 1.1', 'https://github.com/googlefonts/nunito'],
   ['Capacitor (App-Hülle)', 'MIT', 'https://github.com/ionic-team/capacitor'],
-  ['@capgo/native-purchases', 'MPL-2.0', 'https://github.com/Cap-go/capacitor-native-purchases'],
 ];
 
 export function legalHTML(lang, tab = 'imp') {

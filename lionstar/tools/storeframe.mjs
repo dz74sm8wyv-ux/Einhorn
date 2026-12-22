@@ -34,7 +34,7 @@ for (const [lg, slogan] of [['de', 'TIEF SPIELEN ✦ LAUT BRÜLLEN'], ['en', 'PL
 const p = await b.newPage({ viewport: { width: 1024, height: 500 }, deviceScaleFactor: 1 });
 await p.goto('http://127.0.0.1:8080/lionstar/index.html?frame');
 await p.evaluate(async slogan => {
-  const cs = await import('/lionstar/js/cardstyles.js?v=34'); const c = await import('/lionstar/js/cards.js?v=34');
+  const cs = await import('/lionstar/js/cardstyles.js?v=35'); const c = await import('/lionstar/js/cards.js?v=35');
   const cards = [cs.STYLES3.G(0, 0), cs.faceStyled('C', 5, 1), cs.STYLES3.G(8, 1), cs.faceStyled('A', 10, 2)];
   document.documentElement.innerHTML = `<head><style>@font-face{font-family:F;src:url(/lionstar/fonts/fred7.ttf)}body{margin:0;width:1024px;height:500px;overflow:hidden;background:linear-gradient(160deg,#1b1f4d,#4b3a8a 55%,#e08a8a);font-family:F,sans-serif;color:#fff;position:relative}
   .st{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 10% 12%,#fff,transparent),radial-gradient(1.2px 1.2px at 40% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 20%,#fff,transparent),radial-gradient(1.2px 1.2px at 25% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 10%,#fff,transparent),radial-gradient(1.2px 1.2px at 70% 6%,#fff,transparent)}
