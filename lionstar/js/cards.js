@@ -37,8 +37,10 @@ const eyes = (x1, x2, y, r = 4.5, ink = '#3d2a5c') => `<circle cx="${x1}" cy="${
 const sleepy = (x1, x2, y, ink = '#3d2a5c') => `<path d="M${x1 - 6} ${y} Q${x1} ${y + 5} ${x1 + 6} ${y}M${x2 - 6} ${y} Q${x2} ${y + 5} ${x2 + 6} ${y}" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
 const cheeks = (x1, x2, y) => `<ellipse cx="${x1}" cy="${y}" rx="6.5" ry="3.8" fill="#ff9fbf" opacity=".75"/><ellipse cx="${x2}" cy="${y}" rx="6.5" ry="3.8" fill="#ff9fbf" opacity=".75"/>`;
 
+// Look (js/rose.js): färbt Vorderseiten, Wappen und Mähnen um und bringt eigene Rückseiten mit: { crest(svg), back(style, crestSvg), face(svg) | null, mane: [Farbe, Farbe] }
+let skin = null;
 // Niedlicher Löwenkopf, frontal. mood: happy | sleep | wink | roar ; s = Skalierung
-export function lionHead(cx, cy, s = 1, mood = 'happy', mane = ['#ff9a3c', '#ffb85c']) {
+export function lionHead(cx, cy, s = 1, mood = 'happy', mane = skin?.mane || ['#ff9a3c', '#ffb85c']) {
   const g = U(), m = U();
   let petals = '';
   for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; petals += `<ellipse cx="${(Math.cos(a) * 40).toFixed(1)}" cy="${(Math.sin(a) * 40).toFixed(1)}" rx="17" ry="13" transform="rotate(${(a * 180 / Math.PI).toFixed(0)} ${(Math.cos(a) * 40).toFixed(1)} ${(Math.sin(a) * 40).toFixed(1)})" fill="url(#${m})"/>`; }
@@ -180,8 +182,6 @@ function actIcon(ic, col) {
 let cardStyle = 'A';
 export function setCardStyle(st) { if (STYLES.includes(st) && st !== cardStyle) { cardStyle = st; cache.clear(); } }
 export const getCardStyle = () => cardStyle;
-// Look (js/rose.js) färbt Vorderseiten und Wappen um und bringt eigene Rückseiten mit: { crest(svg), back(style, crestSvg), face(svg) | null }
-let skin = null;
 export function setSkin(s) { if (s?.face !== skin?.face || !s !== !skin) { skin = s; cache.clear(); } }
 // Lionstar Plus: exklusive Decks (Seide, Nachtfolie, Art déco, Abendhimmel) und Signatur-Rückseite mit eigenen Initialen
 let plusDeck = null, signBack = '';

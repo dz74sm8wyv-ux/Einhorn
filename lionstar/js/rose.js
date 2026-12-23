@@ -46,7 +46,7 @@ export function applyRose({ faces, dark }) {
   const on = isRose(), h = document.documentElement;
   h.classList.toggle('rose', on);
   setLandLook(on);
-  setSkin(on ? { crest, back, face: faces ? face : null } : null);
+  setSkin(on ? { crest, back, face: faces ? face : null, mane: ['#e8559a', '#ff9cc6'] } : null);
   if (on) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#2a0a2c' : '#f7a9cc');
 }
 export function toggleRose() {

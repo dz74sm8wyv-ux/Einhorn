@@ -56,6 +56,15 @@ html.rose.dk .hchip { background: rgba(84,22,72,.92); box-shadow: inset 0 0 0 1p
 html.rose .hchip.rosechip { color: #fff; background: var(--hot); box-shadow: 0 3px 12px rgba(200,40,120,.4), inset 0 0 0 1px rgba(255,220,230,.7); }
 html.rose .rosebtn.on { outline: 2px solid #e8408c; }
 
+html.rose button.plusbtn { color: #fff; }
+html.rose .pxopts .sec.on, html.rose .perk .sec.small.on { background: var(--hot); color: #fff; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(190,40,120,.35); }
+html.rose .langs button.on, html.rose .bigbtn.on, html.rose .ecobtn.on { outline-color: #e8408c; }
+html.rose .bdg.got { background: linear-gradient(150deg, #ffe0ec, #f3deff); box-shadow: 0 3px 10px rgba(170,40,110,.2); }
+html.rose.dk .bdg { background: rgba(98,28,82,.7); opacity: .62; }
+html.rose.dk .bdg.got { background: linear-gradient(150deg, #8a2060, #5a1f74); opacity: 1; }
+html.rose.dk .bdg.got small { color: #ffd3e4; }
+html.rose.dk button.mode:not(.on) { box-shadow: inset 0 0 0 1.5px rgba(255,160,200,.35); }
+
 /* Startseite */
 html.rose .pbig { box-shadow: 0 8px 20px rgba(170,30,110,.26), inset 0 0 0 1.5px rgba(255,255,255,.65); }
 html.rose .pbig.bot { color: #fff; background: linear-gradient(120deg, #e02a78, #cf3a98 52%, #9b48cf); }
@@ -97,7 +106,7 @@ html.rose .pile.disc .card.empty { background: rgba(255,240,246,.5); border-colo
 html.rose.dk .pile.disc .card.empty { background: rgba(70,16,62,.55); border-color: rgba(255,170,205,.6); }
 
 /* Brüll-Schriftzug und Krönung in Roségold */
-html.rose .callfx.rx-gold .cname { background-image: linear-gradient(180deg, #fff0ec, #ff9dbd 55%, #d63a80); filter: none; }
+html.rose .callfx.rx-gold .cname { background-image: linear-gradient(180deg, #f2609c, #d42a7c 50%, #8f1a62); filter: drop-shadow(0 2px 0 #fff); }
 html.rose .callfx.rx-gold::before { background: repeating-conic-gradient(rgba(255,140,190,.28) 0 6deg, transparent 6deg 18deg); }
 html.rose .crowning .crbg { background: radial-gradient(circle at 50% 42%, rgba(130,24,96,.8), rgba(34,4,32,.94) 70%); }
 html.rose .intro { background: radial-gradient(circle at 50% 55%, #a02a78, #2a0a2c 70%); }
