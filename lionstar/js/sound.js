@@ -16,6 +16,8 @@ function impulse(c, sec = 1.6, decay = 3.2) {
 }
 // Länge je Klang (Sekunden) und Lautstärke-Ausgleich wie auf der Auswahlseite, damit es klingt wie dort gehört
 const LEN = { flip: .35, draw: .9, place: .8, turn: 1.4, magic: 1.3, star: 1, tick: .3, win: 1.9, roar: 3.8, stretch: .7, pierce: .5, tear: .9, open: .7, crown: 2.5 };
+// Wie stark häufige Klänge in der Tonhöhe schwanken dürfen (Anteil, ± die Hälfte)
+const VARY = { flip: .08, place: .06, draw: .05, tick: .08, pierce: .06, tear: .05 };
 const BOOST = { tick: 2.2, star: 1.6, magic: 1.6, flip: 1.6, draw: 1.4, roar: .9, tear: 1.3, open: 1.2 };
 
 async function build() {
@@ -65,7 +67,8 @@ function idle() { clearTimeout(idleT); if (!hold) idleT = setTimeout(() => { if 
 export function play(name, vol = 1, rate = 1, echo = false) {
   const c = ctx(); if (!c || !bufs || !bufs[name]) return;
   const go = () => {
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = bufs[name]; g.gain.value = vol; s.playbackRate.value = rate;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = bufs[name]; g.gain.value = vol * (VARY[name] ? 1 - Math.random() * .12 : 1);
+    s.playbackRate.value = rate * (VARY[name] ? 1 + (Math.random() - .5) * VARY[name] : 1); // kleine Abweichungen: häufige Klänge nutzen sich nicht ab
     s.connect(g); g.connect(master); if (name !== 'roar') g.connect(rev); s.start();
     if (echo) for (const [d, v] of [[.32, .45], [.66, .22]]) { const e = c.createBufferSource(), eg = c.createGain(); e.buffer = bufs[name]; e.playbackRate.value = rate; eg.gain.value = vol * v; e.connect(eg); eg.connect(master); eg.connect(rev); e.start(c.currentTime + d); }
     idle();
