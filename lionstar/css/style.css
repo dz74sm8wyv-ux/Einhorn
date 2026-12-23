@@ -1297,6 +1297,7 @@ button.weekly { display: flex; align-items: center; gap: 10px; padding: 10px 14p
   background: linear-gradient(135deg, rgba(226,236,255,.92), rgba(240,228,255,.88)); box-shadow: 0 4px 14px rgba(90,80,200,.16); border: 0; width: 100%; }
 button.weekly .wic { font-size: 1.5rem; } button.weekly span:nth-child(2) { display: flex; flex-direction: column; gap: 1px; } button.weekly small { color: var(--muted); font-weight: 600; }
 button.weekly .wbest { margin-left: auto; font-weight: 900; white-space: nowrap; }
+button.weekly span:nth-child(2) { flex: 1 1 0; min-width: 0; } button.weekly .wic, button.weekly .wbest { flex: none; }
 html.dk button.weekly { background: linear-gradient(135deg, rgba(40,48,110,.9), rgba(66,40,100,.88)); color: #eef0ff; }
 html.dk button.weekly small { color: #c9c4f0; }
 .news { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 14px; text-align: left; }

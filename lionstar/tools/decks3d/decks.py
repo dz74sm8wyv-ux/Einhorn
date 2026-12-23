@@ -2,25 +2,25 @@ from lib import *
 ACT={5:'check',6:'check',8:'sneak',9:'sneak',10:'switch',11:'switch'};MAG={'wunschruf':'WISHCALL','brueller':'ROAR','finsternis':'ECLIPSE','komet':'COMET','pranke':'PAW'};NEW=(1,2,4,7,*MAG);MC='#c99bff';ACOL={'check':'#3fb0ff','sneak':'#ffc61a','switch':'#ff7a2a'}
 R=random.Random
 def base(m):return curve([rr(1.02,1.52,.05)],-.06,.06,m,.004)
-def nums(v,m,plaque,font,size=.62,z=.42,h=.07,px=.655,py=1.11,edge=None,space=.9,w=None,off=0,hh=.25):
+def nums(v,m,plaque,font,size=.58,z=.42,h=.05,px=.70,py=1.155,edge=None,space=.9,w=None,off=0,hh=.232):
     """Eckzahlen auf Plakette, oben links und gespiegelt unten rechts – immer vor dem Motiv"""
-    t=str(v) if not isinstance(v,str) else '*';o=[];w=w or (.36 if len(t)>1 else .24)
+    t=str(v) if not isinstance(v,str) else '*';o=[];w=w or (.305 if len(t)>1 else .19)
     for r in(0,math.pi):
         x,y=(-px,py) if r==0 else (px,-py)
-        if len(t)>1:x+=.11*(1 if r==0 else -1)
-        if plaque:o.append(curve([rr(w,hh,.09,8,x,y)],z-.09,.06,plaque,.012))
-        if edge:o.append(ring(rr(w,hh,.09,8,x,y),rr(w-.022,hh-.022,.07,8,x,y),z-.045,.03,edge,.006))
-        if isinstance(v,str):o+=[star3(x,y,z-.01,.17,.05,.07,m),star3(x,y,z-.01,.10,.035,.05,m,rot=45)];continue
-        o.append(text(t,x,y,z-.02,size,h,m,font,.012,space=space,rot=r,off=off))
-        if v in(6,9):o.append(curve([rr(.11,.013,.012,4,x,y-(.225 if r==0 else -.225))],z-.02,.04,m,.004))
+        if len(t)>1:x+=.115*(1 if r==0 else -1)
+        if plaque:o.append(curve([rr(w,hh,.07,8,x,y)],z-.07,.035,plaque,.006))
+        if edge:o.append(ring(rr(w,hh,.07,8,x,y),rr(w-.010,hh-.010,.061,8,x,y),z-.045,.02,edge,.003))
+        if isinstance(v,str):o+=[star3(x,y,z-.01,.17,.034,.05,m),star3(x,y,z-.01,.085,.022,.035,m,rot=45)];continue
+        o.append(text(t,x,y,z-.02,size,h,m,font,.006,space=space,rot=r,off=off))
+        if v in(6,9):o.append(curve([rr(.085,.008,.007,4,x,y-(.209 if r==0 else -.209))],z-.02,.04,m,.004))
     return o
-def band(word,m,plaque,edge,font,z=.52,size=.21,y=-.70,w=.60,h=.145,space=1.12):
-    o=[curve([[(-w,y+h),(w,y+h),(w+.09,y),(w,y-h),(-w,y-h),(-w-.09,y)]],z-.09,.06,plaque,.012),
-       ring([(-w,y+h),(w,y+h),(w+.09,y),(w,y-h),(-w,y-h),(-w-.09,y)],[(-w+.01,y+h-.022),(w-.01,y+h-.022),(w+.062,y),(w-.01,y-h+.022),(-w+.01,y-h+.022),(-w-.062,y)],z-.045,.03,edge,.006)]
-    return o+[text(word.upper(),0,y,z-.02,size,.05,m,font,.008,space=space)]
-def slabcard(w,h,m,edge,face=None,t=.05,r=.07):
-    o=[curve([rr(w,h,r,8)],0,t,m,.012),ring(rr(w-.03,h-.03,r-.02,8),rr(w-.055,h-.055,r-.035,8),t-.01,.02,edge,.005)]
-    if face:o.append(star3(0,0,t,.2,.065,.05,face))
+def band(word,m,plaque,edge,font,z=.52,size=.185,y=-.72,w=.52,h=.112,space=1.2):
+    o=[curve([[(-w,y+h),(w,y+h),(w+.09,y),(w,y-h),(-w,y-h),(-w-.09,y)]],z-.07,.035,plaque,.006),
+       ring([(-w,y+h),(w,y+h),(w+.09,y),(w,y-h),(-w,y-h),(-w-.09,y)],[(-w+.005,y+h-.010),(w-.005,y+h-.010),(w+.077,y),(w-.005,y-h+.010),(-w+.005,y-h+.010),(-w-.077,y)],z-.045,.02,edge,.003)]
+    return o+[text(word.upper(),0,y,z-.02,size,.035,m,font,.003,space=space)]
+def slabcard(w,h,m,edge,face=None,t=.028,r=.055):
+    o=[curve([rr(w,h,r,8)],0,t,m,.006),ring(rr(w-.022,h-.022,r-.012,8),rr(w-.032,h-.032,r-.02,8),t-.01,.014,edge,.003)]
+    if face:o.append(star3(0,0,t,.2,.042,.04,face))
     return o
 def eye(lid,iris,pupil,s=1.,look=0,white=None,r=.36):
     """Löwenauge: Lider als dicke Mandel, Iris-Kugel, senkrechte Sternpupille"""
@@ -31,21 +31,21 @@ def eye(lid,iris,pupil,s=1.,look=0,white=None,r=.36):
             P.append((x,y+.10*(x/a)**3))
         return P
     o=[]
-    for a,b,q,z in((.90,.52,(.74,.36),0),(.78,.41,(.72,.34),.07)):o.append(ring(alm(a,b),alm(*q),z,.13,lid,.035))
+    for a,b,q,z in((.86,.46,(.795,.395),0),(.785,.385,(.755,.355),.05)):o.append(ring(alm(a,b),alm(*q),z,.07,lid,.014))
     bpy.ops.mesh.primitive_uv_sphere_add(segments=96,ring_count=48,radius=r);e=bpy.context.object;bpy.ops.object.shade_smooth();e.scale=(1,1,.5);e.location=(look*.26,.03,-.10);e.data.materials.append(iris);o.append(e)
     A_=alm(.80,.43);o.append(mesh('sc',[(x,y,-.10) for x,y in A_]+[(0,.03,-.10)],[(i,(i+1)%len(A_),len(A_)) for i in range(len(A_))],white or pupil))
-    p=curve([starp(.27,.055,4,look*.26,.03)],r*.5-.115,.03,pupil,.004);o.append(p);return o
+    p=curve([starp(.27,.038,4,look*.26,.03)],r*.5-.115,.03,pupil,.004);o.append(p);return o
 def irismat(c0,c1,c2,es=.0,foil=.9):
     n=512;y,x=np.mgrid[-1:1:n*1j,-1:1:n*1j];Q=np.hypot(x,y);A=np.arctan2(y,x);f=.55+.45*np.sin(A*46+3*np.sin(A*9)+Q*9)*np.clip(Q*2-.2,0,1);k=np.clip(Q/.9,0,1)[...,None]
     c=(np.array(lin(c0))*(1-k)+np.array(lin(c1))*k)*f[...,None]+np.array(lin(c2))*np.exp(-((Q-.42)/.09)**2)[...,None]*.7;c*=np.clip((1.0-Q)/.10,.04,1)[...,None]
     m=mat('iris','#ffffff',0,.08,coat=1,foil=foil);t=m.node_tree;ti=t.nodes.new('ShaderNodeTexImage');ti.image=img(c);tc=t.nodes.new('ShaderNodeTexCoord');mp=t.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(1/.72,)*3;mp.inputs['Location'].default_value=(.5,.5,0)
     p=t.nodes['Principled BSDF'];t.links.new(tc.outputs['Object'],mp.inputs[0]);t.links.new(mp.outputs[0],ti.inputs[0]);t.links.new(ti.outputs[0],p.inputs['Base Color']);t.links.new(ti.outputs[0],p.inputs['Emission Color']);p.inputs['Emission Strength'].default_value=es;return m
-def arrows(m,r=.78,w=.075,z=.3,h=.1,cy=0):
+def arrows(m,r=.80,w=.032,z=.3,h=.05,cy=0):
     """zwei Pfeilbögen als Tauschkreis"""
     o=[]
     for k in(0,180):
         A=[D2(k+a) for a in np.linspace(28,142,30)];out=[((r+w)*math.cos(a),cy+(r+w)*math.sin(a)) for a in A];inn=[((r-w)*math.cos(a),cy+(r-w)*math.sin(a)) for a in A[::-1]]
-        a=A[-1];tip=(r*math.cos(a+.36),cy+r*math.sin(a+.36));o.append(curve([out+[((r+w*2.4)*math.cos(a),cy+(r+w*2.4)*math.sin(a)),tip,((r-w*2.4)*math.cos(a),cy+(r-w*2.4)*math.sin(a))]+inn],z,h,m,.02))
+        a=A[-1];tip=(r*math.cos(a+.36),cy+r*math.sin(a+.36));o.append(curve([out+[((r+w*3.7)*math.cos(a),cy+(r+w*3.7)*math.sin(a)),tip,((r-w*3.7)*math.cos(a),cy+(r-w*3.7)*math.sin(a))]+inn],z,h,m,.010))
     return o
 def gash(P0,P1,w,bend=.12,n=40,seed=1,jit=.018):
     r=R(seed);P0,P1=np.array(P0,float),np.array(P1,float);d=P1-P0;q=np.array([-d[1],d[0]])/np.hypot(*d);a=[];b=[]
@@ -60,55 +60,55 @@ def drop(w,h,lean,x=0,y=0,n=60):
 def pads(m,cl,out=None,z=.18,cy=0):
     o=[]
     for i,(x,y,a,b,ro) in enumerate(((-.53,.22,.145,.21,22),(-.20,.56,.15,.225,7),(.20,.56,.15,.225,-7),(.53,.22,.145,.21,-22))):
-        y+=cy;bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=32,radius=1);q=bpy.context.object;bpy.ops.object.shade_smooth();q.data.materials.append(m);q.scale=(a,b,.17);q.location=(x,y,z);q.rotation_euler=(0,0,D2(ro));o.append(q)
-        sx=math.sin(D2(-ro));o.append(curve([[(x+sx*(b+.02)-.04,y+b*.84),(x+sx*(b+.02)+.04,y+b*.84),(x+sx*(b+.24),y+b+.22)]],z-.01,.08,cl,.02))
+        y+=cy;bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=32,radius=1);q=bpy.context.object;bpy.ops.object.shade_smooth();q.data.materials.append(m);q.scale=(a*.84,b*.92,.13);q.location=(x,y,z);q.rotation_euler=(0,0,D2(ro));o.append(q)
+        sx=math.sin(D2(-ro));o.append(curve([[(x+sx*(b+.02)-.024,y+b*.84),(x+sx*(b+.02)+.024,y+b*.84),(x+sx*(b+.24),y+b+.22)]],z-.01,.05,cl,.012))
         if out:
-            t=tube([(math.cos(q_)*(a+.05),math.sin(q_)*(b+.05),0) for q_ in np.linspace(0,2*np.pi,60)[:-1]],.013,out,True);t.location=(x,y,z-.05);t.rotation_euler=(0,0,D2(ro));o.append(t)
-    bp=[(.40*(1+.13*math.cos(3*q+math.pi/2)+.03*math.cos(2*q))*1.08*math.cos(q),cy-.30+.40*(1+.13*math.cos(3*q+math.pi/2)+.03*math.cos(2*q))*.86*math.sin(q)) for q in np.linspace(0,2*np.pi,91)[:-1]]
-    o.append(curve([bp],z-.18,.46,m,.20,res=12));return o
+            t=tube([(math.cos(q_)*(a+.05),math.sin(q_)*(b+.05),0) for q_ in np.linspace(0,2*np.pi,60)[:-1]],.008,out,True);t.location=(x,y,z-.05);t.rotation_euler=(0,0,D2(ro));o.append(t)
+    bp=[(.36*(1+.13*math.cos(3*q+math.pi/2)+.03*math.cos(2*q))*1.08*math.cos(q),cy-.30+.40*(1+.13*math.cos(3*q+math.pi/2)+.03*math.cos(2*q))*.86*math.sin(q)) for q in np.linspace(0,2*np.pi,91)[:-1]]
+    o.append(curve([bp],z-.18,.36,m,.16,res=12));return o
 def extra(v,L,L2,S,E,E2,lion,lb,F,CO,tubes=None,cy=.05):
     """Motive der übrigen Werte und der Zauberkarten; Material kommt vom Deck"""
     if v in(1,'wunschruf','komet'):L_,L2_=lit(L),lit(L2)
     if v==1:
-        o=[star3(0,cy,.16,.86,.19,.20,L_),star3(0,cy,.14,.50,.15,.17,L2_,rot=45)]
-        for i in range(12):a=D2(15+30*i);o.append(star3(.62*math.cos(a),cy+.62*math.sin(a),.12,.055,.018,.03,E))
-        if tubes:o+=[tube([(x,y,.10) for x,y in starp(1.0,.30,4,0,cy)],.014,tubes[0],True),tube([(x,y,.08) for x,y in starp(.68,.27,4,0,cy,45)],.012,tubes[1],True)]
+        o=[star3(0,cy,.16,.88,.115,.15,L_),star3(0,cy,.14,.47,.085,.12,L2_,rot=45)]
+        for i in range(12):a=D2(15+30*i);o.append(star3(.62*math.cos(a),cy+.62*math.sin(a),.12,.05,.012,.025,E))
+        if tubes:o+=[tube([(x,y,.10) for x,y in starp(1.0,.22,4,0,cy)],.008,tubes[0],True),tube([(x,y,.08) for x,y in starp(.64,.20,4,0,cy,45)],.007,tubes[1],True)]
         return o
-    if v==2:return [bust(lion,3.55,(-.33,cy+.26,.10),(4,34,0),.75,bumpk=.6,bright=lb),bust(lion,3.55,(.29,cy-.20,.42),(4,-34,0),.75,bumpk=.6,bright=lb)]
+    if v==2:return [bust(lion,3.2,(-.33,cy+.26,.10),(4,34,0),.75,bumpk=.6,bright=lb),bust(lion,3.2,(.29,cy-.20,.42),(4,-34,0),.75,bumpk=.6,bright=lb)]
     if v==4:
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=128,ring_count=64,radius=.44,location=(0,cy,.42));p=bpy.context.object;bpy.ops.object.shade_smooth();p.data.materials.append(S);o=[p]
-        for a,b,m in((.58,.70,L),(.73,.80,L2),(.83,.86,E)):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=128,ring_count=64,radius=.40,location=(0,cy,.42));p=bpy.context.object;bpy.ops.object.shade_smooth();p.data.materials.append(S);o=[p]
+        for a,b,m in((.60,.665,L),(.69,.725,L2),(.80,.812,E)):
             n=128;V=[];Fc=[]
             for i in range(n):t=2*math.pi*i/n;V+=[(a*math.cos(t),a*math.sin(t),0),(b*math.cos(t),b*math.sin(t),0)]
-            Fc=[(2*i,2*i+1,2*((i+1)%n)+1,2*((i+1)%n)) for i in range(n)];q=mesh('rg',V,Fc,m,True);k=q.modifiers.new('s','SOLIDIFY');k.thickness=.02;o+=grp([q],TR(0,cy,.42,rx=-68,ry=20,rz=0))
-        for x,y,q in((-.50,.52,.09),(.55,-.50,.065)):
+            Fc=[(2*i,2*i+1,2*((i+1)%n)+1,2*((i+1)%n)) for i in range(n)];q=mesh('rg',V,Fc,m,True);k=q.modifiers.new('s','SOLIDIFY');k.thickness=.010;o+=grp([q],TR(0,cy,.42,rx=-68,ry=20,rz=0))
+        for x,y,q in((-.50,.52,.065),(.55,-.50,.045)):
             bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,radius=q,location=(x,cy+y,.3));t=bpy.context.object;bpy.ops.object.shade_smooth();t.data.materials.append(L2);o.append(t)
         return o
     if v==7:
         o=[]
         fl_=lambda i,e,h:mat('fl%d'%i,'#000000',0,.35,coat=.5,etex=flametex(*F,cy-.5,h,i+2),es=e,foil=.6)
         M_=[fl_(0,1.0,1.25),fl_(1,1.2,1.7),fl_(2,1.4,2.4)]
-        for w,h,l,x,y,z,m in((.30,1.45,.16,.02,-.52,.10,0),(.20,1.08,-.26,-.22,-.50,.08,0),(.20,1.16,.24,.24,-.50,.09,0),(.15,.74,-.20,-.40,-.48,.12,0),(.15,.70,.22,.40,-.48,.12,0),(.21,1.02,-.16,.05,-.50,.20,1),(.14,.72,.16,-.19,-.48,.19,1),(.14,.68,-.14,.23,-.48,.19,1),(.12,.62,.10,.0,-.48,.29,2),(.08,.40,-.08,-.13,-.46,.27,2),(.08,.38,.08,.15,-.46,.27,2)):o.append(curve([drop(w,h,l,x,cy+y)],z,.09,M_[m],.03,res=4))
+        for w,h,l,x,y,z,m in((.30,1.45,.16,.02,-.52,.10,0),(.20,1.08,-.26,-.22,-.50,.08,0),(.20,1.16,.24,.24,-.50,.09,0),(.15,.74,-.20,-.40,-.48,.12,0),(.15,.70,.22,.40,-.48,.12,0),(.21,1.02,-.16,.05,-.50,.20,1),(.14,.72,.16,-.19,-.48,.19,1),(.14,.68,-.14,.23,-.48,.19,1),(.12,.62,.10,.0,-.48,.29,2),(.08,.40,-.08,-.13,-.46,.27,2),(.08,.38,.08,.15,-.46,.27,2)):o.append(curve([drop(w*.82,h,l,x*.92,cy+y)],z,.06,M_[m],.03,res=4))
         for ro,z in((20,.30),(-20,.40)):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=.085,depth=1.15,location=(0,cy-.56,z),rotation=(0,D2(90),0));q=bpy.context.object;bpy.ops.object.shade_smooth_by_angle();q.data.materials.append(L2);bv=q.modifiers.new('b','BEVEL');bv.width=.02;bv.segments=3;bpy.context.view_layer.update();q.matrix_world=Matrix.Translation((0,cy-.56,z))@Matrix.Rotation(D2(ro),4,'Z')@Matrix.Rotation(D2(90),4,'Y');o.append(q)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=.048,depth=1.12,location=(0,cy-.56,z),rotation=(0,D2(90),0));q=bpy.context.object;bpy.ops.object.shade_smooth_by_angle();q.data.materials.append(L2);bv=q.modifiers.new('b','BEVEL');bv.width=.02;bv.segments=3;bpy.context.view_layer.update();q.matrix_world=Matrix.Translation((0,cy-.56,z))@Matrix.Rotation(D2(ro),4,'Z')@Matrix.Rotation(D2(90),4,'Y');o.append(q)
         return o
     if v=='wunschruf':
-        o=[star3(.26,cy+.42,.30,.46,.13,.18,L_),star3(.26,cy+.42,.28,.27,.10,.13,L2_,rot=45)]
-        for k,(dx,dy,w) in enumerate(((-.05,.05,.055),(.05,-.07,.04),(-.15,.16,.028))):
+        o=[star3(.26,cy+.42,.30,.46,.070,.12,L_),star3(.26,cy+.42,.28,.24,.05,.09,L2_,rot=45)]
+        for k,(dx,dy,w) in enumerate(((-.05,.05,.030),(.05,-.07,.022),(-.15,.16,.015))):
             P=[];n=40;p0=np.array([.20+dx,cy+.34+dy]);p1=np.array([-.72+dx*1.5,cy-.52+dy*1.2]);d=p1-p0;q=np.array([-d[1],d[0]])/np.hypot(*d);a=[];b=[]
             for i in range(n+1):t=i/n;c=p0+d*t+q*.16*math.sin(math.pi*t);h=w*(1-t)**.8;a.append(tuple(c+q*h));b.append(tuple(c-q*h))
-            o.append(curve([a+b[::-1][1:]],.14+.03*k,.07,(E,L,E2)[k],.012))
+            o.append(curve([a+b[::-1][1:]],.14+.03*k,.035,(E,L,E2)[k],.006))
         return o+[star3(x,cy+y,.16,q,q*.3,q*.5,L) for x,y,q in((-.5,.5,.09),(.55,-.22,.08),(-.18,.72,.06))]
     if v=='brueller':
-        o=[bust(lion,3.7,(0,cy+.13,.26),(8,0,0),.75,bumpk=.6,bright=lb)]
+        o=[bust(lion,3.35,(0,cy+.13,.26),(8,0,0),.75,bumpk=.6,bright=lb)]
         for i in range(3):
-            for s_ in(1,-1):q=.66+.115*i;o.append(tube([(s_*q*math.cos(D2(a)),cy+.13+q*1.12*math.sin(D2(a)),.10) for a in np.linspace(-34-3*i,34+3*i,30)],.022-.004*i,(E,lit(L,.5),lit(L,.5))[i]))
+            for s_ in(1,-1):q=.66+.115*i;o.append(tube([(s_*q*math.cos(D2(a)),cy+.13+q*1.12*math.sin(D2(a)),.10) for a in np.linspace(-34-3*i,34+3*i,30)],.012-.002*i,(E,lit(L,.5),lit(L,.5))[i]))
         return o
     if v=='finsternis':
-        o=[glowplane(1.0,corona(*CO),0,cy+.12,.05,1.15),curve([circ(.535,cy=cy+.12)],.08,.05,L,.02)]
+        o=[glowplane(1.0,corona(*CO),0,cy+.12,.05,1.15),curve([circ(.517,cy=cy+.12)],.08,.04,L,.008)]
         bpy.ops.mesh.primitive_uv_sphere_add(segments=128,ring_count=64,radius=.5,location=(0,cy+.12,.12));q=bpy.context.object;q.scale=(1,1,.5);bpy.ops.object.shade_smooth();q.data.materials.append(S);return o+[q]
     if v=='komet':
-        return grp(arrows(tubes[0] if tubes else lit(L,.45) if lb=="#1a0a50" else L),TR(0,cy+.12,.0,s=.94))+[star3(0,cy+.12,.26,.46,.13,.18,L_),star3(0,cy+.12,.24,.28,.10,.13,E,rot=45)]
+        return grp(arrows(tubes[0] if tubes else lit(L,.45) if lb=="#1a0a50" else L),TR(0,cy+.12,.0,s=.94))+[star3(0,cy+.12,.26,.46,.070,.12,L_),star3(0,cy+.12,.24,.25,.05,.09,E,rot=45)]
     if v=='pranke':return pads(L,L2,tubes[0] if tubes else None,cy=cy+.08)
 def lit(m,e=.22,ro=.4):
     m=m.copy();i=m.node_tree.nodes['Principled BSDF'].inputs;i['Roughness'].default_value=ro;i['Emission Color'].default_value=i['Base Color'].default_value;i['Emission Strength'].default_value=e;return m
@@ -130,7 +130,7 @@ def gold(v):
     N=mat('N','#ffe6b0',.35,.28,coat=1,emit='#ffd68a',es=.45,foil=.7)
     lack=mat('lack','#07060c',0,.16,coat=1,foil=.25);G=mat('G','#f7b548',1,.24,foil=1);Gb=mat('Gb','#ffc35c',1,.36,foil=1);G2=mat('G2','#c9741c',1,.32,foil=.9);eng=mat('eng','#6b4312',1,.38,foil=.8)
     base(lack)
-    ring(rr(.955,1.455,.19),rr(.925,1.425,.165),0,.05,G);ring(rr(.895,1.395,.14),rr(.885,1.385,.13),0,.03,G2,.003)
+    ring(rr(.957,1.457,.128),rr(.944,1.444,.118),0,.05,G);ring(rr(.918,1.418,.10),rr(.913,1.413,.097),0,.03,G2,.003)
     # Guilloche: feines graviertes Goldgeflecht im Lack
     k=None
     for i in range(0 if v=='back' else 26):
@@ -152,53 +152,53 @@ def gold(v):
     area((-3,3.4,4.5),1.6,240,'#fff0da');area((3.5,-1,2),1.6,70,'#ff9a50')
     blk=mat('blk','#0b0911',0,.25,coat=.8,foil=.2);kind=ACT.get(v);fg=[]
     if v=='back':return goldback(G,G2,lack)
-    if v==0:fg=[bust(Gb,5.0,(0,.0,.30),(6,-8,0),.75,bumpk=.6,bright='#2e0e02')];fg+=[star3(0,1.12,.55,.2,.05,.1,G)]
+    if v==0:fg=[bust(Gb,4.55,(0,.0,.30),(6,-8,0),.75,bumpk=.6,bright='#2e0e02')];fg+=[star3(0,1.12,.55,.2,.05,.1,G)]
     elif v==3:   # Krone
         fg=crown(G,G2,mat('rub','#d0103a',0,.05,coat=1,trans=.4,foil=1))
     elif v==12:
         lv=mat('lava','#000000',0,.5,etex=lava(3),es=2.2,foil=.6)
-        for i,(a,b,w) in enumerate((((-.62,.95),(-.18,-.98),.085),((-.14,1.08),(.24,-1.08),.115),((.30,1.0),(.68,-.80),.085))):
-            g=gash(a,b,w,.13,seed=i+4);curve([g],.0,.012,lv,.001);g2=gash(a,b,w+.035,.13,seed=i+4);ring(g2,g,.0,.07,G2 if i!=1 else G,.012);point(((a[0]+b[0])/2,(a[1]+b[1])/2,.35),3,'#ff8a2a')
+        for i,(a,b,w) in enumerate((((-.60,.92),(-.18,-.98),.050),((-.14,1.05),(.24,-1.08),.066),((.30,1.0),(.66,-.80),.050))):
+            g=gash(a,b,w,.13,seed=i+4);curve([g],.0,.012,lv,.001);g2=gash(a,b,w+.017,.13,seed=i+4);ring(g2,g,.0,.04,G2 if i!=1 else G,.005);point(((a[0]+b[0])/2,(a[1]+b[1])/2,.35),3,'#ff8a2a')
     elif v in NEW:
         gl=mat('gl','#ffb020',0,.3,coat=1,emit='#ff9a18',es=1.2,foil=1);em=mat('em','#b01038',.2,.12,coat=1,foil=1)
         fg=extra(v,G,G2,mat('on','#0a0812',.2,.12,coat=1,foil=.6) if v!=4 else em,gl,em,Gb,'#2e0e02',('#8a0c04', '#ff6a0c', '#ffe07a'),('#ff8a14', '#ffe0a0'))
-        if v in MAG:fg+=magband(v,blk,G,'cinzel-latin-900.ttf',.19)
+        if v in MAG:fg+=magband(v,blk,G,'cinzel-latin-700.ttf',.17)
     else:
         c=ACOL[kind];en=mat('en',c,.3,.12,coat=1,foil=1)
-        ring(circ(.88,cy=.13),circ(.82,cy=.13),.0,.09,G);ring(circ(.82,cy=.13),circ(.765,cy=.13),.0,.05,en,.01)
+        ring(circ(.872,cy=.13),circ(.854,cy=.13),.0,.05,G);ring(circ(.838,cy=.13),circ(.822,cy=.13),.0,.035,en,.004)
         if kind=='check':fg=grp(eye(G,irismat('#ffe9a0','#1e8bff','#bfe8ff',.35),blk),TR(0,.12,.22,s=.94))
         elif kind=='sneak':
             a=grp(slabcard(.36,.54,blk,G,en),TR(.40,.14,.15,ry=16,rz=-12));fg=a+grp(eye(G,irismat('#fff2b0','#ffb300','#fff6cc',.35),blk,look=1),TR(-.24,.12,.42,s=.66))
         else:
             fg=grp(slabcard(.36,.54,blk,G,en),TR(-.24,.20,.12,rz=14,ry=10))+grp(slabcard(.36,.54,mat('iv','#f1dfc0',0,.35,coat=.6),G,en),TR(.24,.12,.24,rz=-14,ry=-10))+grp(arrows(G),TR(0,.18,-.10,s=.90))
-        fg+=band(kind,mat('w',c,.2,.2,coat=1,emit=c,es=.5),blk,G,'cinzel-latin-900.ttf')
-    fg+=nums(v,N,blk,'cinzel-latin-900.ttf',edge=G,z=.55)
+        fg+=band(kind,mat('w',c,.2,.2,coat=1,emit=c,es=.5),blk,G,'cinzel-latin-700.ttf')
+    fg+=nums(v,N,blk,'cinzel-latin-700.ttf',edge=G,z=.55)
     return fg
 def crown(G,G2,gem):
     n=120;o=[];V=[];F=[];r=.62
     for i in range(n):
         a=2*np.pi*i/n;p=abs(((i/n*8)%1)-.5)*2;h=.36+.42*(p**1.7);k=1+.16*h
         V+=[(r*np.cos(a),0,r*np.sin(a)),(r*k*np.cos(a),h,r*k*np.sin(a))]
-    F=[(2*i,2*((i+1)%n),2*((i+1)%n)+1,2*i+1) for i in range(n)];c=mesh('cr',V,F,G,True);s=c.modifiers.new('s','SOLIDIFY');s.thickness=.05;o.append(c)
-    for y,rr_,m in((0,.045,G2),(.17,.03,G)):o.append(tube([((r+.015)*(1+.16*y)*np.cos(a),y,(r+.015)*(1+.16*y)*np.sin(a)) for a in np.linspace(0,2*np.pi,100)[:-1]],rr_,m,True))
+    F=[(2*i,2*((i+1)%n),2*((i+1)%n)+1,2*i+1) for i in range(n)];c=mesh('cr',V,F,G,True);s=c.modifiers.new('s','SOLIDIFY');s.thickness=.022;o.append(c)
+    for y,rr_,m in((0,.026,G2),(.17,.017,G)):o.append(tube([((r+.015)*(1+.16*y)*np.cos(a),y,(r+.015)*(1+.16*y)*np.sin(a)) for a in np.linspace(0,2*np.pi,100)[:-1]],rr_,m,True))
     for i in range(8):
         a=2*np.pi*i/8;k=1+.16*.78
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16,radius=.06,location=(r*k*np.cos(a),.82,r*k*np.sin(a)));q=bpy.context.object;bpy.ops.object.shade_smooth();q.data.materials.append(G);o.append(q)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16,radius=.040,location=(r*k*np.cos(a),.82,r*k*np.sin(a)));q=bpy.context.object;bpy.ops.object.shade_smooth();q.data.materials.append(G);o.append(q)
     for i in range(16):
-        a=2*np.pi*(i+.5)/16;bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.055,location=((r+.05)*np.cos(a),.09,(r+.05)*np.sin(a)));q=bpy.context.object;q.data.materials.append(gem);o.append(q)
+        a=2*np.pi*(i+.5)/16;bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.036,location=((r+.03)*np.cos(a),.09,(r+.05)*np.sin(a)));q=bpy.context.object;q.data.materials.append(gem);o.append(q)
     return grp(o,TR(0,-.38,.75,rx=24,ry=11,rz=-7,s=.96))
 
 def goldback(G,G2,blk):
     fg=[]
     for i in range(48):
         a=2*math.pi*i/48;r0,r1=.46,(.80 if i%2 else 1.32);P=[(r0*math.cos(a),r0*math.sin(a)),(r1*math.cos(a),r1*math.sin(a))]
-        k=min(1,.82/max(abs(P[1][0]),1e-6),1.32/max(abs(P[1][1]),1e-6));P[1]=(P[1][0]*k,P[1][1]*k);tube([(*P[0],.01),(*P[1],.01)],.006 if i%2 else .009,G2)
-    ring(circ(.52),circ(.47),.0,.12,G);ring(circ(.44),circ(.42),.0,.08,G2);ring(circ(.62),circ(.605),0,.05,G)
+        k=min(1,.82/max(abs(P[1][0]),1e-6),1.32/max(abs(P[1][1]),1e-6));P[1]=(P[1][0]*k,P[1][1]*k);tube([(*P[0],.01),(*P[1],.01)],.0035 if i%2 else .005,G2)
+    ring(circ(.515),circ(.495),.0,.07,G,.005);ring(circ(.455),circ(.446),.0,.05,G2,.003);ring(circ(.62),circ(.612),0,.03,G,.003)
     Gs=mat('Gs','#ffc45a',.85,.4,emit='#ff9a20',es=.22,foil=1)
-    fg=[star3(0,0,.10,.42,.12,.16,Gs),star3(0,0,.08,.26,.08,.10,Gs,rot=45)]
+    fg=[star3(0,0,.10,.42,.070,.11,Gs),star3(0,0,.08,.23,.045,.07,Gs,rot=45)]
     for s_ in(1,-1):
         for dx in(-.17,0,.17):
-            P=gash((dx*s_-.06*s_,1.04*s_),(dx*s_+.06*s_,.66*s_),.034,.12,jit=0);fg.append(curve([P],.03,.05,G,.008))
+            P=gash((dx*s_-.06*s_,1.04*s_),(dx*s_+.06*s_,.66*s_),.019,.12,jit=0);fg.append(curve([P],.03,.05,G,.008))
         for sx in(1,-1):fg.append(star3(.70*sx,1.20*s_,.02,.13,.035,.07,G))
     return fg
 ART={}
@@ -229,27 +229,27 @@ def crystal(v):
     if v=='back':NT=(NT+NT[::-1,::-1])*.75
     neb=mat('neb','#000000',0,.35,coat=0,etex=NT,es=.75,foil=.75);base(neb)
     chr_=mat('chr','#e6e4ff',1,.16,thin=420,foil=1);ch2=mat('ch2','#b8b0f0',1,.25,thin=300,foil=1);blk=mat('blk','#0a0820',.3,.18,coat=1,foil=.4);num=mat('num','#ffffff',0,.3,emit='#ffffff',es=.8,foil=.5)
-    ring(rr(.955,1.455,.19),rr(.935,1.435,.172),0,.05,chr_);k=R(v if isinstance(v,int) else 3)
+    ring(rr(.957,1.457,.128),rr(.946,1.446,.119),0,.05,chr_);k=R(v if isinstance(v,int) else 3)
     area((-3,3,4),1.8,170,'#ffffff');area((3,-2,3),1.6,80,'#8a60ff')
     kind=ACT.get(v);fg=[]
     if v=='back':
         stl=mat('stl','#e8e6ff',.3,.3,emit='#c8d8ff',es=.7,foil=1);chr_=stl;L=[[46,118],[62,96],[82,102],[92,80],[80,58],[62,54],[100,126],[140,118],[160,140],[150,96]];E=[[0,1],[1,2],[2,3],[3,4],[4,5],[2,6],[6,7],[7,8],[7,9],[9,3]]
         for s_ in(1,-1):
             P=[(s_*(x-104)/92,s_*(.98-(y-54)/92*1.0-.02)) for x,y in L]
-            for a,b in E:fg.append(tube([(*P[a],.10),(*P[b],.10)],.009,stl))
+            for a,b in E:fg.append(tube([(*P[a],.10),(*P[b],.10)],.0055,stl))
             for i,(x,y) in enumerate(P):fg.append(star3(x,y,.10,.075 if i%3 else .12,.02,.05,chr_))
-        ring(circ(.30),circ(.27),0,.10,chr_);ring(circ(.36),circ(.35),0,.05,ch2);fg.append(star3(0,0,.12,.27,.06,.15,chr_));fg.append(star3(0,0,.10,.16,.05,.10,ch2,rot=45));return fg
+        ring(circ(.30),circ(.287),0,.06,chr_,.004);ring(circ(.36),circ(.353),0,.04,ch2,.002);fg.append(star3(0,0,.12,.27,.04,.10,chr_));fg.append(star3(0,0,.10,.16,.05,.10,ch2,rot=45));return fg
     if v==0:
-        l=mat('l','#e6e2ff',1,.33,thin=460,foil=1);fg=[bust(l,5.0,(0,.02,.30),(6,8,0),.75,bumpk=.6,bright='#1a0a50')]
-        for r_,tl in((.98,68),(1.06,74)):fg+=grp([tube([(r_*math.cos(a),r_*math.sin(a),0) for a in np.linspace(0,2*np.pi,140)[:-1]],.012,chr_,True)],TR(0,-.05,.35,rx=-tl,ry=14))
+        l=mat('l','#e6e2ff',1,.33,thin=460,foil=1);fg=[bust(l,4.55,(0,.02,.30),(6,8,0),.75,bumpk=.6,bright='#1a0a50')]
+        for r_,tl in((.98,68),(1.06,74)):fg+=grp([tube([(r_*math.cos(a),r_*math.sin(a),0) for a in np.linspace(0,2*np.pi,140)[:-1]],.007,chr_,True)],TR(0,-.05,.35,rx=-tl,ry=14))
     elif v==3:
         g=mat('gl','#a8f4ff',0,.03,trans=1,ior=1.45,foil=1);g2=mat('gl2','#c9a8ff',0,.03,trans=1,ior=1.45,foil=1);core=mat('core','#40e0ff',0,.5,emit='#48dcff',es=1.6)
-        for i,(x,y,h,r_,rz,rx) in enumerate(((0,-.55,1.5,.21,0,8),(-.26,-.5,1.05,.15,24,4),(.27,-.5,1.15,.16,-21,6),(-.44,-.45,.7,.11,46,10),(.46,-.46,.74,.12,-44,10),(.10,-.55,.8,.12,-9,34),(-.13,-.55,.7,.11,12,38))):
+        for i,(x,y,h,r_,rz,rx) in enumerate(((0,-.55,1.5,.15,0,8),(-.26,-.5,1.08,.105,24,4),(.27,-.5,1.18,.112,-21,6),(-.44,-.45,.74,.078,46,10),(.46,-.46,.78,.085,-44,10),(.10,-.55,.85,.085,-9,34),(-.13,-.55,.75,.078,12,38))):
             n=6;V=[(r_*.75*math.cos(a),0,r_*.75*math.sin(a)) for a in np.arange(n)*np.pi/3]+[(r_*math.cos(a),h*.70*(1+.05*math.sin(j*2.1)),r_*math.sin(a)) for j,a in enumerate(np.arange(n)*np.pi/3)]+[(k.uniform(-.03,.03),h,0),(0,-.06,0)]
             F=[(j,(j+1)%n,n+(j+1)%n,n+j) for j in range(n)]+[(n+j,n+(j+1)%n,2*n) for j in range(n)]+[((j+1)%n,j,2*n+1) for j in range(n)]
             c=mesh('x',V,F,(g,g2)[i%2]);b=c.modifiers.new('b','BEVEL');b.width=.008;b.segments=2;fg+=grp([c],TR(x,y,.45,rx=rx,ry=17*i,rz=rz))
             point((x*.6,y+.35,.42),1.6,'#50e0ff' if i%2==0 else '#c070ff')
-        fg+=grp([tube([(.8*math.cos(a),.8*math.sin(a),0) for a in np.linspace(0,2*np.pi,140)[:-1]],.012,chr_,True)],TR(0,-.42,.45,rx=-74))
+        fg+=grp([tube([(.8*math.cos(a),.8*math.sin(a),0) for a in np.linspace(0,2*np.pi,140)[:-1]],.007,chr_,True)],TR(0,-.42,.45,rx=-74))
     elif v==12:
         h=600;y,x=np.mgrid[-1:1:h*1j,-1:1:h*1j];r_=np.hypot(x,y);A=np.arctan2(y,x);sp=fbm(h,h,4,5,4,1.);q=np.clip((r_-.42)/.05,0,1)*np.clip((1-r_)/.4,0,1)**1.4*(.45+1.1*np.sin(A*2+9*np.log(r_+.05)+sp*5)**2*sp*1.6+.4*np.sin(r_*90)**2)*(1+.9*np.cos(A-.3))
         T=q[...,None]**1.0*(np.array(lin('#ff5a10'))*2.2)+np.clip(q-.45,0,9)[...,None]*np.array(lin('#ffd9a0'))*3+np.exp(-((r_-.43)/.02)**2)[...,None]*3
@@ -263,15 +263,15 @@ def crystal(v):
     elif v in NEW:
         l=mat('l','#e6e2ff',1,.33,thin=460,foil=1);e1=mat('e1','#ffffff',0,.3,emit='#d8ecff',es=1.0,foil=1);e2=mat('e2','#ff70c8',0,.3,emit='#ff60c0',es=.8,foil=1);sp=mat('sp','#5a48d8',.55,.24,coat=1,thin=380,foil=1) if v==4 else mat('sp','#060312',.2,.1,coat=1,foil=.6)
         fg=extra(v,l if v==1 else chr_,mat('l2','#a8d8ff',1,.3,thin=520,foil=1),sp,e1,e2,l,'#1a0a50',('#5a14d8', '#ff3aa0', '#ffe0b0'),('#b060ff', '#d8f0ff'))
-        if v in MAG:fg+=magband(v,blk,chr_,'outfit-latin-700.ttf',.18,1.15,.55)
+        if v in MAG:fg+=magband(v,blk,chr_,'outfit-latin-500.ttf',.16,1.25,.55)
     else:
         c=ACOL[kind];en=mat('en',c,.4,.12,coat=1,emit=c,es=.25,foil=1)
-        ring(circ(.88,cy=.13),circ(.855,cy=.13),.0,.07,chr_);ring(circ(.80,cy=.13),circ(.765,cy=.13),.0,.05,en,.01)
+        ring(circ(.876,cy=.13),circ(.864,cy=.13),.0,.04,chr_);ring(circ(.79,cy=.13),circ(.774,cy=.13),.0,.035,en,.004)
         for j in range(24):a=j*math.pi/12;star3(.828*math.cos(a),.13+.828*math.sin(a),.02,.03,.012,.02,chr_)
-        for a in(40,215):bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,radius=.07,location=(.865*math.cos(D2(a)),.13+.865*math.sin(D2(a)),.06));q=bpy.context.object;bpy.ops.object.shade_smooth();q.data.materials.append(en)
+        for a in(40,215):bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,radius=.042,location=(.87*math.cos(D2(a)),.13+.865*math.sin(D2(a)),.06));q=bpy.context.object;bpy.ops.object.shade_smooth();q.data.materials.append(en)
         fg=actions(kind,chr_,ch2,en,irismat(*IR[kind],.4),mat('pu','#05030f',0,.2,coat=1),mat('ca','#1a1450',.5,.15,coat=1,thin=350,foil=1),mat('cb','#e8e4ff',.6,.2,coat=1,thin=420,foil=1),chr_,en)
-        fg+=band(kind,mat('w',c,0,.3,emit=c,es=.55),blk,chr_,'outfit-latin-700.ttf',size=.2,space=1.25)
-    return fg+nums(v,num,blk,'outfit-latin-700.ttf',edge=chr_,z=.55,size=.56,off=-.004,space=1.06)
+        fg+=band(kind,mat('w',c,0,.3,emit=c,es=.55),blk,chr_,'outfit-latin-500.ttf',size=.17,space=1.3)
+    return fg+nums(v,num,blk,'outfit-latin-500.ttf',edge=chr_,z=.55,size=.55,space=1.06)
 # ================= 3 MARMOR & SMARAGD =================
 def marbletex(seed,c0='#f3f0ea',c1='#7d7f88',gold=True):
     h,w=1050,700;a=fbm(h,w,seed,7,2,gain=.55);b=fbm(h,w,seed+3,6,2);n=lambda z:(z-z.min())/np.ptp(z);a,b=n(a),n(b)
@@ -282,13 +282,13 @@ def malachite(seed):
 def leafwreath(m,r=.74,cy=.0,z=.12,n=15,m2=None,am=142):
     o=[]
     for s_ in(1,-1):
-        o.append(tube([(s_*r*math.sin(D2(a)),cy-r*math.cos(D2(a)),z) for a in range(4,am+14,4)],.016,m))
+        o.append(tube([(s_*r*math.sin(D2(a)),cy-r*math.cos(D2(a)),z) for a in range(4,am+14,4)],.009,m))
         for i in range(n):
             a=D2(12+i*am/(n-1))
             for q in(-1,1):
                 L_=.24-.05*i/n;x,y=s_*r*math.sin(a),cy-r*math.cos(a);d=math.atan2(math.sin(a),math.cos(a))+0;tx,ty=s_*math.cos(a),math.sin(a);ang=math.atan2(ty,tx)+s_*q*D2(34)*(1);V=[];F=[]
                 for j in range(9):
-                    t=j/8;wd=.052*math.sin(math.pi*t**.85)**.9;V+=[(L_*t,-wd,.0),(L_*t,0,.03*math.sin(math.pi*t)+.02*t),(L_*t,wd,.0)]
+                    t=j/8;wd=.036*math.sin(math.pi*t**.85)**.9;V+=[(L_*t,-wd,.0),(L_*t,0,.03*math.sin(math.pi*t)+.02*t),(L_*t,wd,.0)]
                 for j in range(8):F+=[(3*j,3*j+3,3*j+4,3*j+1),(3*j+1,3*j+4,3*j+5,3*j+2)]
                 l=mesh('lf',V,F,m2 if m2 and i%4==3 else m,True);b=l.modifiers.new('s','SOLIDIFY');b.thickness=.012;l.matrix_world=Matrix.Translation((x,y,z+.02+.02*(q>0)))@Matrix.Rotation(ang,4,'Z')@Matrix.Rotation(q*s_*.35,4,'X');o.append(l)
     return o
@@ -299,7 +299,7 @@ def marble(v):
     area((-3.2,3.0,3.0),1.2,140,'#fff0dc');area((3,-2,3),2,14,'#ffd9a0');kind=ACT.get(v);base(ma)
     def arch(w_,y0,y1,n=40):return [(-w_,y0),(w_,y0)]+[(w_*math.cos(a),y1+w_*1.0*math.sin(a)) for a in np.linspace(0,math.pi,n)]
     if v=='back':
-        hole=rr(.70,1.20,.10);curve([rr(1.02,1.52,.05),hole],0,.12,mm,.02);ring(hole,rr(.665,1.165,.085),.0,.09,G);Gs=mat('Gs','#ffc45a',.85,.4,emit='#ff9a20',es=.2,foil=1);fg=[star3(0,0,.12,.36,.10,.15,Gs),star3(0,0,.10,.21,.07,.10,Gs,rot=45)]
+        hole=rr(.70,1.20,.10);curve([rr(1.02,1.52,.05),hole],0,.12,mm,.02);ring(hole,rr(.688,1.188,.092),.0,.07,G,.004);Gs=mat('Gs','#ffc45a',.85,.4,emit='#ff9a20',es=.2,foil=1);fg=[star3(0,0,.12,.36,.060,.10,Gs),star3(0,0,.10,.19,.04,.07,Gs,rot=45)]
         for s_ in(1,-1):
             fg+=grp(leafwreath(G,.50,.0,.08,7,am=66),TR(0,0,0,rz=0 if s_>0 else 180))
             fg.append(star3(0,.86*s_,.06,.17,.05,.08,Gs));fg+=[star3(x*s_,.92*s_,.04,.08,.024,.04,Gs) for x in(-.3,.3)]
@@ -310,31 +310,31 @@ def marble(v):
         r=R(7);pts=[(.05,.08)]+[(r.gauss(0,.34),r.gauss(.05,.5)) for _ in range(9)]+[(r.uniform(-1,1),r.uniform(-1.5,1.5)) for _ in range(13)];p=np.array(pts);q=np.concatenate([p]+[p*[sx,sy]+[ox,oy] for sx,sy,ox,oy in((-1,1,2.04,0),(-1,1,-2.04,0),(1,-1,0,3.04),(1,-1,0,-3.04))]);vo=Voronoi(q)
         lv=mat('lv','#000000',0,.4,etex=lava(5,('#3a1a00','#d08a10','#fff0b0'),4),es=1.8,foil=1);curve([rr(1.0,1.5,.05)],.0,.01,lv,.001);fg=[]
         for i in range(len(p)):
-            P=vo.vertices[vo.regions[vo.point_region[i]]];c=P.mean(0);d=np.linalg.norm(p[i]-[.05,.05]);P=c+(P-c)*(1-min(.02/np.linalg.norm(P-c,axis=1).mean(),.2)*1.6);o=curve([[tuple(x-c) for x in P]],-.05,.1,mm,.012);k=max(0,1-d/1.0)
+            P=vo.vertices[vo.regions[vo.point_region[i]]];c=P.mean(0);d=np.linalg.norm(p[i]-[.05,.05]);P=c+(P-c)*(1-min(.02/np.linalg.norm(P-c,axis=1).mean(),.2)*.8);o=curve([[tuple(x-c) for x in P]],-.05,.1,mm,.012);k=max(0,1-d/1.0)
             o.location=(c[0],c[1],.06+.10*k*r.random());o.rotation_euler=(r.uniform(-.22,.22)*k,r.uniform(-.22,.22)*k,r.uniform(-.12,.12)*k)
-        ring(rr(.955,1.455,.19),rr(.925,1.425,.165),.1,.05,G)
-        Gs=mat('Gs','#ffc45a',.85,.4,emit='#ff9a20',es=.2,foil=1);fg=grp([star3(0,0,0,.40,.11,.15,Gs)],TR(.05,.05,.40,rz=12))
-        return fg+nums(v,mat('n','#fff0cc',.2,.25,coat=1,emit='#ffe3a8',es=.4),mm,'bodoni-moda-latin-700.ttf',edge=G,z=.55,size=.60,off=.004,space=1.02)
+        ring(rr(.957,1.457,.128),rr(.944,1.444,.118),.1,.05,G)
+        Gs=mat('Gs','#ffc45a',.85,.4,emit='#ff9a20',es=.2,foil=1);fg=grp([star3(0,0,0,.40,.066,.11,Gs)],TR(.05,.05,.40,rz=12))
+        return fg+nums(v,mat('n','#fff0cc',.2,.25,coat=1,emit='#ffe3a8',es=.4),mm,'bodoni-moda-latin-600.ttf',edge=G,z=.55,size=.58,off=.002,space=1.02)
     kind=kind or(v in MAG and 'm') or None;hole=arch(.80,-1.18,.42) if not kind else circ(.80,cy=.13);curve([rr(1.02,1.52,.05),hole],0,.12,mm,.02)
-    ring(hole,[(x*.955,(y-.13)*.965+.13) if kind else (x*.955,-.40+(y+.40)*.965) for x,y in hole],.0,.10,G)
-    ring(rr(.955,1.455,.19),rr(.935,1.435,.172),.1,.04,G)
+    ring(hole,[(x*.980,(y-.13)*.980+.13) if kind else (x*.980,-.40+(y+.40)*.984) for x,y in hole],.0,.08,G,.005)
+    ring(rr(.957,1.457,.128),rr(.946,1.446,.119),.1,.04,G)
     if v==0:
-        st=mat('st','#f6f1ea',0,.32,coat=.35,sss=.05,foil=.3);fg=[bust(st,4.9,(0,.0,.30),(5,-9,0),.75,bumpk=.9,bright='#4a2c1c')];fg.append(star3(0,1.10,.4,.17,.045,.1,G))
+        st=mat('st','#f6f1ea',0,.32,coat=.35,sss=.05,foil=.3);fg=[bust(st,4.5,(0,.0,.30),(5,-9,0),.75,bumpk=.9,bright='#4a2c1c')];fg.append(star3(0,1.10,.4,.17,.045,.1,G))
     elif v==3:fg=leafwreath(G,.60,.0,.2,14,G2);st=mat('st','#f6f1ea',0,.3,coat=.4,sss=.1,foil=.3);fg+=[star3(0,.30,.25,.21,.06,.13,st),star3(-.21,-.12,.25,.21,.06,.13,st),star3(.21,-.12,.25,.21,.06,.13,st)]
     elif v in NEW:
         st=mat('st','#f6f1ea',0,.32,coat=.35,sss=.05,foil=.3);gl=mat('gl','#ffc040',.2,.3,coat=1,emit='#ffa820',es=.8,foil=1);wh=mat('wh','#f6f1ea',0,.25,coat=.6,foil=.4)
         fg=extra(v,G,wh if v in(1,4,'pranke','komet') else G2,mat('sph','#ffffff',0,.12,coat=1,tex=marbletex(4)[0],foil=.3) if v==4 else mat('on','#0a0c0e',.1,.12,coat=1,foil=.5),gl,wh,st,'#4a2c1c',('#a83a08', '#ffa020', '#fff0b0'),('#ffa428', '#fff0c0'),cy=.02)
-        if v in MAG:fg+=magband(v,dk,G,'bodoni-moda-latin-700.ttf',.20)
+        if v in MAG:fg+=magband(v,dk,G,'bodoni-moda-latin-600.ttf',.18)
     else:
-        c=ACOL[kind];en=mat('en',c,.2,.12,coat=1,foil=1);ring(circ(.765,cy=.13),circ(.72,cy=.13),.0,.06,en,.01)
+        c=ACOL[kind];en=mat('en',c,.2,.12,coat=1,foil=1);ring(circ(.765,cy=.13),circ(.748,cy=.13),.0,.04,en,.004)
         fg=actions(kind,G,G2,en,irismat(*IR[kind],.25),mat('pu','#06120e',0,.2,coat=1),dk,mm,G,en,.05)
-        fg+=band(kind,mat('w',c,.2,.2,coat=1,emit=c,es=.5),dk,G,'bodoni-moda-latin-700.ttf',size=.22)
-    return fg+nums(v,mat('n','#0a2a1e',0,.2,coat=1),mm,'bodoni-moda-latin-700.ttf',edge=G,z=.55,size=.60,off=.004,space=1.02)
-def bolt(z,m,z0=.10,t=.12,rise=.16):
+        fg+=band(kind,mat('w',c,.2,.2,coat=1,emit=c,es=.5),dk,G,'bodoni-moda-latin-600.ttf',size=.19)
+    return fg+nums(v,mat('n','#0a2a1e',0,.2,coat=1),mm,'bodoni-moda-latin-600.ttf',edge=G,z=.55,size=.58,off=.002,space=1.02)
+def bolt(z,m,z0=.10,t=.12,rise=.11):
     """geschliffener Blitz: jede Kante läuft schräg auf einen Grat zu"""
     P=np.array(z);n=len(P);A=sum(P[i][0]*P[(i+1)%n][1]-P[(i+1)%n][0]*P[i][1] for i in range(n));sg=1 if A>0 else -1;Q=[]
     for i in range(n):
-        a,b,c=P[i-1],P[i],P[(i+1)%n];u=(b-a)/np.linalg.norm(b-a);w=(c-b)/np.linalg.norm(c-b);n1=np.array([-u[1],u[0]])*sg;n2=np.array([-w[1],w[0]])*sg;q=(n1+n2)/max(1+n1@n2,.35);Q.append(b+q*.085)
+        a,b,c=P[i-1],P[i],P[(i+1)%n];u=(b-a)/np.linalg.norm(b-a);w=(c-b)/np.linalg.norm(c-b);n1=np.array([-u[1],u[0]])*sg;n2=np.array([-w[1],w[0]])*sg;q=(n1+n2)/max(1+n1@n2,.35);Q.append(b+q*.07)
     V=[(x,y,z0) for x,y in P]+[(x,y,z0+t) for x,y in P]+[(x,y,z0+t+rise) for x,y in Q];F=[]
     for i in range(n):j=(i+1)%n;F+=[(i,j,n+j,n+i),(n+i,n+j,2*n+j,2*n+i)]
     F.append(tuple(range(2*n,3*n)));o=mesh('bolt',V,F,m);bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(o.data);bm.free();return o
@@ -349,46 +349,46 @@ def neon(v):
         for j in range(-9,10):
             x=i*.156;y=j*.18+(.09 if i%2 else 0)
             if abs(x)<.9 and abs(y)<1.40:curve([[(x+.092*math.cos(q*math.pi/3),y+.092*math.sin(q*math.pi/3)) for q in range(6)]],k.uniform(-.03,.03),.05,hx,.008,res=1)
-    P=rr(.93,1.43,.17,14);n=len(P);h=n//2
-    tube([(x,y,.09) for x,y in P[n//8:n//8+h-1]],.013,TA);tube([(x,y,.09) for x,y in (P+P)[n//8+h:n//8+n-1]],.013,TB)
+    P=rr(.945,1.445,.12,14);n=len(P);h=n//2
+    tube([(x,y,.09) for x,y in P[n//8:n//8+h-1]],.008,TA);tube([(x,y,.09) for x,y in (P+P)[n//8+h:n//8+n-1]],.008,TB)
     kind=ACT.get(v);fg=[]
     if v=='back':
-        for r_,m,ro in((.80,TA,0),(.62,TB,45),(.44,TA,0),(.26,TB,45)):fg.append(tube([(x,y*1.25,.14) for x,y in starp(r_,r_*.5,4,rot=90+ro)],.012,m,True))
+        for r_,m,ro in((.80,TA,0),(.62,TB,45),(.44,TA,0),(.26,TB,45)):fg.append(tube([(x,y*1.25,.14) for x,y in starp(r_,r_*.5,4,rot=90+ro)],.007,m,True))
         fg.append(star3(0,0,.12,.2,.05,.14,chrm))
         for s_ in(1,-1):
-            for i in range(3):tube([(-.30+.12*i,s_*(1.14+.06*i),.08),(0,s_*(1.26+.06*i-.12*0),.08),(.30-.12*i,s_*(1.14+.06*i),.08)],.010,TA if s_>0 else TB)
+            for i in range(3):tube([(-.30+.12*i,s_*(1.14+.06*i),.08),(0,s_*(1.26+.06*i-.12*0),.08),(.30-.12*i,s_*(1.14+.06*i),.08)],.006,TA if s_>0 else TB)
         return fg
     if v==0:
-        ln=mat('ln','#8a88a0',1,.25,foil=1);fg=[bust(ln,5.0,(0,.0,.34),(6,9,0),.75,bumpk=.6,bright='#0a0818')]
-        tube([(.88*math.cos(a),.05+.88*math.sin(a),.12) for a in np.linspace(D2(95),D2(265),60)],.018,TA);tube([(.88*math.cos(a),.05+.88*math.sin(a),.12) for a in np.linspace(D2(-85),D2(85),60)],.018,TB)
+        ln=mat('ln','#8a88a0',1,.25,foil=1);fg=[bust(ln,4.55,(0,.0,.34),(6,9,0),.75,bumpk=.6,bright='#0a0818')]
+        tube([(.88*math.cos(a),.05+.88*math.sin(a),.12) for a in np.linspace(D2(95),D2(265),60)],.010,TA);tube([(.88*math.cos(a),.05+.88*math.sin(a),.12) for a in np.linspace(D2(-85),D2(85),60)],.010,TB)
         area((-3.2,.6,1.2),1.6,120,A);area((3.2,.6,1.2),1.6,120,B)
     elif v==3:   # Pranke
         def pad(x,y,a,b,ro,m):
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=32,radius=1);o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(chrm);o.scale=(a,b,.17);o.location=(x,y,.18);o.rotation_euler=(0,0,D2(ro))
-            t=tube([(1.0*math.cos(q)*(a+.05),math.sin(q)*(b+.05),0) for q in np.linspace(0,2*np.pi,60)[:-1]],.013,m,True);t.location=(x,y,.13);t.rotation_euler=(0,0,D2(ro));return [o,t]
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=32,radius=1);o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(chrm);o.scale=(a*.84,b*.92,.13);o.location=(x,y,.18);o.rotation_euler=(0,0,D2(ro))
+            t=tube([(1.0*math.cos(q)*(a+.05),math.sin(q)*(b+.05),0) for q in np.linspace(0,2*np.pi,60)[:-1]],.008,m,True);t.location=(x,y,.13);t.rotation_euler=(0,0,D2(ro));return [o,t]
         for x,y,a,b,ro,m in((-.53,.22,.145,.21,22,TA),(-.20,.56,.15,.225,7,TA),(.20,.56,.15,.225,-7,TB),(.53,.22,.145,.21,-22,TB)):
-            fg+=pad(x,y,a,b,ro,m);cl=[(x+math.sin(D2(-ro))*(b+.02)-.035,y+b*.86),(x+math.sin(D2(-ro))*(b+.02)+.035,y+b*.86),(x+math.sin(D2(-ro))*(b+.22),y+b+.20)];fg.append(curve([cl],.17,.06,chrm,.018))
+            fg+=pad(x,y,a,b,ro,m);cl=[(x+math.sin(D2(-ro))*(b+.02)-.022,y+b*.86),(x+math.sin(D2(-ro))*(b+.02)+.022,y+b*.86),(x+math.sin(D2(-ro))*(b+.22),y+b+.20)];fg.append(curve([cl],.17,.06,chrm,.018))
         bp=[];
         for i in range(90):
-            q=2*math.pi*i/90;rad=.40*(1+.13*math.cos(3*q+math.pi/2*1)+.03*math.cos(2*q));bp.append((rad*1.08*math.cos(q),-.34+rad*.86*math.sin(q)))
-        o=curve([bp],.0,.46,chrm,.20,res=12);fg.append(o);c=np.mean(bp,0);fg.append(tube([(c[0]+(x-c[0])*1.16,c[1]+(y-c[1])*1.17,.13) for x,y in bp],.013,TA,True))
+            q=2*math.pi*i/90;rad=.36*(1+.13*math.cos(3*q+math.pi/2*1)+.03*math.cos(2*q));bp.append((rad*1.08*math.cos(q),-.34+rad*.86*math.sin(q)))
+        o=curve([bp],.0,.36,chrm,.16,res=12);fg.append(o);c=np.mean(bp,0);fg.append(tube([(c[0]+(x-c[0])*1.16,c[1]+(y-c[1])*1.17,.13) for x,y in bp],.008,TA,True))
     elif v==12:
-        z=[(.16,1.02),(-.50,-.06),(-.06,-.06),(-.28,-.98),(.52,.24),(.06,.24),(.42,1.02)];c=np.array([.04,.09]);sp=[(.27,.98,.30),(-.02,.12,.42),(.13,.06,.42),(-.24,-.90,.22)];fg=[bolt(z,chrm)];fg.append(tube([(c[0]+(x-c[0])*1.22,c[1]+(y-c[1])*1.10,.10) for x,y in z],.016,TA,True))
+        z=[(.16,1.02),(-.40,-.02),(-.06,-.02),(-.26,-.98),(.42,.20),(.06,.20),(.36,1.02)];c=np.array([.04,.09]);sp=[(.27,.98,.30),(-.02,.12,.42),(.13,.06,.42),(-.24,-.90,.22)];fg=[bolt(z,chrm)];fg.append(tube([(c[0]+(x-c[0])*1.22,c[1]+(y-c[1])*1.10,.10) for x,y in z],.009,TA,True))
         r=R(4)
         for sx in(1,-1):
             x,y=.5*sx,.75*sx;Q=[(x,y,.1)]
             for i in range(9):x+=r.uniform(-.13,.13)+.01*sx;y-=.15*sx;Q.append((max(-.8,min(.8,x)),y,.1))
-            fg.append(tube(Q,.008,TB))
+            fg.append(tube(Q,.005,TB))
     elif v in NEW:
         ln=mat('ln','#8a88a0',1,.25,foil=1);area((-3.2,.6,1.2),1.6,60,A);area((3.2,.6,1.2),1.6,60,B)
         fg=extra(v,chrm,mat('c2','#8a88a0',1,.25,foil=1),dc if v==4 else mat('on','#040308',.2,.12,coat=1,foil=.6),TA,TB,ln,'#0a0818',('#d8102a', '#ff7a10', '#fff08a'),('#ff2a9a', '#40d8ff'),(TA,TB))
-        if v in MAG:fg+=magband(v,bk,dc,'exo.ttf',.20,1.1,1.2)
+        if v in MAG:fg+=magband(v,bk,dc,'exo-2-latin-600.ttf',.175,1.18,1.2)
     else:
         c=ACOL[kind];en=mat('en',c,0,.4,emit=c,es=1.6,foil=.4)
-        ring(circ(.88,cy=.13),circ(.80,cy=.13),.0,.09,dc,.02);tube([(.76*math.cos(a),.13+.76*math.sin(a),.09) for a in np.linspace(0,2*np.pi,100)[:-1]],.016,mat('tc',c,0,.5,emit=c,es=2.6,foil=.2),True)
+        ring(circ(.88,cy=.13),circ(.862,cy=.13),.0,.05,dc,.006);tube([(.76*math.cos(a),.13+.76*math.sin(a),.09) for a in np.linspace(0,2*np.pi,100)[:-1]],.009,mat('tc',c,0,.5,emit=c,es=2.6,foil=.2),True)
         fg=actions(kind,chrm,dc,en,irismat(*IR[kind],.6),mat('pu','#030208',0,.2,coat=1),mat('ca','#15121f',.6,.2,coat=1,foil=.8),mat('cb','#d8d6ea',.8,.2,coat=1,foil=1),en,en)
-        fg+=band(kind,mat('w',c,0,.4,emit=c,es=1.2,foil=.2),bk,dc,'exo.ttf',size=.225,space=1.12)
-    return fg+nums(v,W_,bk,'exo.ttf',edge=mat('ne',A,0,.5,emit=A,es=2.2,foil=.2),z=.55,size=.66,off=-.006,space=1.04)
+        fg+=band(kind,mat('w',c,0,.4,emit=c,es=1.2,foil=.2),bk,dc,'exo-2-latin-600.ttf',size=.19,space=1.2)
+    return fg+nums(v,W_,bk,'exo-2-latin-600.ttf',edge=mat('ne',A,0,.5,emit=A,es=2.2,foil=.2),z=.55,size=.60,space=1.04)
 # ================= 5 SAVANNEN-DIORAMA =================
 def skytex(cols,seed=1,stars=0,clouds=.25):
     h,w=1050,700;t=np.linspace(0,1,h)[:,None,None];C=np.array([lin(c) for c in cols]);p=np.linspace(0,1,len(cols));o=np.stack([np.interp(t[:,0,0],p,C[:,i]) for i in range(3)],-1)[:,None]*np.ones((1,w,1))
@@ -452,11 +452,11 @@ def savanna(v):
                 r=np.random.default_rng(4+i);x=np.linspace(-1.05,1.05,160);fz=y+sum(.10/2**k*np.interp(np.linspace(0,3*2**k,160),np.arange(3*2**k+2),r.random(3*2**k+2)-.5) for k in range(4));curve([[(-1.05,0)]+list(zip(x,fz))+[(1.05,0)]],-.20+.07*i,.05,m,.004)
             acacia(-.50,.36,.62,P(3),-.07,3);acacia(.62,.22,.42,P(3),0,8);[curve(svg('lion',.12,.215,.26,flip=False),.0,.04,P(3),.003)]
             half(b,s_)
-        fg=[ring(circ(.24),circ(.215),.06,.06,G),star3(0,0,.12,.2,.055,.08,mat('Gs','#ffc45a',.85,.4,emit='#ff9a20',es=.25,foil=1)),curve([circ(.22)],.04,.04,ink,.005)];ring(rr(.955,1.455,.19),rr(.935,1.435,.172),.05,.05,G);tube([(-.93,0,.06),(.93,0,.06)],.010,G);return fg
-    frame=ring(rr(.955,1.455,.19),rr(.935,1.435,.172),.30,.05,G);fg=[frame]
+        fg=[ring(circ(.24),circ(.229),.06,.04,G,.004),star3(0,0,.12,.2,.036,.06,mat('Gs','#ffc45a',.85,.4,emit='#ff9a20',es=.25,foil=1)),curve([circ(.22)],.04,.04,ink,.005)];ring(rr(.957,1.457,.128),rr(.946,1.446,.119),.05,.05,G);tube([(-.945,0,.06),(.945,0,.06)],.006,G);return fg
+    frame=ring(rr(.957,1.457,.128),rr(.946,1.446,.119),.30,.05,G);fg=[frame]
     if v==0:
         disc(.78,.18);ridge(2,-.55,.22,P(0),-.20);f=ridge(5,-.78,.16,P(1),-.13);acacia(-.74,f(-.74),.62,P(2),-.12,4);acacia(.78,f(.78),.5,P(2),-.12,6)
-        br=mat('br','#ffc050',1,.34,foil=.95);fg.append(bust(br,4.5,(0,.02,.20),(4,-12,0),.7,bumpk=.7,bright='#240a10'));area((0,1.8,-.1),1.5,60,'#ffb050',(0,0,.3));fg+=[grass(P(3),.40,-1.5,190,.62,3)]
+        br=mat('br','#ffc050',1,.34,foil=.95);fg.append(bust(br,4.2,(0,.02,.20),(4,-12,0),.7,bumpk=.7,bright='#240a10'));area((0,1.8,-.1),1.5,60,'#ffb050',(0,0,.3));fg+=[grass(P(3),.40,-1.5,190,.62,3)]
     elif v==3:
         disc(.66,.20,.05,es=1.0);ridge(8,-.05,.25,P(0),-.20);f=ridge(9,-.32,.14,P(1),-.13);acacia(-.62,f(-.62),.95,P(3),-.10,2);acacia(-.88,f(-.88),.55,P(2),-.12,5)
         g=lambda x:-.62;rk=curve([[(-1.05,-1.55),(-1.05,-.92),(-.8,-.78),(-.52,-.44),(-.46,-.36),(-.2,-.33),(.44,-.30),(.56,-.36),(.52,-.44),(.66,-.70),(.92,-.88),(1.05,-1.0),(1.05,-1.55)]],.0,.10,P(3),.02);fg.append(curve(svg('lion',-.0,-.33,.66),.12,.06,P(3),.012));fg.append(grass(P(3),.38,-1.5,170,.5,8))
@@ -466,7 +466,7 @@ def savanna(v):
             r=R(i);Q=[]
             for a in range(120):q=2*math.pi*a/120;bb=k*(1+.16*abs(math.sin(q*3.5+i)))*(1 if math.sin(q)>0 else .8);Q.append((x+bb*math.cos(q)*1.15,y+bb*math.sin(q)*.52))
             curve([Q],-.235+.024*i,.03,mat('cl',mix('#59567a','#1a1a2c',.15+.06*i),0,.8,bump=.2,foil=.2),.012)
-        blt=mat('blt','#fff2c0',0,.4,emit='#ffe9a0',es=3.4,foil=.8);bz=[(.10,.62),(-.24,-.02),(.0,.02),(-.20,-.62),(.30,.18),(.04,.14),(.30,.62)];fg.append(curve([bz],.16,.05,blt,.012));fg.append(ring([(.03+(x-.03)*1.22,(y-.05)*1.09+.05) for x,y in bz],bz,.13,.05,G,.008));point((0,0,.5),9,'#ffe0a0')
+        blt=mat('blt','#fff2c0',0,.4,emit='#ffe9a0',es=3.4,foil=.8);bz=[(.10,.66),(-.17,.0),(.02,.03),(-.16,-.66),(.23,.17),(.045,.14),(.24,.66)];fg.append(curve([bz],.16,.05,blt,.012));fg.append(ring([(.03+(x-.03)*1.13,(y-.05)*1.045+.05) for x,y in bz],bz,.13,.04,G,.003));point((0,0,.5),9,'#ffe0a0')
         ridge(2,-.42,.22,P(0),-.10);f=ridge(5,-.66,.16,P(1),-.05);acacia(-.62,f(-.62),.8,P(2),-.02,4);acacia(.62,f(.62),.62,P(2),-.02,6);fg.append(grass(P(3),.38,-1.5,220,.62,3))
     elif v==4:
         disc(.62,-.02,.0,es=1.3);ridge(2,-.40,.18,P(0),-.20);f=ridge(5,-.62,.10,P(1),-.13);acacia(.62,f(.62),1.05,P(3),-.09,4);acacia(-.86,f(-.86),.6,P(2),-.11,7)
@@ -476,11 +476,11 @@ def savanna(v):
         br=mat('br','#ffc050',1,.34,foil=.95);gl=mat('gl','#ffc040',0,.3,coat=1,emit='#ffa820',es=.9,foil=1);e2=mat('e2','#ff7a50',0,.3,coat=1,emit='#ff6a40',es=.6,foil=.9)
         fg+=extra(v,G,mat('c2','#c98a2a',1,.3,foil=1) if v!=7 else mat('lg','#3a1c10',0,.7,bump=.4),mat('on','#0a0610',.1,.15,coat=1,foil=.5),gl,e2,br,'#240a10',('#b01a06', '#ff8210', '#ffee90'),('#ff7a30', '#ffe8b0'));fg.append(grass(P(3),.36,-1.5,170,.5,sum(map(ord,str(v)))))
         if v==7:point((0,-.2,.8),10,'#ff8a30')
-        if v in MAG:fg+=magband(v,ink,G,'yeseva-one-latin-400.ttf',.19)
+        if v in MAG:fg+=magband(v,ink,G,'marcellus-latin-400.ttf',.17)
     else:
         c=ACOL[kind];disc(.80,.13,es=.55,rings=2);ridge(2,-.38,.22,P(0),-.20);f=ridge(5,-.60,.16,P(1),-.13);acacia(-.76,f(-.76),.55,P(2),-.10,4);acacia(.76,f(.76),.6,P(2),-.10,6);en=mat('en',c,.2,.15,coat=1,emit=c,es=.35,foil=1)
-        ring(circ(.86,cy=.13),circ(.82,cy=.13),-.02,.06,G);ring(circ(.82,cy=.13),circ(.785,cy=.13),-.02,.04,en,.008)
+        ring(circ(.858,cy=.13),circ(.843,cy=.13),-.02,.04,G);ring(circ(.826,cy=.13),circ(.812,cy=.13),-.02,.03,en,.004)
         fg+=actions(kind,G,G,en,irismat(*IR[kind],.4),mat('pu','#0a0508',0,.2,coat=1),ink,mat('cb','#f3e4c8',0,.4,coat=.5),G,en,.05)
-        fg+=band(kind,mat('w',c,.1,.3,coat=1,emit=c,es=.6),ink,G,'yeseva-one-latin-400.ttf',size=.21);fg.append(grass(P(3),.30,-1.52,170,.52,v))
-    return fg+nums(v,num,ink,'yeseva-one-latin-400.ttf',edge=G,z=.55,size=.60,off=.006)
+        fg+=band(kind,mat('w',c,.1,.3,coat=1,emit=c,es=.6),ink,G,'marcellus-latin-400.ttf',size=.185);fg.append(grass(P(3),.30,-1.52,170,.52,v))
+    return fg+nums(v,num,ink,'marcellus-latin-400.ttf',edge=G,z=.55,size=.58,off=.006)
 DECKS=dict(gold=gold,crystal=crystal,marble=marble,neon=neon,savanna=savanna)

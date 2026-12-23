@@ -72,7 +72,7 @@ def star3(cx,cy,z,R,r,h,m,n=4,rot=90):
 _f={}
 def text(s,x,y,z,size,h,m,font,bevel=.008,align='CENTER',space=1,rot=0,off=0):
     c=bpy.data.curves.new('txt','FONT');c.body=s;c.font=bpy.data.fonts.load(W+'fonts/'+font,check_existing=True);c.size=size;c.align_x=align;c.align_y='CENTER';c.space_character=space
-    if 'cinzel' in font and size<.3:bevel=.003
+    if size<.3:bevel=min(bevel,.003)
     c.extrude=max(h/2-bevel,.001);c.bevel_depth=bevel;c.bevel_resolution=2;c.offset=off;c.materials.append(m);o=link(bpy.data.objects.new('txt',c));o.location=(x,y,z+h/2);o.rotation_euler=(0,0,rot);
     # optisch mittig setzen: über die Box statt über die Grundlinie
     bpy.context.view_layer.update();bb=np.array([v[:] for v in o.bound_box]);cx,cy=(bb.min(0)+bb.max(0))[:2]/2;ca,sa=math.cos(rot),math.sin(rot)
