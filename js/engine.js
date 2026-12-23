@@ -93,7 +93,12 @@ export function startRound(state, startIdx) {
 const idxOf = (state, pid) => state.players.findIndex(p => p.id === pid);
 // Öffentlich sichtbarer Effekt der letzten Aktion (für Animationen bei allen Spielern)
 const fx = (state, o) => { state.fxn = (state.fxn || 0) + 1; state.fx = { n: state.fxn, ...o }; };
-export const EMOTES = ['😀', '😂', '😍', '😮', '😢', '😡', '👍', '👎', '🔥', '🦄'];
+// neue Reaktionen nur hinten anhängen (die Nummern werden übertragen)
+export const EMOTES = ['😀', '😂', '😍', '😮', '😢', '😡', '👍', '👎', '🔥', '🦄',
+  '😱', '🙀', '😨', '😳', '🫣', '🤯',      // entsetzt
+  '🥰', '😘', '🫶', '💖', '🤗', '🥺',      // süß & verliebt
+  '🥳', '🤩', '🎉', '🙌', '💃', '😆',      // Freude
+  '😏', '🤔', '🙈', '😴', '🍀', '👑'];
 const err = e => ({ ok: false, error: e });
 
 // Führt eine Aktion aus. Rückgabe: { ok, error?, reveals: [{to, cardId, v, owner}] }

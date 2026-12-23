@@ -257,7 +257,8 @@ function modeCards(cur, attr = 'data-mode') {
 }
 const getMode = () => { const m = localStorage.getItem('ls-mode'); return MODE[m] ? m : 'normal'; };
 const rankHTML = p => { const r = rankOf(p); return `<span class="rank" title="${r.next ? T('Noch {n} Punkte bis {r}', { n: r.next.at - r.pts, r: T(r.next.n) }) : ''}">${r.ic} <b>${T(r.n)}</b>${r.next ? `<i style="--p:${(r.prog * 100).toFixed(0)}%"></i>` : ''}</span>`; };
-const pstat = p => `${rankHTML(p)} 🏆 ${p.wins} ${T(p.wins === 1 ? 'Sieg' : 'Siege')} · 🎲 ${p.games} ${T(p.games === 1 ? 'Spiel' : 'Spiele')}${petOf(p)}`;
+const noun = s => getLang() === 'de' ? s : T(s).toLowerCase(); // nur Deutsch schreibt Hauptwörter mitten im Satz groß
+const pstat = p => `${rankHTML(p)} 🏆 ${p.wins} ${noun(p.wins === 1 ? 'Sieg' : 'Siege')} · 🎲 ${p.games} ${noun(p.games === 1 ? 'Spiel' : 'Spiele')}${petOf(p)}`;
 function home(prefillCode = '') {
   moonPhase(0);
   view = null; lobby = null; net = null; isHost = false; closeModal(); uiMode = null;
