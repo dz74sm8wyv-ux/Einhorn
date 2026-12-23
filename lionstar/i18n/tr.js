@@ -1,6 +1,9 @@
 // Lionstar – Türkçe. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Hast du zwei gleiche Karten, kannst du beide zusammen gegen die gezogene tauschen. Dann hast du eine Karte weniger! Sind sie doch nicht gleich, bekommst du eine Karte dazu.': 'İki eşit kartın varsa ikisini birlikte çektiğin kartla değiştirebilirsin. Böylece bir kartın eksilir! Aynı değillerse bir kart fazladan alırsın.',
+  'Glaubst du, du hast die kleinste Summe, brülle zu Beginn deines Zugs: Wisch den Löwen nach rechts. Alle anderen haben noch einen Zug. Liegst du richtig: 0 Punkte. Sonst Summe + 7.': 'En düşük toplamın sende olduğunu düşünüyorsan sıranın başında kükre: aslanı sağa kaydır. Diğer herkesin bir hamlesi daha olur. Haklıysan: 0 puan. Değilsen toplam + 7.',
+  'Weiter spielen': 'Oyuna devam et',
   'Jetzt tauschen': 'Şimdi değiştir',
   'Karte {i}': '{i}. kart',
   'Zauberkarte': 'Sihirli kart',

@@ -74,6 +74,9 @@ const LIBS = [
   ['Fredoka (Milena Brandão)', 'SIL OFL 1.1', 'https://github.com/hafontia-zz/Fredoka'],
   ['Nunito (Vernon Adams)', 'SIL OFL 1.1', 'https://github.com/googlefonts/nunito'],
   ['Capacitor (App-Hülle)', 'MIT', 'https://github.com/ionic-team/capacitor'],
+  ['Capawesome Haptics (Robin Genz)', 'MIT', 'https://github.com/capawesome-team/capacitor-plugins'],
+  ['Symbole von game-icons.net (Lorc, Delapouite)', 'CC BY 3.0', 'https://game-icons.net'],
+  ['Keep Awake (Capacitor Community)', 'MIT', 'https://github.com/capacitor-community/keep-awake'],
 ];
 
 export function legalHTML(lang, tab = 'imp') {

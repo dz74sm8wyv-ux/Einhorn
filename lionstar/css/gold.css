@@ -1,0 +1,108 @@
+/* Standard-Look „Gold“ (Feinschliff Build 2, Kritik 18/19): Nachtblau, Elfenbein und Gold statt Bonbonfarben.
+   Greift nur ohne Rosé (html:not(.rose)), hell und dunkel. Nur feste Farben und Verläufe, nichts Bewegtes. */
+:where(html:not(.rose)) { --muted: #6b5f8a; --accent: #b8862b; --danger: #c8442b;
+  --rainbow: linear-gradient(90deg, #9c6a1c, #e8b84a 30%, #fff0b8 50%, #e8b84a 70%, #9c6a1c);
+  --gline: linear-gradient(120deg, #9c6a1c, #f3cd6a 30%, #fff0b8 50%, #e8b84a 70%, #9c6a1c);
+  --pane: linear-gradient(135deg, rgba(255,252,244,.95), rgba(248,240,222,.9));
+  --prim: linear-gradient(120deg, #f6d77a, #e8b84a 50%, #c9963a); --navy: #241c4f; }
+:where(html:not(.rose)) body.lionstar { --ink: #241c4f; }
+html:not(.rose).dk { --muted: #c4b89a; --accent: #f3cd6a; --pane: linear-gradient(135deg, rgba(40,31,88,.95), rgba(22,17,52,.93)); }
+html:not(.rose).dk body.lionstar { --ink: #f3ead2; }
+
+/* Flächen mit feiner Goldkante */
+:where(html:not(.rose)) .glass, :where(html:not(.rose)) .opp, :where(html:not(.rose)) .panel { background: var(--pane) padding-box, var(--gline) border-box; border: 1px solid transparent; box-shadow: 0 8px 22px rgba(30,20,70,.18); }
+html:not(.rose).dk .glass, html:not(.rose).dk .opp, html:not(.rose).dk .panel { box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+:where(html:not(.rose)) .glass::after, :where(html:not(.rose)) .opp::after, :where(html:not(.rose)) .panel::after { opacity: .3; }
+html:not(.rose).dk .glass::after, html:not(.rose).dk .opp::after, html:not(.rose).dk .panel::after { opacity: .08; }
+:where(html:not(.rose)) .isturn, :where(html:not(.rose)) .isturn:is(.opp) { box-shadow: 0 0 0 2px #fff6d8, 0 0 0 4px #e8b84a, 0 0 18px 4px rgba(232,184,74,.5) !important; }
+html:not(.rose).dk .isturn { box-shadow: 0 0 0 2px #17153f, 0 0 0 4px #e8b84a, 0 0 18px 4px rgba(232,184,74,.45) !important; }
+:where(html:not(.rose)) .prompt.mineturn { box-shadow: 0 0 16px 3px rgba(232,184,74,.4); }
+
+/* Schrift: Logo und Titel in Cinzel */
+:where(html:not(.rose)) h1.ltitle { font-family: Cinzel, Georgia, serif; font-size: 2.35rem; letter-spacing: .1em; text-transform: uppercase; margin: 2px 0 4px; padding-left: .1em; text-shadow: none; color: transparent;
+  background: linear-gradient(100deg, #6e4a10, #b8862b 30%, #d9a842 50%, #b8862b 70%, #6e4a10); -webkit-background-clip: text; background-clip: text; }
+html:not(.rose).dk h1.ltitle { background-image: linear-gradient(100deg, #c99a3a, #fff0b8 35%, #f3cd6a 55%, #fff0b8 75%, #c99a3a); }
+:where(html:not(.rose)) .claim { font: 700 .74rem Cinzel, Georgia, serif; letter-spacing: .12em; color: #f6e3a8; background: #1a1430; box-shadow: 0 4px 14px rgba(20,10,50,.3), inset 0 0 0 1px #c99a3a; }
+:where(html:not(.rose)) .claim i { color: #e8b84a; }
+:where(html:not(.rose)) .final h2 { background-image: linear-gradient(90deg, #9c6a1c, #d9a842, #9c6a1c); }
+html:not(.rose).dk .final h2 { background-image: linear-gradient(90deg, #e8b84a, #fff0b8, #e8b84a); }
+:where(html:not(.rose)) .hlogo .rw { border-color: rgba(232,184,74,.9); }
+.mbox h2 { font-family: Cinzel, Georgia, serif; font-weight: 700; letter-spacing: .02em; }
+
+/* Knöpfe: Haupt Gold, Neben Nachtblau/Elfenbein mit Goldrand, Gefahr Rot */
+:where(html:not(.rose)) button { background: var(--prim); color: #1a1430; text-shadow: none; box-shadow: 0 6px 16px rgba(150,100,20,.3), inset 0 1px 0 rgba(255,250,220,.7); }
+:where(html:not(.rose)) button.go { background: var(--prim); color: #1a1430; box-shadow: 0 8px 20px rgba(150,100,20,.35), inset 0 0 0 1.5px rgba(255,246,210,.8); }
+:where(html:not(.rose)) button.danger { background: linear-gradient(120deg, #a8321f, #c8442b 55%, #d9603a); color: #fff6e6; }
+:where(html:not(.rose)) button.sec { background: rgba(255,251,240,.95); color: #241c4f; box-shadow: 0 4px 12px rgba(30,20,70,.14), inset 0 0 0 1.5px #d6b066; }
+html:not(.rose).dk button.sec { background: #241c4f; color: #f3ead2; box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 0 0 1.5px rgba(232,184,74,.6); }
+:where(html:not(.rose)) button.hlogo, :where(html:not(.rose)) button.linkbtn, :where(html:not(.rose)) button.x, :where(html:not(.rose)) .emobar button { background: none; box-shadow: none; }
+:where(html:not(.rose)) button.linkbtn { color: var(--muted); }
+:where(html:not(.rose)) button.mode { background: var(--pane); color: var(--ink); box-shadow: 0 5px 14px rgba(30,20,70,.14), inset 0 0 0 1.5px #d6b066; }
+html:not(.rose).dk button.mode:not(.on) { box-shadow: inset 0 0 0 1.5px rgba(232,184,74,.35); }
+:where(html:not(.rose)) button.lvl.on, :where(html:not(.rose)) .seg button.on, :where(html:not(.rose)) .row.nights button.on, :where(html:not(.rose)) .avgrid button.on, :where(html:not(.rose)) button.mode.on { box-shadow: 0 0 0 3px #e8b84a, 0 4px 14px rgba(150,100,20,.3); }
+html:not(.rose) .mtx .chips i { background: rgba(232,184,74,.18); } html:not(.rose).dk .mtx .chips i { background: rgba(232,184,74,.16); }
+:where(html:not(.rose)) .hchip { background: rgba(255,251,240,.92); color: #241c4f; box-shadow: 0 3px 10px rgba(30,20,70,.14), inset 0 0 0 1px #d6b066; }
+html:not(.rose).dk .hchip { background: rgba(36,28,79,.92); color: #f3ead2; box-shadow: inset 0 0 0 1px rgba(232,184,74,.5); }
+:where(html:not(.rose)) .pxopts .sec.on, :where(html:not(.rose)) .perk .sec.small.on { background: var(--prim); color: #1a1430; }
+:where(html:not(.rose)) .langs button.on, :where(html:not(.rose)) .bigbtn.on, :where(html:not(.rose)) .ecobtn.on { outline-color: #e8b84a; }
+
+/* Startseite */
+:where(html:not(.rose)) .pbig { box-shadow: 0 8px 20px rgba(30,20,70,.22), inset 0 0 0 1.5px rgba(232,184,74,.75); }
+:where(html:not(.rose)) .pbig.bot { color: #1a1430; background: linear-gradient(125deg, #fff0b8 0%, #f3cd6a 35%, #e8b84a 65%, #c9963a 100%); box-shadow: 0 10px 26px rgba(150,100,20,.38), inset 0 0 0 1.5px rgba(255,248,220,.9); }
+:where(html:not(.rose)) .pbig.bot small { opacity: .85; }
+:where(html:not(.rose)) .pbig.fr, :where(html:not(.rose)) .pbig.on { color: #f3ead2; background: linear-gradient(140deg, #2e2566, #1a1440); }
+:where(html:not(.rose)) .pbig.fr small, :where(html:not(.rose)) .pbig.on small { color: #d8c9a0; opacity: 1; }
+:where(html:not(.rose)) .daily, :where(html:not(.rose)) button.weekly { background: var(--pane); color: var(--ink); box-shadow: 0 4px 14px rgba(30,20,70,.14), inset 0 0 0 1px #d6b066; }
+html:not(.rose).dk .daily, html:not(.rose).dk button.weekly { box-shadow: inset 0 0 0 1px rgba(232,184,74,.4); }
+:where(html:not(.rose)) button.weekly small { color: var(--muted); }
+:where(html:not(.rose)) .panel.cont { box-shadow: 0 0 0 2px #e8b84a, 0 8px 24px rgba(150,100,20,.25); }
+:where(html:not(.rose)) input:focus { border-color: #e8b84a; box-shadow: 0 0 0 4px rgba(232,184,74,.25); }
+html:not(.rose).dk input { background: rgba(20,16,48,.9); border-color: rgba(232,184,74,.45); color: #f3ead2; }
+
+/* Fenster */
+:where(html:not(.rose)) #modal { background: rgba(14,10,36,.55); }
+:where(html:not(.rose)) .mbox { background: rgba(255,252,244,.98); box-shadow: 0 20px 60px rgba(14,10,36,.45), inset 0 0 0 1px rgba(214,176,102,.8); }
+html:not(.rose).dk .mbox { background: rgba(24,19,56,.98); box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(232,184,74,.4); }
+:where(html:not(.rose)) .mbox::before { height: 3px; background: var(--gline); }
+:where(html:not(.rose)) .mbox > .row:last-child, :where(html:not(.rose)) .mbox .final > .row:last-child, :where(html:not(.rose)) .mbox .tut > .row:last-child { background: linear-gradient(rgba(255,252,244,0), rgba(255,252,244,.98) 30%); }
+html:not(.rose).dk .mbox > .row:last-child, html:not(.rose).dk .mbox .final > .row:last-child, html:not(.rose).dk .mbox .tut > .row:last-child { background: linear-gradient(rgba(24,19,56,0), rgba(24,19,56,.98) 30%); }
+
+/* Spieltisch */
+:where(html:not(.rose)) .steps b.on { background: var(--prim); color: #1a1430; box-shadow: 0 0 0 1.5px #fff6d8; }
+html:not(.rose).dk .steps b.on { box-shadow: 0 0 0 1.5px #17153f; }
+:where(html:not(.rose)) .banner, :where(html:not(.rose)) .banner.big { color: #1a1430; text-shadow: none; background: var(--prim); box-shadow: 0 12px 40px rgba(20,10,50,.45), inset 0 0 0 2px rgba(255,246,210,.85); }
+:where(html:not(.rose)) .slide { background: linear-gradient(90deg, #7e2414, #b23a22 35%, #c8442b 60%, #d9603a); box-shadow: inset 0 0 0 2px rgba(243,205,106,.75), 0 6px 18px rgba(120,30,10,.4); }
+:where(html:not(.rose)) .slide .slt { color: #fff3dc; text-shadow: 0 1px 3px rgba(60,10,0,.5); }
+:where(html:not(.rose)) .slide .knob { background: radial-gradient(circle at 35% 30%, #fff6d8, #f3cd6a); box-shadow: 0 3px 10px rgba(60,10,0,.45), 0 0 0 2px #fff0b8; }
+:where(html:not(.rose)) .card.pick { box-shadow: 0 0 0 3px rgba(232,184,74,.95), 0 3px 8px rgba(20,10,50,.34); }
+:where(html:not(.rose)) .drawnbox.useable .card { box-shadow: 0 0 0 3px #fff6d8, 0 0 0 6px #e8b84a, 0 0 22px 6px rgba(232,184,74,.6); }
+:where(html:not(.rose)) .tipline, :where(html:not(.rose)) .ftip { background: rgba(255,240,196,.92); color: #4a3510; }
+html:not(.rose).dk .tipline, html:not(.rose).dk .ftip { background: rgba(60,46,16,.92); color: #fff1c4; }
+:where(html:not(.rose)) button.plusbtn { background: var(--prim); color: #1a1430; }
+/* Spielmenü: Einstellungen zugeklappt (Kritik 14) */
+details.msets { border-radius: 18px; padding: 4px 2px; }
+details.msets > summary { cursor: pointer; list-style: none; text-align: center; font-weight: 800; padding: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px rgba(214,176,102,.7); }
+details.msets > summary::-webkit-details-marker { display: none; }
+details.msets[open] > summary { margin-bottom: 10px; }
+details.msets .msin { display: flex; flex-direction: column; gap: 10px; }
+/* Lernen: Brüllen per Wischen */
+.troar { position: relative; display: flex; align-items: center; gap: 10px; width: min(300px, 100%); padding: 6px 18px 6px 6px; font-size: 1rem; touch-action: none; user-select: none; -webkit-user-select: none; color: #fff3dc;
+  background: linear-gradient(90deg, #7e2414, #b23a22 35%, #c8442b 60%, #d9603a); box-shadow: inset 0 0 0 2px rgba(243,205,106,.75); }
+.troar .tk { width: 44px; height: 44px; flex: none; display: grid; place-items: center; font-size: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6d8, #f3cd6a); transition: transform .2s; }
+/* Gezeichnete Symbole (game-icons.net, CC BY 3.0) */
+svg.gi { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; }
+.pbig .pi svg.gi { width: 34px; height: 34px; }
+:where(html:not(.rose)) .pbig.bot .pi { color: #3b2a08; }
+:where(html:not(.rose)) .pbig.fr .pi, :where(html:not(.rose)) .pbig.on .pi { color: #e8b84a; }
+.h2 .learn button svg.gi { width: 26px; height: 26px; color: #c99a3a; }
+html.dk .h2 .learn button svg.gi { color: #e8b84a; }
+html.rose .h2 .learn button svg.gi { color: #d6317f; }
+.daily .dst svg.gi, button.weekly .wic svg.gi { width: 26px; height: 26px; color: #e8b84a; }
+.daily .dst svg.gi.done { color: #f3cd6a; filter: drop-shadow(0 0 4px rgba(243,205,106,.8)); }
+.hchip svg.gi { color: #c99a3a; } html.dk .hchip svg.gi { color: #e8b84a; } html.rose .hchip svg.gi { color: #d6317f; } html.rose .hchip.rosechip svg.gi { color: #fff; }
+/* Lesbarkeit im Spiel (Kritik 13): kleinste Schriften etwas größer */
+.prompt { font-size: clamp(.86rem, 2.3dvh, 1rem); }
+.steps { font-size: clamp(.66rem, 1.7dvh, .74rem); }
+.ftip, .tipline { font-size: .82rem; }
+.pile > span, .drawnbox > span { font-size: .78rem; }
+.opp .nm { font-size: max(.75rem, 12px); }

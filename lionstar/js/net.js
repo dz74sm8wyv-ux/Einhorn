@@ -417,7 +417,8 @@ export class Host {
     if (this.state || this.seats.length >= E.MAX_PLAYERS || !BOT.LEVELS.includes(level)) return;
     const used = new Set(this.seats.map(s => s.name));
     const name = BOT.BOT_NAMES[level].find(n => !used.has(n)) || BOT.BOT_NAMES[level][0] + ' ' + (this.seats.length + 1);
-    const av = { cub: 20, lioness: 7, king: 0 }[level];
+    // jeder Bot ein eigenes Gesicht (Kritik 20), auch bei gleicher Stärke
+    const same = this.seats.filter(x => x.bot === level).length, av = ({ cub: [20, 19, 4, 3], lioness: [7, 2, 6, 8], king: [0, 1, 14, 15] }[level] || [0])[same % 4];
     this.seats.push({ id: 'bot-' + Math.random().toString(36).slice(2, 10), name, bot: level, mem: BOT.newMem(), lastN: 0, prof: { av, wins: 0, games: 0, pet: 0, petName: '', motto: '', bot: level } });
     this.push();
   }

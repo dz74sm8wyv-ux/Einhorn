@@ -1,6 +1,9 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  "Hast du zwei gleiche Karten, kannst du beide zusammen gegen die gezogene tauschen. Dann hast du eine Karte weniger! Sind sie doch nicht gleich, bekommst du eine Karte dazu.": "If you have two equal cards, you can swap both together for the drawn card. Then you have one card less! If they turn out not to match, you get an extra card.",
+  "Glaubst du, du hast die kleinste Summe, brülle zu Beginn deines Zugs: Wisch den Löwen nach rechts. Alle anderen haben noch einen Zug. Liegst du richtig: 0 Punkte. Sonst Summe + 7.": "If you think you have the lowest sum, roar at the start of your turn: swipe the lion to the right. Everyone else gets one more turn. If you are right: 0 points. Otherwise sum + 7.",
+  "Weiter spielen": "Keep playing",
   "Jetzt tauschen": "Swap now",
   "Karte {i}": "card {i}",
   "Zauberkarte": "Magic card",

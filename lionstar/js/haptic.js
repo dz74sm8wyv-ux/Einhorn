@@ -1,4 +1,4 @@
-// Vibration für Lionstar. In der App (iPhone/Android) über @capacitor/haptics, im Browser über die Vibration-API
+// Vibration für Lionstar. In der App (iPhone/Android) über @capawesome/capacitor-haptics (MIT, mit Core-Haptics-Mustern), im Browser über die Vibration-API
 // (Android) bzw. den Schalter-Trick von iOS 18 in Safari. Abschaltbar in den Einstellungen (ls-haptic = '0').
 //
 // Stärken bewusst sparsam und hochwertig:
@@ -21,8 +21,25 @@ function iosSwitch() { // Safari auf dem iPhone (ab iOS 18): ein unsichtbarer Sc
     sw.click();
   } catch {}
 }
+// Eigene Muster (Core Haptics auf dem iPhone, Vibrationseffekte auf Android). Ohne playPattern: Ersatzfolge aus einfachen Stößen.
+const PAT = {
+  // anschwellendes Brüllen: tiefes Grollen wird lauter, am Höhepunkt ein harter Stoß
+  roar: { events: [{ time: 0, duration: 900, intensity: 1, sharpness: .15 }, { time: 640, intensity: 1, sharpness: .7 }, { time: 760, intensity: .8, sharpness: .5 }],
+    parameterCurves: [{ parameter: 'INTENSITY', controlPoints: [{ time: 0, value: .15 }, { time: 600, value: 1 }, { time: 900, value: 0 }] }] },
+  // Krallenschlag: drei harte, knackige Spitzen und ein kurzes Reißen
+  claw: { events: [{ time: 0, intensity: 1, sharpness: 1 }, { time: 85, intensity: 1, sharpness: .95 }, { time: 170, intensity: 1, sharpness: .9 }, { time: 200, duration: 160, intensity: .65, sharpness: .85 }] },
+  // Krönung: drei steigende Schläge
+  crown: { events: [{ time: 0, intensity: .45, sharpness: .4 }, { time: 140, intensity: .7, sharpness: .55 }, { time: 280, intensity: 1, sharpness: .75 }, { time: 300, duration: 220, intensity: .5, sharpness: .3 }] },
+};
+const PAT_FALLBACK = { roar: [['tap', 0], ['place', 220], ['heavy', 520], ['place', 700]], claw: [['heavy', 0], ['heavy', 85], ['heavy', 170]], crown: [['tap', 0], ['place', 140], ['heavy', 280]] };
 let last = 0;
 export function haptic(kind = 'tap') {
+  if (PAT[kind]) {
+    if (off()) return;
+    const h = P();
+    if (h?.playPattern) { last = performance.now(); h.playPattern(PAT[kind]).catch(() => hapticSeq(PAT_FALLBACK[kind])); return; }
+    return void hapticSeq(PAT_FALLBACK[kind]);
+  }
   if (off()) return;
   const now = performance.now();
   if (kind !== 'heavy' && !NOTE[kind] && now - last < 35) return; // nicht zu dicht hintereinander, sonst wirkt es billig

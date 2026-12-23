@@ -64,7 +64,7 @@ export function crownShow(v, { avatars = [], sfx = () => {}, roar = () => {}, ha
     await wait(drop * .8); if (skipped) return;
     // Aufsetzen: Lichtblitz, Funken, Brüllen, Vibration
     sfx('crown'); setTimeout(() => !skipped && roar(), 120);
-    haptic('heavy'); setTimeout(() => !skipped && haptic('success'), 260);
+    haptic('crown'); setTimeout(() => !skipped && haptic('success'), 560);
     root.querySelectorAll('.crflash').forEach(el => A(el, [{ transform: 'scale(.4)', opacity: .95 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 750, easing: 'ease-out' }));
     root.querySelectorAll('.crglow').forEach(el => A(el, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 600, easing: 'ease-out' }));
     root.querySelectorAll('.crw').forEach(w => sparks(w, 18));

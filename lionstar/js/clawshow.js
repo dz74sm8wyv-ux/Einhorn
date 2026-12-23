@@ -270,7 +270,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     sfx('stretch'); haptic('tap');
     await tween(420 * sp, t => { st.bulge = easeOut(t); }); if (skipped) return;
     // 2. Durchstich unten links
-    sfx('pierce'); haptic('heavy');
+    sfx('pierce'); haptic('claw');
     table?.animate?.([{ transform: 'translate(0,0)' }, { transform: 'translate(2px,3px)' }, { transform: 'translate(-2px,-1px)' }, { transform: 'translate(0,0)' }], { duration: 220, easing: 'ease-out' });
     [0, 1, 2].forEach(j => { const [x, y] = lane(j, 0); fibers(x, y, 7); });
     await tween(220 * sp, t => { st.claw = backOut(t); }); if (skipped) return;

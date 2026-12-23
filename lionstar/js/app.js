@@ -12,7 +12,7 @@ import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.j
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
-const theme = () => THEMES.includes(localStorage.getItem('ls-theme')) ? localStorage.getItem('ls-theme') : 'auto';
+const theme = () => THEMES.includes(localStorage.getItem('ls-theme')) ? localStorage.getItem('ls-theme') : 'dark'; // Standard: dunkel mit Gold (erwachsener Look, Kritik 21)
 const isDark = () => theme() === 'dark' || theme() === 'auto' && darkMQ.matches;
 function applyTheme() {
   const d = isDark();
@@ -26,6 +26,7 @@ darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 
 import { T, getLang, setLang, LANGS } from './i18n.js?v=38';
 import { MATCH_URL, OWNER } from './config.js?v=38';
 import { legalHTML } from './legal.js?v=38';
+import { gi } from './icons.js?v=38';
 import { BUILD } from './net.js?v=38';
 import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=38';
 
@@ -81,7 +82,7 @@ const saveSeen = () => { if (seenKey) try { localStorage.setItem('ls-seen', JSON
 let revealTimer = null;
 let modalKind = null;
 let viewN = 0;
-if (window.TS_BROKERS) window.__ls = () => ({ viewN, view, modalKind, uiMode, sel, wishVal, callConfirm, shareResult, showReport, _setView: x => { view = x; }, _render: () => render() }); // nur für lokale Tests
+if (window.TS_BROKERS) window.__ls = () => ({ viewN, view, modalKind, uiMode, sel, wishVal, callConfirm, shareResult, showReport, _setView: x => { view = x; }, _render: () => render(), _showRound: () => showRound() }); // nur für lokale Tests
 let prev = null;         // vorherige Sicht (für Animationen)
 let lastFx = null, lastEmote = null, emoOpen = false, prevAim = false;
 let uiMode = null;       // 'pranke' | 'constel' | 'twin' – lokale Auswahl-Modi
@@ -260,7 +261,18 @@ const getMode = () => { const m = localStorage.getItem('ls-mode'); return MODE[m
 const rankHTML = p => { const r = rankOf(p); return `<span class="rank" title="${r.next ? T('Noch {n} Punkte bis {r}', { n: r.next.at - r.pts, r: T(r.next.n) }) : ''}">${r.ic} <b>${T(r.n)}</b>${r.next ? `<i style="--p:${(r.prog * 100).toFixed(0)}%"></i>` : ''}</span>`; };
 const noun = s => getLang() === 'de' ? s : T(s).toLowerCase(); // nur Deutsch schreibt Hauptwörter mitten im Satz groß
 const pstat = p => `${rankHTML(p)} 🏆 ${p.wins} ${noun(p.wins === 1 ? 'Sieg' : 'Siege')} · 🎲 ${p.games} ${noun(p.games === 1 ? 'Spiel' : 'Spiele')}${petOf(p)}`;
+// Bildschirm bleibt während einer Partie an (App: @capacitor-community/keep-awake, MIT; Browser: Screen Wake Lock)
+let awakeOn = false, wakeLock = null;
+function setAwake(on) {
+  if (on === awakeOn) return; awakeOn = on;
+  const K = window.Capacitor?.Plugins?.KeepAwake;
+  if (K) { (on ? K.keepAwake() : K.allowSleep()).catch?.(() => {}); return; }
+  if (on) navigator.wakeLock?.request('screen').then(l => { wakeLock = l; if (!awakeOn) { l.release(); wakeLock = null; } }).catch(() => {});
+  else { wakeLock?.release().catch(() => {}); wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && awakeOn && !window.Capacitor?.Plugins?.KeepAwake) { awakeOn = false; setAwake(true); } });
 function home(prefillCode = '') {
+  setAwake(false);
   moonPhase(0);
   view = null; lobby = null; net = null; isHost = false; closeModal(); uiMode = null;
   heartbeat(false);
@@ -272,7 +284,7 @@ function home(prefillCode = '') {
   const nb = earned(prof).length;
   const standalone = NATIVE || navigator.webdriver || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   $app.innerHTML = `<div class="home h2">${roseSparkles()}
-    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">🏅 <b>${nb}/${BADGES.length}</b></button><button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">🌸 <b>${ROSE_NAME}</b></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">⚙️ <span>${T('Einstellungen')}</span></button></div>
+    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button><button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${ROSE_NAME}</b></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
     <div class="hleft">
       <div class="hero"><button class="hlogo crest" id="roar" aria-label="${T('Brüllen')}">${lionCrest('hl')}<i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle">Lionstar</h1><div class="claim"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
       <div class="panel prof2">
@@ -288,12 +300,12 @@ function home(prefillCode = '') {
         : `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>`) : ''}
       ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<button id="rejoin" class="sec small">↩ ${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button>` : ''}
       <div class="play">
-        <button class="pbig bot" id="p-bot"><span class="pi">🤖</span><b>${T('Gegen Bots')}</b><small>${T('sofort, auch ohne Internet')}</small></button>
-        <button class="pbig fr" id="p-fr"><span class="pi">👫</span><b>${T('Mit Freunden')}</b><small>${T('Raum erstellen oder beitreten')}</small></button>
-        <button class="pbig on" id="p-on"><span class="pi">🌍</span><b>${T('Online')}</b><small>${T('gegen Spieler aus aller Welt')}</small></button>
+        <button class="pbig bot" id="p-bot"><span class="pi">${gi('bot')}</span><b>${T('Gegen Bots')}</b><small>${T('sofort, auch ohne Internet')}</small></button>
+        <button class="pbig fr" id="p-fr"><span class="pi">${gi('fr')}</span><b>${T('Mit Freunden')}</b><small>${T('Raum erstellen oder beitreten')}</small></button>
+        <button class="pbig on" id="p-on"><span class="pi">${gi('on')}</span><b>${T('Online')}</b><small>${T('gegen Spieler aus aller Welt')}</small></button>
       </div>
       ${(() => { const q = lastBots(); return q && !(saved && saved.local) ? `<button class="sec qstart" id="qstart">⚡ <b>${T('Noch eine Partie')}</b> <small>${q.n} × ${q.lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[q.lv])} · ${md(q.mode).name}</small></button>` : ''; })()}
-      <div class="learn"><button class="sec" id="tut"><span>🎓</span>${T('Lernen')}</button><button class="sec" id="prac"><span>🧩</span>${T('Üben')}</button><button class="sec" id="rules"><span>📖</span>${T('Regeln')}</button></div>
+      <div class="learn"><button class="sec" id="tut">${gi('learn')}${T('Lernen')}</button><button class="sec" id="prac">${gi('prac')}${T('Üben')}</button><button class="sec" id="rules">${gi('rules')}${T('Regeln')}</button></div>
     </div>
     <footer class="hfoot">
       ${standalone ? '' : `<div class="muted">📲 ${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>`}
@@ -354,7 +366,7 @@ function home(prefillCode = '') {
   document.getElementById('p-on').onclick = async () => { const n = await nameOr(); if (n) onlineDialog(n); };
   document.getElementById('joinpre')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startClient(prefillCode, n); });
   document.getElementById('prac').onclick = () => practice(openModal, closeModal, cardHTML, (r, n) => { if (r) toast(T('{r} von {n} auf Anhieb richtig! 🦁', { r, n })); });
-  document.getElementById('tut').onclick = () => tutorial(openModal, closeModal, cardHTML, ok => { if (ok) toast(T('Super! Probier es jetzt gegen einen Bot. 🤖')); });
+  document.getElementById('tut').onclick = () => tutorial(openModal, closeModal, cardHTML, async ok => { if (!ok) return; const n = await nameOr(); if (n) { toast(T('Jetzt eine echte Partie gegen Junges, mit Tipps.')); startBots(n, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); } }); // Kritik 15: „Los geht’s!“ startet direkt
   document.getElementById('bdg').onclick = () => showBadges();
   document.getElementById('dropsave')?.addEventListener('click', () => { localStorage.removeItem('ls-host'); reHome(); });
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: saved.anon ? anonProf() : getProf(), anon: saved.anon }));
@@ -456,7 +468,7 @@ const weekKey = () => { const d = new Date(), t = new Date(Date.UTC(d.getFullYea
 const getWeekly = () => { let w; try { w = JSON.parse(localStorage.getItem('ls-weekly')); } catch {} return w && w.wk === weekKey() ? w : { wk: weekKey(), best: null, tries: 0, won: false }; };
 function weeklyHTML() {
   const w = getWeekly();
-  return `<button class="panel weekly" id="weekly"><span class="wic">🗓️</span><span><b>${T('Wochen-Challenge')}</b><small>${T('Gleiche Karten für alle diese Woche · 3 Nächte gegen Löwin und König')}</small></span><span class="wbest">${w.best === null ? T('Los!') : `${w.won ? '🏆' : '⭐'} ${w.best}`}</span></button>`;
+  return `<button class="panel weekly" id="weekly"><span class="wic">${gi('week')}</span><span><b>${T('Wochen-Challenge')}</b><small>${T('Gleiche Karten für alle diese Woche · 3 Nächte gegen Löwin und König')}</small></span><span class="wbest">${w.best === null ? T('Los!') : `${w.won ? '🏆' : '⭐'} ${w.best}`}</span></button>`;
 }
 const lastBots = () => { try { const x = JSON.parse(localStorage.getItem('ls-botlast')); return x && MODE[x.mode] && x.n >= 1 && x.n <= 4 ? x : null; } catch { return null; } };
 // Zuletzt gespielt: Namen und Avatare der Mitspieler aus Freundesrunden (nicht Bots, nicht anonyme Online-Spiele), nur auf diesem Gerät
@@ -553,7 +565,7 @@ function showBadges() {
 }
 function dailyHTML() {
   const d = daily();
-  return `<div class="daily ${d.done ? 'done' : ''}"><span class="dst">${d.done ? '🌟' : '⭐'}</span><span><b>${T('Tagesaufgabe')}</b> ${T(d.task.t)}${d.task.need > 1 && !d.done ? ` <small>(${d.n}/${d.task.need})</small>` : ''}${d.done ? ` · <small>${T('geschafft!')}</small>` : ''}</span>${d.streak ? `<span class="streak">🔥 ${d.streak}</span>` : ''}</div>`;
+  return `<div class="daily ${d.done ? 'done' : ''}"><span class="dst">${gi('daily', d.done ? 'done' : '')}</span><span><b>${T('Tagesaufgabe')}</b> ${T(d.task.t)}${d.task.need > 1 && !d.done ? ` <small>(${d.n}/${d.task.need})</small>` : ''}${d.done ? ` · <small>${T('geschafft!')}</small>` : ''}</span>${d.streak ? `<span class="streak">🔥 ${d.streak}</span>` : ''}</div>`;
 }
 const audioBtns = () => `<div class="row two"><button class="sec small ${soundOn() ? 'on' : ''}" data-snd aria-pressed="${soundOn()}">${soundOn() ? '🔔' : '🔕'} ${T('Klänge')}: ${soundOn() ? T('an') : T('aus')}</button><button class="sec small ${musicWanted() ? 'on' : ''}" data-mus aria-pressed="${musicWanted()}">🎵 ${T('Musik')}: ${musicWanted() ? T('an') : T('aus')}</button></div>`;
 function bindAudio(root, again) {
@@ -1103,7 +1115,7 @@ function starRain() {
 }
 // Große Ansage für alle, wenn jemand brüllt
 function callShow(v) {
-  hapticSeq([['heavy', 0], ['place', 160], ['heavy', 380]]); // Brüll! – für alle spürbar
+  haptic('roar'); // Brüll! – anschwellend, für alle spürbar
   const me = v.caller === v.me && !v.watch;
   const rx = v.profs?.[v.caller]?.px?.roar;
   const d = document.createElement('div'); d.className = 'callfx' + (rx ? ' rx-' + rx : '');
@@ -1184,6 +1196,7 @@ setInterval(() => {
 
 let renderHeld = false, renderPending = false;
 function render() {
+  setAwake(!!view && view.phase !== 'gameOver');
   if (renderHeld) { renderPending = true; return; } // während Wischen/Ziehen nicht neu zeichnen
   const v = view;
   if (!v) return;
@@ -1976,9 +1989,15 @@ function showInfo(tab = 'about') {
   if (ver && !NATIVE && !FREE_ALL) ver.onclick = () => { clearTimeout(tt); tt = setTimeout(() => { taps = 0; }, 1500); if (++taps < 7) return; taps = 0; setPlus(!isPlus()); syncPlus(); toast(isPlus() ? '⭐ ' + T('Plus-Vorschau an') : T('Plus-Vorschau aus')); };
 }
 
+let menuSetsOpen = false;
 function showMenu() {
-  openModal(`<h2>${T('Menü')}</h2><button class="sec" id="m-sc">${T('Punkteliste')}</button><button class="sec" id="m-ru">${T('Spielregeln')}</button>
+  // Kritik 14: oben nur Weiter, Punkte, Regeln, Pause/Verlassen; alles andere unter „Einstellungen“ (zugeklappt)
+  openModal(`<h2>${T('Menü')}</h2><button class="go" data-m="close">▶ ${T('Weiter spielen')}</button>
+    <div class="row two"><button class="sec" id="m-sc">${T('Punkteliste')}</button><button class="sec" id="m-ru">${T('Spielregeln')}</button></div>
     ${net?.local ? '' : `<button class="sec" id="m-sh">${T('Einladungslink teilen')}</button>`}
+    ${net?.local && view?.phase !== 'gameOver' ? `<button class="sec" id="m-pz">⏸ ${T('Pause, später weiterspielen')}</button>` : ''}
+    <button class="${net?.local ? 'sec' : 'danger'}" id="m-lv">${T(net?.local ? 'Spiel beenden' : isHost ? 'Raum schließen' : 'Spiel verlassen')}</button>
+    <details class="msets"><summary>⚙️ ${T('Einstellungen')}</summary><div class="msin">
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
     ${bigBtn()}
     ${ecoBtn()}
@@ -1988,8 +2007,8 @@ function showMenu() {
     ${cardBtn()}
     ${audioBtns()}
     <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
-    ${net?.local && view?.phase !== 'gameOver' ? `<button class="sec" id="m-pz">⏸ ${T('Pause, später weiterspielen')}</button>` : ''}
-    <button class="${net?.local ? 'sec' : 'danger'}" id="m-lv">${T(net?.local ? 'Spiel beenden' : isHost ? 'Raum schließen' : 'Spiel verlassen')}</button><button data-m="close">${T('Zurück')}</button>`);
+    </div></details>`);
+  const md2 = $modal.querySelector('details.msets'); if (md2) { md2.open = menuSetsOpen; md2.ontoggle = () => { menuSetsOpen = md2.open; }; }
   $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); closeModal(); render(); });
   $modal.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
   $modal.querySelectorAll('[data-report]').forEach(b => b.onclick = showReport);
