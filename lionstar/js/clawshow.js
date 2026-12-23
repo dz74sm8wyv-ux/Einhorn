@@ -41,7 +41,9 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
   const minL = o && c && o.right <= c.left + 4 ? o.right + 10 : 8;
   W = Math.min(W, innerWidth - minL - 8);
   const L = Math.round(Math.max(minL, Math.min(innerWidth - W - 8, (c ? c.left + c.width / 2 : innerWidth / 2) - W / 2)));
-  const T = Math.round(Math.max(8, Math.min(innerHeight - H - 8, (c ? c.top + c.height / 2 : innerHeight / 2) - H / 2)));
+  const topMin = Math.max(8, (document.querySelector('.table .topbar')?.getBoundingClientRect().bottom || 0) + 6); // Kopfzeile frei lassen
+  H = Math.min(H, innerHeight - topMin - 8);
+  const T = Math.round(Math.max(topMin, Math.min(innerHeight - H - 8, (c ? c.top + c.height / 2 : innerHeight / 2) - H / 2)));
   W = Math.round(W); H = Math.round(H);
   const cw = Math.max(26, Math.min(110, W / n * .55, (H - 84) / (1.5 + (maxK - 1) * .2)));
   const off = cw * 1.5 * .2;
@@ -130,12 +132,19 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       const gr = g.createRadialGradient(W * .5, py - H * .1, 4, W * .5, py, W * .45);
       gr.addColorStop(0, `rgba(40,20,10,${.16 * a})`); gr.addColorStop(1, 'rgba(40,20,10,0)');
       g.fillStyle = gr; g.fillRect(-M, -M, W + 2 * M, H + 2 * M);
+      // Abdruck der Pranke: Ballen und vier Zehen drücken die Leinwand nach vorn
+      const pcx = W * .5 + slant * .1, pcy = py - H * .12 - 10;
+      const pd = g.createRadialGradient(pcx - 8, pcy - 10, 4, pcx, pcy, W * .2);
+      pd.addColorStop(0, `rgba(255,248,230,${.5 * a})`); pd.addColorStop(.6, `rgba(255,240,215,${.16 * a})`); pd.addColorStop(1, 'rgba(255,240,215,0)');
+      g.fillStyle = pd; g.beginPath(); g.ellipse(pcx, pcy, W * .2, H * .12, 0, 0, 7); g.fill();
+      g.strokeStyle = `rgba(70,40,20,${.22 * a})`; g.lineWidth = 1;
+      tips().forEach(([x, y], i) => { for (let k = -2; k <= 2; k++) { const ang = Math.PI / 2 + k * .32 + (i - 1.5) * .08, r0 = 14, r1 = 30 + 10 * a + Math.abs(k) * 3; g.beginPath(); g.moveTo(x + Math.cos(ang) * r0, y - 4 + Math.sin(ang) * r0 * .6); g.quadraticCurveTo(x + Math.cos(ang) * r1 * .6 + 3, y + Math.sin(ang) * r1 * .5, x + Math.cos(ang) * r1, y + Math.sin(ang) * r1 * .8); g.stroke(); } });
       tips().forEach(([x, y]) => {
-        const r = 22 + 10 * a, h = g.createRadialGradient(x - 4, y - 6, 1, x, y, r);
-        h.addColorStop(0, `rgba(255,250,235,${.55 * a})`); h.addColorStop(.55, `rgba(255,240,210,${.18 * a})`); h.addColorStop(1, 'rgba(60,30,10,0)');
+        const r = 24 + 12 * a, h = g.createRadialGradient(x - 4, y - 6, 1, x, y, r);
+        h.addColorStop(0, `rgba(255,252,240,${.85 * a})`); h.addColorStop(.5, `rgba(255,240,210,${.3 * a})`); h.addColorStop(1, 'rgba(60,30,10,0)');
         g.fillStyle = h; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
         const s = g.createRadialGradient(x + 5, y + 10, 2, x + 4, y + 8, r * .9);
-        s.addColorStop(0, `rgba(40,20,0,${.22 * a})`); s.addColorStop(1, 'rgba(40,20,0,0)');
+        s.addColorStop(0, `rgba(40,20,0,${.34 * a})`); s.addColorStop(1, 'rgba(40,20,0,0)');
         g.fillStyle = s; g.beginPath(); g.arc(x + 4, y + 8, r * .9, 0, 7); g.fill();
       });
     }
@@ -143,11 +152,13 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       // 2) Schatten im Loch entlang der Kanten (das Feld liegt tiefer als die Leinwand)
       for (let i = 0; i < K; i++) for (const side of [-1, 1]) {
         if (st.e > .97 && !((i === 0 && side < 0) || (i === K - 1 && side > 0))) continue;
+        const outerE = (i === 0 && side < 0) || (i === K - 1 && side > 0), sa = outerE ? .32 : .32 * (1 - st.e) * (1 - st.e);
+        if (sa < .02) continue;
         const ed = edge(i, side, st.d, st.e), wsh = 8 + 6 * st.e;
         g.beginPath(); ed.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y));
         for (let k = ed.length - 1; k >= 0; k--) g.lineTo(ed[k][0] - side * wsh, ed[k][1]);
         const x0 = ed[0][0], gr = g.createLinearGradient(x0, 0, x0 - side * wsh, 0);
-        gr.addColorStop(0, 'rgba(50,30,10,.32)'); gr.addColorStop(1, 'rgba(50,30,10,0)');
+        gr.addColorStop(0, `rgba(50,30,10,${sa})`); gr.addColorStop(1, 'rgba(50,30,10,0)');
         g.fillStyle = gr; g.fill();
       }
       // 3) Stofflappen: Rückseite der Leinwand (rohes Leinen), rollt sich von der Kante nach außen
@@ -199,7 +210,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
   }
   function clawPath(x, y, s, i) {
     // Kralle: gebogener Dorn aus Horn, dunkel an der Wurzel, elfenbeinfarben an der Spitze, mit Glanzkante
-    const Lc = Math.max(42, Math.min(84, H * .24)), L = Lc * s, Wd = Lc * .3 * s, lean = -.3 + i * .05 - slant / H;
+    const Lc = Math.max(48, Math.min(104, H * .3)), L = Lc * s, Wd = Lc * .3 * s, lean = -.3 + i * .05 - slant / H;
     g.save(); g.translate(x, y + 2); g.rotate(lean);
     const gr = g.createLinearGradient(0, -L, 0, 0);
     gr.addColorStop(0, '#2b1a0c'); gr.addColorStop(.45, '#7b5a36'); gr.addColorStop(.85, '#e9dcc0'); gr.addColorStop(1, '#fffaf0');
@@ -249,7 +260,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     // 5. Karten fliegen abwechselnd herein und drehen sich im Flug um
     const sums = Array(n).fill(0);
     const stackEls = [...root.querySelectorAll('.cstack')], sumEls = [...root.querySelectorAll('.csum')];
-    const step = big ? Math.max(170, Math.min(330, 2900 / (maxK * n))) : Math.max(110, Math.min(230, 1700 / (maxK * n)));
+    const step = big ? Math.max(170, Math.min(330, 2900 / (maxK * n))) : Math.max(85, Math.min(180, 1250 / (maxK * n)));
     for (let k = 0; k < maxK; k++) for (let i = 0; i < n; i++) {
       if (skipped) return;
       const x = hands[i][k]; if (!x) continue;
@@ -284,7 +295,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     root.classList.add('scored'); sfx('tick');
     const callerRow = rr.caller != null ? rows[rr.caller] : null;
     if (callerRow) haptic(callerRow.winner ? 'success' : 'warning');
-    await wait(big ? 2200 : 2600); if (skipped) return;
+    await wait(big ? 2200 : 1900); if (skipped) return;
     end();
   })().catch(() => end());
   return finished;

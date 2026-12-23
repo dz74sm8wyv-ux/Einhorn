@@ -33,7 +33,7 @@ export function crownShow(v, { avatars = [], sfx = () => {}, roar = () => {}, ha
   const size = Math.round(Math.min(130, innerWidth / (win.length + 1.2), innerHeight * .2));
 
   const root = document.createElement('div');
-  root.className = 'crowning' + (meWon ? ' mine' : ''); root.setAttribute('role', 'status');
+  root.className = 'crowning' + (meWon ? ' crme' : ''); root.setAttribute('role', 'status');
   root.innerHTML = `<div class="crbg"></div><div class="crrays"></div>
     <div class="crstage">
       <div class="crrow">${win.map(r => `<div class="crw" style="--s:${size}px"><div class="crglow"></div><div class="crflash"></div><div class="crav">${avatars[r.i] || '🦁'}</div><div class="crc">${CROWN}</div></div>`).join('')}</div>

@@ -946,9 +946,10 @@ function playFx2(f, v, pv) {
     if (f.from === 'deck') fly(src, drawnEl || seat, backImg(), 850, v.drawn?.v !== undefined ? { endHtml: faceImg(v.drawn) } : {});
     else fly(old('disc') || src, drawnEl || seat, faceImg(pv?.discardTop), 850);
     glitter(src, 8);
-    if (mine) buzz(8); // sanfter Stups beim Ziehen
+    if (mine) haptic('draw'); // sanfter Stups beim Ziehen
     if (mine && f.from === 'deck' && v.drawn?.v === 0 && v.drawn.m === undefined) setTimeout(() => { const d = document.querySelector('.drawnbox') || drawnEl; glitter(d, 22, '🌟'); luckyStars(); sfx('star'); buzz([20, 40, 20]); fxBanner('🌟 ' + T('Eine Null! Die beste Karte im Spiel.'), 'soft'); }, 900);
   } else if (f.kind === 'discard') {
+    if (mine) haptic('place');
     const from = old('drawn') || (mine ? document.querySelector('.piles') : seat);
     fly(from, disc, faceImg(pubTop), 750, { arc: .6 });
     if (v.phase === 'ability' && v.turn === f.p && !mine) {
@@ -959,7 +960,7 @@ function playFx2(f, v, pv) {
     // Zauberkarte vom Stapel: für alle groß zeigen
     spotUntil = performance.now() + 2000;
     spotlight(deck, { m: f.m }, f.m, mine ? `${T('Du')}: ${abT(f.m).text}` : `${P.name}: ${abT(f.m).text}`);
-    buzz(30);
+    if (mine) hapticSeq([['place', 0], ['tap', 140]]);
   } else if (f.kind === 'exchange') {
     const src = f.from === 'deck' ? (old('drawn') || deck) : (old('drawn') || old('disc') || disc);
     const tgt = $card(f.p, f.i);
@@ -967,11 +968,12 @@ function playFx2(f, v, pv) {
     const newHtml = isFace(nc) ? faceImg(nc) : (mine && pv?.drawn?.v !== undefined ? faceImg(pv.drawn) : backImg());
     fly(old(`c${f.p}:${f.i}`) || tgt, disc, backImg(), 800, { endHtml: faceImg(pubTop), arc: -.7 });
     fly(src, tgt, newHtml, 850, { endHtml: isFace(nc) || v.mode === 'easy' && mine ? null : backImg(), delay: 380 });
+    if (mine) hapticSeq([['tap', 0], ['place', 1150]]); // Karte geht weg, neue Karte landet
   } else if (f.kind === 'startPeek') {
     setTimeout(() => (f.idx || []).forEach(i => liftCard($card(f.p, i), 900, 'peeking')), 200);
   } else if (f.kind === 'glance') {
     const c = $card(f.p, f.i);
-    glitter(c, 12, '🌙'); liftCard(c, 1400, 'peeking');
+    glitter(c, 12, '🌙'); liftCard(c, 1400, 'peeking'); if (mine) haptic('flip');
     if (!mine) fxBanner('🌙 ' + T('{n} schaut sich eine eigene Karte an', { n: P.name }), 'soft');
   } else if (f.kind === 'prowl') {
     const c = $card(f.tp, f.ti);
@@ -980,6 +982,7 @@ function playFx2(f, v, pv) {
     setTimeout(() => { liftCard(c, 1600, 'peeking'); glitter(c, 12); }, 1750);
     if (!mine) fxBanner('🐾 ' + (f.tp === v.me ? T('{n} schaut sich deine Karte {i} an', { n: P.name, i: f.ti + 1 }) : T('{n} schaut bei {t}', { n: P.name, t: v.players[f.tp].name })), 'soft');
   } else if (f.kind === 'pounce' || (f.kind === 'wunschruf' && !f.miss)) {
+    if (mine || f.tp === v.me) hapticSeq([['tap', 0], ['swap', 700]]);
     const a = $card(f.p, f.own), b = $card(f.tp, f.ti);
     const ra = old(`c${f.p}:${f.own}`) || rectOf(a), rb2 = old(`c${f.tp}:${f.ti}`) || rectOf(b);
     const br = rainbowBridge(ra, rb2, 3000);
@@ -998,10 +1001,10 @@ function playFx2(f, v, pv) {
       f.idx.forEach((i, k) => fly(old(`c${f.p}:${i}`) || seat, disc, faceImg({ v: f.v }), 800, { arc: -.6, delay: k * 140 }));
       fly(from, $card(f.p, f.idx[0]), backImg(), 850, { delay: 300 });
       setTimeout(() => { glitter(seat, f.idx.length >= 3 ? 30 : 18, '🦁'); if (f.idx.length >= 3) { fxConfetti(45); glitter(seat, 14, '👑'); } sfx('star'); cheer(f.idx.length >= 3); }, 600);
-      if (mine) buzz(f.idx.length >= 3 ? [40, 50, 40, 50, 90] : [30, 40, 60]);
+      if (mine) { haptic('success'); if (f.idx.length >= 3) hapticSeq([['place', 380], ['heavy', 560]]); }
       fxBanner(`🦁 ${lbl}! ` + T('{n} hat jetzt {k} Karten', { n: mine ? T('Du') : P.name, k: P.cards.length }));
     } else {
-      seat?.classList.add('shake'); setTimeout(() => seat?.classList.remove('shake'), 900); sympathy();
+      seat?.classList.add('shake'); setTimeout(() => seat?.classList.remove('shake'), 900); sympathy(); if (mine) haptic('error');
       fly(from, $card(f.p, f.add), backImg(), 850, { delay: 250 });
       fxBanner(T('{l} daneben – die Karten bleiben bis zum nächsten Zug offen, eine Karte kommt dazu', { l: lbl }), 'soft');
     }
@@ -1045,7 +1048,7 @@ function starRain() {
 }
 // Große Ansage für alle, wenn jemand brüllt
 function callShow(v) {
-  buzz([80, 60, 80, 60, 160]);
+  hapticSeq([['heavy', 0], ['place', 160], ['heavy', 380]]); // Brüll! – für alle spürbar
   const me = v.caller === v.me && !v.watch;
   const rx = v.profs?.[v.caller]?.px?.roar;
   const d = document.createElement('div'); d.className = 'callfx' + (rx ? ' rx-' + rx : '');
@@ -1327,7 +1330,7 @@ function render() {
     : `<div class="drawnbox ghost" aria-hidden="true">${cardHTML(null)}<span>&nbsp;</span></div>`; // Platz bleibt reserviert, damit Stapel und Ablage nicht springen
 
   const aiming = !!aimHTML;
-  if (aiming && !prevAim) buzz(15);
+  if (aiming && !prevAim) haptic('tap');
   prevAim = aiming;
 
   // Zug-Anzeige
@@ -1373,9 +1376,9 @@ function render() {
   if (pv && !newRound) {
     if (v.phase === 'turn' && myTurn && (pv.turn !== v.turn || pv.phase !== 'turn')) {
       const busy = v.fx && v.fx.n !== lastFx ? (({ prowl: 2600, pounce: 2700, wunschruf: 2700, magic: 2000, exchange: 1700, twin: 1800, call: 3000 })[v.fx.kind] || 0) : 0;
-      setTimeout(() => { fxBanner(T(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨')); sfx('turn'); }, busy); buzz([60, 60, 60]); flashTitle();
+      setTimeout(() => { fxBanner(T(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨')); sfx('turn'); haptic('turn'); }, busy); flashTitle();
     }
-    if (!W && v.phase === 'pending' && v.pending.need[v.me] && !v.pending.done[v.me] && pv.phase !== 'pending') { buzz([60, 60, 60]); flashTitle(); }
+    if (!W && v.phase === 'pending' && v.pending.need[v.me] && !v.pending.done[v.me] && pv.phase !== 'pending') { haptic('turn'); flashTitle(); }
   }
   if (pv && newRound && pv.gid === v.gid) fxBanner(T(easy ? 'Runde {r}' : 'Nacht {r}', { r: v.round }) + (easy ? ' 🌠' : ' 🌙'));
   if (v.phase === 'gameOver' && v.gameResult && v.gid && !W) {
@@ -1509,7 +1512,7 @@ $app.addEventListener('pointerdown', e => {
   const up = ev => { if (ev.pointerId !== id) return;
     sl.removeEventListener('pointermove', move); sl.removeEventListener('pointerup', up); sl.removeEventListener('pointercancel', up);
     sl.classList.remove('active'); releaseRender();
-    if (x >= max * .88) { knob.style.transform = `translateX(${max}px)`; buzz(30); glitter(knob, 18); setTimeout(callConfirm, 250); setTimeout(() => { knob.style.transform = ''; sl.style.setProperty('--p', 0); }, 600); }
+    if (x >= max * .88) { knob.style.transform = `translateX(${max}px)`; haptic('heavy'); glitter(knob, 18); setTimeout(callConfirm, 250); setTimeout(() => { knob.style.transform = ''; sl.style.setProperty('--p', 0); }, 600); }
     else { knob.style.transition = 'transform .35s cubic-bezier(.2,1.5,.4,1)'; knob.style.transform = ''; sl.style.setProperty('--p', 0); setTimeout(() => knob.style.transition = '', 400); } };
   sl.addEventListener('pointermove', move); sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
 });
@@ -1527,7 +1530,7 @@ window.addEventListener('pointermove', e => {
   const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
   if (!drag.active && Math.hypot(dx, dy) < 10) return;
   if (!drag.active) {
-    drag.active = true; renderHeld = true; buzz(8); // kleiner Haptik-Stups beim Greifen
+    drag.active = true; renderHeld = true; haptic('tap'); // kleiner Haptik-Stups beim Greifen
     const r = drag.el.getBoundingClientRect();
     const g = drag.el.cloneNode(true);
     g.classList.add('ghost'); g.classList.remove('pick', 'deal', 'pop', 'drop', 'flipin');
