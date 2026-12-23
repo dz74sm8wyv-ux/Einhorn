@@ -205,11 +205,11 @@ function toast(msg, ms = 2600) {
   toast.t = setTimeout(() => $toast.classList.add('hidden'), ms);
 }
 
-// ---------- Große Schrift (Seniorenmodus): größere Zahlen und Texte, stärkerer Kontrast ----------
+// ---------- „Ich habe meine Brille nicht dabei“ (Seniorenmodus): größere Zahlen und Texte, stärkerer Kontrast ----------
 const isBig = () => localStorage.getItem('ls-big') === '1';
 const applyBig = () => document.documentElement.classList.toggle('big', isBig());
 applyBig();
-const bigBtn = () => `<button class="sec bigbtn ${isBig() ? 'on' : ''}" data-big aria-pressed="${isBig()}">👓 ${T('Große Schrift')}: ${isBig() ? T('an') : T('aus')}</button>`;
+const bigBtn = () => `<button class="sec bigbtn ${isBig() ? 'on' : ''}" data-big aria-pressed="${isBig()}">👓 <span>${T('Ich habe meine Brille nicht dabei')}: ${isBig() ? T('an') : T('aus')}<small>${T('Sehr große Zahlen auf den Karten, größere Schrift')}</small></span></button>`;
 const toggleBig = () => { localStorage.setItem('ls-big', isBig() ? '0' : '1'); applyBig(); };
 // Akku sparen: Landschaft steht, keine Hintergrund-Szenen. Ohne eigene Wahl automatisch bei schwachem Akku (wo der Browser das verrät)
 let ecoAuto = false;
@@ -252,7 +252,7 @@ function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
   // Glanz, der einmal über eine frisch aufgedeckte Karte wandert
   if (isFace(c)) { const sk = `${c.id || 'x'}:${c.v}:${c.m || ''}:${c.k ?? ''}`; if (!seenFace.has(sk)) { seenFace.add(sk); if (seenFace.size > 400) seenFace.clear(); cls += ' shine'; } }
   if (!isFace(c)) inner = `<div class="card back ${cls}" ${attrs} role="img" aria-label="${T('Verdeckte Karte')}">${cardMarkup(null)}</div>`;
-  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} role="img" aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}${c.m ? '' : `<b class="bn" aria-hidden="true">${vn(c.v)}</b>`}</div>`;
+  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} role="img" aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}</div>`;
   return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
 }
 const lionSVG = (mood = 'happy', s = 1.6) => `<svg viewBox="0 0 200 200" aria-hidden="true">${lionHead(100, 104, s, mood)}</svg>`;
@@ -879,7 +879,7 @@ function impact(el) {
   }
 }
 const backImg = () => `<div class="card back" style="--card-w:100%;width:100%">${cardMarkup(null)}</div>`;
-const faceImg = c => !isFace(c) ? backImg() : `<div class="card face" style="--card-w:100%;width:100%">${cardMarkup(c)}${c.m ? '' : `<b class="bn" aria-hidden="true">${vn(c.v)}</b>`}</div>`;
+const faceImg = c => !isFace(c) ? backImg() : `<div class="card face" style="--card-w:100%;width:100%">${cardMarkup(c)}</div>`;
 // Karte fliegt im Bogen; optional dreht sie sich unterwegs um (endHtml) und zieht eine Glitzerspur
 function fly(from, to, html, ms = 800, { endHtml = null, arc = 1, delay = 0, hide = true } = {}) {
   const a = rectOf(from), b = rectOf(to);
@@ -1958,7 +1958,7 @@ function showSettings(after) {
   openModal(`<h2>⚙️ ${T('Einstellungen')}</h2>
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
     ${deckPicker()}
-    <div class="setgrid">${themeBtn()}${roseBtn()}${bigBtn()}${ecoBtn()}${calmBtn()}${hapticBtn()}${tipsBtn()}</div>
+    <div class="setgrid">${bigBtn()}${themeBtn()}${roseBtn()}${ecoBtn()}${calmBtn()}${hapticBtn()}${tipsBtn()}</div>
     ${audioBtns()}
     <button class="plusbtn" data-plus>⭐ ${FREE_ALL ? T('Extras') : 'Lionstar Plus' + (isPlus() ? ' · ' + T('aktiv') : '')}</button>
     <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>

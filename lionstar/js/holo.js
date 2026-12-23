@@ -65,7 +65,7 @@ void main(){
  // Glanzstreifen beim Aufdecken
  float fx=(u.x+u.y*.5)*1.1-flash*2.4+.4;col+=vec3(1.,.97,.9)*exp(-fx*fx*60.)*.5*step(.001,flash)*(1.-flash);
  // runde Ecken
- vec2 q=abs(c)*vec2(2.,3.)-vec2(1.,1.5)+.24;float d=length(max(q,0.))-.24;float a=smoothstep(.008,-.004,d);
+ vec2 q=abs(c)*vec2(2.,3.)-vec2(1.,1.5)+.17;float d=length(max(q,0.))-.17;float a=smoothstep(.008,-.004,d);
  gl_FragColor=vec4(clamp(col,0.,1.)*a,a);}`;
 
 let gl = null, U = null, dead = false;

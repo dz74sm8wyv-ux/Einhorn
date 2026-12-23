@@ -28,7 +28,11 @@ export function setDeck(d) {
   deck = d; if (typeof document !== 'undefined' && document.documentElement?.dataset) document.documentElement.dataset.deck = d; if (typeof Image === 'undefined') return;
   kept = FACES.map(k => { const i = new Image(); i.decoding = 'async'; i.src = deckImg(k); i.decode?.().catch(() => {}); return i; });
 }
-export const cardMarkup = c => `<img class="art" alt="" aria-hidden="true" draggable="false" decoding="sync" src="${deckImg(cardKey(c), getDeck())}">`;
+// Große Zahl für den Modus „Ich habe meine Brille nicht dabei“ (nur dann sichtbar, css/style.css): Wert, darunter das Aktionswort in seiner Farbe
+const ACT = { 5: 'check', 6: 'check', 8: 'sneak', 9: 'sneak', 10: 'switch', 11: 'switch' };
+const bigNumber = c => cardKey(c) === 'back' ? '' : c.m ? `<b class="bn bm" aria-hidden="true"><small>${MAGIC[c.m]?.n}</small></b>`
+  : `<b class="bn ${ACT[c.v] ? 'b-' + ACT[c.v] : ''} ${c.v > 9 ? 'b2' : ''} ${c.v === 6 || c.v === 9 ? 'bu' : ''}" aria-hidden="true"><i>${c.v}</i>${ACT[c.v] ? `<small>${ACT[c.v]}</small>` : ''}</b>`;
+export const cardMarkup = c => `<img class="art" alt="" aria-hidden="true" draggable="false" decoding="sync" src="${deckImg(cardKey(c), getDeck())}">${bigNumber(c)}`;
 export const cardName = c => MAGIC[c?.m]?.n;
 
 // ---------- Löwenkopf und Wappen ----------
