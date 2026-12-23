@@ -16,10 +16,12 @@ await p.evaluate(async kind => {
   const { clawShow } = await import('/lionstar/js/clawshow.js?v=37');
   const { crownShow } = await import('/lionstar/js/crownshow.js?v=37');
   const { cardMarkup } = await import('/lionstar/js/cards.js?v=37');
+  const st0 = document.createElement('style'); st0.id = '__hideFx'; st0.textContent = '.banner, .toast, .flyer, #fx > * { display: none !important; }'; document.head.appendChild(st0); // Vorschau: laufendes Spiel ausblenden
   const v0 = window.__ls().view, vals = [[3, 0, 5, 2], [7, 12, 4, 9], [1, 6, 6, 8], [10, 2, 11, 5]];
   const v = structuredClone(v0);
   v.players.forEach((P, i) => { P.cards = P.cards.map((x, k) => x ? { v: vals[i][k], up: true } : x); });
   document.querySelectorAll('.card[data-p][data-c]').forEach(el => { const x = vals[+el.dataset.p]?.[+el.dataset.c]; if (x === undefined) return; el.classList.remove('back'); el.classList.add('face'); el.innerHTML = cardMarkup({ v: x }); });
+  { const a = document.getElementById('app'), cl = a.cloneNode(true); a.id = 'appLive'; a.style.display = 'none'; a.parentNode.insertBefore(cl, a); } // Vorschau: Tisch einfrieren, die Bots spielen unsichtbar weiter
   await new Promise(r => setTimeout(r, 1200));
   const sums = v.players.map((P, i) => P.cards.reduce((a, x) => a + (x?.v ?? 0), 0));
   const best = Math.min(...sums);

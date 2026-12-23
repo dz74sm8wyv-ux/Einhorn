@@ -1,12 +1,12 @@
-// Krallen-Wertung am Ende einer Nacht (Fassung 2, 23.12.2026, nach Florestans Rückmeldung).
-// Das ganze Spiel ist eine bemalte Leinwand. Unten links beult sie sich aus, EINE Kralle sticht von hinten durch und
-// schneidet das Rechteck der Tischmitte in einem Zug rundherum aus (hoch, oben rüber, rechts runter, unten zurück).
-// Das Stück fällt nach hinten weg, dahinter liegt ein helles Feld. Dann fliegen die Karten Spieler für Spieler sichtbar
-// von ihrem Platz dorthin (der Platz leuchtet kurz, die Karte verschwindet dort), drehen sich im Flug um, die Summe zählt mit.
-// Am Ende Häkchen oder +7 und der neue Stand.
+// Krallen-Wertung am Ende einer Nacht (Fassung 3, 23.12.2026, nach Florestans Rückmeldungen).
+// Das ganze Spiel ist eine bemalte Leinwand. Unten links drückt eine Pranke von HINTEN dagegen, die Leinwand beult sich,
+// dann stechen drei Krallenspitzen nach vorn durch und schlitzen die Leinwand einmal rundherum auf (hoch, oben rüber,
+// rechts runter, unten zurück). Man sieht nur die Spitzen, die aus Einstichlöchern ragen, die Stoffbeule um sie herum,
+// und durch die Schlitze ins Dunkle dahinter. Das Stück fällt nach hinten weg (kurz finster), dann hellt das Feld auf.
+// Danach fliegen die Karten Spieler für Spieler sichtbar von ihrem Platz in die Wertung, die Summe zählt mit.
 //
-// Technik (flüssig auch auf dem iPhone): Schnitt, Kralle und Fasern malt ein kleines Canvas (Bühne plus Rand), das Feld
-// bekommt EINMAL ein clip-path-Polygon entlang der gezackten Schnittlinie. Keine Filter-Animation auf großen Flächen.
+// Technik (flüssig auch auf dem iPhone): Schlitze, Krallen und Fasern malt ein kleines Canvas (Bühne plus Rand), das Feld
+// bekommt EINMAL ein clip-path-Polygon entlang der Schnittlinie. Keine Filter-Animation auf großen Flächen.
 // Antippen überspringt. Gibt ein Promise zurück, das am Ende erfüllt wird.
 import { cardMarkup } from './cards.js?v=37';
 
@@ -63,9 +63,16 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
   }
   S.push(S[0].slice()); N.push(N[0]);
   const NS = S.length - 1;
+  // geglättete Normalen (runde Ecken für die inneren Krallen) und drei Krallen-Bahnen: 0 = Lochkante, 1 und 2 weiter innen (fallen mit dem Stück weg)
+  const NN = S.map((_, k) => { let x = 0, y = 0; for (let j = -4; j <= 4; j++) { const q = N[(k + j + NS) % NS]; x += q[0]; y += q[1]; } const l = Math.hypot(x, y) || 1; return [x / l, y / l]; });
+  const GAP = Math.max(11, Math.min(22, H * .055)), OFF = [0, GAP, 2 * GAP];
+  // jede Kralle zieht ihre eigene, leicht schwankende Bahn (keine Schienen), dazu je Stelle eine eigene Spaltbreite
+  const JIT = OFF.map(() => { const a = R() * 6, b = R() * 6; return S.map((_, k) => 2.6 * Math.sin(k * .045 + a) + 1.2 * Math.sin(k * .13 + b)); });
+  const WID = OFF.map(() => { const a = R() * 6; return S.map((_, k) => .65 + .35 * Math.sin(k * .09 + a) + R() * .25); });
+  const lane = (j, k) => { const b = S[k], n = j ? NN[k] : N[k]; const o = -OFF[j] + (j ? JIT[j][k] : 0); return [b[0] + n[0] * o, b[1] + n[1] * o]; };
   const at = p => { const q = clamp(p) * NS, k = Math.min(NS - 1, Math.floor(q)), f = q - k; return [lerp(S[k][0], S[k + 1][0], f), lerp(S[k][1], S[k + 1][1], f), k]; };
   // ---- DOM: Feld (geclippt) + Canvas für Stoff, Krallen und Fasern ----
-  const Lc = Math.max(56, Math.min(120, H * .34)); // Krallenlänge
+  const Lc = Math.max(56, Math.min(150, H * .4)); // Krallenlänge
   const M = Math.round(Lc + 24); // Rand des Canvas um die Bühne (Lappen, Krallen, Fasern)
   const root = document.createElement('div');
   root.className = 'claw' + (big ? ' big' : ''); root.setAttribute('aria-hidden', 'true');
@@ -81,7 +88,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
 
   let skipped = false, done, raf = 0;
   const finished = new Promise(r => { done = r; });
-  const st = { p: 0, bulge: 0, claw: 0, clawOut: 0, f: 0 };
+  const st = { p: 0, bulge: 0, claw: 0, clawOut: 0, f: 0, v: 0 };
   const parts = [];
   const hid = [];
   const end = () => {
@@ -93,62 +100,101 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     field.style.opacity = 0; field.style.clipPath = field.style.webkitClipPath = 'polygon(' + S.map(p => `${p[0].toFixed(1)}px ${p[1].toFixed(1)}px`).join(',') + ')';
 
   // ---- Zeichnen ----
-  function tip() { return at(st.p); }
+  // Licht kommt von oben links. Was sich zum Betrachter wölbt, ist oben links hell und unten rechts beschattet.
+  const LAG = [0, .006, .012];                       // die mittlere Kralle führt leicht, die äußeren folgen
+  function clawPos(j) { const q = clamp(st.p - LAG[j]) * NS, k = Math.min(NS - 1, Math.floor(q)), f = q - k; const a = lane(j, k), b = lane(j, k + 1); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), k]; }
   function dirAt(k) { const a = S[Math.max(0, k - 2)], b = S[Math.min(NS, k + 3)]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }
+  function bump(x, y, r, a) { // Stoff wölbt sich nach vorn
+    const h = g.createRadialGradient(x - r * .35, y - r * .4, 1, x, y, r);
+    h.addColorStop(0, `rgba(255,253,245,${.8 * a})`); h.addColorStop(.5, `rgba(255,244,220,${.25 * a})`); h.addColorStop(1, 'rgba(255,244,220,0)');
+    g.fillStyle = h; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    const s2 = g.createRadialGradient(x + r * .35, y + r * .45, 1, x + r * .25, y + r * .3, r * .85);
+    s2.addColorStop(0, `rgba(45,25,8,${.42 * a})`); s2.addColorStop(1, 'rgba(45,25,8,0)');
+    g.fillStyle = s2; g.beginPath(); g.arc(x + r * .25, y + r * .3, r * .85, 0, 7); g.fill();
+  }
+  function slit(j, upto, tipXY, open) {
+    // Schlitz: dunkler Spalt (Blick nach hinten), dessen Breite hinter der Kralle zunimmt; Ränder wölben sich nach vorn und fransen aus
+    const maxW = (j ? 3.2 : 4.4) + open * (j ? 1.5 : 0), L = [], Rr = [];
+    for (let k = 0; k <= upto; k++) {
+      const [x, y] = lane(j, k), n = NN[k], behind = (upto - k) / NS;
+      const w = Math.min(maxW * WID[j][k], .6 + behind * 120) * Math.min(1, .3 + k / 12) * (j === 0 ? 1 : (k % 31 < 2 ? .3 : 1)); // vorn spitz, äußere reißen stellenweise nicht ganz
+      L.push([x + n[0] * w / 2, y + n[1] * w / 2]); Rr.push([x - n[0] * w / 2, y - n[1] * w / 2]);
+    }
+    if (tipXY) { L.push(tipXY); Rr.push(tipXY); }
+    if (L.length < 2) return;
+    const poly = () => { g.beginPath(); L.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); for (let i = Rr.length - 1; i >= 0; i--) g.lineTo(Rr[i][0], Rr[i][1]); g.closePath(); };
+    const line = (A, dx, dy) => { g.beginPath(); A.forEach(([x, y], i) => i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy)); };
+    // Schattenwurf der aufgewölbten Ränder auf die Leinwand (unten rechts)
+    g.lineJoin = g.lineCap = 'round';
+    g.strokeStyle = 'rgba(40,22,8,.2)'; g.lineWidth = 5; line(Rr, 2, 3); g.stroke(); line(L, 2, 3); g.stroke();
+    // Blick nach hinten: tiefes Dunkel
+    g.fillStyle = '#140904'; poly(); g.fill();
+    // aufgewölbte Stoffränder: rohes Leinen, oben links Glanz
+    g.strokeStyle = linen; g.lineWidth = 1.8; line(L, 0, 0); g.stroke(); line(Rr, 0, 0); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .7; line(L, -.6, -.8); g.stroke(); line(Rr, -.6, -.8); g.stroke();
+    g.strokeStyle = 'rgba(70,45,20,.55)'; g.lineWidth = .8; line(L, .9, 1.1); g.stroke(); line(Rr, .9, 1.1); g.stroke();
+    // Fransen: kurze Fäden ragen in den Spalt und nach außen
+    g.strokeStyle = 'rgba(236,222,196,.95)'; g.lineWidth = .7;
+    for (let k = 2 + j; k < Math.min(L.length - 1, upto); k += 3) {
+      const n = NN[k], side = (k + j) % 2 ? 1 : -1, P = side > 0 ? L[k] : Rr[k], l = 2 + ((k * 7 + j * 5) % 5);
+      g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(P[0] - n[0] * side * l * .8 + ((k % 3) - 1), P[1] - n[1] * side * l * .8 + ((k % 2) - .5)); g.stroke();
+    }
+  }
+  function clawTip(x, y, s, d, n) {
+    // Krallenspitze, die von HINTEN durch den Stoff nach vorn ragt: Einstichloch, Stoffzelt, gebogener Dorn, Glanz
+    if (s < .02) return;
+    bump(x, y, 22 * Math.min(1, s * 1.3), 1);
+    // Einstich: der Stoff ist um die Kralle herum nach vorn gezogen und eingerissen
+    g.fillStyle = 'rgba(20,10,3,.95)'; g.beginPath(); g.ellipse(x, y, 6.5 * s, 4 * s, Math.atan2(d[1], d[0]), 0, 7); g.fill();
+    g.strokeStyle = linen; g.lineWidth = 1.6; g.beginPath(); g.ellipse(x, y, 7.2 * s, 4.8 * s, Math.atan2(d[1], d[0]), 0, 7); g.stroke();
+    const Lt = Math.max(18, Lc * .3) * s, Wb = Math.max(10, Lc * .19) * s;
+    // die Spitze zeigt schräg nach vorn-oben in Zugrichtung (Projektion auf die Leinwand: kurz, gekrümmt)
+    const ang = Math.atan2(d[1] - .55, d[0] - .25) + Math.PI / 2;
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.fillStyle = 'rgba(25,12,0,.3)'; g.beginPath(); g.ellipse(4, -Lt * .35 + 5, Wb * .55, Lt * .45, .25, 0, 7); g.fill(); // Schatten
+    const gr = g.createLinearGradient(0, 0, 0, -Lt);
+    gr.addColorStop(0, '#2a170a'); gr.addColorStop(.3, '#6e4e2c'); gr.addColorStop(.75, '#e6d6b6'); gr.addColorStop(1, '#fffbf0');
+    g.beginPath(); g.moveTo(-Wb / 2, 0); g.bezierCurveTo(-Wb * .5, -Lt * .45, -Wb * .1, -Lt * .8, Wb * .18, -Lt);
+    g.bezierCurveTo(Wb * .2, -Lt * .65, Wb * .55, -Lt * .35, Wb / 2, 0); g.closePath();
+    g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(25,12,0,.7)'; g.lineWidth = .9; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(-Wb * .25, -Lt * .15); g.quadraticCurveTo(-Wb * .25, -Lt * .6, Wb * .08, -Lt * .9); g.stroke();
+    g.restore();
+    // Stoff legt sich als heller Kragen um den Einstich
+    g.strokeStyle = 'rgba(255,248,232,.85)'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 5.5 * s, Math.PI * .9, Math.PI * 1.7); g.stroke();
+    g.strokeStyle = 'rgba(60,35,12,.5)'; g.beginPath(); g.arc(x, y, 5.5 * s, -.2, Math.PI * .7); g.stroke();
+  }
   function draw() {
     g.clearRect(-M, -M, W + 2 * M, H + 2 * M);
-    const [tx, ty, tk] = tip();
-    // 1) Pranke drückt von hinten: helle Kuppe um die Kralle, die mitwandert
-    if (st.bulge > .01 && st.f < 1) {
-      const a = st.bulge * (1 - st.f), r = 46 + 14 * a;
-      const h = g.createRadialGradient(tx - 6, ty - 8, 2, tx, ty, r);
-      h.addColorStop(0, `rgba(255,252,240,${.75 * a})`); h.addColorStop(.55, `rgba(255,238,205,${.25 * a})`); h.addColorStop(1, 'rgba(60,30,10,0)');
-      g.fillStyle = h; g.beginPath(); g.arc(tx, ty, r, 0, 7); g.fill();
-      const sh = g.createRadialGradient(tx + 8, ty + 12, 2, tx + 6, ty + 10, r * .8);
-      sh.addColorStop(0, `rgba(40,20,0,${.28 * a})`); sh.addColorStop(1, 'rgba(40,20,0,0)');
-      g.fillStyle = sh; g.beginPath(); g.arc(tx + 6, ty + 10, r * .8, 0, 7); g.fill();
+    const P = [0, 1, 2].map(clawPos), [mx, my, mk] = P[0], d = dirAt(mk), n = NN[mk];
+    // 1) Die Pranke hinter der Leinwand drückt sie großflächig nach vorn
+    if (st.bulge > .01) {
+      const a = st.bulge, cx0 = mx - n[0] * GAP - d[0] * 6, cy0 = my - n[1] * GAP - d[1] * 6;
+      bump(cx0, cy0, 54 + 12 * a, a);
+      if (st.claw < .3) P.forEach(([x, y]) => bump(x, y, 12 + 8 * a, a)); // drei spitze Buckel vor dem Durchstich
     }
-    // 2) Der Schnitt bis zur Kralle: Schatten innen, dunkler Spalt, helle Bruchkante außen, kleine Fasern
-    if (st.p > 0) {
-      const upto = Math.min(NS, tk + 1), path = (ox, oy) => { g.beginPath(); for (let k = 0; k <= upto; k++) { const x = S[k][0] + N[k][0] * ox, y = S[k][1] + N[k][1] * oy; k ? g.lineTo(x, y) : g.moveTo(x, y); } if (st.p < 1) g.lineTo(tx, ty); else g.closePath(); };
-      const open = st.f;                              // nach dem Schnitt: Kante wird zur Lochkante mit Tiefe
-      g.lineJoin = g.lineCap = 'round';
-      g.strokeStyle = `rgba(40,22,8,${.22 + .18 * open})`; g.lineWidth = 6 + 8 * open; path(-3 - 4 * open, -3 - 4 * open); g.stroke();
-      g.strokeStyle = '#2a1608'; g.lineWidth = 2.6 + 1.2 * open; path(0, 0); g.stroke();
-      g.strokeStyle = 'rgba(255,246,226,.85)'; g.lineWidth = 1.1; path(1.8, 1.8); g.stroke();
-      if (open > .02) { // aufgebogene Leinen-Ränder rund um das Loch
-        g.save(); g.globalAlpha = Math.min(1, open * 1.4); g.strokeStyle = linen; g.lineWidth = 2 + 5 * open; path(4 + 3 * open, 4 + 3 * open); g.stroke();
-        g.strokeStyle = 'rgba(110,80,40,.5)'; g.lineWidth = .8; path(7 + 6 * open, 7 + 6 * open); g.stroke(); g.restore();
-      }
-      g.strokeStyle = 'rgba(230,214,184,.9)'; g.lineWidth = .7; // Fasern quer zur Kante
-      for (let k = 2; k < upto; k += 3) { const [x, y] = S[k], l = 2 + ((k * 13) % 5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + N[k][0] * l + (k % 3 - 1), y + N[k][1] * l + (k % 2)); g.stroke(); }
+    // 2) Schlitze (innen zuerst, Lochkante zuletzt)
+    if (st.p > 0) for (let j = 2; j >= 0; j--) {
+      const [x, y, k] = P[j];
+      if (st.p - LAG[j] <= 0 || (j && st.f > .05)) continue; // innere Schlitze gehören zum Stück, das wegfällt
+      slit(j, st.p >= 1 ? NS : k, st.p >= 1 ? null : [x, y], st.f);
     }
-    // 3) Fasern, die herumfliegen
+    if (st.v > 0) { g.fillStyle = `rgba(20,9,4,${st.v * .92})`; g.beginPath(); S.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }
+    // 3) Nach dem Rundum-Schnitt: Lochkante mit Tiefe (Schatten nach innen), Stoff wölbt sich rundum nach vorn
+    if (st.f > 0) {
+      const a = st.f; g.lineJoin = 'round';
+      const ring = (o, ww, col) => { g.strokeStyle = col; g.lineWidth = ww; g.beginPath(); S.forEach((p0, k) => { const x = p0[0] - N[k][0] * o, y = p0[1] - N[k][1] * o; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); };
+      ring(6, 12, `rgba(20,10,3,${.35 * a})`); ring(2.5, 5, `rgba(20,10,3,${.5 * a})`);
+      ring(-2.5, 3.2, linen); ring(-3.4, 1, `rgba(255,255,255,${.7 * a})`); ring(-1.2, .8, 'rgba(70,45,20,.6)');
+    }
+    // 4) Fasern, die herumfliegen
     for (let k = parts.length - 1; k >= 0; k--) {
       const p = parts[k]; p.t += 1; p.x += p.vx; p.y += p.vy; p.vy += .25; p.vx *= .97; p.a = 1 - p.t / p.life;
       if (p.a <= 0) { parts.splice(k, 1); continue; }
       g.strokeStyle = p.dark ? `rgba(90,64,34,${p.a})` : `rgba(240,228,204,${p.a})`; g.lineWidth = p.w;
       g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + Math.cos(p.r) * p.len, p.y + Math.sin(p.r) * p.len); g.stroke(); p.r += p.spin;
     }
-    // 4) Die Kralle: steckt in der Leinwand, Körper zeigt schräg nach hinten-außen (sie wird gezogen)
-    if (st.claw > .01 && st.clawOut < .99) {
-      const [dx, dy] = dirAt(tk), nk = N[Math.min(NS, tk)];
-      const bx = -dx * .55 + nk[0] * .85, by = -dy * .55 + nk[1] * .85;
-      clawPath(tx, ty, st.claw * (1 - st.clawOut), Math.atan2(bx, -by));
-    }
-  }
-  function clawPath(x, y, s, rot) {
-    // Kralle: gebogener Dorn aus Horn, dunkel an der Wurzel, elfenbeinfarben an der Spitze, mit Glanzkante
-    const L = Lc * s, Wd = Lc * .3 * s;
-    g.save(); g.translate(x, y); g.rotate(rot);
-    const gr = g.createLinearGradient(0, -L, 0, 0);
-    gr.addColorStop(0, '#2b1a0c'); gr.addColorStop(.45, '#7b5a36'); gr.addColorStop(.85, '#e9dcc0'); gr.addColorStop(1, '#fffaf0');
-    g.fillStyle = 'rgba(30,15,0,.25)'; g.beginPath(); g.ellipse(6, -L * .45 + 8, Wd * .6, L * .5, 0, 0, 7); g.fill(); // Schatten auf der Leinwand
-    g.beginPath(); g.moveTo(-Wd / 2, -L); g.bezierCurveTo(-Wd * .55, -L * .45, -Wd * .2, -L * .12, 0, 0);
-    g.bezierCurveTo(Wd * .1, -L * .2, Wd * .55, -L * .5, Wd / 2, -L); g.closePath();
-    g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(30,15,0,.75)'; g.lineWidth = 1; g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2 * s; g.beginPath(); g.moveTo(-Wd * .22, -L * .85); g.quadraticCurveTo(-Wd * .2, -L * .3, -1, -3); g.stroke();
-    g.restore();
+    // 5) Krallenspitzen ragen aus der Leinwand
+    if (st.claw > .01 && st.clawOut < .99) P.forEach(([x, y, k], j) => clawTip(x, y, st.claw * (1 - st.clawOut) * (j ? .9 : 1), dirAt(k), NN[k]));
   }
   function fibers(x, y, count, spread = 1) {
     for (let k = 0; k < count; k++) parts.push({ x, y, vx: (Math.random() - .5) * 5 * spread, vy: -Math.random() * 4 - 1, r: Math.random() * 6.3, spin: (Math.random() - .5) * .3, len: 3 + Math.random() * 7, w: .7 + Math.random() * .8, t: 0, life: 18 + Math.random() * 16, dark: Math.random() < .3 });
@@ -157,7 +203,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
   function tween(dur, fn) {
     return new Promise(res => {
       const t0 = performance.now();
-      const tick = now => { if (skipped) return res(); const t = clamp((now - t0) / dur); fn(t); draw(); if (t < 1) raf = requestAnimationFrame(tick); else res(); };
+      const tick = () => { if (skipped) return res(); const t = clamp((performance.now() - t0) / dur); fn(t); draw(); if (t < 1) raf = requestAnimationFrame(tick); else res(); };
       raf = requestAnimationFrame(tick);
     });
   }
@@ -165,15 +211,15 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
   const table = document.querySelector('.table');
 
   (async () => {
-    // 1. Spannung: unten links beult sich die Leinwand aus
+    // 1. Spannung: unten links drückt die Pranke von hinten, die Leinwand beult sich mit drei spitzen Buckeln aus
     sfx('stretch'); haptic('tap');
     await tween(420 * sp, t => { st.bulge = easeOut(t); }); if (skipped) return;
     // 2. Durchstich unten links
     sfx('pierce'); haptic('heavy');
     table?.animate?.([{ transform: 'translate(0,0)' }, { transform: 'translate(2px,3px)' }, { transform: 'translate(-2px,-1px)' }, { transform: 'translate(0,0)' }], { duration: 220, easing: 'ease-out' });
-    fibers(S[0][0], S[0][1], 12);
-    await tween(260 * sp, t => { st.claw = backOut(t); }); if (skipped) return;
-    // 3. Die Kralle schneidet einmal rundherum; an jeder Ecke ein kurzer Ruck, Riss-Ton je Seite
+    [0, 1, 2].forEach(j => { const [x, y] = lane(j, 0); fibers(x, y, 7); });
+    await tween(220 * sp, t => { st.claw = backOut(t); }); if (skipped) return;
+    // 3. Die drei Krallen schlitzen die Leinwand einmal rundherum auf; an jeder Ecke ein kurzer Ruck, Riss-Ton je Seite
     const cut = 1900 * sp, sideF = sideStart.map(k => k / NS);
     stopHap = haptic.seq ? haptic.seq(Array.from({ length: Math.floor(cut / 80) }, (_, k) => [sideF.some(f => Math.abs(k * 80 / cut - f) < .02) ? 'place' : 'tap', k * 80])) : null;
     let lastK = 0, side = -1;
@@ -183,17 +229,18 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       const p0 = sideF[sd], p1 = sd < 3 ? sideF[sd + 1] : 1;
       st.p = lerp(p0, p1, lerp(f, ef, .35));
       if (sd !== side) { side = sd; sfx('tear'); }
-      const [x, y, k] = tip(); if (k - lastK >= 3) { lastK = k; fibers(x, y, 2, .6); }
+      const [x, y, k] = clawPos(0); if (k - lastK >= 3) { lastK = k; fibers(x, y, 1, .6); const [x2, y2] = clawPos(2); fibers(x2, y2, 1, .6); }
     }); if (skipped) return;
     st.p = 1; stopHap?.(); stopHap = null;
-    // Kralle zieht sich zurück
+    // Krallen ziehen sich nach hinten zurück
     await tween(200 * sp, t => { st.clawOut = t; st.bulge = 1 - t; }); if (skipped) return;
     // 4. Das ausgeschnittene Stück fällt nach hinten weg, dahinter das helle Feld
     sfx('open'); haptic('heavy');
     table?.animate?.([{ transform: 'translate(0,0)' }, { transform: 'translate(0,3px)' }, { transform: 'translate(0,0)' }], { duration: 200, easing: 'ease-out' });
-    field.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 480 * sp, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    // erst kurz Dunkel (das Stück ist weg, dahinter ist es finster), dann hellt das Feld auf
+    field.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 0, transform: 'scale(.9)', offset: .3 }, { opacity: 1, transform: 'scale(1)' }], { duration: 620 * sp, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
     field.style.opacity = '';
-    await tween(480 * sp, t => { st.f = easeOut(t); }); if (skipped) return;
+    await tween(620 * sp, t => { st.f = easeOut(t); st.v = t < .25 ? t / .25 : Math.max(0, 1 - (t - .25) / .5); }); if (skipped) return; st.v = 0;
     st.f = 1; await tween(260 * sp, () => {}); parts.length = 0; draw(); if (skipped) return;
         root.classList.add('cols');
     // 5. Die Karten fliegen Spieler für Spieler sichtbar von ihrem Platz in die Wertung und drehen sich im Flug um
