@@ -3,6 +3,8 @@ import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js
 import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=36';
 import { initLandscape } from './landscape.js?v=36';
 import { clawShow } from './clawshow.js?v=36';
+import { crownShow } from './crownshow.js?v=36';
+import { haptic, hapticSeq, buzz } from './haptic.js?v=36';
 import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=36';
 import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=36';
 import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=36';
@@ -142,24 +144,19 @@ async function applyPreset(name) {
     const { hello, ...fields } = pre; Object.assign(p, fields, { preset: h }); saveProf(p); toast(T(hello)); return true;
   } catch { return false; }
 }
-// Kurzes Vibrieren (Android per Vibration-API; iPhone ab iOS 18 über den Schalter-Trick, sonst stumm)
-let hapticEl = null;
-function buzz(ms = 40) {
-  if (localStorage.getItem('ls-haptic') === '0') return;
-  if (CAP.Haptics) { CAP.Haptics.impact({ style: ms > 60 ? 'HEAVY' : ms > 30 ? 'MEDIUM' : 'LIGHT' }).catch(() => {}); return; }
-  try { if (navigator.vibrate) { navigator.vibrate(ms); return; } } catch {}
-  try {
-    if (!hapticEl) {
-      hapticEl = document.createElement('label'); hapticEl.style.cssText = 'position:fixed;left:-99px;top:-99px;opacity:0;pointer-events:none';
-      hapticEl.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(hapticEl);
-    }
-    hapticEl.click();
-  } catch {}
-}
+const hap = Object.assign(k => haptic(k), { seq: hapticSeq }); // für Krallen-Wertung und Krönung
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const $fx = document.getElementById('fx');
 
 // ---------- Effekte ----------
+const clawOn = v => !isCalm() && !reduced.matches && (!window.TS_BROKERS || window.__claw) && !!v.roundResult;
+// Feier nach dem Spielende: Konfetti und die gewählte Sieg-Animation (Gewinner-Brüllen kommt aus der Krönung)
+function celebrate(v) {
+  const ed = v.series?.eve?.done; fxConfetti(ed ? 160 : 110);
+  const wi = v.gameResult?.ranking.find(r => r.winner)?.i, wa = v.profs?.[wi]?.px?.win;
+  if (wa === 'parade') lionParade(); else if (wa === 'stars') starRain(); else fireworks(ed ? 14 : 8);
+  sfx('win');
+}
 function fxBanner(text, kind = '') {
   if (reduced.matches) return;
   const b = document.createElement('div');
@@ -1406,7 +1403,7 @@ function render() {
   if (reveal) {
     const rr = v.roundResult;
     setTimeout(() => {
-      if (v.phase === 'gameOver') { const ed = v.series?.eve?.done; fxConfetti(ed ? 160 : 110); fxBanner(ed ? T('🏆 Der Spieleabend ist entschieden!') : T('🏆 Spielende!'), 'big'); const wi = v.gameResult?.ranking.find(r => r.winner)?.i, wa = v.profs?.[wi]?.px?.win; if (wa === 'parade') lionParade(); else if (wa === 'stars') starRain(); else fireworks(ed ? 14 : 8); prideFinale(); sfx('win'); }
+      if (v.phase === 'gameOver') { if (!clawOn(v)) { celebrate(v); fxBanner(v.series?.eve?.done ? T('🏆 Der Spieleabend ist entschieden!') : T('🏆 Spielende!'), 'big'); prideFinale(); } } // mit Krallen-Wertung feiert die Krönung
       else if (rr?.rows[v.me]?.winner) { fxConfetti(); fxBanner(T(easy ? 'Sternschnuppe für dich! 🌠' : 'Nachtsieg! 🦁')); }
     }, 900);
   }
@@ -1426,12 +1423,14 @@ function render() {
 
   if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== v.gid + ':' + v.seq) {
     lastSeqModal = v.gid + ':' + v.seq;
-    const claw = !isCalm() && !reduced.matches && (!window.TS_BROKERS || window.__claw) && v.roundResult;
+    const claw = clawOn(v);
     setTimeout(() => { if (!(view === v || (view && view.seq === v.seq))) return;
       if (claw) { let shown = false; const go = force => { if (shown) return; shown = true; if (view && view.seq === v.seq && (force || v.gameResult)) showRound(); };
         // Nach der Krallen-Wertung keine Wertungsliste mehr (Wunsch des Spielers); nur am Spielende kommt das Ergebnis. Die Liste bleibt über „Wertung“ erreichbar.
-        try { clawShow(v, { names: v.players.map(p => p.name), avatars: v.players.map((p, i) => avOf(v.profs?.[i])), sfx, easy: v.mode === 'easy' }).then(() => go(false), () => go(true)); } catch { go(true); }
-        setTimeout(() => go(true), 20000); } // Sicherheitsnetz, falls die Animation hängt
+        const avs = v.players.map((p, i) => avOf(v.profs?.[i]));
+        const crown = () => v.gameResult && !W ? crownShow(v, { avatars: avs, sfx, haptic: hap, roar: () => roarNow(v.profs?.[v.gameResult.ranking.find(r => r.winner)?.i]?.px?.voice) }).then(() => celebrate(v)) : (v.gameResult ? celebrate(v) : null);
+        try { clawShow(v, { names: v.players.map(p => p.name), avatars: avs, sfx, haptic: hap, easy: v.mode === 'easy' }).then(crown).then(() => go(false), () => go(true)); } catch { go(true); }
+        setTimeout(() => go(true), v.gameResult ? 34000 : 24000); } // Sicherheitsnetz, falls die Animation hängt
       else showRound(); }, reveal && !reduced.matches ? (claw ? 1600 : 3000) : 0);
   }
   if (v.phase !== 'roundOver' && v.phase !== 'gameOver' && modalKind === 'round') closeModal();

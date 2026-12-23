@@ -15,8 +15,8 @@ function impulse(c, sec = 1.6, decay = 3.2) {
   return b;
 }
 // Länge je Klang (Sekunden) und Lautstärke-Ausgleich wie auf der Auswahlseite, damit es klingt wie dort gehört
-const LEN = { flip: .35, draw: .9, place: .8, turn: 1.4, magic: 1.3, star: 1, tick: .3, win: 1.9, roar: 3.8 };
-const BOOST = { tick: 2.2, star: 1.6, magic: 1.6, flip: 1.6, draw: 1.4, roar: .9 };
+const LEN = { flip: .35, draw: .9, place: .8, turn: 1.4, magic: 1.3, star: 1, tick: .3, win: 1.9, roar: 3.8, stretch: .7, pierce: .5, tear: .9, open: .7, crown: 2.5 };
+const BOOST = { tick: 2.2, star: 1.6, magic: 1.6, flip: 1.6, draw: 1.4, roar: .9, tear: 1.3, open: 1.2 };
 
 async function build() {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return {};

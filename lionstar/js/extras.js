@@ -14,7 +14,7 @@ export const musicWanted = () => localStorage.getItem('ls-music') === '1';
 addEventListener('pointerdown', () => { if (soundOn() || musicWanted()) S.unlock(); if (musicWanted() && !musicOn) startMusic(); }, { passive: true });
 document.addEventListener('visibilitychange', () => S.suspend(document.hidden));
 const FX_SOUND = { draw: 'draw', exchange: 'place', discard: 'place', twin: 'flip', glance: 'flip', prowl: 'flip', pounce: 'place', call: 'roar', magic: 'magic', brueller: 'roar', komet: 'magic', wunschruf: 'magic', eclipse: 'magic', constellation: 'star', pranke: 'place', startPeek: 'flip' };
-const VOL = { roar: 1, flip: 1, place: 1, draw: 1, turn: 1, magic: 1, star: 1, tick: 1, win: 1 }; // Ausgleich steckt schon in sound.js (wie auf der Auswahlseite)
+const VOL = { roar: 1, flip: 1, place: 1, draw: 1, turn: 1, magic: 1, star: 1, tick: 1, win: 1, stretch: .8, pierce: 1, tear: .9, open: .8, crown: .9 }; // Ausgleich steckt schon in sound.js (wie auf der Auswahlseite)
 // voice: Löwenstimme (Plus) der Person, die brüllt
 const VOICE = { proud: [1, false], deep: [.8, false], young: [1.28, false], echo: [1, true] };
 export function sfx(name, voice) {

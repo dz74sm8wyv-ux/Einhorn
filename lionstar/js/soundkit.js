@@ -160,6 +160,23 @@ export const PICKS = {
   tick: (c, o, t) => tone(c, o, t, 4186, { dur: .06, gain: .05 }),
   // Freude länger: Kalimba-Melodie mit Antwort
   win: (c, o, t) => seq(c, o, t, [C5, E5, D5, G5, E5, C6, G5, C6 * 1.5, C6 * 2], .09, (c2, o2, t2, f) => kalimba(c2, o2, t2, f, { dur: .7, gain: .18 })),
+  // --- Krallen-Wertung und Krönung (23.12.2026) ---
+  // Spannung: die Leinwand dehnt sich, tiefes Knarzen
+  stretch: (c, o, t) => { const n = noise(c, t, .55), f = filt(c, 'bandpass', 160, 4), g = env(c, t, .25, .1, .2, .35); f.frequency.exponentialRampToValueAtTime(420, t + .5); chain(n, f, g, o);
+    tone(c, o, t, 70, { dur: .5, gain: .12, a: .2, f2: 92, glide: .45, type: 'triangle' }); return .6; },
+  // Durchstich: trockenes Knacken mit dumpfem Stoß
+  pierce: (c, o, t) => { burst(c, o, t, { dur: .025, type: 'highpass', f: 2500, gain: .75 }); burst(c, o, t + .012, { dur: .06, f: 900, q: 2, gain: .45, sweep: 2600 });
+    tone(c, o, t, 110, { dur: .22, gain: .42, f2: 48, glide: .18 }); return .45; },
+  // Riss: Stoff reißt – viele kleine Fasern, dazu ein rauer Grundton, der von links nach rechts wandert
+  tear: (c, o, t) => { const N = 70; for (let i = 0; i < N; i++) { const x = i / N, tt = t + x * .62 + Math.random() * .012;
+      burst(c, pan(c, o, -.5 + x), tt, { dur: .004 + Math.random() * .012, f: 1400 + Math.random() * 3400, q: 1.4, gain: (.18 + Math.random() * .32) * Math.sin(Math.PI * Math.min(1, x * 1.15 + .05)) }); }
+    const n = noise(c, t, .7), f = filt(c, 'bandpass', 1900, 1.1), g = env(c, t, .05, .35, .3, .22); f.frequency.linearRampToValueAtTime(3200, t + .6); chain(n, f, g, o); return .8; },
+  // Aufklappen: weicher Luftzug
+  open: (c, o, t) => { burst(c, o, t, { dur: .38, f: 600, q: .8, gain: .28, a: .12, sweep: 2600 }); tone(c, o, t + .05, 196, { dur: .5, gain: .07, a: .1 }); return .6; },
+  // Krone: goldener Akkord mit Glanz und tiefem Gong
+  crown: (c, o, t) => { bell(c, o, t, 130.8, { dur: 2.2, gain: .16, ratio: 1.41, index: 1.2 });
+    [C6, E6, G5 * 2, C6 * 2].forEach((f, i) => glass(c, pan(c, o, -.45 + i * .3), t + .05 + i * .07, f, { dur: 1.4, gain: .06 }));
+    for (let i = 0; i < 10; i++) tone(c, pan(c, o, -.8 + i * .17), t + .35 + i * .05, pent[3 + i], { dur: .25, gain: .035 }); return 2.3; },
   // Weites Echo: Brüllen über die Savanne, viel Raum
   roar: (c, o, t) => roarSeq(c, o, t, { wet: .55, gain: .45, lp: 5000 }),
 };
