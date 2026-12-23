@@ -238,4 +238,39 @@ html.calm.world .h3 h1.ltitle.lt2, html.calm.wc .mbox, html.calm.wc .cwhite::aft
 html.wc.dk .crowning .crrays { background: repeating-conic-gradient(from 0deg, rgba(255,46,160,.34) 0deg 7deg, transparent 7deg 18deg, rgba(63,227,255,.30) 18deg 25deg, transparent 25deg 36deg); }
 html.wc.dk .crowning .crav { box-shadow: 0 0 0 4px #3fe3ff, 0 0 0 8px rgba(255,46,160,.55), 0 0 60px rgba(255,46,160,.6); } html.wc.dk .crowning .crtitle { color: #fff; text-shadow: 0 0 6px #ff2ea0, 0 0 30px rgba(255,46,160,.8); }
 html.world.dk .crowning .crtitle { font-size: clamp(1.15rem, 5.4vw, 2.6rem); }
-html.world.dk .h3 button.weekly .wbest { white-space: normal; max-width: 38%; text-align: right; font-size: .92em; }
+html.world.dk .h3 button.weekly .wbest { max-width: 48%; text-align: right; font-size: .88em; hyphens: none; overflow-wrap: normal; flex: none; }
+html.world.dk .h3 .hfoot, html.world.dk .h3 .hfoot .linkbtn { background: none !important; box-shadow: none !important; }
+
+/* ---------- Heller Modus (html.day): B heller Marmorsaal mit Gold und Smaragd, C Stadt am Morgen ---------- */
+html.wb.dk.day { --w1: #7a4d0c; --w2: #a86d14; --w3: #6e450a; --wg: 178,122,30; --wink: #2c2113; --wsub: #75654c; --wsolid: #f4ecdc; --won: #2a1a04;
+  --wpane: linear-gradient(160deg, rgba(255,253,248,.93), rgba(250,243,230,.88)); --wedge: linear-gradient(150deg, #d9a94a, rgba(190,140,50,.35) 40%, rgba(190,140,50,.3) 65%, #c8923a);
+  --prim: linear-gradient(100deg, #d9a23a, #ffe39a 38%, #fff4cf 52%, #f3c65c 74%, #cf962e); }
+html.wc.dk.day { --w1: #5a1a9a; --w2: #0f86c8; --w3: #e0218a; --wg: 40,150,230; --wink: #1f1745; --wsub: #5d5a8c; --wsolid: #dfe9ff; --won: #fff;
+  --wpane: linear-gradient(160deg, rgba(255,255,255,.90), rgba(236,242,255,.84)); }
+.wb.day #scene { background: #f4ecdc url(../img/worlds/bdhomep.webp) center / cover no-repeat; } .wc.day #scene { background: #dfe9ff url(../img/worlds/cdhomep.webp) center / cover no-repeat; }
+.wb.day:has(#app > .table) #scene { background-image: url(../img/worlds/bdtablep.webp); } .wc.day:has(#app > .table) #scene { background-image: url(../img/worlds/cdtablep.webp); }
+@media (min-aspect-ratio: 72/100) {
+  .wb.day #scene { background-image: url(../img/worlds/bdhomew.webp); } .wc.day #scene { background-image: url(../img/worlds/cdhomew.webp); }
+  .wb.day:has(#app > .table) #scene { background-image: url(../img/worlds/bdtablew.webp); } .wc.day:has(#app > .table) #scene { background-image: url(../img/worlds/cdtablew.webp); }
+}
+html.world.dk.day .home.h3::before { background: linear-gradient(180deg, rgba(255,255,255,.30) 0, transparent 13%, transparent 40%, rgba(255,255,255,.25) 100%); }
+.world.day .h3 .hero2::after { background: radial-gradient(60% 60% at 50% 58%, rgba(255,252,244,.9), rgba(255,252,244,0)); } .wc.day .h3 .hero2::after { background: radial-gradient(60% 60% at 50% 58%, rgba(240,244,255,.92), rgba(240,244,255,0)); }
+html.wb.dk.day .h3 h1.ltitle.lt2 { background-image: linear-gradient(100deg, #6e450a, #c08a26 30%, #8a5a10 50%, #d9a23a 72%, #6e450a) !important; filter: none; }
+html.wc.dk.day .h3 h1.ltitle.lt2 { background-image: linear-gradient(180deg, #7a2bd0 12%, #e0218a 60%, #ff5a8a 92%) !important; -webkit-text-stroke: .6px rgba(122,43,208,.6); filter: none; }
+html.world.dk.day .h3 .claim.cl2 { text-shadow: none; }
+html.world.dk.day .glass, html.world.dk.day .opp, html.world.dk.day .panel, html.world.dk.day .daily, html.world.dk.day button.weekly { box-shadow: 0 10px 26px rgba(70,50,30,.18) !important; }
+html.wc.dk.day .glass, html.wc.dk.day .opp, html.wc.dk.day .panel, html.wc.dk.day .daily, html.wc.dk.day button.weekly { background: repeating-linear-gradient(0deg, rgba(90,60,220,.045) 0 1px, transparent 1px 3px) padding-box, var(--wpane) padding-box, var(--wedge) border-box !important; box-shadow: 0 10px 26px rgba(60,50,140,.20) !important; }
+html.world.dk.day .opp { --wpane: linear-gradient(160deg, rgba(255,253,248,.86), rgba(250,244,234,.78)); } html.wc.dk.day .opp { --wpane: linear-gradient(160deg, rgba(255,255,255,.84), rgba(234,240,255,.76)); }
+html.world.dk.day .mine { --wpane: linear-gradient(180deg, rgba(255,253,248,.72), rgba(250,244,234,.86)); } html.wc.dk.day .mine { --wpane: linear-gradient(180deg, rgba(255,255,255,.70), rgba(234,240,255,.86)); }
+html.world.dk.day input { background: rgba(255,255,255,.8) !important; } html.world.dk.day .h3 .prof2 .avbtn { background: radial-gradient(circle at 35% 30%, #fff, rgba(var(--wg),.25)) !important; }
+html.world.dk.day .h3 .prof2 input#nm { background: rgba(255,255,255,.75) !important; }
+html.world.dk.day .steps b { background: rgba(40,20,80,.07); } html.world.dk.day .steps b.on { background: var(--prim); } html.world.dk.day .log { background: rgba(255,255,255,.8); }
+html.world.dk.day .pile > span, html.world.dk.day .drawnbox > span { background: rgba(255,255,255,.82); color: var(--wink); } html.world.dk.day .ppts { background: rgba(255,255,255,.7); }
+html.world.dk.day #modal { background: rgba(70,55,90,.42); }
+html.wb.dk.day .mbox { background: linear-gradient(165deg, #fffdf8, #f6eedf) padding-box, var(--wedge) border-box; box-shadow: 0 30px 80px rgba(60,40,10,.4); } html.wc.dk.day .mbox { background: repeating-linear-gradient(0deg, rgba(90,60,220,.035) 0 1px, transparent 1px 3px) padding-box, linear-gradient(165deg, #ffffff, #e9f0ff) padding-box, var(--wedge) border-box; box-shadow: 0 0 40px rgba(224,33,138,.25), 0 30px 80px rgba(40,30,110,.4); }
+html.world.dk.day .mbox h2 { text-shadow: none; }
+html.wb.dk.day .mbox > .row:last-child, html.wb.dk.day .mbox .final > .row:last-child, html.wb.dk.day .mbox .tut > .row:last-child { background: linear-gradient(rgba(247,240,226,0), #f7f0e2 34%); } html.wc.dk.day .mbox > .row:last-child, html.wc.dk.day .mbox .final > .row:last-child, html.wc.dk.day .mbox .tut > .row:last-child { background: linear-gradient(rgba(236,242,255,0), #ecf2ff 34%); }
+html.wb.dk.day .claw .cwhite { background: radial-gradient(ellipse at 50% 26%, #1f5a4c 0%, #0f3a31 50%, #06201b 100%); } /* Smaragd: Karten und Summen bleiben gut lesbar */
+html.wc.dk.day .claw .cwhite { background: radial-gradient(ellipse at 50% 24%, #a24be0 0%, #4a34c0 52%, #1f2a86 100%); }
+html.world.dk.day .claw .cname, html.world.dk.day .claw .cscore, html.world.dk.day .claw .csum { color: #fff; } html.world.dk.day .claw .cscore b { color: #ffe08a; } html.wb.dk.day .claw .cwin .csum { color: #2a1a04; }
+html.wb.dk.day .crowning .crbg { background: radial-gradient(ellipse at 50% 36%, #2c7a68 0%, #0f3a31 55%, #06201b 100%); } html.wc.dk.day .crowning .crbg { background: radial-gradient(ellipse at 50% 36%, #b45bff 0%, #4a34c0 55%, #1f2a86 100%); } html.world.dk.day .crowning .crtitle, html.world.dk.day .crowning .crsub { color: #fff; }

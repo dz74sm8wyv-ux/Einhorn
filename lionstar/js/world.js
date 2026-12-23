@@ -10,7 +10,7 @@ export const WORLDS = [['a', 'Savanne'], ['b', 'Obsidian'], ['c', 'Neon-City']];
 export const WORLD_DECK = { b: 'gold', c: 'neon' }; // passendes Deck, solange keins ausgesucht wurde
 export const getWorld = () => { const w = localStorage.getItem('ls-world'); return w === 'b' || w === 'c' ? w : 'a'; };
 export const isWorld = () => getWorld() !== 'a';
-export const worldThumb = w => `img/worlds/pick-${w}.webp${V}`;
+export const worldThumb = w => `img/worlds/pick-${w}${light && w !== 'a' ? 'd' : ''}.webp${V}`;
 
 const root = document.documentElement;
 let cv, gl, progs, buf, lionM, tex = {}, scene = null, want = '', plates = new Map(), raf = 0, last = 0, t0 = performance.now();
@@ -21,12 +21,15 @@ const now = () => (performance.now() - t0) / 1000;
 
 // ---------- Schalter ----------
 let laneOff = false, laneWas;
-export function applyWorld() {
+let day = false, light = false; // heller Modus: Marmorsaal (B) und Stadt am Morgen (C)
+export function applyWorld(wantLight = false) {
+  light = wantLight;
   const w = getWorld(), on = w !== 'a';
+  day = on && light; root.classList.toggle('day', day);
   root.classList.toggle('world', on); root.classList.toggle('wb', w === 'b'); root.classList.toggle('wc', w === 'c');
   if (on) {
     if (!laneOff) { laneOff = true; laneWas = window.__noLane; window.__noLane = 1; } // Tiere der Savanne laufen hier nicht durchs Bild
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', w === 'b' ? '#08060f' : '#0b0620');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', day ? (w === 'b' ? '#f4ecdc' : '#bcd4ff') : w === 'b' ? '#08060f' : '#0b0620');
     start();
   } else {
     if (laneOff) { laneOff = false; window.__noLane = laneWas; }
@@ -129,7 +132,7 @@ function loop(ts) {
   raf = 0; if (!gl || cv.hidden || document.hidden || !isWorld()) return;
   const g = inGame(); if (g !== wasGame) { wasGame = g; size(); }
   if (ts - last >= (g ? 1000 / 30 : 1000 / 60) - 2) {
-    last = ts; if (!navigator.webdriver) pace(ts, g ? 1000 / 30 : 1000 / 60); const name = getWorld() + (g ? 'table' : 'home') + (W / H < .72 ? 'p' : 'w');
+    last = ts; if (!navigator.webdriver) pace(ts, g ? 1000 / 30 : 1000 / 60); const name = getWorld() + (day ? 'd' : '') + (g ? 'table' : 'home') + (W / H < .72 ? 'p' : 'w');
     if (name !== want) want = name;
     const p = plate(name); if (p.ok && scene !== p) { scene = p; fade = now(); cv.classList.add('on'); }
     if (scene) draw(still() ? 3 : now());
@@ -164,7 +167,7 @@ function draw(s) {
   gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
   const common = P => {
     gl.useProgram(P.P); const u = P.u; const f = (n, ...v) => u[n] !== undefined && gl['uniform' + v.length + 'f'](u[n], ...v);
-    f('uMap', map.ox, map.oy, map.sx, map.sy); f('uTilt', tilt.x, tilt.y); f('uT', s); f('uAsp', H / W); f('uPA', map.A); f('uCity', city ? 1 : 0); f('uHome', home ? 1 : 0); f('uBurst', burst); f('uRoar', rr >= 0 ? rr : 99); f('uFade', still() ? 1 : fd); f('uPx', map.S * D);
+    f('uMap', map.ox, map.oy, map.sx, map.sy); f('uTilt', tilt.x, tilt.y); f('uT', s); f('uAsp', H / W); f('uPA', map.A); f('uCity', city ? 1 : 0); f('uHome', home ? 1 : 0); f('uDay', scene.name[1] === 'd' ? 1 : 0); f('uBurst', burst); f('uRoar', rr >= 0 ? rr : 99); f('uFade', still() ? 1 : fd); f('uPx', map.S * D);
     f('uRes', cv.width, cv.height); if (u.uP) gl.uniformMatrix4fv(u.uP, false, d.P); if (u.uI && d.I) gl.uniformMatrix3fv(u.uI, false, d.I); f('uAnchor', d.a[0], d.a[1]); f('uEye', ...d.eye);
     if (u.uPulse) { const a = new Float32Array(16); pulses.forEach((p, i) => { a.set([map.ox + p.x * map.sx, map.oy + p.y * map.sy, s - p.t, p.p], i * 4); }); for (let i = pulses.length; i < 4; i++) a[i * 4 + 2] = 99; gl.uniform4fv(u.uPulse, a); }
     return f;

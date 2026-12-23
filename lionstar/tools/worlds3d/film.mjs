@@ -8,7 +8,7 @@ const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));awai
 const run=async ms=>{for(let t=0;t<ms;t+=100){await p.clock.runFor(100);await new Promise(r=>setTimeout(r,15))}};
 await run(1500);for(let i=0;i<60&&!(await p.evaluate(()=>window.__world?.ready?.()??true));i++){await run(200);await new Promise(r=>setTimeout(r,200))}
 let steps={};
-if(SC=='table'||SC=='claw'){await p.evaluate(()=>window.__world.hold(1));await p.click('#p-bot');await run(700);await p.click('#bgo');await run(3500);await p.click('[data-own="0"]');await run(300);await p.click('[data-own="2"]');for(let i=0;i<150&&!(await p.$('[data-act="drawDeck"]'));i++)await run(300);await run(1200);await p.evaluate(()=>window.__world.hold(0));for(let i=0;i<40&&!(await p.evaluate(()=>window.__world.ready()));i++){await run(200)}}
+if(SC=='table'||SC=='claw'){await p.evaluate(()=>window.__world.hold(1));await p.click('#p-bot');await run(700);await p.click('#bgo');await run(3500);await p.click('[data-own="0"]');await run(300);await p.click('[data-own="2"]');for(let i=0;i<150&&!(await p.$('[data-act="drawDeck"]'));i++)await run(300);await run(SC=='claw'?6500:1200);await p.evaluate(()=>window.__world.hold(0));for(let i=0;i<40&&!(await p.evaluate(()=>window.__world.ready()));i++){await run(200)}}
 if(SC=='home')steps={2.4:()=>p.click('#roar')};
 if(SC=='table')steps={.8:()=>p.click('[data-act="drawDeck"]'),3.0:()=>p.click('[data-own="1"]')};
 if(SC=='claw')await p.evaluate(async()=>{const {clawShow}=await import('/lionstar/js/clawshow.js?v=38');const {crownShow}=await import('/lionstar/js/crownshow.js?v=38');const {cardMarkup}=await import('/lionstar/js/cards.js?v=38');
@@ -18,7 +18,7 @@ if(SC=='claw')await p.evaluate(async()=>{const {clawShow}=await import('/lionsta
  const sums=v.players.map(P=>P.cards.reduce((a,x)=>a+(x?.v??0),0)),best=Math.min(...sums);v.roundResult={caller:0,rows:v.players.map((P,i)=>({name:P.name,sum:sums[i],pairs:[],score:sums[i]===best?0:sums[i],total:30+i*9+(sums[i]===best?0:sums[i]),winner:sums[i]===best}))};
  v.gameResult={mode:'normal',ranking:v.players.map((P,i)=>({i,name:P.name,total:v.roundResult.rows[i].total,winner:i===0})).sort((a,b)=>a.total-b.total)};const av=['🦁','🐯','🦉','🐻'],hap=Object.assign(()=>{},{seq:()=>null});
  window.__go=()=>clawShow(v,{names:v.players.map(P=>P.name),avatars:av,sfx:()=>{},haptic:hap,easy:false}).then(()=>crownShow(v,{avatars:av}))});
-if(SC=='claw'){await run(300);steps={.4:()=>p.evaluate(()=>{window.__go()})}}
+if(SC=='claw'){await run(200);steps={.4:()=>p.evaluate(()=>{window.__go()})}}
 const TMP=fs.mkdtempSync('/tmp/film-');
 const N=Math.round(SEC*fps);const t0=Date.now();
 for(let i=0;i<N;i++){const s=i/fps;for(const k in steps)if(s>=+k){const f=steps[k];delete steps[k];await f()}

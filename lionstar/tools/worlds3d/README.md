@@ -24,3 +24,5 @@ python pack.py Bhomep Ctablew       # schreibt img/worlds und js/world-data.js
 
 `sprites.py` baut die Hologramm-Bilder (`holo.webp`) aus den Kartendecks, `relief.py` das Löwen-Relief. `welt-bild.cjs` speichert ein Standbild der Welt, `film.mjs` filmt das Spiel bildgenau.
 Löwe: Poly Haven „Lion Head“ (CC0). Alles andere ist selbst gebaut, kein Fremdcode.
+
+Heller Modus: `DAY=1 python sB.py home p 884 1916 22` rendert den Marmorsaal, `DAY=1 python sC.py …` die Stadt am Morgen. Die Szenen heißen dann `Bdhomep`, `Cdtablew` usw. Im Spiel gelten sie, sobald „Design: hell“ gewählt ist (`html.day`).

@@ -18,16 +18,17 @@ const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
 const theme = () => THEMES.includes(localStorage.getItem('ls-theme')) ? localStorage.getItem('ls-theme') : 'dark'; // Standard: dunkel mit Gold (erwachsener Look, Kritik 21)
-const isDark = () => isWorld() || theme() === 'dark' || theme() === 'auto' && darkMQ.matches;
+const wantsDark = () => theme() === 'dark' || theme() === 'auto' && darkMQ.matches;
+const isDark = () => isWorld() || wantsDark(); // B und C bauen auf dem dunklen Look auf, ihr heller Modus steckt in html.day
 function applyTheme() {
   const d = isDark();
   document.documentElement.classList.toggle('dk', d);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', d ? '#140f36' : '#2c2370');
   window.lionstarNacht?.(d ? true : null);
   // iPhone-App: Uhrzeit und Akku in der Statusleiste hell auf dunklem Grund, dunkel auf hellem (die Leiste liegt randlos über dem Spiel)
-  try { window.Capacitor?.Plugins?.StatusBar?.setStyle?.({ style: d ? 'DARK' : 'LIGHT' })?.catch?.(() => {}); } catch (e) {}
+  try { window.Capacitor?.Plugins?.StatusBar?.setStyle?.({ style: wantsDark() ? 'DARK' : 'LIGHT' })?.catch?.(() => {}); } catch (e) {}
   if (!d && window.lionstarWeltWunsch) window.lionstarWelt?.(window.lionstarWeltWunsch);
-  applyWorld();
+  applyWorld(!wantsDark());
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
@@ -228,14 +229,14 @@ applyCalm();
 const calmBtn = () => `<button class="sec calmbtn ${isCalm() ? 'on' : ''}" data-calm aria-pressed="${isCalm()}">🍃 ${T('Weniger Bewegung')}: ${isCalm() ? T('an') : T('aus')}</button>`;
 const toggleCalm = () => { localStorage.setItem('ls-calm', isCalm() ? '0' : '1'); applyCalm(); };
 const THEME_TXT = { auto: '🌓 Design: wie Gerät', light: '☀️ Design: hell', dark: '🌙 Design: dunkel' };
-const themeBtn = () => isWorld() ? '' : `<button class="sec themebtn" data-theme>${T(THEME_TXT[theme()])}</button>`;
+const themeBtn = () => `<button class="sec themebtn" data-theme>${T(THEME_TXT[theme()])}</button>`;
 const cycleTheme = () => { localStorage.setItem('ls-theme', THEMES[(THEMES.indexOf(theme()) + 1) % 3]); applyTheme(); };
 // Kartendeck: eigene Wahl, sonst Schwarzgold (im Girly-Modus Sternenkristall). Alte Decknamen aus früheren Versionen zählen als „nicht gewählt“.
 const deckPick = () => { const d = localStorage.getItem('ls-cards'); return isDeck(d) ? d : null; };
 const applyDeck = () => { setDeck(deckPick() || WORLD_DECK[getWorld()] || (isRose() ? ROSE_DECK : null)); applyRose({ dark: isDark() }); };
 const roseBtn = () => isWorld() ? '' : `<button class="sec rosebtn ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">🌸 ${T('Girly-Modus')}: ${isRose() ? T('an') : T('aus')}</button>`;
 const switchRose = () => { toggleRose(); applyTheme(); applyDeck(); };
-// Themen A, B, C: freie Wahl, A ist der Standard. Hell/dunkel und Girly-Modus gehören zu A.
+// Themen A, B, C: freie Wahl, A ist der Standard. Der Girly-Modus gehört zu A, hell und dunkel gibt es in allen dreien.
 const worldPicker = () => `<div class="worlds" role="radiogroup" aria-label="${T('Thema')}"><b class="dkh">✨ ${T('Thema')}</b>${WORLDS.map(([w, n]) => `<button class="wd1 w${w} ${getWorld() === w ? 'on' : ''}" role="radio" aria-checked="${getWorld() === w}" data-world="${w}"><img alt="" src="${worldThumb(w)}"><span><i>${w.toUpperCase()}</i>${T(n)}</span></button>`).join('')}</div>`;
 const bindWorlds = (root, done) => root.querySelectorAll('[data-world]').forEach(b => b.onclick = () => { if (b.dataset.world === getWorld()) return; setWorld(b.dataset.world); applyTheme(); applyDeck(); buzz(30); done?.(); });
 const syncPlus = () => { applyPlus(); applyDeck(); setMusicPack(isPlus() ? px().music : 'savanna'); };

@@ -1,5 +1,5 @@
 // Shader der Themen B und C (WebGL 1). Erklärung des Aufbaus: world.js.
-const COMMON = `precision highp float;uniform float uT,uAsp,uPA,uCity,uHome,uBurst,uRoar,uFade,uPx;uniform vec4 uMap;uniform vec2 uTilt,uAnchor;uniform vec3 uEye;
+const COMMON = `precision highp float;uniform float uT,uAsp,uPA,uCity,uHome,uDay,uBurst,uRoar,uFade,uPx;uniform vec4 uMap;uniform vec2 uTilt,uAnchor;uniform vec3 uEye;
 float h1(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),f.x),f.y);}
 vec3 tone(vec3 c){float m=max(c.r,max(c.g,c.b))+1e-5;float t=1.-exp(-m*1.25);vec3 k=c/m*t;k=mix(k,k*k*(1.9-.9*k),.55);k=mix(k,vec3(t),clamp(m-1.6,0.,4.)/7.);return pow(clamp(k,0.,1.),vec3(.4545));}
@@ -26,9 +26,9 @@ void main(){
   float pu=pow(fract(dist*.030-uT*.16),9.)*2.8+.60+wave*7.+uBurst*1.5;
   c=a+l*pu+g*f1;
   if(home){ // Lichtbahn gleitet über Säulen und Statuen, Strahlen fallen von oben durch den Dunst
-   float sw=(v.x+v.y*.35)-(-.5+mod(uT*.17,2.6));c+=a*vec3(1.2,1.,.75)*exp(-sw*sw*70.)*1.3*smoothstep(.02,.5,lum);
-   vec2 o=vec2(q.x,q.y+.62);float an=atan(o.x,o.y);float ry=ns(vec2(an*15.+uT*.10,uT*.13))*ns(vec2(an*31.-uT*.17,3.));c+=vec3(1.,.70,.36)*ry*exp(-length(o)*1.9)*.26*smoothstep(.35,.62,zz);
-   float mist=ns(vec2(v.x*3.2-uT*.10,v.y*8.+uT*.03))*ns(vec2(v.x*7.+uT*.13,v.y*15.));c+=vec3(.34,.27,.62)*mist*smoothstep(uAnchor.y+.12,uAnchor.y+.34,v.y)*smoothstep(uAnchor.y+.62,uAnchor.y+.36,v.y)*.16*smoothstep(.35,.55,zz);
+   float sw=(v.x+v.y*.35)-(-.5+mod(uT*.17,2.6));c+=a*vec3(1.2,1.,.75)*exp(-sw*sw*70.)*1.3*(1.-uDay*.75)*smoothstep(.02,.5,lum);
+   vec2 o=vec2(q.x,q.y+.62);float an=atan(o.x,o.y);float ry=ns(vec2(an*15.+uT*.10,uT*.13))*ns(vec2(an*31.-uT*.17,3.));c+=vec3(1.,.70,.36)*(1.-uDay*.4)*ry*exp(-length(o)*1.9)*.26*smoothstep(.35,.62,zz);
+   float mist=ns(vec2(v.x*3.2-uT*.10,v.y*8.+uT*.03))*ns(vec2(v.x*7.+uT*.13,v.y*15.));c+=mix(vec3(.34,.27,.62),vec3(.5,.45,.36),uDay)*mist*smoothstep(uAnchor.y+.12,uAnchor.y+.34,v.y)*smoothstep(uAnchor.y+.62,uAnchor.y+.36,v.y)*.16*smoothstep(.35,.55,zz);
   }else if(tr<4.24&&dist<40.){ // gravierte Kreise: drehen sich gegenläufig, Licht läuft in den Rillen um
    float an=atan(tq.y,tq.x),w=.020;vec3 au=vec3(1.,.66,.27);float k=0.;
    float a1=an+uT*.05,a2=an-uT*.035;float t60=abs(fract(a1*30./3.14159)-.5);
@@ -38,7 +38,7 @@ void main(){
    k+=smoothstep(.030,.004,sd)*(.42+1.5*pow(.5+.5*cos(an+uT*.55),10.));k+=smoothstep(.02,.004,st.y)*step(1.0,tr)*step(tr,3.5)*.22;
    k+=ringL(tr,1.62,w)*(.4+1.2*pow(.5+.5*cos(an*3.+uT*.9),8.))+ringL(tr,1.48,w*.7)*.3;
    float a8=mod(a1*2.+.3927,.7854)-.3927;k+=smoothstep(.055,.02,length(tr*.5*vec2(cos(a8),sin(a8))*vec2(1.,1.)-vec2(.775,0.)))*.5;
-   c+=au*k*(.50+wave*9.+uBurst*2.)*smoothstep(4.24,4.05,tr);c+=au*wave*.55;
+   c=mix(c,mix(c,vec3(.60,.32,.07),clamp(k,0.,1.)),uDay*smoothstep(4.24,4.05,tr));c+=au*k*(1.-uDay*.75)*(.50+wave*9.+uBurst*2.)*smoothstep(4.24,4.05,tr);c+=au*wave*.55;
   }
   float d=dots(v*vec2(1.,uPA/uAsp),7.,vec2(.05,.30),.05,.34)+dots(v*vec2(1.,uPA/uAsp),4.,vec2(-.04,.18),.035,.42)*1.3+dots(v*vec2(1.,uPA/uAsp)+.3,13.,vec2(.03,.42),.08,.22)*.6;c+=vec3(1.,.70,.32)*d*(home?.8:.40)*(1.+uBurst*2.);
  }else{
@@ -47,10 +47,10 @@ void main(){
   float hb=ns(v*vec2(9.,9.*uPA)+zz*40.),fk=1.-.45*smoothstep(.62,.80,hb)*smoothstep(.62,.70,ns(vec2(uT*8.,floor(uT*.5))))+.20*sin(uT*1.1+hb*30.);
   c=a+l*(fk*(.40+1.0*da)+wave*5.+uBurst*1.6)+g*(1.05+.16*sin(uT*2.1)+.10*sin(uT*17.)*step(.9,h1(vec2(floor(uT*6.),1.)))+uBurst*1.6);
   // Fenster gehen an und aus
-  vec2 w=floor(v*vec2(120.,120.*uPA));float tw=h1(w+floor(uT*.6+h1(w)*7.));c-=a*.55*step(.93,tw)*step(zz,.95)*smoothstep(.25,.6,lum)*smoothstep(.10,.01,max(l.r,l.b));
+  vec2 w=floor(v*vec2(120.,120.*uPA));float tw=h1(w+floor(uT*.6+h1(w)*7.));c-=a*.55*(1.-uDay)*step(.93,tw)*step(zz,.95)*smoothstep(.25,.6,lum)*smoothstep(.10,.01,max(l.r,l.b));
   if(home){float sky=smoothstep(.985,.999,zz);vec2 k=vec2(v.x-.5,v.y*uPA);float yy=(uAnchor.y+.30)*uPA;
-   float b=beam(k,vec2(-.34,yy),.30*sin(uT*.32)-.12,.055)+beam(k,vec2(.38,yy),.30*sin(uT*.27+2.)+.10,.055)+beam(k,vec2(.05,yy),.5*sin(uT*.19+4.),.03)*.6;c+=mix(vec3(.75,.2,.7),vec3(.15,.55,.95),v.x)*b*.30*sky;
-   float cl=ns(vec2(v.x*2.6+uT*.030,v.y*7.))*ns(vec2(v.x*6.-uT*.045,v.y*13.+4.));c+=mix(vec3(.65,.14,.55),vec3(.12,.30,.75),v.x)*cl*.34*smoothstep(.60,.95,zz)*smoothstep(0.,uAnchor.y+.2,v.y);
+   float b=beam(k,vec2(-.34,yy),.30*sin(uT*.32)-.12,.055)+beam(k,vec2(.38,yy),.30*sin(uT*.27+2.)+.10,.055)+beam(k,vec2(.05,yy),.5*sin(uT*.19+4.),.03)*.6;c+=mix(vec3(.75,.2,.7),vec3(.15,.55,.95),v.x)*b*.30*sky*(1.-uDay);
+   float cl=ns(vec2(v.x*2.6+uT*.030,v.y*7.))*ns(vec2(v.x*6.-uT*.045,v.y*13.+4.));c+=mix(vec3(.65,.14,.55),vec3(.12,.30,.75),v.x)*cl*.34*(1.-uDay*.7)*smoothstep(.60,.95,zz)*smoothstep(0.,uAnchor.y+.2,v.y);
   }else if(tr<5.1&&dist<60.){ // Sechseck-Platten: Lichtwellen laufen hindurch, einzelne Platten leuchten auf
    float R=.34;vec2 p=tq/R;vec2 hx=vec2(2./3.*p.x,-1./3.*p.x+.57735*p.y);vec3 cb=vec3(hx.x,-hx.x-hx.y,hx.y),r=floor(cb+.5),e=abs(r-cb);if(e.x>e.y&&e.x>e.z)r.x=-r.y-r.z;else if(e.y<=e.z)r.z=-r.x-r.y;vec2 id=r.xz;
    vec2 ce=R*vec2(1.5*id.x,1.7320508*(id.y+id.x*.5));vec2 o=abs(tq-ce)/R;float ed=max(o.y*1.1547,o.x+o.y*.57735);ed=max(o.y/.8660,(o.x*.8660+o.y*.5)/.8660);
@@ -60,7 +60,7 @@ void main(){
    c+=col*ringL(tr,4.55,.03)*(.2+2.2*pow(.5+.5*cos(an-uT*1.1),20.)+2.2*pow(.5+.5*cos(an+3.14-uT*1.1),20.));
   }
   // feiner Regen
-  vec2 rq=vec2(v.x*46.+v.y*3.,v.y*uPA*2.1-uT*1.9);float rc=floor(rq.x),rf=fract(rq.y+h1(vec2(rc,3.))*7.);c+=vec3(.45,.60,1.)*smoothstep(.45,.5,.5-abs(fract(rq.x)-.5))*smoothstep(.0,.10,rf)*smoothstep(.13,.10,rf)*step(.55,h1(vec2(rc,floor(rq.y+h1(vec2(rc,3.))*7.))))*(home?.16:.09);
+  vec2 rq=vec2(v.x*46.+v.y*3.,v.y*uPA*2.1-uT*1.9);float rc=floor(rq.x),rf=fract(rq.y+h1(vec2(rc,3.))*7.);c+=vec3(.45,.60,1.)*smoothstep(.45,.5,.5-abs(fract(rq.x)-.5))*smoothstep(.0,.10,rf)*smoothstep(.13,.10,rf)*step(.55,h1(vec2(rc,floor(rq.y+h1(vec2(rc,3.))*7.))))*(home?.16:.09)*(1.-uDay);
   c+=mix(vec3(1.,.3,.7),vec3(.2,.8,1.),v.x)*dots(v*vec2(1.,uPA/uAsp),9.,vec2(0.,.35),.045,.22)*.5;
  }
  gl_FragColor=vec4(tone(c)*uFade+(h1(s*917.+fract(uT))-.5)/255.,1.);}`;
@@ -82,7 +82,7 @@ void main(){vec4 m=texture2D(uN,t);if(m.a<.35)discard;vec2 n2=(m.rg*255.-128.)/1
  vec3 V=normalize(vec3(uEye.x-wp.x,uEye.z-wp.z,wp.y-uEye.y));float fr=pow(1.-max(dot(n,V),0.),3.),cav=m.b;vec3 c;float al=smoothstep(.35,.75,m.a);
  vec2 e1=(t-vec2(.410,.352))*vec2(.777,1.),e2=(t-vec2(.662,.349))*vec2(.777,1.);float ey=exp(-dot(e1,e1)*5200.)+exp(-dot(e2,e2)*5200.),eg=exp(-dot(e1,e1)*420.)+exp(-dot(e2,e2)*420.);
  if(uCity<.5){vec3 r=reflect(-V,n);r.xy+=(ns(t*160.)-.5)*.05;vec3 al2=mix(vec3(.74,.47,.17),vec3(1.,.79,.42),smoothstep(.40,.62,cav));al2=mix(al2,vec3(1.,.92,.75),fr*.6);
-  float ao=smoothstep(.20,.58,cav);c=(env(normalize(r))*.8+env(n)*.45)*al2*mix(.05,1.9,ao)*vec3(1.08,1.,.80);
+  float ao=smoothstep(.20,.58,cav);c=(env(normalize(r))*.8+env(n)*.45+uDay*(vec3(.10,.09,.07)+.24*smoothstep(-.3,.9,n.y)+.45*pow(max(r.y,0.),4.)))*al2*mix(.05,1.9,ao)*mix(vec3(1.08,1.,.80),vec3(1.10,1.02,.62),uDay);
   float sw=(o.x+o.y*.45)-(-.8+mod(uT*.32,2.6));c+=al2*exp(-sw*sw*190.)*1.3*ao*max(n.z,0.);
   c+=vec3(1.,.55,.15)*(ey*(1.3+5.*uBurst)+eg*(.10+1.6*uBurst));c*=1.12+uBurst*.5;float ap=smoothstep(0.,1.1,uIn);gl_FragColor=vec4(tone(c),al*ap);
  }else{ // Hologramm: Rasterzeilen, Kanten leuchten, Drahtgitter wandert durch, gelegentlich Bildstörung
@@ -104,10 +104,10 @@ void main(){vec2 s=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uRes,u=uMap.xy+s*u
  vec2 p=t*2.-1.;float r=length(p),k=kk.x;vec3 c=vec3(0.);
  if(k<1.5){ // Lichtring hinter dem Löwen
   float a=atan(p.y,p.x),R=.60,x=r-R;float fl=.93+.05*sin(uT*2.3)+.03*sin(uT*7.1)+uBurst*.9;
-  c+=vec3(1.,.88,.66)*smoothstep(.013,.006,abs(x))*2.3*fl;c+=cc*(exp(-abs(x)*22.)*.50+exp(-abs(x)*7.)*.15)*fl*smoothstep(1.,.80,r);
+  c+=vec3(1.,.88,.66)*smoothstep(.013,.006,abs(x))*2.3*fl;c+=cc*(1.-uDay*.75)*(exp(-abs(x)*22.)*.50+exp(-abs(x)*7.)*.15)*fl*smoothstep(1.,.80,r);
   c+=cc*smoothstep(.006,.002,abs(r-.70))*seg(a+uT*.14,9.,.34)*seg(a-uT*.05,2.,.18)*1.5;c+=cc*smoothstep(.013,.009,abs(r-.735))*seg(a-uT*.10,72.,.62)*.75*smoothstep(-.3,.5,sin(a*2.+uT*.3));
   c+=cc*smoothstep(.004,.001,abs(r-.52))*seg(a-uT*.20,5.,.5)*1.2;float hd=pow(.5+.5*cos(a-uT*.9),60.)+pow(.5+.5*cos(a+uT*.62+2.),90.);c+=vec3(1.,.95,.85)*exp(-x*x*2600.)*hd*4.;
-  float ry=ns(vec2(a*7.+uT*.12,uT*.2))*ns(vec2(a*17.-uT*.2,1.));c+=cc*ry*exp(-abs(x)*5.)*smoothstep(1.,.7,r)*.40*(1.+uBurst*2.);
+  float ry=ns(vec2(a*7.+uT*.12,uT*.2))*ns(vec2(a*17.-uT*.2,1.));c+=cc*(1.-uDay*.7)*ry*exp(-abs(x)*5.)*smoothstep(1.,.7,r)*.40*(1.+uBurst*2.);
   float br=uRoar*.55;c+=cc*exp(-pow((r-.25-br)*22.,2.))*exp(-uRoar*1.9)*2.2;
  }else if(k<2.5){float g=exp(-r*r*18.)*2.4+exp(-r*4.)*.5;c=mix(cc,vec3(1.),exp(-r*r*40.)*.7)*g*kk.y*smoothstep(1.,.7,r);}
  else if(k<3.5){ // Flamme

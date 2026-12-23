@@ -1,7 +1,10 @@
 from lib3 import *
-V,A_=sys.argv[1:3];w,h,spp=map(int,sys.argv[3:6]);name=f'C{V}{A_}';wide=A_=='w';R=random.Random(11);s=reset('#1a0f3a',.55)
+V,A_=sys.argv[1:3];w,h,spp=map(int,sys.argv[3:6]);DAY=os.environ.get('DAY')=='1';name=f'C{"d" if DAY else ""}{V}{A_}';wide=A_=='w';R=random.Random(11);s=reset('#1a0f3a',.55)
+if DAY:   # Stadt am Morgen: helle Tuerme, Sonne von links, rosa Himmel
+    b0=s.world.node_tree.nodes['Background'];b0.inputs[0].default_value=(*lin('#cfdcff'),1);b0.inputs[1].default_value=.5
 def city(name,base,cols,dens,es,sx=.42,sz=.62,fx=.62,fz=.5,grp='A'):
-    m=mat(name,base,.55,.22,coat=.4);t=m.node_tree;N=t.nodes.new;K=t.links.new;p=t.nodes['Principled BSDF']
+    if DAY:base={'c1':'#eef0f8','c2':'#d3e4f6','c3':'#f6dfe8'}[name];es*=.45
+    m=mat(name,base,.15 if DAY else .55,.22,coat=.6 if DAY else .4);t=m.node_tree;N=t.nodes.new;K=t.links.new;p=t.nodes['Principled BSDF']
     g=N('ShaderNodeNewGeometry');sp=N('ShaderNodeSeparateXYZ');K(g.outputs['Position'],sp.inputs[0])
     def M(op,a,b=None):
         q=N('ShaderNodeMath');q.operation=op
@@ -23,7 +26,7 @@ def city(name,base,cols,dens,es,sx=.42,sz=.62,fx=.62,fz=.5,grp='A'):
     EM.append((ml,es,grp));return m
 C1=city('c1','#0c0a1c',['#ffc890','#6fd8ff','#ff7ad0','#ffb070'],.62,6,.20,.34,.6,.5);C2=city('c2','#0a0c20',['#59c8ff','#8f7bff','#5fe8ff','#ffc890'],.62,5,.95,.30,.9,.38);C3=city('c3','#140a20',['#ff5fb8','#ff9a70','#b070ff','#ffb090'],.6,5,.16,.62,.55,.7)
 cy=em('cy','#28c8ff',9,'L');mg=em('mg','#ff2f9e',9,'L');vi=em('vi','#7a4cff',7,'A');cyA=em('cyA','#35d0ff',4,'A');mgA=em('mgA','#ff3fa8',4,'A');red=em('red','#ff3050',14,'A')
-road=mat('road','#07060e',.1,.12,coat=1,bump=.12,bs=.5,bd=.05);dark=mat('dark','#0b0a16',.7,.28)
+road=mat('road','#b9bfd6' if DAY else '#07060e',.1,.12,coat=1,bump=.12,bs=.5,bd=.05);dark=mat('dark','#fbfbff' if DAY else '#0b0a16',.1 if DAY else .7,.28)
 mesh('ground',[(-300,-60,0),(300,-60,0),(300,700,0),(-300,700,0)],[(0,1,2,3)],road)
 B={0:Boxes(),1:Boxes(),2:Boxes()};D=Boxes()
 def tower(x,y,wx,wy,hh,c):
@@ -98,7 +101,7 @@ if V=='home':
     meta(name,w,h,(0,LY,41.5),None,{'F':H_+[0]})
 else:
     # landing platform high above the avenue
-    Z=30.;hexm=mat('hex','#0a0914',.35,.20,coat=1,bump=.08,bs=3,bd=.01);TY=-14
+    Z=30.;hexm=mat('hex','#f1f2fb' if DAY else '#0a0914',.35 if not DAY else .05,.20,coat=1,bump=.08,bs=3,bd=.01);TY=-14
     q=Boxes();r=.34
     V_=[];F_=[]
     for j in range(-26,27):
@@ -128,6 +131,10 @@ else:
     if wide:cam((0,TY-16.5,Z+12.6),(0,TY+.6,Z),36)
     else:cam((0,TY-13.6,Z+12.2),(0,TY+.9,Z-.4),40)
     meta(name,w,h,(0,TY,Z),(0,TY,Z+.02),{'F':H_+[0]})
+if DAY:
+    for o in s.objects:
+        if o.type=='LIGHT' and o not in RL:o.data.energy*=.35;o.data.color=[.5+.5*c for c in o.data.color]
+    l=bpy.data.lights.new('sun','SUN');l.energy=5.5;l.angle=.03;l.color=lin('#ffdcb8');o=link(bpy.data.objects.new('sun',l));o.rotation_euler=(Vector((.75,.75,-.62))).to_track_quat('-Z','Y').to_euler();SUN=o
 EM=[q for q in EM]
 def go():
     sc=bpy.context.scene;sc.render.resolution_x=w;sc.render.resolution_y=h;sc.cycles.samples=spp;wd=sc.world.node_tree.nodes['Background'];ws=wd.inputs[1].default_value;Ls=[o for o in sc.objects if o.type=='LIGHT' and o.data.type=='AREA'];sc.render.image_settings.media_type='MULTI_LAYER_IMAGE';sc.render.image_settings.file_format='OPEN_EXR_MULTILAYER';sc.render.image_settings.color_depth='16'
@@ -135,6 +142,7 @@ def go():
     for g in os.environ.get('G','A,L,R').split(','):
         sc.cycles.samples=spp if g=='A' else max(8,spp*5//8)
         for e,st,q in EM:e.inputs[1].default_value=st if q==g else 0
+        if DAY:SUN.hide_render=g!='A'
         for o in Ls:o.hide_render=(g!='R') if o in RL else (g!='A')
         wd.inputs[1].default_value=ws if g=='A' else 0;sc.render.filepath=os.path.abspath(f'r/{name}_{g}.exr');bpy.ops.render.render(write_still=True)
 go()

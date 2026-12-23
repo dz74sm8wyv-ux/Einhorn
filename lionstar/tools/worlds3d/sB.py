@@ -1,7 +1,13 @@
 from lib3 import *
-V,A_=sys.argv[1:3];w,h,spp=map(int,sys.argv[3:6]);name=f'B{V}{A_}';wide=A_=='w';R=random.Random(4);s=reset('#0b0a1e',.45)
+V,A_=sys.argv[1:3];w,h,spp=map(int,sys.argv[3:6]);DAY=os.environ.get('DAY')=='1';name=f'B{"d" if DAY else ""}{V}{A_}';wide=A_=='w';R=random.Random(4);s=reset('#0b0a1e',.45)
 stone=mat('stone','#1b1928',.0,.32,coat=.55,bump=.38,bs=1.7,bd=.05);metal=mat('metal','#2a2638',.9,.30,bump=.2,bs=3);fl=mat('fl','#050409',.0,.09,coat=1,bump=.05,bs=.9,bd=.03);gold=mat('gold','#f3cf84',.82,.36,emit='#b8782c',es=.03);st_=mat('statue','#efc878',.9,.34,emit='#a86a24',es=.012);ob=mat('ob','#0c0a14',.15,.2,coat=1)
-LN=em('ln','#ffc878',3.4,'L');inl=em('inl','#ffc060',.5,'A');ind=em('ind','#6f7cff',1.6,'L');RG=em('rg','#ffd08a',9,'R');bead=em('bead','#ffdca0',7,'L')
+if DAY:   # heller Marmorsaal: Tageslicht, heller Stein, Gold bleibt Gold
+    s.world.node_tree.nodes['Background'].inputs[0].default_value=(*lin('#dfe9ff'),1);s.world.node_tree.nodes['Background'].inputs[1].default_value=.55
+    def marble(n,a,b,r,sc,coat):
+        m=mat(n,a,0,r,coat=coat);t=m.node_tree;N=t.nodes.new;K=t.links.new;g=N('ShaderNodeNewGeometry');q=N('ShaderNodeTexNoise');q.inputs['Scale'].default_value=sc;q.inputs['Detail'].default_value=9;q.inputs['Distortion'].default_value=2.2;K(g.outputs['Position'],q.inputs['Vector'])
+        c=N('ShaderNodeValToRGB');e=c.color_ramp.elements;e[0].position=.40;e[0].color=(*lin(a),1);e[1].position=.60;e[1].color=(*lin(a),1);v=e.new(.50);v.color=(*lin(b),1);v=e.new(.47);v.color=(*lin(a),1);v=e.new(.53);v.color=(*lin(a),1);K(q.outputs[0],c.inputs[0]);K(c.outputs[0],t.nodes['Principled BSDF'].inputs['Base Color']);return m
+    stone=marble('stone','#f8f4ec','#d8cab0',.30,.30,.5);metal=marble('metal','#f4eee2','#ddceb0',.38,.16,.3);fl=marble('fl','#f3ecdf','#cbb68f',.07,.22,1);ob=mat('ob','#2a5a50',.1,.2,coat=1)
+LN=em('ln','#ffc878',3.4,'L');inl=em('inl','#ffc060',.5,'A');ind=em('ind','#9fd0ff' if DAY else '#6f7cff',1.6,'L');RG=em('rg','#ffd08a',9,'R');bead=em('bead','#ffdca0',7,'L')
 mesh('floor',[(-60,-24,0),(60,-24,0),(60,160,0),(-60,160,0)],[(0,1,2,3)],fl)
 def arch(o=0.):
     a=[(4.3+o,0),(5.0+o,5.0),(4.3+o,11.2+o*.5),(2.2+o*.6,15.6+o),(0,17.2+o*1.15)];return a+[(-x,z) for x,z in a[-2::-1]]
@@ -72,7 +78,7 @@ if V=='home':
     else:cam((0,-15.5,ZR-1.6),(0,YR,ZR-1.6),46,-.13)
     meta(name,w,h,(0,YR,ZR),None,{'F':sum(FL,[])+[0]})
 else:
-    TY,TZ=1.0,1.0;top=mat('top','#07060c',0,.18,coat=.7,bump=.04,bs=2.2,bd=.02);n=200
+    TY,TZ=1.0,1.0;top=marble('top','#faf6ee','#dcc9a0',.12,.35,.8) if DAY else mat('top','#07060c',0,.18,coat=.7,bump=.04,bs=2.2,bd=.02);n=200
     def disc(r0,r1,z0,z1,m):
         C=circ(r0,n,0,TY);D=circ(r1,n,0,TY);return mesh('d',[(*p,z0) for p in C]+[(*p,z1) for p in D]+[(0,TY,z1)],[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]+[(n+i,n+(i+1)%n,2*n) for i in range(n)],m)
     disc(3.2,4.35,0,TZ-.18,metal);disc(4.35,4.35,TZ-.2,TZ-.02,gold);disc(4.27,4.24,TZ-.03,TZ,top)
@@ -83,6 +89,12 @@ else:
     else:cam((0,-10.6,11.4),(0,1.55,.1),44)
     meta(name,w,h,(0,TY,TZ),(0,TY,TZ),{'F':sum(FL,[])+[0]})
 EM=[q for q in EM]
+if DAY:
+    WL={'#8f86ff':'#fff6e6','#8f90ee':'#ffffff','#a39ff0':'#eaf2ff','#9a94ff':'#fff8ec','#a89cff':'#ffffff'}
+    for o in s.objects:
+        if o.type=='LIGHT' and o.data.type=='AREA' and o not in RL:
+            for a,b_ in WL.items():
+                if all(abs(p-q)<.01 for p,q in zip(o.data.color,lin(a))):o.data.color=lin(b_);o.data.energy*=1.
 GC=bpy.data.collections.new('G')
 for o in s.objects:
     if o.type in('MESH','CURVE') and o.data.materials and o.data.materials[0] in(gold,st_):GC.objects.link(o)
@@ -93,6 +105,10 @@ for sd in(-1,1):
     garea((sd*3.2,-19,13),(sd*3,6,7),5,1500,'#ffe6c0')
 if V=='home':garea((0,-6,3),(0,YR,ZR),6,1500,'#ffdca0')
 garea((0,YR-9,ZR+9),(0,YR,ZR),4,700,'#fff0d0')
+if DAY:
+    for o in s.objects:
+        if o.type=='LIGHT' and o.data.type=='AREA' and o not in RL:o.data.energy*=.24*(1.6 if o.location.x<-.5 else .55 if o.location.x>.5 else .8)*(.8 if o.light_linking.receiver_collection else 1)
+    s.world.node_tree.nodes['Background'].inputs[1].default_value=.30
 def go():
     sc=bpy.context.scene;sc.render.resolution_x=w;sc.render.resolution_y=h;sc.cycles.samples=spp;wd=sc.world.node_tree.nodes['Background'];ws=wd.inputs[1].default_value;Ls=[o for o in sc.objects if o.type=='LIGHT' and o.data.type=='AREA'];sc.render.image_settings.media_type='MULTI_LAYER_IMAGE';sc.render.image_settings.file_format='OPEN_EXR_MULTILAYER';sc.render.image_settings.color_depth='16'
     sc.cycles.max_bounces=4
