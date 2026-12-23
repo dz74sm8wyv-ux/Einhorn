@@ -4,7 +4,7 @@
   --rainbow: linear-gradient(90deg, #9c6a1c, #e8b84a 30%, #fff0b8 50%, #e8b84a 70%, #9c6a1c);
   --gline: linear-gradient(120deg, #9c6a1c, #f3cd6a 30%, #fff0b8 50%, #e8b84a 70%, #9c6a1c);
   --pane: linear-gradient(135deg, rgba(255,252,244,.95), rgba(248,240,222,.9));
-  --prim: linear-gradient(120deg, #f6d77a, #e8b84a 50%, #c9963a); --navy: #241c4f; }
+  --prim: linear-gradient(180deg, #edc771, #d8a748); --navy: #241c4f; }
 :where(html:not(.rose)) body.lionstar { --ink: #241c4f; }
 html:not(.rose).dk { --muted: #c4b89a; --accent: #f3cd6a; --pane: linear-gradient(135deg, rgba(40,31,88,.95), rgba(22,17,52,.93)); }
 html:not(.rose).dk body.lionstar { --ink: #f3ead2; }
@@ -30,11 +30,11 @@ html:not(.rose).dk .final h2 { background-image: linear-gradient(90deg, #e8b84a,
 .mbox h2 { font-family: Cinzel, Georgia, serif; font-weight: 700; letter-spacing: .02em; }
 
 /* Knöpfe: Haupt Gold, Neben Nachtblau/Elfenbein mit Goldrand, Gefahr Rot */
-:where(html:not(.rose)) button { background: var(--prim); color: #1a1430; text-shadow: none; box-shadow: 0 6px 16px rgba(150,100,20,.3), inset 0 1px 0 rgba(255,250,220,.7); }
-:where(html:not(.rose)) button.go { background: var(--prim); color: #1a1430; box-shadow: 0 8px 20px rgba(150,100,20,.35), inset 0 0 0 1.5px rgba(255,246,210,.8); }
-:where(html:not(.rose)) button.danger { background: linear-gradient(120deg, #a8321f, #c8442b 55%, #d9603a); color: #fff6e6; }
-:where(html:not(.rose)) button.sec { background: rgba(255,251,240,.95); color: #241c4f; box-shadow: 0 4px 12px rgba(30,20,70,.14), inset 0 0 0 1.5px #d6b066; }
-html:not(.rose).dk button.sec { background: #241c4f; color: #f3ead2; box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 0 0 1.5px rgba(232,184,74,.6); }
+:where(html:not(.rose)) button { background: var(--prim); color: #1a1430; text-shadow: none; border-radius: 12px; box-shadow: inset 0 1px 0 rgba(255,246,214,.5), 0 3px 10px rgba(0,0,0,.2); }
+:where(html:not(.rose)) button.go { background: var(--prim); color: #1a1430; box-shadow: inset 0 1px 0 rgba(255,246,214,.55), 0 4px 12px rgba(0,0,0,.22); }
+:where(html:not(.rose)) button.danger { background: linear-gradient(180deg, #cf5034, #b23b24); color: #fff6e6; box-shadow: inset 0 1px 0 rgba(255,220,200,.3), 0 3px 10px rgba(0,0,0,.2); }
+:where(html:not(.rose)) button.sec { background: rgba(255,251,240,.96); color: #241c4f; box-shadow: inset 0 0 0 1px rgba(184,134,43,.55); }
+html:not(.rose).dk button.sec { background: rgba(18,14,42,.9); color: #f3ead2; box-shadow: inset 0 0 0 1px rgba(232,184,74,.42); }
 :where(html:not(.rose)) button.hlogo, :where(html:not(.rose)) button.linkbtn, :where(html:not(.rose)) button.x, :where(html:not(.rose)) .emobar button { background: none; box-shadow: none; }
 :where(html:not(.rose)) button.linkbtn { color: var(--muted); }
 :where(html:not(.rose)) button.mode { background: var(--pane); color: var(--ink); box-shadow: 0 5px 14px rgba(30,20,70,.14), inset 0 0 0 1.5px #d6b066; }
@@ -106,3 +106,7 @@ html.rose .h2 .learn button svg.gi { color: #d6317f; }
 .ftip, .tipline { font-size: .82rem; }
 .pile > span, .drawnbox > span { font-size: .78rem; }
 .opp .nm { font-size: max(.75rem, 12px); }
+
+/* Feine Linie (23.12.): Knöpfe flach und edel statt Kapsel mit Glanz; Flächen mit Haarlinie */
+html:not(.rose) .actions button, html:not(.rose) .mbox .row button { border-radius: 12px; }
+html:not(.rose) .glass, html:not(.rose) .opp, html:not(.rose) .panel { border-radius: 16px; }

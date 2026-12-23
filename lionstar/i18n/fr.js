@@ -1,6 +1,8 @@
 // Lionstar – Français. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Tage': 'jours',
+  'Tage in Folge': 'jours d\'affilée',
   'Wertung: Das ausgeschnittene Feld fällt jetzt wie ein Vorhang in Falten zu Boden.': 'Décompte : le tapis découpé tombe maintenant au sol en plis, comme un rideau.',
   'Neue Startseite und neues Logo, und die App nutzt das ganze Display bis an den Rand.': 'Nouvel écran d\'accueil et nouveau logo, et l\'appli utilise tout l\'écran jusqu\'aux bords.',
   'Girly-Modus': 'Mode girly',

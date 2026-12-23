@@ -4,9 +4,9 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=39';
-import * as BOT from './bot.js?v=39';
-import { RELAY_URL } from './config.js?v=39';
+import * as E from './engine.js?v=40';
+import * as BOT from './bot.js?v=40';
+import { RELAY_URL } from './config.js?v=40';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 

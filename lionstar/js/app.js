@@ -1,18 +1,18 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=39';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=39';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=39';
-import { initLandscape } from './landscape.js?v=39';
-import { clawShow } from './clawshow.js?v=39';
-import { crownShow } from './crownshow.js?v=39';
-import { haptic, hapticSeq, buzz } from './haptic.js?v=39';
-import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=39';
-import { holoCards, holoReady } from './holo.js?v=39';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=39';
-import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=39';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=40';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=40';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=40';
+import { initLandscape } from './landscape.js?v=40';
+import { clawShow } from './clawshow.js?v=40';
+import { crownShow } from './crownshow.js?v=40';
+import { haptic, hapticSeq, buzz } from './haptic.js?v=40';
+import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=40';
+import { holoCards, holoReady } from './holo.js?v=40';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=40';
+import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=40';
 // Neues Lionstar-Logo: Goldrelief-Karte aus dem App-Icon (im Girly-Modus roségold)
-const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=39`;
+const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=40`;
 const logoImg = (c = '') => `<img class="lslogo ${c}" src="${logoSrc()}" alt="" draggable="false" decoding="async">`;
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=39';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=40';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -29,12 +29,12 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=39';
-import { MATCH_URL, OWNER } from './config.js?v=39';
-import { legalHTML } from './legal.js?v=39';
-import { gi } from './icons.js?v=39';
-import { BUILD } from './net.js?v=39';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=39';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=40';
+import { MATCH_URL, OWNER } from './config.js?v=40';
+import { legalHTML } from './legal.js?v=40';
+import { gi } from './icons.js?v=40';
+import { BUILD } from './net.js?v=40';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=40';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -264,9 +264,9 @@ function modeCards(cur, attr = 'data-mode') {
     <span class="mic ${k}">${ic[k]}</span><span class="mtx"><b>${m.name}</b><small>${m.who}</small><span class="chips">${m.chips.map(c => `<i>${c}</i>`).join('')}</span></span></button>`).join('');
 }
 const getMode = () => { const m = localStorage.getItem('ls-mode'); return MODE[m] ? m : 'normal'; };
-const rankHTML = p => { const r = rankOf(p); return `<span class="rank" title="${r.next ? T('Noch {n} Punkte bis {r}', { n: r.next.at - r.pts, r: T(r.next.n) }) : ''}">${r.ic} <b>${T(r.n)}</b>${r.next ? `<i style="--p:${(r.prog * 100).toFixed(0)}%"></i>` : ''}</span>`; };
+const rankHTML = p => { const r = rankOf(p); return `<span class="rank" title="${r.next ? T('Noch {n} Punkte bis {r}', { n: r.next.at - r.pts, r: T(r.next.n) }) : ''}"><em class="ric">${r.ic}</em> <b>${T(r.n)}</b>${r.next ? `<i style="--p:${(r.prog * 100).toFixed(0)}%"></i>` : ''}</span>`; };
 const noun = s => getLang() === 'de' ? s : T(s).toLowerCase(); // nur Deutsch schreibt Hauptwörter mitten im Satz groß
-const pstat = p => `${rankHTML(p)} 🏆 ${p.wins} ${noun(p.wins === 1 ? 'Sieg' : 'Siege')} · 🎲 ${p.games} ${noun(p.games === 1 ? 'Spiel' : 'Spiele')}${petOf(p)}`;
+const pstat = p => `${rankHTML(p)} <span class="pst">${gi('trophy')} ${p.wins} ${noun(p.wins === 1 ? 'Sieg' : 'Siege')}</span> <span class="pst">${p.games} ${noun(p.games === 1 ? 'Spiel' : 'Spiele')}</span>${petOf(p)}`;
 // Bildschirm bleibt während einer Partie an (App: @capacitor-community/keep-awake, MIT; Browser: Screen Wake Lock)
 let awakeOn = false, wakeLock = null;
 function setAwake(on) {
@@ -311,7 +311,7 @@ function home(prefillCode = '') {
         <button class="pbig fr" id="p-fr"><span class="pi">${gi('fr')}</span><b>${T('Mit Freunden')}</b><small>${T('Raum erstellen oder beitreten')}</small></button>
         <button class="pbig on" id="p-on"><span class="pi">${gi('on')}</span><b>${T('Online')}</b><small>${T('gegen Spieler aus aller Welt')}</small></button>
       </div>
-      ${(() => { const q = lastBots(); return q && !(saved && saved.local) ? `<button class="sec qstart" id="qstart">⚡ <b>${T('Noch eine Partie')}</b> <small>${q.n} × ${q.lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[q.lv])} · ${md(q.mode).name}</small></button>` : ''; })()}
+      ${(() => { const q = lastBots(); return q && !(saved && saved.local) ? `<button class="sec qstart" id="qstart">${gi('bot')} <b>${T('Noch eine Partie')}</b> <small>${q.n} × ${q.lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[q.lv])} · ${md(q.mode).name}</small></button>` : ''; })()}
       <div class="learn"><button class="sec" id="tut">${gi('learn')}${T('Lernen')}</button><button class="sec" id="prac">${gi('prac')}${T('Üben')}</button><button class="sec" id="rules">${gi('rules')}${T('Regeln')}</button></div>
     </div>
     <footer class="hfoot">
@@ -583,7 +583,7 @@ function showBadges() {
 }
 function dailyHTML() {
   const d = daily();
-  return `<div class="daily ${d.done ? 'done' : ''}"><span class="dst">${gi('daily', d.done ? 'done' : '')}</span><span><b>${T('Tagesaufgabe')}</b> ${T(d.task.t)}${d.task.need > 1 && !d.done ? ` <small>(${d.n}/${d.task.need})</small>` : ''}${d.done ? ` · <small>${T('geschafft!')}</small>` : ''}</span>${d.streak ? `<span class="streak">🔥 ${d.streak}</span>` : ''}</div>`;
+  return `<div class="daily ${d.done ? 'done' : ''}"><span class="dst">${gi('daily', d.done ? 'done' : '')}</span><span><b>${T('Tagesaufgabe')}</b> ${T(d.task.t)}${d.task.need > 1 && !d.done ? ` <small>(${d.n}/${d.task.need})</small>` : ''}${d.done ? ` · <small>${T('geschafft!')}</small>` : ''}</span>${d.streak ? `<span class="streak" title="${T('Tage in Folge')}">${d.streak}<small>${T('Tage')}</small></span>` : ''}</div>`;
 }
 const audioBtns = () => `<div class="row two"><button class="sec small ${soundOn() ? 'on' : ''}" data-snd aria-pressed="${soundOn()}">${soundOn() ? '🔔' : '🔕'} ${T('Klänge')}: ${soundOn() ? T('an') : T('aus')}</button><button class="sec small ${musicWanted() ? 'on' : ''}" data-mus aria-pressed="${musicWanted()}">🎵 ${T('Musik')}: ${musicWanted() ? T('an') : T('aus')}</button></div>`;
 function bindAudio(root, again) {
