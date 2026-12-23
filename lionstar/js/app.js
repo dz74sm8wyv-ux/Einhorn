@@ -969,7 +969,7 @@ function noteAct(f, v, pv) {
   if (f.p === undefined || f.p === v.me && !v.watch) return;
   const nm = i => esc(v.players[i]?.name || '');
   const t = {
-    exchange: () => f.from === 'discard' ? T('nahm die {v}', { v: vn(pv?.discardTop?.v ?? '?') }) : T('tauschte Karte {i}', { i: f.i + 1 }),
+    exchange: () => f.from === 'discard' ? T('nahm die {v}', { v: vn(pv?.discardTop?.v ?? '?') }) : '↔ ' + T('Karte {i}', { i: f.i + 1 }),
     discard: () => T('warf {v} ab', { v: vn(v.discardTop?.v ?? '?') }),
     twin: () => f.ok ? T('Paar ✓') : T('Paar ✗, +1 Karte'),
     glance: () => '👁 Check', prowl: () => '👀 ' + T('Sneak bei {n}', { n: f.tp === v.me ? T('dir') : nm(f.tp) }),
@@ -1107,7 +1107,7 @@ function callShow(v) {
   const me = v.caller === v.me && !v.watch;
   const rx = v.profs?.[v.caller]?.px?.roar;
   const d = document.createElement('div'); d.className = 'callfx' + (rx ? ' rx-' + rx : '');
-  d.innerHTML = `<div class="cuni lionroar crest">${lionCrest('rr')}</div><div class="cwow">${me ? T('Du brüllst') : T('{n} brüllt', { n: esc(v.players[v.caller].name) })}</div><div class="cname">${T('BRÜLL!')}</div>
+  d.innerHTML = `<div class="cuni lionroar crest">${lionCrest('rr')}</div><div class="cwow">${me ? T('Du brüllst') : T('{n} brüllt', { n: esc(v.players[v.caller].name) })}</div><div class="cname" style="--n:${[...T('BRÜLL!')].length}">${T('BRÜLL!')}</div>
     <div class="csub">${T('Jetzt haben alle anderen nur noch einen Zug ✨')}</div>`;
   $fx.appendChild(d); setTimeout(() => d.remove(), 3800);
   fxBurst(); fxConfetti(70);
@@ -1256,7 +1256,7 @@ function render() {
         : (abk ? `${AB[abk].icon} <b>${AB[abk].name}</b>! ` + T('Abwerfen = {t}. Oder behalten: tippe eine deiner Karten an.', { t: abT(abk).text }) : T('Tippe eine deiner Karten zum Tauschen an – oder wirf die Karte ab.'));
       if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
       pickOwn = () => true;
-      buttons = `${sel.length && !easy ? `<button class="sec undo2" data-act="undo"><i style="animation-delay:-${Math.min(2000, Math.round(performance.now() - swapAt))}ms"></i>↩ ${T('Rückgängig')}</button>` : ''}${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}${T(easy ? 'Mit Karte {i} tauschen' : 'Jetzt mit Karte {i} tauschen', { i: sel[0] + 1 })}</button>` : ''}
+      buttons = `${sel.length && !easy ? `<button class="sec undo2" data-act="undo"><i style="animation-delay:-${Math.min(2000, Math.round(performance.now() - swapAt))}ms"></i>↩ ${T('Rückgängig')}</button>` : ''}${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}${T(easy ? 'Mit Karte {i} tauschen' : 'Jetzt tauschen', { i: sel[0] + 1 })}</button>` : ''}
         ${fromDisc ? `<button class="sec" data-act="returnDiscard">↩ ${T('Zurücklegen')}</button>` : ''}
         ${!fromDisc ? `<button class="sec" data-act="discardDrawn">${T('Abwerfen')}${abk ? ` + ${AB[abk].icon} ${AB[abk].name}` : ''}</button>` : ''}
         ${!easy && !sel.length && v.house?.twins !== false && me.cards.length >= 2 ? `<button class="sec twb" data-act="twin">🦁 ${T('Gleiche Karten ablegen')}<small>${T('Gleich = weg. Falsch = +1 Karte')}</small></button>` : ''}

@@ -1,6 +1,8 @@
 // Lionstar – Türkçe. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Jetzt tauschen': 'Şimdi değiştir',
+  'Karte {i}': '{i}. kart',
   'Zauberkarte': 'Sihirli kart',
   'nahm die {v}': '{v} aldı',
   'warf {v} ab': '{v} attı',
@@ -14,7 +16,6 @@ const strings = {
   'Ja, los': 'Evet, başla',
   'Jetzt eine echte Partie gegen Junges, mit Tipps.': 'Şimdi Yavru\'ya karşı ipuçlarıyla gerçek bir oyun.',
   'Anpassen': 'Özelleştir',
-  'tauschte Karte {i}': '{i}. kartı değiştirdi',
   'brüllt!': 'kükrüyor!',
   'Tippe 2 oder mehr gleiche Karten an ({k} gewählt). Alle werden aufgedeckt.': '2 veya daha fazla aynı karta dokun ({k} seçildi). Hepsi açılır.',
   'Gleich = weg. Falsch = +1 Karte': 'Aynı = gider. Yanlış = +1 kart',
@@ -25,7 +26,6 @@ const strings = {
   'Pause, später weiterspielen': 'Duraklat, sonra devam et',
   '{n} Bot': '{n} bot',
   '{n} Bots': '{n} bot',
-  'Jetzt mit Karte {i} tauschen': 'Şimdi {i}. kartla değiştir',
   'gleich im ersten Zug erfolgreich gebrüllt': 'ilk turda başarıyla kükredi',
   'im {n}. Zug erfolgreich gebrüllt': '{n}. turda başarıyla kükredi',
   '{w} gewinnen gemeinsam!': '{w} birlikte kazandı!',

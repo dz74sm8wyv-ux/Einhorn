@@ -1,6 +1,8 @@
 // Lionstar – Français. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Jetzt tauschen': 'Échanger',
+  'Karte {i}': 'carte {i}',
   'Zauberkarte': 'Carte magique',
   'nahm die {v}': 'a pris le {v}',
   'warf {v} ab': 'a défaussé {v}',
@@ -14,7 +16,6 @@ const strings = {
   'Ja, los': 'Oui, c\'est parti',
   'Jetzt eine echte Partie gegen Junges, mit Tipps.': 'Maintenant une vraie partie contre Lionceau, avec des conseils.',
   'Anpassen': 'Personnaliser',
-  'tauschte Karte {i}': 'a échangé la carte {i}',
   'brüllt!': 'rugit !',
   'Tippe 2 oder mehr gleiche Karten an ({k} gewählt). Alle werden aufgedeckt.': 'Touche 2 cartes identiques ou plus ({k} choisies). Toutes sont révélées.',
   'Gleich = weg. Falsch = +1 Karte': 'Identiques = parties. Raté = +1 carte',
@@ -25,7 +26,6 @@ const strings = {
   'Pause, später weiterspielen': 'Pause, reprendre plus tard',
   '{n} Bot': '{n} bot',
   '{n} Bots': '{n} bots',
-  'Jetzt mit Karte {i} tauschen': 'Échanger avec la carte {i} maintenant',
   'gleich im ersten Zug erfolgreich gebrüllt': 'a rugi avec succès dès le premier tour',
   'im {n}. Zug erfolgreich gebrüllt': 'a rugi avec succès au tour {n}',
   '{w} gewinnen gemeinsam!': '{w} gagnent ensemble !',

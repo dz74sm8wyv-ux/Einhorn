@@ -1661,3 +1661,9 @@ html.rose .shwrap .shim { background:
   background-size: 100% 100%, 260% 260%; background-repeat: no-repeat; }
 html.calm .shwrap .shim, html.eco .shwrap .shim { animation: none; background-position: 0 0, 50% 50%; }
 @media (prefers-reduced-motion: reduce) { .shwrap .shim { animation: none; } .shwrap { transform: none; } }
+.callfx .cname { font-size: min(clamp(2.8rem, 14vw, 5rem), calc(88vw / (var(--n, 6) * .8))); white-space: nowrap; }
+.opp .lastact { font-size: .64rem; padding: 2px 6px; }
+/* Krönung erwachsener: Avatar auf Nachtblau mit Goldring, Titel in Cinzel */
+.crowning .crav { background: radial-gradient(circle at 50% 40%, #3b3a8c, #17153f 75%) !important; box-shadow: 0 0 0 calc(var(--s) * .035) #e8b84a, 0 0 0 calc(var(--s) * .06) rgba(20,16,48,.9), 0 0 calc(var(--s) * .35) rgba(232,184,74,.45) !important; }
+.crowning .crtitle { font-family: Cinzel, Georgia, serif; font-weight: 700; letter-spacing: .02em; }
+html.rose .crowning .crav { background: radial-gradient(circle at 50% 40%, #7a2a66, #3a0d34 75%) !important; box-shadow: 0 0 0 calc(var(--s) * .035) #f48fbe, 0 0 0 calc(var(--s) * .06) rgba(50,12,44,.9), 0 0 calc(var(--s) * .35) rgba(244,143,190,.45) !important; }

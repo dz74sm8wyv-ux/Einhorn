@@ -1,6 +1,8 @@
 // Lionstar – Español. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Jetzt tauschen': 'Cambiar ya',
+  'Karte {i}': 'carta {i}',
   'Zauberkarte': 'Carta mágica',
   'nahm die {v}': 'tomó el {v}',
   'warf {v} ab': 'descartó {v}',
@@ -14,7 +16,6 @@ const strings = {
   'Ja, los': 'Sí, vamos',
   'Jetzt eine echte Partie gegen Junges, mit Tipps.': 'Ahora una partida de verdad contra Cachorro, con consejos.',
   'Anpassen': 'Personalizar',
-  'tauschte Karte {i}': 'cambió la carta {i}',
   'brüllt!': '¡ruge!',
   'Tippe 2 oder mehr gleiche Karten an ({k} gewählt). Alle werden aufgedeckt.': 'Toca 2 o más cartas iguales ({k} elegidas). Todas se revelan.',
   'Gleich = weg. Falsch = +1 Karte': 'Iguales = fuera. Error = +1 carta',
@@ -25,7 +26,6 @@ const strings = {
   'Pause, später weiterspielen': 'Pausa, seguir más tarde',
   '{n} Bot': '{n} bot',
   '{n} Bots': '{n} bots',
-  'Jetzt mit Karte {i} tauschen': 'Cambiar ya con la carta {i}',
   'gleich im ersten Zug erfolgreich gebrüllt': 'rugió con éxito en el primer turno',
   'im {n}. Zug erfolgreich gebrüllt': 'rugió con éxito en el turno {n}',
   '{w} gewinnen gemeinsam!': '¡{w} ganan juntos!',

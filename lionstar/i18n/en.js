@@ -1,6 +1,8 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  "Jetzt tauschen": "Swap now",
+  "Karte {i}": "card {i}",
   "Zauberkarte": "Magic card",
   "nahm die {v}": "took the {v}",
   "warf {v} ab": "discarded {v}",
@@ -14,7 +16,6 @@ const strings = {
   "Ja, los": "Yes, let's go",
   "Jetzt eine echte Partie gegen Junges, mit Tipps.": "Now a real game against Cub, with tips.",
   "Anpassen": "Customize",
-  "tauschte Karte {i}": "swapped card {i}",
   "brüllt!": "roars!",
   "Tippe 2 oder mehr gleiche Karten an ({k} gewählt). Alle werden aufgedeckt.": "Tap 2 or more matching cards ({k} chosen). All are revealed.",
   "Gleich = weg. Falsch = +1 Karte": "Match = gone. Wrong = +1 card",
@@ -25,7 +26,6 @@ const strings = {
   "Pause, später weiterspielen": "Pause, continue later",
   "{n} Bot": "{n} bot",
   "{n} Bots": "{n} bots",
-  "Jetzt mit Karte {i} tauschen": "Swap with card {i} now",
   "gleich im ersten Zug erfolgreich gebrüllt": "roared successfully on the very first turn",
   "im {n}. Zug erfolgreich gebrüllt": "roared successfully on turn {n}",
   '{w} gewinnen gemeinsam!': '{w} win together!',
