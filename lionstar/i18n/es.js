@@ -1,6 +1,8 @@
 // Lionstar – Español. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Neu in den Einstellungen: „Ich habe meine Brille nicht dabei“ zeigt die Zahlen auf den Karten extra groß.': 'Nuevo en los ajustes: «No tengo mis gafas» muestra los números de las cartas muy grandes.',
+  'Hell oder Dunkel wechselst du jetzt direkt oben auf der Startseite.': 'Cambia entre claro y oscuro arriba en la pantalla de inicio.',
   'Hell': 'Claro',
   'Dunkel': 'Oscuro',
   'Tage': 'días',

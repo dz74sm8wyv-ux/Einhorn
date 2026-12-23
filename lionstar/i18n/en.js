@@ -1,6 +1,8 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  "Neu in den Einstellungen: „Ich habe meine Brille nicht dabei“ zeigt die Zahlen auf den Karten extra groß.": "New in settings: “I don’t have my glasses” shows the numbers on the cards extra large.",
+  "Hell oder Dunkel wechselst du jetzt direkt oben auf der Startseite.": "Switch between light and dark right at the top of the home screen.",
   "Hell": "Light",
   "Dunkel": "Dark",
   "Tage": "days",

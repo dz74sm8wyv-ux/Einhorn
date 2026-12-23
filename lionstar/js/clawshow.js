@@ -8,7 +8,7 @@
 // Technik (flüssig auch auf dem iPhone): Schlitze, Krallen und Fasern malt ein kleines Canvas (Bühne plus Rand), das Feld
 // bekommt EINMAL ein clip-path-Polygon entlang der Schnittlinie. Keine Filter-Animation auf großen Flächen.
 // Antippen überspringt. Gibt ein Promise zurück, das am Ende erfüllt wird.
-import { cardMarkup } from './cards.js?v=41';
+import { cardMarkup } from './cards.js?v=42';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const wait = ms => new Promise(r => setTimeout(r, ms));

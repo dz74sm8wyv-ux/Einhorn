@@ -1,18 +1,18 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=41';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=41';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=41';
-import { initLandscape } from './landscape.js?v=41';
-import { clawShow } from './clawshow.js?v=41';
-import { crownShow } from './crownshow.js?v=41';
-import { haptic, hapticSeq, buzz } from './haptic.js?v=41';
-import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=41';
-import { holoCards, holoReady } from './holo.js?v=41';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=41';
-import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=41';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=42';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=42';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=42';
+import { initLandscape } from './landscape.js?v=42';
+import { clawShow } from './clawshow.js?v=42';
+import { crownShow } from './crownshow.js?v=42';
+import { haptic, hapticSeq, buzz } from './haptic.js?v=42';
+import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=42';
+import { holoCards, holoReady } from './holo.js?v=42';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=42';
+import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=42';
 // Neues Lionstar-Logo: Goldrelief-Karte aus dem App-Icon (im Girly-Modus roségold)
-const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=41`;
+const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=42`;
 const logoImg = (c = '') => `<img class="lslogo ${c}" src="${logoSrc()}" alt="" draggable="false" decoding="async">`;
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=41';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=42';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -29,12 +29,12 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=41';
-import { MATCH_URL, OWNER } from './config.js?v=41';
-import { legalHTML } from './legal.js?v=41';
-import { gi } from './icons.js?v=41';
-import { BUILD } from './net.js?v=41';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=41';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=42';
+import { MATCH_URL, OWNER } from './config.js?v=42';
+import { legalHTML } from './legal.js?v=42';
+import { gi } from './icons.js?v=42';
+import { BUILD } from './net.js?v=42';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=42';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite

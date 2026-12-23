@@ -1,5 +1,5 @@
 // Hintergrund-Thread: erzeugt Landschafts-Kacheln, damit die Animation flüssig bleibt
-import { genChunk, setUnicorn, setRose, CW } from './landgen.js?v=41';
+import { genChunk, setUnicorn, setRose, CW } from './landgen.js?v=42';
 onmessage = e => {
   const m = e.data;
   if (m.uni) { setUnicorn(m.uni, m.kind); return; }
