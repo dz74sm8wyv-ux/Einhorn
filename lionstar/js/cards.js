@@ -180,6 +180,9 @@ function actIcon(ic, col) {
 let cardStyle = 'A';
 export function setCardStyle(st) { if (STYLES.includes(st) && st !== cardStyle) { cardStyle = st; cache.clear(); } }
 export const getCardStyle = () => cardStyle;
+// Look (js/rose.js) färbt Vorderseiten und Wappen um und bringt eigene Rückseiten mit: { crest(svg), back(style, crestSvg), face(svg) | null }
+let skin = null;
+export function setSkin(s) { if (s?.face !== skin?.face || !s !== !skin) { skin = s; cache.clear(); } }
 // Lionstar Plus: exklusive Decks (Seide, Nachtfolie, Art déco, Abendhimmel) und Signatur-Rückseite mit eigenen Initialen
 let plusDeck = null, signBack = '';
 export function setPlusDeck(d, sign = '') { d = STYLES3[d] ? d : null; sign = String(sign || '').toUpperCase().replace(/[^A-ZÄÖÜ]/g, '').slice(0, 3); if (d !== plusDeck || sign !== signBack) { plusDeck = d; signBack = sign; cache.clear(); } }
@@ -244,6 +247,7 @@ function backFrame(g, inner, gold = '#e8c46a') {
 }
 export const BACKS = ['opal', 'rain', 'leo', 'aurora'];
 export function back(style = 0) {
+  if (skin && !signBack) return skin.back(style, lionCrest('bc' + style));
   if (signBack) return backNew(0, lionCrest('bs' + style), signBack);
   // R1–R4 und (Runde 3) R5 Monogramm, R6 Sternenkompass, R7 Seidenstreifen: wechseln jede Nacht
   const k = style % 7;
@@ -329,7 +333,7 @@ export function cardMarkup(c) {
     if (!t) { t = `<img class="art" alt="" aria-hidden="true" draggable="false" decoding="async" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(back(backStyle))}">`; cache.set(key, t); }
     return t;
   }
-  if (!t) { t = key[0] === 'b' ? back(backStyle) : c.m ? magic(c.m) : face(c.v, (c.k ?? 0) % 4); cache.set(key, t); }
+  if (!t) { t = key[0] === 'b' ? back(backStyle) : c.m ? magic(c.m) : face(c.v, (c.k ?? 0) % 4); if (skin?.face) t = skin.face(t); cache.set(key, t); }
   const n = (inst++).toString(36);
   return t.replace('<svg ', '<svg class="art" aria-hidden="true" ').replace(/(id="|url\(#|href="#)(q[0-9a-z]+)/g, (m, a, id) => a + id + '_' + n);
 }
@@ -350,7 +354,7 @@ export function lionCrest(id = 'lc') {
     return s;
   };
   const stars = [[34, 46, 2.2], [164, 40, 2.6], [176, 92, 1.6], [24, 120, 1.8], [158, 160, 2], [42, 168, 1.4], [100, 22, 1.8]].map(([x, y, r]) => `<path d="M${x} ${y - r * 2.4} L${x + r * .6} ${y - r * .6} L${x + r * 2.4} ${y} L${x + r * .6} ${y + r * .6} L${x} ${y + r * 2.4} L${x - r * .6} ${y + r * .6} L${x - r * 2.4} ${y} L${x - r * .6} ${y - r * .6}Z" fill="#ffe7a3" opacity=".9"/>`).join('');
-  return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs>
+  const svg = `<svg viewBox="0 0 200 200" aria-hidden="true"><defs>
     <radialGradient id="${id}bg" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#3b3a8c"/><stop offset="1" stop-color="#17153f"/></radialGradient>
     <linearGradient id="${id}ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#e2ad3f"/><stop offset="1" stop-color="#9c6a1c"/></linearGradient>
     <radialGradient id="${id}m1" cx=".5" cy=".5" r=".5"><stop offset=".45" stop-color="#7a3c14"/><stop offset="1" stop-color="#3f1d0c"/></radialGradient>
@@ -383,4 +387,5 @@ export function lionCrest(id = 'lc') {
   <g class="mo" opacity="0"><path d="M86 140 Q100 136 114 140 Q112 158 100 160 Q88 158 86 140Z" fill="#5a1f1a"/><path d="M90 147 Q100 152 110 147 Q106 156 100 157 Q94 156 90 147Z" fill="#c2585a"/><path d="M89 141 L91 146 L93 141 M107 141 L109 146 L111 141" fill="#fff6e4"/></g>
   <g class="zzz" opacity="0" font-family="sans-serif" font-weight="700" fill="#ffe7a3"><text x="146" y="62" font-size="16">z</text><text x="158" y="46" font-size="12">z</text><text x="167" y="33" font-size="9">z</text></g>
 </svg>`;
+  return skin ? skin.crest(svg) : svg;
 }

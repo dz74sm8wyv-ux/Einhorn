@@ -12,7 +12,8 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1
 export const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 export const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 export const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-const BIOMES = [
+const toRGB = b => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, typeof v === 'string' && v[0] === '#' ? hex(v) : Array.isArray(v) ? v.map(hex) : v]));
+const STANDARD = [
   { name: 'Frühlingswiese', skyT: '#9fb8f0', skyB: '#ffe1ec', far: '#d6b6e8', mtn: '#b89ddb', snow: '#fff8ff', hill: '#8fd3a6', hill2: '#b5e7a8', grass: '#86cf8f', flowers: ['#ff8fc7', '#ffffff', '#9fd8ff', '#ffd1f0', '#c9a7ff', '#ffe98a'], trees: '#6fbf8a' },
   { name: 'Lavendeltal', skyT: '#b7a8f0', skyB: '#ffd9e6', far: '#d4b2ea', mtn: '#b599d8', snow: '#fff6ff', hill: '#a6c99a', hill2: '#c2a6e8', grass: '#97c98e', flowers: ['#b38bff', '#d6b8ff', '#ffffff', '#ff9fd6', '#8fc6ff', '#c9a7ff'], trees: '#7fb592' },
   { name: 'Kirschblütenhain', skyT: '#a9c4f5', skyB: '#fff0f3', far: '#ebbbdd', mtn: '#cba0d4', snow: '#ffffff', hill: '#9edab0', hill2: '#c7ecb2', grass: '#8fd49a', flowers: ['#ffb3d1', '#ff7fb4', '#ffffff', '#ffd6e8', '#a8dcff', '#fff0a8'], trees: '#ffb8d6' },
@@ -20,7 +21,19 @@ const BIOMES = [
   { name: 'Goldene Savanne', skyT: '#b4a6f0', skyB: '#ffe2c4', far: '#f1bccd', mtn: '#d9a3c2', snow: '#fff6ec', hill: '#e2c983', hill2: '#ecd79c', grass: '#d6c47e', flowers: ['#ffb27a', '#ffd88a', '#ffffff', '#ff9fb8', '#f6c1ff', '#fff3b0'], trees: '#a9c27a' },
   { name: 'Sternendämmerung', skyT: '#8f86dc', skyB: '#ffcfe0', far: '#c9a6e6', mtn: '#a68ad4', snow: '#fff4ff', hill: '#a6c4a6', hill2: '#c4b4e6', grass: '#9cc29a', flowers: ['#fff3b0', '#ffffff', '#c9b6ff', '#ffb3d9', '#9fd8ff', '#ffe08a'], trees: '#7fa894' },
   { name: 'Abendgold', skyT: '#c4a4e6', skyB: '#ffd9b8', far: '#efb8d0', mtn: '#cc9cc6', snow: '#fff3ea', hill: '#b4d39a', hill2: '#cfe0a0', grass: '#a3cf8a', flowers: ['#ff9f8f', '#ffc38a', '#ffffff', '#ff8fc7', '#ffe08a', '#a8d0ff'], trees: '#8ab87e' },
-].map(b => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, typeof v === 'string' && v[0] === '#' ? hex(v) : Array.isArray(v) ? v.map(hex) : v])));
+].map(toRGB);
+// Look „Rosé“: rosa Himmel, fliederfarbene Berge, Wiese in Altrosa
+const ROSE = [
+  { name: 'Rosé', skyT: '#f29ac6', skyB: '#ffe9dc', far: '#eeb0d2', mtn: '#cf86bb', snow: '#fff6fa', hill: '#e9a9c8', hill2: '#f6c6d6', grass: '#e3a0c2', flowers: ['#ff5fa2', '#ffffff', '#ffc2dc', '#ffd9a8', '#d9a7ff', '#ff8fbf'], trees: '#d96fa5' },
+  { name: 'Flieder', skyT: '#b79af0', skyB: '#ffd3e6', far: '#d8b0ea', mtn: '#b088d6', snow: '#fff4ff', hill: '#cfa3dd', hill2: '#e3bdf0', grass: '#c79ad8', flowers: ['#b77bff', '#ffffff', '#ff9fd6', '#e4c8ff', '#a8c8ff', '#ffb8dc'], trees: '#a874cf' },
+  { name: 'Bergsee', skyT: '#a9b4f7', skyB: '#ffdcec', far: '#d5b4ec', mtn: '#ae90d8', snow: '#ffffff', hill: '#d9a8d6', hill2: '#efc4e2', grass: '#d49cca', flowers: ['#ff86c0', '#ffffff', '#b9d2ff', '#ffc9e2', '#cda8ff', '#ffe3b8'], trees: '#b97cc4' },
+  { name: 'Pfirsichabend', skyT: '#f58fb0', skyB: '#ffdcb0', far: '#f3a9b8', mtn: '#d37fa4', snow: '#fff3ec', hill: '#eeaeb4', hill2: '#f9c9bb', grass: '#e8a3b0', flowers: ['#ff7f9f', '#ffd9a0', '#ffffff', '#ff5f95', '#ffb59a', '#e6a4ff'], trees: '#d9708f' },
+  { name: 'Kirschblüte', skyT: '#e8a4e0', skyB: '#fff0f4', far: '#eebfe0', mtn: '#cc97cf', snow: '#ffffff', hill: '#efb6d3', hill2: '#fbd3e2', grass: '#eaaccb', flowers: ['#ff79b4', '#ffffff', '#ffd6e8', '#ff9fcb', '#f2b8ff', '#fff0c4'], trees: '#ff9ac6' },
+].map(toRGB);
+let BIOMES = STANDARD, rose = false;
+export function setRose(on) { rose = !!on; BIOMES = rose ? ROSE : STANDARD; }
+// Schattentöne der Pflanzen: sonst grün, im Look „Rosé“ beerig
+const leaf = c => rose ? [c[0] + 90, c[1] - 55, c[2] + 35] : c;
 // Biom-Gewichtung entlang der Welt (sehr langsam wechselnd)
 const BIOME_LEN = 2600; // Welt-Pixel (Wiesen-Ebene) je Stimmung
 export function biomeAt(wx) {
@@ -146,7 +159,7 @@ function drawHill(g, c, hh, h0, f) {
       g.fillStyle = '#9b7aa8'; g.fillRect(x - 1, y - s * .2, 2, s * .9);
       for (let k = 0; k < 4; k++) { g.fillStyle = rgb(mix(col, [255, 255, 255], k * .12)); g.beginPath(); g.arc(x + (k - 1.5) * s * .28, y - s * .5 - (k % 2) * s * .25, s * .55, 0, Math.PI * 2); g.fill(); }
     } else { // Tanne
-      g.fillStyle = rgb(mix(col, [60, 110, 100], .35)); g.beginPath(); g.moveTo(x, y - s * 1.9); g.lineTo(x - s * .55, y); g.lineTo(x + s * .55, y); g.fill();
+      g.fillStyle = rgb(mix(col, leaf([60, 110, 100]), .35)); g.beginPath(); g.moveTo(x, y - s * 1.9); g.lineTo(x - s * .55, y); g.lineTo(x + s * .55, y); g.fill();
       g.fillStyle = rgb(mix(col, [255, 255, 255], .25)); g.beginPath(); g.moveTo(x, y - s * 1.9); g.lineTo(x + s * .1, y); g.lineTo(x + s * .55, y); g.fill();
     }
   }
@@ -213,14 +226,14 @@ function drawMeadow(g, c, hh, h0, f, meta) {
     const wx = c * CW + x, top = groundTop(x), F = 14;
     const gr = g.createLinearGradient(0, top - F, 0, hh);
     const gc = pal(wx, 'grass'), tc = mix(gc, pal(wx, 'skyB'), .35), k = F / (hh - top + F);
-    gr.addColorStop(0, rgb(tc, 0)); gr.addColorStop(k, rgb(tc)); gr.addColorStop(k + .3, rgb(gc)); gr.addColorStop(1, rgb(mix(gc, [70, 130, 100], .35)));
+    gr.addColorStop(0, rgb(tc, 0)); gr.addColorStop(k, rgb(tc)); gr.addColorStop(k + .3, rgb(gc)); gr.addColorStop(1, rgb(mix(gc, leaf([70, 130, 100]), .35)));
     g.fillStyle = gr; g.fillRect(x, top - F, 1.2, hh - top + F);
   }
   // Grashalme
   for (let i = 0; i < 900; i++) {
     const x = r() * CW, yy = groundTop(x) + Math.pow(r(), .7) * (hh - groundTop(x)), d = (yy - groundTop(x)) / hh;
     const len = 3 + d * 16, col = pal(c * CW + x, 'grass');
-    g.strokeStyle = rgb(mix(col, r() < .5 ? [255, 255, 255] : [60, 120, 90], .25 + r() * .2), .7); g.lineWidth = .6 + d * 1.2;
+    g.strokeStyle = rgb(mix(col, r() < .5 ? [255, 255, 255] : leaf([60, 120, 90]), .25 + r() * .2), .7); g.lineWidth = .6 + d * 1.2;
     g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(x + (r() - .5) * 4, yy - len * .6, x + (r() - .5) * 6, yy - len); g.stroke();
   }
   // glitzernder See im Sonnenschein (am Bergsee fast immer, sonst ab und zu)
@@ -232,7 +245,7 @@ function drawMeadow(g, c, hh, h0, f, meta) {
       // natürliche Uferlinie aus verrauschter Ellipse
       const ph = r() * 100, shore = (sc = 1) => { g.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, k = 1 + .12 * (fbm(ph + i / 48 * 6, 77, 2) - .5) * 2; const x = lx + Math.cos(a) * lw / 2 * k * sc, y = ly + Math.sin(a) * lh / 2 * k * sc; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); };
       // feuchter, dunklerer Uferrand
-      for (let i = 3; i >= 1; i--) { shore(1 + i * .05); g.fillStyle = rgb(mix(grass, [60, 110, 90], .25), .18); g.fill(); }
+      for (let i = 3; i >= 1; i--) { shore(1 + i * .05); g.fillStyle = rgb(mix(grass, leaf([60, 110, 90]), .25), .18); g.fill(); }
       g.save(); shore(); g.clip();
       const lg = g.createLinearGradient(0, ly - lh / 2, 0, ly + lh / 2);
       lg.addColorStop(0, rgb(mix(skyB, [255, 255, 255], .3))); lg.addColorStop(.45, rgb(mix(sky, [175, 220, 255], .45))); lg.addColorStop(1, rgb(mix(sky, [100, 150, 220], .5)));
@@ -249,7 +262,7 @@ function drawMeadow(g, c, hh, h0, f, meta) {
       // Gräser und Blüten am vorderen Ufer
       for (let i = 0; i < 70; i++) {
         const a = Math.PI * (.05 + r() * .9), x = lx + Math.cos(a) * lw / 2 * (1 + r() * .06), y = ly + Math.sin(a) * lh / 2 * (1 + r() * .1);
-        g.strokeStyle = rgb(mix(grass, [50, 110, 80], .3 + r() * .2), .85); g.lineWidth = .9; const len = 4 + r() * 6;
+        g.strokeStyle = rgb(mix(grass, leaf([50, 110, 80]), .3 + r() * .2), .85); g.lineWidth = .9; const len = 4 + r() * 6;
         g.beginPath(); g.moveTo(x, y + 2); g.quadraticCurveTo(x + (r() - .5) * 3, y - len * .5, x + (r() - .5) * 4, y - len); g.stroke();
       }
       lakes.push({ x: lx, y: ly, w: lw, h: lh }); meta.lakes.push({ x: lx, y: ly, w: lw, h: lh });
