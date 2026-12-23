@@ -238,7 +238,7 @@ table.score tr.win td { background: linear-gradient(90deg, rgba(255,240,168,.8),
   100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1) rotate(160deg); } }
 .fxicon { position: absolute; z-index: 61; font-size: 34px; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 0 8px #fff); animation: fxicon 1.6s ease-out forwards; }
 @keyframes fxicon { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.4); } 25% { opacity: 1; transform: translate(-50%, -60%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -120%) scale(1); } }
-.flyer { position: absolute; z-index: 59; pointer-events: none; aspect-ratio: 200 / 300; filter: drop-shadow(0 0 10px #fff6c2) drop-shadow(0 6px 14px rgba(90,60,160,.45)); }
+.flyer { position: absolute; z-index: 59; pointer-events: none; aspect-ratio: 200 / 300; }
 .flyer .card { position: relative; width: 100%; aspect-ratio: 200 / 300; border-radius: 12%; overflow: hidden; }
 .card.zap { animation: zap 1.4s ease-out; z-index: 5; }
 @keyframes zap { 0% { box-shadow: 0 0 0 0 rgba(255,246,194,0); } 25% { box-shadow: 0 0 0 4px #fff, 0 0 26px 10px #ffd6f5, 0 0 46px 16px #c9b8ff; transform: translateY(-6px) scale(1.06); }
@@ -301,7 +301,9 @@ table.sheet .zero { color: #2fb89a; }
 
 /* ---------- Zauber 2: Flug, Strahl, Rampenlicht, Reaktionen ---------- */
 .flyer .fin { width: 100%; }
-.flyer { filter: drop-shadow(0 0 12px #fff6c2) drop-shadow(0 0 22px rgba(255,170,230,.8)) drop-shadow(0 10px 18px rgba(90,60,160,.45)); will-change: transform; }
+.flyer { will-change: transform; } /* früher drei drop-shadow-Filter: auf dem iPhone pro Bild neu berechnet = Ruckeln beim Ziehen */
+.flyer::before { content: ''; position: absolute; inset: -22%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 246, 194, .75), rgba(255, 170, 230, .35) 55%, rgba(255, 170, 230, 0)); }
+.flyer .fin { position: relative; } .flyer .card { box-shadow: 0 10px 18px rgba(90, 60, 160, .4), 0 0 0 2px rgba(255, 246, 194, .9); }
 .trail { position: absolute; z-index: 58; pointer-events: none; font-size: 13px; transform: translate(-50%,-50%); text-shadow: 0 0 6px #fff, 0 0 10px currentColor; animation: trail .9s ease-out forwards; }
 @keyframes trail { from { opacity: 1; transform: translate(-50%,-50%) scale(1); } to { opacity: 0; transform: translate(-50%, 10px) scale(.2) rotate(120deg); } }
 .card.land { animation: land .6s cubic-bezier(.2,1.6,.4,1); z-index: 5; }
@@ -1534,6 +1536,10 @@ html.night #amb .mphase, html.dk #amb .mphase { opacity: .9; }
 .claw .cscore { margin-top: 4px; min-height: 1.4em; color: #3a2350; font-weight: 700; font-size: clamp(.75rem, 1.6vw, 1rem); opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s; white-space: nowrap; }
 .claw.scored .cscore { opacity: 1; transform: none; }
 .claw .cscore b { color: #7a3fd0; }
+/* Wertung: wessen Karten gerade fliegen – Platz am Tisch und Spalte leuchten kurz (nur Umriss, kein Filter) */
+.cgive { outline: 3px solid rgba(230, 195, 106, .95); outline-offset: 2px; border-radius: 14px; transition: outline-color .2s; }
+.claw .ccol { border-radius: 12px; transition: background .2s; }
+.claw .ccol.cnow { background: rgba(230, 195, 106, .22); }
 /* Startseite auf dem Handy aufgeräumt: erst Profil und Spielen, dann Lernen, dann Aufgaben; weniger Text, kleineres Wappen */
 @media (max-width: 899px) {
   .h2 .hleft, .h2 .hright { display: contents; }

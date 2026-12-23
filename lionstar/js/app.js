@@ -1,13 +1,13 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=36';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=36';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=36';
-import { initLandscape } from './landscape.js?v=36';
-import { clawShow } from './clawshow.js?v=36';
-import { crownShow } from './crownshow.js?v=36';
-import { haptic, hapticSeq, buzz } from './haptic.js?v=36';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=36';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=36';
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=36';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=37';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=37';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=37';
+import { initLandscape } from './landscape.js?v=37';
+import { clawShow } from './clawshow.js?v=37';
+import { crownShow } from './crownshow.js?v=37';
+import { haptic, hapticSeq, buzz } from './haptic.js?v=37';
+import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=37';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=37';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=37';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -22,11 +22,11 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=36';
-import { MATCH_URL, OWNER } from './config.js?v=36';
-import { legalHTML } from './legal.js?v=36';
-import { BUILD } from './net.js?v=36';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=36';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=37';
+import { MATCH_URL, OWNER } from './config.js?v=37';
+import { legalHTML } from './legal.js?v=37';
+import { BUILD } from './net.js?v=37';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=37';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -1534,15 +1534,23 @@ window.addEventListener('pointermove', e => {
     const r = drag.el.getBoundingClientRect();
     const g = drag.el.cloneNode(true);
     g.classList.add('ghost'); g.classList.remove('pick', 'deal', 'pop', 'drop', 'flipin');
-    g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:50;pointer-events:none;`;
+    g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:50;pointer-events:none;will-change:transform;`;
+    drag.tick = 0; drag.over = null;
     document.body.appendChild(g); drag.ghost = g; drag.ox = r.left; drag.oy = r.top;
     drag.el.classList.add('dragging');
     document.body.classList.add('is-dragging', 'drag-' + drag.kind);
   }
-  drag.ghost.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.max(-12, Math.min(12, dx / 12))}deg) scale(1.08)`;
-  const over = dropAt(e.clientX, e.clientY);
-  document.querySelectorAll('.over').forEach(n => n !== over && n.classList.remove('over'));
-  if (over) over.classList.add('over');
+  // Flüssig auch bei 120-Hz-Touch: höchstens einmal pro Bild bewegen und das Ziel prüfen
+  drag.mx = e.clientX; drag.my = e.clientY;
+  if (drag.raf) return;
+  drag.raf = requestAnimationFrame(() => {
+    drag.raf = 0; if (!drag.ghost) return;
+    const dx = drag.mx - drag.x0, dy = drag.my - drag.y0;
+    drag.ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${Math.max(-12, Math.min(12, dx / 12))}deg) scale(1.08)`;
+    if (++drag.tick % 2) return; // Ablageziel nur jedes zweite Bild suchen (spart Layout-Arbeit)
+    const over = dropAt(drag.mx, drag.my);
+    if (over !== drag.over) { drag.over?.classList.remove('over'); over?.classList.add('over'); drag.over = over; }
+  });
 });
 function dropAt(x, y) {
   const n = document.elementFromPoint(x, y);
@@ -1564,6 +1572,7 @@ function endDrag(e) {
     const a = gh.animate([{ transform: cur }, { transform: `${cur} translate(${dx}px, ${dy2}px) scale(${target ? .92 : 1})`, opacity: target ? .4 : .6 }], { duration: target ? 140 : 220, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
     a.onfinish = () => gh.remove(); setTimeout(() => gh.remove(), 400);
   }
+  if (drag.raf) { cancelAnimationFrame(drag.raf); drag.raf = 0; } drag.over = null;
   drag.el.classList.remove('dragging');
   document.body.classList.remove('is-dragging', 'drag-deck', 'drag-discard', 'drag-drawn', 'drag-own');
   document.querySelectorAll('.over').forEach(n => n.classList.remove('over'));

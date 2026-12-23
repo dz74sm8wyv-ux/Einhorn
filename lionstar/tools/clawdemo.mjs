@@ -13,9 +13,9 @@ await p.click('#p-bot'); await p.waitForTimeout(600); await p.click('#bgo'); awa
 await p.click('[data-own="0"]').catch(() => {}); await p.click('[data-own="2"]').catch(() => {}); await p.waitForTimeout(9000);
 const t0 = Date.now(); console.log('START', (Date.now() - T0) / 1000);
 await p.evaluate(async kind => {
-  const { clawShow } = await import('/lionstar/js/clawshow.js?v=36');
-  const { crownShow } = await import('/lionstar/js/crownshow.js?v=36');
-  const { cardMarkup } = await import('/lionstar/js/cards.js?v=36');
+  const { clawShow } = await import('/lionstar/js/clawshow.js?v=37');
+  const { crownShow } = await import('/lionstar/js/crownshow.js?v=37');
+  const { cardMarkup } = await import('/lionstar/js/cards.js?v=37');
   const v0 = window.__ls().view, vals = [[3, 0, 5, 2], [7, 12, 4, 9], [1, 6, 6, 8], [10, 2, 11, 5]];
   const v = structuredClone(v0);
   v.players.forEach((P, i) => { P.cards = P.cards.map((x, k) => x ? { v: vals[i][k], up: true } : x); });
