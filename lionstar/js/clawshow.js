@@ -8,7 +8,7 @@
 // Technik (flüssig auch auf dem iPhone): Schlitze, Krallen und Fasern malt ein kleines Canvas (Bühne plus Rand), das Feld
 // bekommt EINMAL ein clip-path-Polygon entlang der Schnittlinie. Keine Filter-Animation auf großen Flächen.
 // Antippen überspringt. Gibt ein Promise zurück, das am Ende erfüllt wird.
-import { cardMarkup } from './cards.js?v=37';
+import { cardMarkup } from './cards.js?v=38';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -41,7 +41,8 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
   H = Math.min(H, innerHeight - topMin - 8);
   const T = Math.round(Math.max(topMin, Math.min(innerHeight - H - 8, (c ? c.top + c.height / 2 : innerHeight / 2) - H / 2)));
   W = Math.round(W); H = Math.round(H);
-  const cw = Math.max(26, Math.min(110, W / n * .55, (H - 84) / (1.5 + (maxK - 1) * .2)));
+  const FLOOR = Math.round(H * .24);                // unten liegt nachher das herausgeschnittene Stück
+  const cw = Math.max(26, Math.min(110, W / n * .55, (H - FLOOR - 92) / (1.5 + (maxK - 1) * .2)));
   const off = cw * 1.5 * .2;
 
   // ---- Schnittlinie: EINE Kralle fährt das Rechteck ab, Start unten links, hoch, oben rüber, rechts runter, unten zurück ----
@@ -76,7 +77,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
   const M = Math.round(Lc + 24); // Rand des Canvas um die Bühne (Lappen, Krallen, Fasern)
   const root = document.createElement('div');
   root.className = 'claw' + (big ? ' big' : ''); root.setAttribute('aria-hidden', 'true');
-  root.innerHTML = `<div class="cwhite" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px"></div><div class="ccols" style="--n:${n};left:${L + 10}px;top:${T + 14}px;width:${W - 20}px;height:${H - 24}px">${v.players.map((p, i) => `<div class="ccol" data-i="${i}"><div class="cname">${avatars[i] || '🦁'} ${esc(names[i] || p.name)}</div><div class="cstack" style="width:${cw}px;height:${cw * 1.5 + (maxK - 1) * off}px"></div><div class="csum">0</div><div class="cscore"></div></div>`).join('')}</div>
+  root.innerHTML = `<div class="cwhite" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px"><div class="crays"></div>${Array.from({ length: 14 }, (_, k) => `<i class="cdust" style="left:${(k * 37 + 11) % 100}%;--d:${(k * 0.53) % 7}s;--s:${5 + (k * 7) % 6}s"></i>`).join('')}</div><div class="ccols" style="--n:${n};left:${L + 10}px;top:${T + 12}px;width:${W - 20}px;height:${H - FLOOR - 16}px">${v.players.map((p, i) => `<div class="ccol" data-i="${i}"><div class="cname">${avatars[i] || '🦁'} ${esc(names[i] || p.name)}</div><div class="cstack" style="width:${cw}px;height:${cw * 1.5 + (maxK - 1) * off}px"></div><div class="csum">0</div><div class="cscore"></div></div>`).join('')}</div>
     <canvas class="ccan" style="left:${L - M}px;top:${T - M}px;width:${W + 2 * M}px;height:${H + 2 * M}px"></canvas>`;
   document.body.appendChild(root);
   const field = root.querySelector('.cwhite'), can = root.querySelector('.ccan');
@@ -178,7 +179,6 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       if (st.p - LAG[j] <= 0 || (j && st.f > .05)) continue; // innere Schlitze gehören zum Stück, das wegfällt
       slit(j, st.p >= 1 ? NS : k, st.p >= 1 ? null : [x, y], st.f);
     }
-    if (st.v > 0) { g.fillStyle = `rgba(20,9,4,${st.v * .92})`; g.beginPath(); S.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }
     // 3) Nach dem Rundum-Schnitt: Lochkante mit Tiefe (Schatten nach innen), Stoff wölbt sich rundum nach vorn
     if (st.f > 0) {
       const a = st.f; g.lineJoin = 'round';
@@ -207,6 +207,37 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       raf = requestAnimationFrame(tick);
     });
   }
+  // Das herausgeschnittene Stück als echtes Abbild: Landschaft (aus dem Hintergrund-Canvas) + Kopie des Tischs + die Schlitze darauf
+  function makePiece() {
+    try {
+      const el = document.createElement('div'); el.className = 'cpiece';
+      el.style.cssText = `left:${L}px;top:${T}px;width:${W}px;height:${H}px`;
+      el.style.clipPath = el.style.webkitClipPath = field.style.clipPath;
+      const bg = document.createElement('canvas'), land = document.getElementById('land');
+      bg.width = Math.round(W * dpr); bg.height = Math.round(H * dpr);
+      const bx = bg.getContext('2d');
+      if (land && land.width) { const r = land.getBoundingClientRect(), sx = land.width / r.width, sy = land.height / r.height; bx.drawImage(land, (L - r.left) * sx, (T - r.top) * sy, W * sx, H * sy, 0, 0, bg.width, bg.height); }
+      else { bx.fillStyle = '#d9cdf0'; bx.fillRect(0, 0, bg.width, bg.height); }
+      el.appendChild(bg);
+      const app = document.getElementById('app'), cl = app?.cloneNode(true);
+      if (cl) {
+                cl.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+        cl.querySelectorAll('[data-p],[data-drag],[data-drop],[data-own]').forEach(x => { x.removeAttribute('data-p'); x.removeAttribute('data-drag'); x.removeAttribute('data-drop'); x.removeAttribute('data-own'); });
+        const wrap = document.createElement('div'); wrap.className = 'cpwrap'; wrap.id = 'app';
+        wrap.style.cssText = `position:absolute;left:${-L}px;top:${-T}px;width:${innerWidth}px;height:${innerHeight}px;pointer-events:none`;
+        wrap.appendChild(cl); el.appendChild(wrap);
+        // Scrollstand des Tischs übernehmen
+        const tb = app.querySelector('.table'), tc = cl.querySelector('.table'); if (tb && tc) tc.scrollTop = tb.scrollTop;
+        cl.replaceWith(...cl.childNodes);
+      }
+      const ov = document.createElement('canvas'); ov.width = bg.width; ov.height = bg.height;
+      ov.getContext('2d').drawImage(can, M * dpr, M * dpr, W * dpr, H * dpr, 0, 0, ov.width, ov.height); // Schlitze auf dem Stück
+      el.appendChild(ov);
+      const sh = document.createElement('div'); sh.className = 'cpshade'; el.appendChild(sh);
+      root.insertBefore(el, can);
+      return el;
+    } catch (e) { return null; }
+  }
   let stopHap = null;
   const table = document.querySelector('.table');
 
@@ -234,14 +265,29 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     st.p = 1; stopHap?.(); stopHap = null;
     // Krallen ziehen sich nach hinten zurück
     await tween(200 * sp, t => { st.clawOut = t; st.bulge = 1 - t; }); if (skipped) return;
-    // 4. Das ausgeschnittene Stück fällt nach hinten weg, dahinter das helle Feld
-    sfx('open'); haptic('heavy');
-    table?.animate?.([{ transform: 'translate(0,0)' }, { transform: 'translate(0,3px)' }, { transform: 'translate(0,0)' }], { duration: 200, easing: 'ease-out' });
-    // erst kurz Dunkel (das Stück ist weg, dahinter ist es finster), dann hellt das Feld auf
-    field.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 0, transform: 'scale(.9)', offset: .3 }, { opacity: 1, transform: 'scale(1)' }], { duration: 620 * sp, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    // 4. Das ausgeschnittene Stück kippt nach hinten und fällt auf den Boden des Felds, wo es liegen bleibt
+    const piece = makePiece();
+    st.f = .06; draw();                               // innere Schlitze sind jetzt Teil des Stücks
     field.style.opacity = '';
-    await tween(620 * sp, t => { st.f = easeOut(t); st.v = t < .25 ? t / .25 : Math.max(0, 1 - (t - .25) / .5); }); if (skipped) return; st.v = 0;
-    st.f = 1; await tween(260 * sp, () => {}); parts.length = 0; draw(); if (skipped) return;
+    // Fallwinkel so, dass das liegende Stück genau den Boden (FLOOR) füllt (Perspektive mitgerechnet)
+    const PV = Math.max(500, H * 1.6), lieH = th => H * Math.cos(th) * PV / (PV + H * Math.sin(th));
+    let thEnd = 1.2; for (let k = 0; k < 40; k++) thEnd += (lieH(thEnd) - FLOOR) / H * .9;
+    const deg = r => (r * 180 / Math.PI).toFixed(2);
+    const pose = (th, k) => `perspective(${PV}px) rotateX(${deg(th)}deg)`;
+    if (piece) {
+      sfx('stretch');
+      const shade = piece.querySelector('.cpshade');
+      await tween(560 * sp, t => { const th = thEnd * 1.06 * t * t; piece.style.transform = pose(th); shade.style.opacity = (.55 * t * t).toFixed(3); st.f = Math.max(st.f, .06 + .94 * t); }); if (skipped) return;
+      sfx('open'); haptic('heavy');
+      table?.animate?.([{ transform: 'translate(0,0)' }, { transform: 'translate(0,4px)' }, { transform: 'translate(0,-1px)' }, { transform: 'translate(0,0)' }], { duration: 240, easing: 'ease-out' });
+      for (let k = 0; k < 7; k++) fibers(W * (.1 + k * .13), H - 4, 3, 1.4); // Staub, wo es aufschlägt
+      await tween(320 * sp, t => { const th = thEnd * (1.06 - .06 * t) - Math.sin(t * Math.PI) * .07 * (1 - t); piece.style.transform = pose(th); }); if (skipped) return;
+      piece.style.transform = pose(thEnd);
+    } else {
+      sfx('open'); haptic('heavy');
+      await tween(400 * sp, t => { st.f = t; }); if (skipped) return;
+    }
+    st.f = 1; await tween(240 * sp, () => {}); parts.length = 0; draw(); if (skipped) return;
         root.classList.add('cols');
     // 5. Die Karten fliegen Spieler für Spieler sichtbar von ihrem Platz in die Wertung und drehen sich im Flug um
     const sums = Array(n).fill(0);

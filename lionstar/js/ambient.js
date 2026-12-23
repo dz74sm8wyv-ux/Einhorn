@@ -179,7 +179,17 @@ const goOff = (a, g) => go(a, g, () => a.faceLeft ? offLeft(a) : offRight(a));
 async function turn(a) { gait(a, 'stand'); await wait(400); a.faceLeft = !a.faceLeft; a.svg.classList.toggle('flip', a.faceLeft); await wait(750); }
 // wer nach rechts weg will, trabt erst ein Stück und galoppiert dann davon (die Landschaft zieht ja nach links)
 async function leave(a) { if (a.faceLeft) return goOff(a, 'walk'); await go(a, 'walk', (() => { const g0 = a.gx; return () => a.gx > g0 + 30; })()); return goOff(a, 'gallop'); }
-const rndTop = () => 57 + Math.random() * 5;
+// iPhone hochkant im Spiel: Die eigenen Karten verdecken das untere Drittel. Dann laufen die Szenen weiter oben,
+// knapp über dem Hinweisfeld (auf Höhe der Stapel), wo man sie wirklich sieht.
+function lift() {
+  if (innerWidth >= 700 || innerHeight <= innerWidth) return 0;
+  const pr = document.querySelector('#app .table .prompt') || document.querySelector('#app .table .mine');
+  if (!pr) return 0;
+  // Füße (Kopf-Oberkante + ca. 56 px) sollen knapp über dem Hinweisfeld stehen
+  const topVh = (pr.getBoundingClientRect().top - 62) / vh(1);
+  return Math.max(0, Math.min(35, 59.5 - topVh));
+}
+const rndTop = () => 57 + Math.random() * 5 - lift();
 // schaut zum Spieler, zwinkert mit Glanz und dreht den Kopf wieder weg
 async function wink(a) {
   const keep = [...a.svg.classList].find(c => GAITS.includes(c)); if (keep !== 'lie') gait(a, 'stand');
@@ -293,7 +303,7 @@ async function sitDo(el, act) {
 
 // Sofa-Szene: das Sofa zieht mit der Wiese herein, ein oder zwei Einhörner kommen, hüpfen hinauf, chillen und naschen einen Mini-Regenbogen
 async function sofa(amb) {
-  const two = Math.random() < .55, sz = 60, w = sz * ASPECT, top = 58 + Math.random() * 3, groundY = vh(top) + sz * .985;
+  const two = Math.random() < .55, sz = 60, w = sz * ASPECT, top = 58 - lift() + Math.random() * 3, groundY = vh(top) + sz * .985;
   const SW = two ? w * 1.75 : w * 1.25, SH = SW * .45;
   const gx = B().toGround(innerWidth + SW / 2 + 10);
   const back = prop(amb, SOFA_BACK, 'sofa', SW, SH, groundY + 2, gx, 0);
@@ -366,7 +376,7 @@ const POND = `<svg viewBox="0 0 160 40"><defs><radialGradient id="pdW" cx=".5" c
   <path d="M10 22 q-2 -14 2 -20 M14 23 q0 -12 5 -16 M150 22 q2 -14 -2 -20" stroke="#6fae7e" stroke-width="2" fill="none" stroke-linecap="round"/>
   <ellipse cx="12" cy="4" rx="2.2" ry="5" fill="#b98a6a"/><circle cx="128" cy="14" r="3" fill="#fff"/><circle cx="128" cy="14" r="1.2" fill="#ffd27a"/></svg>`;
 async function drink(amb) {
-  const sz = 64, w = sz * ASPECT, top = 58 + Math.random() * 3, groundY = vh(top) + sz * .985;
+  const sz = 64, w = sz * ASPECT, top = 58 - lift() + Math.random() * 3, groundY = vh(top) + sz * .985;
   const PW = w * 1.1, PH = PW * .25;
   const gx = B().toGround(innerWidth + PW / 2 + 10);
   const pond = prop(amb, POND, 'pond', PW, PH, groundY + PH * .55, gx, 2);
@@ -516,7 +526,7 @@ const HATCH_SVG = `<svg viewBox="0 0 120 36" overflow="visible"><defs><radialGra
 const TUFTS = `<svg viewBox="0 0 120 36" overflow="visible">${[[6, 20, '#ff9ec8'], [14, 30, null], [26, 33, '#fff'], [42, 35, null], [78, 35, '#ffd27a'], [94, 33, null], [106, 30, '#9fd2ff'], [114, 21, null], [50, 34, '#c9a7ff'], [70, 34.5, null]].map(([x, y, f], i) =>
   `<g class="tuft" style="transform-origin:${x}px ${y}px;animation-delay:${(i % 4) * -.12}s"><path d="M${x} ${y} q-2 -7 -4 -9 M${x} ${y} q0 -8 1 -11 M${x} ${y} q2 -6 5 -8" stroke="#6fae7e" stroke-width="1.4" fill="none" stroke-linecap="round"/>${f ? `<circle cx="${x + 1}" cy="${y - 11}" r="2.4" fill="${f}"/><circle cx="${x + 1}" cy="${y - 11}" r=".9" fill="#ffe98a"/>` : ''}</g>`).join('')}</svg>`;
 async function rocket(amb) {
-  const top = 58.5 + Math.random() * 2, groundY = vh(top) + 50, HW = 120, HH = HW * .3, RW = 38, RH = RW * 104 / 68 * 1.04;
+  const top = 58.5 - lift() + Math.random() * 2, groundY = vh(top) + 50, HW = 120, HH = HW * .3, RW = 38, RH = RW * 104 / 68 * 1.04;
   const gx = B().toGround(innerWidth * (.62 + Math.random() * .2));
   const site = document.createElement('div'); site.className = 'rsite'; site.style.cssText = `width:${HW}px;height:${HH}px;top:${groundY - HH / 2}px`;
   site.innerHTML = `${HATCH_SVG}<div class="rclip"><div class="rk"><div class="beam"></div>${ROCKET_SVG}</div></div><div class="tufts">${TUFTS}</div>`;
@@ -896,7 +906,7 @@ export function fireworks(n = 6) {
 
 // H14: Ein Löwe angelt am See und fängt einen Stern
 async function fishing(amb) {
-  const sz = 60, w = sz * ASPECT, top = 58 + Math.random() * 2, groundY = vh(top) + sz * .985;
+  const sz = 60, w = sz * ASPECT, top = 58 - lift() + Math.random() * 2, groundY = vh(top) + sz * .985;
   const PW = w * 1.3, PH = PW * .25, gx = B().toGround(innerWidth + PW / 2 + 10);
   const pond = prop(amb, POND, 'pond', PW, PH, groundY + PH * .55, gx, 2);
   await wait(4000);
@@ -1030,7 +1040,7 @@ async function rockNap(amb) {
 
 // 3 Wasserloch-Spiegel: zwei Löwinnen trinken, ihr Spiegelbild wackelt im Wasser
 async function waterhole(amb) {
-  const sz = 56, w = sz * ASPECT, top = 58 + Math.random() * 2, groundY = vh(top) + sz * .985;
+  const sz = 56, w = sz * ASPECT, top = 58 - lift() + Math.random() * 2, groundY = vh(top) + sz * .985;
   const PW = w * 2, PH = PW * .22, gx = B().toGround(innerWidth + PW / 2 + 10);
   const pond = prop(amb, POND, 'pond', PW, PH, groundY + PH * .8, gx, 0);
   await wait(3500);
@@ -1081,7 +1091,7 @@ async function zebras(amb) {
 
 // 7 Flamingo-Ballett: drei Flamingos wechseln gleichzeitig das Standbein
 async function flamingos(amb) {
-  const top = 58 + Math.random() * 2, groundY = vh(top) + 60, PW = 190, PH = 42;
+  const top = 58 - lift() + Math.random() * 2, groundY = vh(top) + 60, PW = 190, PH = 42;
   const gx = B().toGround(innerWidth + PW);
   const pond = prop(amb, POND, 'pond', PW, PH, groundY + 14, gx, 0);
   const f = prop(amb, `<div class="fls">${FLAMINGO}${FLAMINGO}${FLAMINGO}</div>`, 'fl', 120, 64, groundY, gx, 1);

@@ -24,7 +24,7 @@ async function page(owned, platform = 'ios') {
 // 1. Nicht gekauft: Kaufknopf mit Preis aus dem Store, Kauf schaltet Plus frei
 let p = await page(false);
 await p.evaluate(() => document.querySelector('[data-plus]') || document.querySelector('.htop button:last-child')?.click());
-await p.evaluate(async () => { const m = await import('./js/app.js?v=37').catch(() => null); });
+await p.evaluate(async () => { const m = await import('./js/app.js?v=38').catch(() => null); });
 await p.click('.htop .gear, #settings, [aria-label="Einstellungen"]').catch(() => {});
 await p.waitForTimeout(400);
 if (!(await p.$('[data-plus]'))) { await p.evaluate(() => [...document.querySelectorAll('button')].find(x => /Einstellungen|⚙️/.test(x.textContent))?.click()); await p.waitForTimeout(400); }
