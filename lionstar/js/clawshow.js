@@ -239,6 +239,56 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       return el;
     } catch (e) { return null; }
   }
+  // Vorhang: oben hängt der Stoff noch glatt und sackt nach, unten staut er sich zu einem Haufen in Falten.
+  // Nur zwei Ebenen (hängender Teil + Haufen) und eine Leinwand für die Falten, damit es auf dem Handy flüssig bleibt.
+  function curtain(piece) {
+    try {
+      const mk = (inner) => { const w = document.createElement('div'); w.className = 'cstrip'; w.style.cssText = `left:${L}px;top:${T}px;width:${W}px;height:${H}px`; inner.style.left = '0px'; inner.style.top = '0px'; inner.style.transform = 'none'; w.appendChild(inner); return w; };
+      const twin = piece.cloneNode(true);
+      { const a = piece.querySelectorAll('canvas'), b = twin.querySelectorAll('canvas'); b.forEach((c, i) => c.getContext('2d').drawImage(a[i], 0, 0)); }
+      const hang = mk(piece), pile = mk(twin);
+      const fc = document.createElement('canvas'); fc.className = 'cfoldc';
+      fc.width = Math.round(W * dpr); fc.height = Math.round(H * dpr);
+      fc.style.cssText = `left:${L}px;top:${T}px;width:${W}px;height:${H}px`;
+      root.insertBefore(hang, can); root.insertBefore(pile, can); root.insertBefore(fc, can);
+      const n = Math.max(6, Math.min(11, Math.round(H / 46)));          // so viele Falten hat der Haufen am Ende
+      const seed = Array.from({ length: 24 }, (_, k) => Math.sin(k * 12.9898) * 43758.5453 % 1);
+      return { hang, pile, inner: [piece, twin], fx: fc.getContext('2d'), n, seed, P: FLOOR / H };
+    } catch (e) { return null; }
+  }
+  // g = wie viel Stoff schon unten angekommen ist (0..1), sq = Nachsacken am Ende, t = Zeit (für das Schwingen)
+  function layCurtain(c, g, sq, t) {
+    const { hang, pile, inner, fx, n, seed, P } = c;
+    const cl = Math.max(.5, g * H), ph = Math.max(.5, cl * P * (1 - .08 * sq));  // angekommener Stoff und Höhe des Haufens
+    const top = H - cl;                                // Unterkante des noch hängenden Stoffs (ungefaltet)
+    // hängender Teil: rutscht nach unten, schwingt leicht hin und her wie Stoff
+    const amp = 2.6 * Math.min(1, g * 6) * (1 - g);
+    hang.style.height = Math.max(0, top + 1).toFixed(2) + 'px';
+    hang.style.transform = `translateY(${(cl - ph).toFixed(2)}px) skewX(${(Math.sin(t * 10) * amp).toFixed(2)}deg)`;
+    hang.style.transformOrigin = '50% 100%';
+    // Haufen: der angekommene Stoff, zusammengeschoben auf die Höhe des Haufens
+    pile.style.top = (T + top).toFixed(2) + 'px'; pile.style.height = cl.toFixed(2) + 'px';
+    inner[1].style.top = (-top).toFixed(2) + 'px';
+    pile.style.transformOrigin = '50% 100%';
+    pile.style.transform = `scaleY(${(ph / cl).toFixed(4)})`;
+    // Falten auf den Haufen malen: helle Kämme, dunkle Täler, die Kanten wellig wie Stoff
+    const d = dpr; fx.setTransform(d, 0, 0, d, 0, 0); fx.clearRect(0, 0, W, H);
+    const k = Math.max(1, g * n), bh = ph / k, y0 = H - ph, steps = 14;
+    const wave = (i, x) => Math.sin(x / W * Math.PI * (1.4 + seed[i % 24] * 1.6) + seed[(i + 5) % 24] * 6) * bh * .22;
+    for (let i = 0; i < Math.ceil(k); i++) {
+      const ya = y0 + i * bh, yb = Math.min(H, ya + bh);
+      fx.beginPath();
+      for (let s = 0; s <= steps; s++) { const x = 4 + (W - 8) * s / steps; fx.lineTo(x, ya + (i ? wave(i, x) : wave(i, x) * .6)); }
+      for (let s = steps; s >= 0; s--) { const x = 4 + (W - 8) * s / steps; fx.lineTo(x, yb + (i + 1 < k ? wave(i + 1, x) : 0)); }
+      fx.closePath();
+      const gr = fx.createLinearGradient(0, ya - bh * .2, 0, yb + bh * .2);
+      gr.addColorStop(0, 'rgba(255,240,214,.55)'); gr.addColorStop(.16, 'rgba(255,240,214,.12)');
+      gr.addColorStop(.5, 'rgba(10,6,18,.12)'); gr.addColorStop(.9, 'rgba(10,6,18,.7)'); gr.addColorStop(1, 'rgba(10,6,18,.8)');
+      fx.fillStyle = gr; fx.fill();
+    }
+    // Schatten, wo der hängende Stoff in den Haufen übergeht
+    if (top > 1) { const sg = fx.createLinearGradient(0, y0 - 10, 0, y0 + 4); sg.addColorStop(0, 'rgba(10,6,18,0)'); sg.addColorStop(1, 'rgba(10,6,18,.35)'); fx.fillStyle = sg; fx.fillRect(0, y0 - 10, W, 14); }
+  }
   // Lichtstrahlen hinter der Wertung: Paper Shaders „God Rays“ (WebGL, Apache-2.0). Klappt das nicht, bleiben die CSS-Strahlen.
   let shader = null;
   async function mountShader() {
@@ -289,24 +339,28 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     st.p = 1; stopHap?.(); stopHap = null;
     // Krallen ziehen sich nach hinten zurück
     await tween(200 * sp, t => { st.clawOut = t; st.bulge = 1 - t; }); if (skipped) return;
-    // 4. Das ausgeschnittene Stück kippt nach hinten und fällt auf den Boden des Felds, wo es liegen bleibt
+    // 4. Das ausgeschnittene Stück fällt wie ein losgelassener Vorhang in sich zusammen: oben sackt es nach,
+    //    unten legt sich der Stoff in weiche Falten und bleibt als Haufen am Boden des Felds liegen
     const piece = makePiece(); mountShader();
     st.f = .06; draw();                               // innere Schlitze sind jetzt Teil des Stücks
     field.style.opacity = '';
-    // Fallwinkel so, dass das liegende Stück genau den Boden (FLOOR) füllt (Perspektive mitgerechnet)
-    const PV = Math.max(500, H * 1.6), lieH = th => H * Math.cos(th) * PV / (PV + H * Math.sin(th));
-    let thEnd = 1.2; for (let k = 0; k < 40; k++) thEnd += (lieH(thEnd) - FLOOR) / H * .9;
-    const deg = r => (r * 180 / Math.PI).toFixed(2);
-    const pose = (th, k) => `perspective(${PV}px) rotateX(${deg(th)}deg)`;
-    if (piece) {
+    const strips = piece ? curtain(piece) : null;
+    if (strips) {
       sfx('stretch');
-      const shade = piece.querySelector('.cpshade');
-      await tween(560 * sp, t => { const th = thEnd * 1.06 * t * t; piece.style.transform = pose(th); shade.style.opacity = (.55 * t * t).toFixed(3); st.f = Math.max(st.f, .06 + .94 * t); }); if (skipped) return;
+      const fall = 980 * sp;
+      let lastFold = -1;
+      await tween(fall, t => {
+        const g = Math.pow(t, 1.7);                   // Schwerkraft (etwas gebremst: Stoff fällt gegen die Luft)
+        layCurtain(strips, g, 0, t);
+        st.f = Math.max(st.f, .06 + .94 * g);
+        const k = Math.floor(g * strips.n); if (k > lastFold && k < strips.n) { lastFold = k; haptic('tap'); }
+      }); if (skipped) return;
       sfx('open'); haptic('heavy');
-      table?.animate?.([{ transform: 'translate(0,0)' }, { transform: 'translate(0,4px)' }, { transform: 'translate(0,-1px)' }, { transform: 'translate(0,0)' }], { duration: 240, easing: 'ease-out' });
-      for (let k = 0; k < 7; k++) fibers(W * (.1 + k * .13), H - 4, 3, 1.4); // Staub, wo es aufschlägt
-      await tween(320 * sp, t => { const th = thEnd * (1.06 - .06 * t) - Math.sin(t * Math.PI) * .07 * (1 - t); piece.style.transform = pose(th); }); if (skipped) return;
-      piece.style.transform = pose(thEnd);
+      table?.animate?.([{ transform: 'translate(0,0)' }, { transform: 'translate(0,3px)' }, { transform: 'translate(0,-1px)' }, { transform: 'translate(0,0)' }], { duration: 240, easing: 'ease-out' });
+      for (let k = 0; k < 7; k++) fibers(W * (.1 + k * .13), H - 4, 3, 1.4); // Staub, wo der Stoff aufkommt
+      // Der Haufen sackt noch etwas nach und kommt zur Ruhe
+      await tween(420 * sp, t => { layCurtain(strips, 1, Math.sin(t * Math.PI) * (1 - t * .5), 1); }); if (skipped) return;
+      layCurtain(strips, 1, 0, 1);
     } else {
       sfx('open'); haptic('heavy');
       await tween(400 * sp, t => { st.f = t; }); if (skipped) return;
