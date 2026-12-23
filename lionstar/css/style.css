@@ -99,7 +99,9 @@ h2 { margin: .2em 0; }
 .table.tight2 .steps { display: none; }
 .piles { display: flex; justify-content: center; align-items: center; gap: clamp(10px, 4vw, 28px); perspective: 600px; --card-w: calc(var(--pw) * var(--fit, 1)); }
 .pile, .drawnbox { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .75rem; font-weight: 800; color: var(--ink); }
-.pile.deck .card { box-shadow: 2px 2px 0 #f3e6ff, 4px 4px 0 #b9a3e8, 6px 6px 0 #f3e6ff, 7px 8px 12px rgba(80,50,140,.35); }
+.pile.deck .card { box-shadow: 2px 2px 0 var(--dk1, #1a1420), 4px 4px 0 var(--dk2, #b57a2c), 6px 6px 0 var(--dk1, #1a1420), 7px 8px 12px rgba(20,10,50,.4); }
+html[data-deck=crystal] { --dk1: #1b1450; --dk2: #8f7bff; } html[data-deck=marble] { --dk1: #efe8da; --dk2: #c9973a; }
+html[data-deck=neon] { --dk1: #0b0816; --dk2: #ff4fb0; } html[data-deck=savanna] { --dk1: #3a1a3c; --dk2: #f0a040; }
 .drawnbox { color: var(--accent); }
 .mine { grid-area: mine; border-radius: 24px; padding: 8px; }
 .mine .hand { --card-w: calc(var(--mw) * var(--fit, 1)); gap: clamp(6px, 2vw, 14px); flex-wrap: nowrap; }
@@ -329,7 +331,7 @@ table.sheet .zero { color: #2fb89a; }
   -webkit-mask: radial-gradient(circle, #000 0, transparent 40%); mask: radial-gradient(circle, #000 0, transparent 40%); animation: rays 1.7s linear forwards; }
 @keyframes rays { from { transform: translate(-50%,-50%) rotate(0) scale(.6); } to { transform: translate(-50%,-50%) rotate(60deg) scale(1); } }
 .spotcard { width: min(40vw, 22dvh, 190px); perspective: 800px; filter: drop-shadow(0 0 18px #fff6c2) drop-shadow(0 0 40px #e3c2ff) drop-shadow(0 14px 24px rgba(90,60,160,.5)); }
-.spotcard .card { border-radius: 12%; overflow: hidden; }
+.spotcard .card { border-radius: 12% / 8%; overflow: hidden; }
 .spott, .spots { position: relative; animation: spottext 1.7s ease-out both; }
 .spott { font-size: clamp(2rem, 9vw, 3.4rem); font-weight: 900; line-height: 1; color: #fff; letter-spacing: .02em;
   text-shadow: 0 0 10px #ff8fc7, 0 0 22px #b98bff, 0 3px 0 #9a6fe0; }
@@ -755,10 +757,9 @@ body:has(.table) { padding-top: 0; padding-bottom: 0; }
 @font-face { font-family: Fredoka; font-weight: 700; font-display: swap; src: url(../fonts/fred7-ext.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+0218-021B; }
 body.lionstar { font-family: Nunito, ui-rounded, "SF Pro Rounded", system-ui, sans-serif; --ink: #3d2a5c; }
 body.lionstar h1, body.lionstar h2, body.lionstar h3, .cname, .spott { font-family: Fredoka, Nunito, sans-serif; }
-.card > svg.art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
 .card { overflow: visible; }
-.card.back, .card.face { border-radius: calc(var(--card-w) * .1); }
-.flyer .card, .spotcard .card, .floater .card { aspect-ratio: 200 / 300; border-radius: 10%; }
+.card.back, .card.face { border-radius: calc(var(--card-w) * .12); }
+.flyer .card, .spotcard .card, .floater .card { aspect-ratio: 200 / 300; border-radius: 12% / 8%; }
 .card.face.up-mark { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffd36b, 0 3px 8px rgba(40,20,90,.35); }
 .card.pair { box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px #ffc65c, 0 0 18px 4px rgba(255,211,107,.85) !important; }
 .card.tipglow { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #6fe0a6, 0 0 22px 6px rgba(111,224,166,.85) !important; transform: translateY(-8px); }
@@ -1643,24 +1644,19 @@ html.dk .pile > span, html.dk .drawnbox > span { background: rgba(20,16,48,.88);
 html.rose .drawnbox.useable span, html.rose .pile.disc.useable span, html.rose .pn em { color: #fff; background: #8f1a62; border-color: #f48fbe; }
 .callfx .cwow { margin: 12px 0 10px; font-size: clamp(1.2rem, 5.4vw, 1.7rem); }
 .callfx .cname { padding: 0 .1em; }
-/* Schimmer auf der großen „Merk dir“-Karte (eigener Effekt, keine fremde Vorlage) */
-.shwrap { position: relative; display: inline-block; border-radius: calc(var(--card-w) * .12); transform: perspective(700px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); transition: transform .5s cubic-bezier(.2,.8,.3,1); }
-.shwrap.live { transition: transform .08s linear; }
-.shwrap .shim { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden; mix-blend-mode: normal; opacity: 1;
-  background:
-    radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 40%),
-    linear-gradient(115deg, rgba(255,255,255,0) 36%, rgba(240,190,80,.38) 45%, rgba(255,255,255,.75) 50%, rgba(232,170,60,.38) 55%, rgba(255,255,255,0) 64%);
-  background-size: 100% 100%, 260% 260%; background-repeat: no-repeat; background-position: 0 0, 120% 0; animation: shimrun 3.4s ease-in-out .5s infinite; }
-.shwrap .shim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: .22; mix-blend-mode: multiply;
-  background: linear-gradient(125deg, rgba(255,120,160,.0) 20%, rgba(255,190,110,.55) 35%, rgba(140,230,190,.5) 50%, rgba(130,170,255,.55) 65%, rgba(200,140,255,0) 80%); background-size: 220% 220%; background-position: var(--mx, 50%) var(--my, 50%); }
-.shwrap.live .shim { animation: none; background-position: 0 0, calc(var(--mx) * -1 + 120%) calc(var(--my) * -1 + 60%); }
-@keyframes shimrun { 0% { background-position: 0 0, 130% 0; } 55%, 100% { background-position: 0 0, -40% 100%; } }
-html.rose .shwrap .shim { background:
-    radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 40%),
-    linear-gradient(115deg, rgba(255,255,255,0) 36%, rgba(244,143,190,.38) 45%, rgba(255,255,255,.75) 50%, rgba(214,74,134,.32) 55%, rgba(255,255,255,0) 64%);
-  background-size: 100% 100%, 260% 260%; background-repeat: no-repeat; }
-html.calm .shwrap .shim, html.eco .shwrap .shim { animation: none; background-position: 0 0, 50% 50%; }
-@media (prefers-reduced-motion: reduce) { .shwrap .shim { animation: none; } .shwrap { transform: none; } }
+/* Groß gezeigte Karte: js/holo.js zeichnet Licht und Glanz darüber und neigt sie */
+.shwrap { position: relative; display: inline-block; transform: perspective(700px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); touch-action: none; }
+.card > canvas.holo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.shwrap.holoon .art { visibility: hidden; } html.big .shwrap .card > .bn { z-index: 1; }
+.cards.n1 .bigcard { --card-w: min(52vw, 34dvh, 220px); --card-h: calc(var(--card-w) * 1.5); }
+/* Kartendeck aussuchen */
+.decks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0; }
+.decks .dkh { grid-column: 1 / -1; font-size: .9rem; text-align: left; }
+.decks .dk1 { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px; border-radius: 12px; min-width: 0; font-size: .68rem; font-weight: 800; line-height: 1.15; text-align: center; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.decks .dk1 img { width: 100%; max-width: 92px; aspect-ratio: 2 / 3; display: block; filter: drop-shadow(0 2px 4px rgba(20,10,50,.35)); }
+.decks .dk1 span { overflow-wrap: anywhere; hyphens: auto; }
+.decks .dk1.on { background: rgba(230,180,70,.28); box-shadow: 0 0 0 2px #d9a441; } .decks .dk1:focus-visible { outline: 3px solid #6f8cff; outline-offset: 1px; }
+html.rose .decks .dk1.on { background: rgba(240,86,156,.2); box-shadow: 0 0 0 2px #f0569c; }
 .callfx .cname { font-size: min(clamp(2.8rem, 14vw, 5rem), calc(88vw / (var(--n, 6) * .8))); white-space: nowrap; }
 .opp .lastact { font-size: .64rem; padding: 2px 6px; }
 /* Krönung erwachsener: Avatar auf Nachtblau mit Goldring, Titel in Cinzel */

@@ -259,10 +259,11 @@ export function rankOf(p) {
 }
 
 // ======================= „Was ist neu?“ (einmal pro Update) =======================
-export const NEWS = { id: 21, items: [
+export const NEWS = { id: 22, items: [
+  ['🃏', 'Fünf neue Kartendecks in 3D: Schwarzgold, Sternenkristall, Marmor und Smaragd, Neon-Nacht und Savanne. Aussuchen kannst du sie in den Einstellungen.'],
   ['🐾', 'Neue Wertung: Eine Löwenkralle schlitzt die Leinwand auf, und eure Karten schweben nacheinander auf die Stapel. Tippen überspringt.'],
   ['🔎', 'Auf Laptop und Tablet sind die Karten jetzt etwas größer.'],
-  ['⭐', 'Alle Extras sind jetzt für alle kostenlos: fünf neue Kartendecks, Tische, Löwenstimmen und mehr. Tippe auf „Extras“.'],
+  ['⭐', 'Alle Extras sind jetzt für alle kostenlos: Tische, Löwenstimmen, Rahmen und mehr. Tippe auf „Extras“.'],
   ['🌍', 'Online ist da: Tippe auf „Online“ und spiel gegen Löwen aus aller Welt. Fremde sehen nur einen Zufallsnamen.'],
   ['🌍', 'Die Savanne lebt: 30 neue Szenen im Hintergrund, von Erdmännchen und Flamingos bis zum Elefanten, der duscht.'],
   ['🌌', 'Neuer Himmel: Polarlicht, Wetterleuchten in der Ferne, Wolken-Tiere und ein Sternbild, das golden aufwacht.'],

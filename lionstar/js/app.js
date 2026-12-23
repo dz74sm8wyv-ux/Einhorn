@@ -5,9 +5,10 @@ import { initLandscape } from './landscape.js?v=38';
 import { clawShow } from './clawshow.js?v=38';
 import { crownShow } from './crownshow.js?v=38';
 import { haptic, hapticSeq, buzz } from './haptic.js?v=38';
-import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=38';
+import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=38';
+import { holoCards, holoReady } from './holo.js?v=38';
 import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=38';
-import { ROSE_NAME, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=38';
+import { ROSE_DECK, ROSE_NAME, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=38';
 import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=38';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
@@ -223,16 +224,17 @@ const THEME_TXT = { auto: '🌓 Design: wie Gerät', light: '☀️ Design: hell
 const themeBtn = () => `<button class="sec themebtn" data-theme>${T(THEME_TXT[theme()])}</button>`;
 const cycleTheme = () => { localStorage.setItem('ls-theme', THEMES[(THEMES.indexOf(theme()) + 1) % 3]); applyTheme(); };
 // Kartenstil: automatisch (hell = Gravur Elfenbein, dunkel = Gravur Nacht) oder fest Gravur hell / Nacht / Savanne
-const CSTYLES = ['auto', 'A', 'B', 'C'];
-const CSTYLE_TXT = { auto: '🃏 Karten: passend zum Design', A: '🃏 Karten: Gravur hell', B: '🃏 Karten: Gravur Nacht', C: '🃏 Karten: Savanne' };
-const cstyle = () => CSTYLES.includes(localStorage.getItem('ls-cards')) ? localStorage.getItem('ls-cards') : 'auto';
-const applyCardStyle = () => { setCardStyle(cstyle() === 'auto' ? (isDark() ? 'B' : 'A') : cstyle()); const P = isPlus() ? px() : null; setPlusDeck(P && P.deck !== 'auto' ? P.deck : null, P?.sign ? initials() : ''); applyRose({ faces: cstyle() === 'auto' && (!P || P.deck === 'auto'), dark: isDark() }); };
+// Kartendeck: eigene Wahl, sonst Schwarzgold (im Rosé-Look Sternenkristall). Alte Decknamen aus früheren Versionen zählen als „nicht gewählt“.
+const deckPick = () => { const d = localStorage.getItem('ls-cards'); return isDeck(d) ? d : null; };
+const applyDeck = () => { setDeck(deckPick() || (isRose() ? ROSE_DECK : null)); applyRose({ dark: isDark() }); };
 const roseBtn = () => `<button class="sec rosebtn ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">🌸 ${ROSE_NAME}: ${isRose() ? T('an') : T('aus')}</button>`;
-const switchRose = () => { toggleRose(); applyTheme(); applyCardStyle(); };
-const initials = () => (localStorage.getItem('ls-name') || '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2) || 'L';
-const syncPlus = () => { applyPlus(); applyCardStyle(); setMusicPack(isPlus() ? px().music : 'savanna'); };
-const cardBtn = () => `<button class="sec cardbtn" data-cstyle>${T(CSTYLE_TXT[cstyle()])}</button>`;
-const cycleCards = () => { localStorage.setItem('ls-cards', CSTYLES[(CSTYLES.indexOf(cstyle()) + 1) % CSTYLES.length]); applyCardStyle(); };
+const switchRose = () => { toggleRose(); applyTheme(); applyDeck(); };
+const syncPlus = () => { applyPlus(); applyDeck(); setMusicPack(isPlus() ? px().music : 'savanna'); };
+const deckPicker = () => `<div class="decks" role="radiogroup" aria-label="${T('Kartendeck')}"><b class="dkh">🃏 ${T('Kartendeck')}</b>${DECKS.map(([d, n]) => `<button class="dk1 ${getDeck() === d ? 'on' : ''}" role="radio" aria-checked="${getDeck() === d}" data-deck="${d}"><img alt="" src="${deckImg(0, d)}"><span>${T(n)}</span></button>`).join('')}</div>`;
+const bindDecks = (root, done) => root.querySelectorAll('[data-deck]').forEach(b => b.onclick = () => {
+  localStorage.setItem('ls-cards', b.dataset.deck); applyDeck();
+  root.querySelectorAll('[data-deck]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); done?.();
+});
 syncPlus(); bindHolo();
 syncPurchase().then(r => { if (r !== null) syncPlus(); }); // Store-App: Plus-Kauf mit Apple/Google abgleichen
 
@@ -323,7 +325,6 @@ function home(prefillCode = '') {
   $app.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); reHome(); });
   $app.querySelectorAll('[data-rose]').forEach(b => b.onclick = () => { switchRose(); reHome(); });
   $app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); reHome(); });
-  $app.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); reHome(); });
   bindAudio($app, () => reHome());
   const getName = () => {
     const n = document.getElementById('nm').value.trim();
@@ -583,7 +584,7 @@ const handlers = {
   onStatus: s => { status = s; renderStatus(); },
   onLobby: l => { if (!net) return; lobby = l; if (!l.started) renderLobby(); },
   onView: v => { if (!net) return; view = v; viewN++; noteRecent(v); render(); },
-  onReveal: r => { if (r.cardId && r.v !== undefined) { seenIds.set(r.cardId, r.v); saveSeen(); } revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
+  onReveal: r => { if (r.cardId && r.v !== undefined) { seenIds.set(r.cardId, r.v); saveSeen(); } revealQueue.push(r); if (r.v !== undefined && holoOn()) holoReady(r.v); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
   onError: e => toast(T(e)),
   onFatal: e => { toast(T(e), 4000); localStorage.removeItem('ls-last'); home(); },
   onOutdated: (ver, code) => {
@@ -1200,9 +1201,7 @@ function render() {
   if (renderHeld) { renderPending = true; return; } // während Wischen/Ziehen nicht neu zeichnen
   const v = view;
   if (!v) return;
-  // Rückseite R1 Banknote, R2 Art déco, R3 Sternbild, R4 Elfenbein – wechselt jede Nacht, für alle gleich
-  applyCardStyle();
-  setBackStyle(((v.round || 1) - 1) % 7);
+  applyDeck();
   moonPhase(v.phase === 'lobby' ? 0 : v.round, v.rounds);
   if (seenKey !== v.gid + ':' + v.round) { // gemerkte Karten überstehen Neuladen und Pause (nur dieselbe Nacht)
     seenKey = v.gid + ':' + v.round; seenIds.clear();
@@ -1709,15 +1708,8 @@ function confirmModal(title, text, ok, fn) {
   document.getElementById('mok').onclick = () => { closeModal(); fn(); };
 }
 
-// Eigener Schimmer-Effekt für die eine große Karte (Folienglanz folgt Finger/Maus, sonst langsamer Lichtlauf). Nur eine Karte, nur transform/opacity/background-position.
-function bindShimmer(root) {
-  root.querySelectorAll('.shwrap').forEach(w => {
-    let raf = 0;
-    const set = (x, y) => { w.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); w.style.setProperty('--my', (y * 100).toFixed(1) + '%'); w.style.setProperty('--rx', ((x - .5) * 16).toFixed(2) + 'deg'); w.style.setProperty('--ry', ((.5 - y) * 16).toFixed(2) + 'deg'); };
-    w.addEventListener('pointermove', e => { const r = w.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { w.classList.add('live'); set(Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))); }); });
-    w.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); w.classList.remove('live'); w.style.removeProperty('--rx'); w.style.removeProperty('--ry'); });
-  });
-}
+// Die groß gezeigte Karte lebt: Tiefe, Licht und Folienglanz (js/holo.js). Bei „Akku sparen“ und „Weniger Bewegung“ bleibt sie ein ruhiges Bild.
+const holoOn = () => !isEco() && !isCalm() && !reduced.matches;
 function showReveals() {
   const rs = revealQueue; revealQueue = [];
   if (!rs.length || !view) return;
@@ -1726,10 +1718,10 @@ function showReveals() {
     const idx = owner ? owner.cards.findIndex(c => c.id === r.cardId) : -1;
     const mine = owner && view.players[view.me].id === owner.id;
     const lbl = mine ? T('Deine Karte {i}', { i: idx + 1 }) : `${esc(r.ownerName || owner?.name)}: ${T('Karte {v}', { v: idx + 1 })}`;
-    return `<div class="slot bigcard"><div class="shwrap">${cardHTML({ v: r.v, k: r.ck ?? r.k, up: false })}<i class="shim"></i></div><span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
+    return `<div class="slot bigcard"><div class="shwrap" data-key="${cardKey({ v: r.v })}">${cardHTML({ v: r.v, k: r.ck ?? r.k, up: false })}</div><span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
   }).join('');
-  openModal(`<h2>${T('Merk dir:')}</h2><div class="cards">${items}</div><div class="muted">${T('Nur du siehst das. Schließt sich gleich von selbst – oder tippen.')}</div><div class="timer"></div>`, 'reveal');
-  bindShimmer($modal);
+  openModal(`<h2>${T('Merk dir:')}</h2><div class="cards n${rs.length}">${items}</div><div class="muted">${T('Nur du siehst das. Schließt sich gleich von selbst – oder tippen.')}</div><div class="timer"></div>`, 'reveal');
+  if (holoOn()) holoCards([...$modal.querySelectorAll('.shwrap')].map(el => ({ el, key: el.dataset.key })));
   const mb = $modal.querySelector('.mbox'); mb.addEventListener('click', closeModal);
   clearTimeout(showReveals.t); showReveals.t = setTimeout(() => { if (modalKind === 'reveal') closeModal(); }, isBig() ? 9000 : 4500);
 }
@@ -1906,7 +1898,7 @@ function showPlus(back) {
   const on = isPlus(), P = px(), pr = getProf(), st = stats(pr);
   const chips = k => `<div class="pxopts">${OPTS[k].map(([val, ic, n]) => `<button class="sec small ${P[k] === val ? 'on' : ''}" data-px="${k}" data-val="${val}">${ic} ${T(n)}</button>`).join('')}</div>`;
   const tog = k => `<button class="sec small ${P[k] ? 'on' : ''}" data-pxt="${k}" aria-pressed="${!!P[k]}">${P[k] ? T('an') : T('aus')}</button>`;
-  const perk = ([ic, n, d, k]) => `<div class="perk"><span class="pic">${ic}</span><div><b>${T(n)}</b><small>${T(d)}</small>${on && k ? (OPTS[k] ? chips(k) : ['anim', 'holo', 'sign', 'pet'].includes(k) ? tog(k) : '') : ''}</div></div>`;
+  const perk = ([ic, n, d, k]) => `<div class="perk"><span class="pic">${ic}</span><div><b>${T(n)}</b><small>${T(d)}</small>${on && k ? (OPTS[k] ? chips(k) : ['anim', 'holo', 'pet'].includes(k) ? tog(k) : '') : ''}</div></div>`;
   const pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : '–';
   const statsHTML = `<div class="pstats">${[[T('Partien'), pr.games || 0], [T('Siege'), pr.wins || 0], [T('Siegquote'), pct(pr.wins || 0, pr.games || 0)], [T('Erfolgreich gebrüllt'), st.calls || 0], [T('Löwenpaare'), st.twins || 0], [T('Rudel'), st.packs || 0], [T('Aktionen genutzt'), st.actions || 0], [T('Beste Serie'), st.bestStreak || 0]].map(([n, x]) => `<div><b>${x}</b><small>${n}</small></div>`).join('')}</div>`;
   const R = Object.entries(rivals()).sort((a, b) => (b[1].w + b[1].l) - (a[1].w + a[1].l)).slice(0, 6);
@@ -1939,7 +1931,8 @@ const tipsBtn = () => `<button class="sec ${tipsOn() ? 'on' : ''}" data-tips ari
 function showSettings(after) {
   openModal(`<h2>⚙️ ${T('Einstellungen')}</h2>
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
-    <div class="setgrid">${themeBtn()}${roseBtn()}${cardBtn()}${bigBtn()}${ecoBtn()}${calmBtn()}${hapticBtn()}${tipsBtn()}</div>
+    ${deckPicker()}
+    <div class="setgrid">${themeBtn()}${roseBtn()}${bigBtn()}${ecoBtn()}${calmBtn()}${hapticBtn()}${tipsBtn()}</div>
     ${audioBtns()}
     <button class="plusbtn" data-plus>⭐ ${FREE_ALL ? T('Extras') : 'Lionstar Plus' + (isPlus() ? ' · ' + T('aktiv') : '')}</button>
     <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
@@ -1955,7 +1948,7 @@ function showSettings(after) {
   $modal.querySelectorAll('[data-tips]').forEach(b => b.onclick = () => { localStorage.setItem('ls-tips', tipsOn() ? '0' : '1'); again(); });
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); again(); });
   $modal.querySelectorAll('[data-rose]').forEach(b => b.onclick = () => { switchRose(); again(); });
-  $modal.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); again(); });
+  bindDecks($modal, () => after?.());
   $modal.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
   bindAudio($modal, again);
 }
@@ -1966,7 +1959,7 @@ addEventListener('unhandledrejection', e => { errLog.push(String(e.reason?.messa
 function reportText(what) {
   const v = view, ua = navigator.userAgent.replace(/\(([^)]*)\)/, (m, x) => '(' + x.split(';').slice(0, 2).join(';') + ')');
   return [`Lionstar Fehlerbericht`, `Was ist passiert: ${what || '-'}`, `Version: ${BUILD}`, `Gerät: ${ua}`, `Bildschirm: ${innerWidth}×${innerHeight} @${devicePixelRatio}`,
-    `Sprache: ${getLang()} · Design: ${localStorage.getItem('ls-theme') || 'auto'} · Karten: ${localStorage.getItem('ls-cards') || 'auto'}`,
+    `Sprache: ${getLang()} · Design: ${localStorage.getItem('ls-theme') || 'auto'} · Karten: ${getDeck()}`,
     v ? `Spiel: ${v.mode}, Nacht ${v.round}/${v.rounds}, Phase ${v.phase}, ${v.players.length} Plätze, ${net?.local ? 'gegen Bots' : isHost ? 'Gastgeber' : 'Gast'}` : 'Spiel: keins',
     v ? `Letzte Züge: ${v.log.slice(-3).map(l => Array.isArray(l) ? l[0] : l).join(' | ')}` : '', errLog.length ? `Fehler: ${errLog.join(' | ')}` : ''].filter(Boolean).join('\n');
 }
@@ -2004,7 +1997,7 @@ function showMenu() {
     ${calmBtn()}
     ${themeBtn()}
     ${roseBtn()}
-    ${cardBtn()}
+    ${deckPicker()}
     ${audioBtns()}
     <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
     </div></details>`);
@@ -2017,7 +2010,7 @@ function showMenu() {
   $modal.querySelectorAll('[data-calm]').forEach(b => b.onclick = () => { toggleCalm(); closeModal(); render(); });
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); closeModal(); render(); });
   $modal.querySelectorAll('[data-rose]').forEach(b => b.onclick = () => { switchRose(); closeModal(); render(); });
-  $modal.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); closeModal(); render(); });
+  bindDecks($modal, render);
   bindAudio($modal, () => { closeModal(); showMenu(); });
   document.getElementById('m-sc').onclick = showScores;
   document.getElementById('m-ru').onclick = () => showRules(view?.mode);

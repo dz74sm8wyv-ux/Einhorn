@@ -1,8 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>Lionstar Karten</title>
-<style>@font-face{font-family:Fredoka;src:url(../fonts/fred7.ttf)}@font-face{font-family:Nunito;src:url(../fonts/nun800.ttf);font-weight:800}
-body{margin:0;padding:16px;background:#221a4e;display:grid;grid-template-columns:repeat(7,150px);gap:12px}svg{width:150px;height:225px}</style>
-<body><script type="module">
-import { cardMarkup } from '../js/cards.js';
-const vs=[0,1,2,3,4,5,6,7,8,9,10,11,12].map(v=>({v})).concat(['wunschruf','brueller','finsternis','komet','pranke'].map(m=>({m})),[{}]);
-document.body.innerHTML=vs.map(c=>cardMarkup(c)).join('');
-</script>

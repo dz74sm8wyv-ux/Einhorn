@@ -11,7 +11,7 @@ export function setPlus(on) { if (on) localStorage.setItem('ls-plus', '1'); else
 
 // Gewählte Extras (nur auf diesem Gerät)
 export const PX_DEFAULT = { anim: !FREE_ALL, holo: !FREE_ALL, // dauerhafte Glanz-Animationen kosten auf iPhones spürbar Leistung: in der Gratis-Version erst auf Wunsch
-   roar: 'gold', voice: 'proud', deck: 'auto', frame: 'gold', win: 'fireworks', music: 'savanna', world: 'auto', sign: !FREE_ALL, pet: true, table: 'none' };
+   roar: 'gold', voice: 'proud', frame: 'gold', win: 'fireworks', music: 'savanna', world: 'auto', pet: true, table: 'none' };
 export const px = () => ({ ...PX_DEFAULT, ...ls('ls-px', {}) });
 export function setPx(k, v) { const p = px(); p[k] = v; localStorage.setItem('ls-px', JSON.stringify(p)); applyPlus(); }
 
@@ -27,7 +27,6 @@ export const OPTS = {
   roar: [['gold', '✨', 'Goldener Brüll'], ['star', '🌠', 'Sternenregen'], ['flame', '🔥', 'Feuermähne']],
   frame: [['none', '○', 'Kein Rahmen'], ['gold', '🟡', 'Gold'], ['rainbow', '🌈', 'Regenbogen'], ['stars', '⭐', 'Sterne'], ['night', '🌙', 'Mitternacht']],
   win: [['fireworks', '🎆', 'Feuerwerk'], ['parade', '🦁', 'Löwenparade'], ['stars', '🌠', 'Sternschnuppen']],
-  deck: [['auto', '🃏', 'Wie eingestellt'], ['D', '🌿', 'Seide (hell)'], ['DN', '🌌', 'Seide (Nacht)'], ['E', '✨', 'Nachtfolie'], ['F', '🏛️', 'Art déco'], ['G', '🌅', 'Abendhimmel']],
   music: [['savanna', '🌾', 'Savanne'], ['night', '🌙', 'Sternennacht'], ['camp', '🔥', 'Lagerfeuer']],
   table: [['none', '▫️', 'Ohne'], ['felt', '🟩', 'Spielfilz'], ['wood', '🪵', 'Holz'], ['velvet', '🟪', 'Samt']],
   world: [['auto', '🔄', 'Tag und Nacht'], ['day', '☀️', 'Immer Tag'], ['dusk', '🌅', 'Immer Abend'], ['night', '🌙', 'Immer Nacht']],
@@ -41,7 +40,6 @@ export const PERKS = [
   ['✨', 'Goldener Brüll', 'Dein Brüll bekommt einen eigenen Effekt, den alle am Tisch sehen.', 'roar'],
   ['🦁', 'Mehr Löwenstimmen', 'Vier Stimmen für deinen Brüll.', 'voice'],
   ['🪵', 'Tische', 'Spielfilz, Holz oder Samt unter den Karten.', 'table'],
-  ['🃏', 'Exklusive Kartendecks', 'Fünf zusätzliche Designs: Seide hell und Nacht, Nachtfolie, Art déco, Abendhimmel.', 'deck'],
   ['🖼️', 'Profilrahmen', 'Gold, Regenbogen, Sterne oder Mitternacht um deinen Avatar.', 'frame'],
   ['🐶', 'Begleiter am Tisch', 'Dein Begleiter sitzt im Spiel neben deinen Karten.', 'pet'],
   ['🎆', 'Sieg-Animationen', 'Feuerwerk, Löwenparade oder Sternschnuppen, wenn du gewinnst.', 'win'],
@@ -52,7 +50,6 @@ export const PERKS = [
   ['📝', 'Eigene Hausregel-Sets', 'Bis zu 3 Sets speichern und mit einem Tipp wählen.', null],
   ['🎵', 'Musik-Pakete', 'Savanne, Sternennacht und Lagerfeuer.', 'music'],
   ['🏞️', 'Hintergrund-Welten', 'Immer Tag, immer Abend oder immer Sternennacht.', 'world'],
-  ['✍️', 'Signatur-Rückseite', 'Deine Initialen auf deinen Karten.', 'sign'],
   ['🚀', 'Früher Zugang', 'Neue Funktionen zuerst ausprobieren.', null],
 ];
 

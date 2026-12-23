@@ -34,17 +34,16 @@ for (const [lg, slogan] of [['de', 'TIEF SPIELEN ✦ LAUT BRÜLLEN'], ['en', 'PL
 const p = await b.newPage({ viewport: { width: 1024, height: 500 }, deviceScaleFactor: 1 });
 await p.goto('http://127.0.0.1:8080/lionstar/index.html?frame');
 await p.evaluate(async slogan => {
-  const cs = await import('/lionstar/js/cardstyles.js?v=38'); const c = await import('/lionstar/js/cards.js?v=38');
-  const cards = [cs.STYLES3.G(0, 0), cs.faceStyled('C', 5, 1), cs.STYLES3.G(8, 1), cs.faceStyled('A', 10, 2)];
+  const cards = [['gold', 0], ['neon', 5], ['crystal', 8], ['savanna', 11]].map(([d, k]) => `<img src="/lionstar/img/decks/${d}/${k}.webp">`);
   document.documentElement.innerHTML = `<head><style>@font-face{font-family:F;src:url(/lionstar/fonts/fred7.ttf)}body{margin:0;width:1024px;height:500px;overflow:hidden;background:linear-gradient(160deg,#1b1f4d,#4b3a8a 55%,#e08a8a);font-family:F,sans-serif;color:#fff;position:relative}
   .st{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 10% 12%,#fff,transparent),radial-gradient(1.2px 1.2px at 40% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 20%,#fff,transparent),radial-gradient(1.2px 1.2px at 25% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 10%,#fff,transparent),radial-gradient(1.2px 1.2px at 70% 6%,#fff,transparent)}
   .crest{position:absolute;left:70px;top:60px;width:150px;height:150px}.crest img{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 22px rgba(0,0,0,.45))}
   h1{position:absolute;left:60px;top:215px;margin:0;font-size:96px;text-shadow:0 4px 18px rgba(0,0,0,.35)}
   p{position:absolute;left:66px;top:335px;margin:0;font-size:26px;letter-spacing:3px;background:rgba(20,16,50,.55);padding:8px 18px;border-radius:30px;font-family:system-ui;font-weight:800}
-  .c{position:absolute;width:150px;top:120px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.45))}.c svg{width:100%;height:auto;display:block}</style></head>
+  .c{position:absolute;width:150px;top:120px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.45))}.c img{width:100%;height:auto;display:block}</style></head>
   <body><div class="st"></div><div class="crest"><img src="/lionstar/icons/icon-512.png"></div><h1>Lionstar</h1><p>${slogan}</p>
   ${cards.map((s, i) => `<div class="c" style="left:${585 + i * 84}px;transform:rotate(${(i - 1.5) * 9}deg) translateY(${Math.abs(i - 1.5) * 18}px)">${s}</div>`).join('')}</body>`;
-  await document.fonts.ready;
+  await document.fonts.ready; await Promise.all([...document.images].map(i => i.decode()));
 }, slogan);
 await p.waitForTimeout(400);
 await p.screenshot({ path: `${OUT}/google/titelgrafik-${lg}-1024x500.png` }); await p.close(); }

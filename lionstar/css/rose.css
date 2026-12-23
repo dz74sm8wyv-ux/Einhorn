@@ -101,7 +101,6 @@ html.rose .banner { background: var(--hot); box-shadow: 0 12px 40px rgba(180,30,
 html.rose .slide { background: linear-gradient(90deg, #d8246f, #ec5a8e 30%, #e0559a 50%, #b04cc8 75%, #7d5be0); box-shadow: inset 0 0 0 2px rgba(255,225,235,.75), 0 6px 18px rgba(180,40,120,.38); }
 html.rose .card.back, html.rose .card.face { box-shadow: 0 3px 8px rgba(110,10,70,.34); }
 html.rose .card.pick { box-shadow: 0 0 0 3px rgba(240,86,156,.85), 0 3px 8px rgba(110,10,70,.34); }
-html.rose .pile.deck .card { box-shadow: 2px 2px 0 #fff0f5, 4px 4px 0 #e58fb4, 6px 6px 0 #fff0f5, 7px 8px 12px rgba(110,10,70,.32); }
 html.rose .pile.disc .card.empty { background: rgba(255,240,246,.5); border-color: rgba(200,70,130,.7); }
 html.rose.dk .pile.disc .card.empty { background: rgba(70,16,62,.55); border-color: rgba(255,170,205,.6); }
 

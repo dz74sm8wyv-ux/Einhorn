@@ -57,7 +57,7 @@ await step(1, 'Alle Dateien syntaktisch korrekt', async () => {
 await step(2, 'Spielregeln (Engine-Tests)', async () => { const r = run('node', ['test/engine.test.mjs']); return [r.ok, r.out.split('\n').pop()]; });
 await step(3, 'Übersetzungen (en, fr, es, tr) vollständig', async () => { const r = run('node', ['test/i18n.test.mjs']); return [r.ok, r.out.split('\n').pop()]; });
 await step(4, 'Bots: 360 Partien, nie hängen, König > Junges', async () => { const r = run('node', ['test/bot.test.mjs']); return [r.ok, r.out.split('\n').filter(l => /Siegquote|Partien|Brüllen/.test(l)).join(' · ')]; });
-await step(5, 'Karten: keine Überschneidung von Motiv, Zahl und Schrift (57 Karten)', async () => { const r = run('node', ['test/cards.overlap.mjs'], { URL: URL + 'index.html' }); return [r.ok, r.out.split('\n').pop()]; });
+await step(5, 'Kartenbilder: fünf Decks vollständig, richtige Größe', async () => { const r = run('node', ['test/decks.test.mjs']); return [r.ok, r.out.split('\n').pop()]; });
 await step(6, 'Layout auf 8 Geräten (hell und dunkel, große Schrift): nichts ragt heraus', async () => {
   const cases = [['iPhone SE', { viewport: { width: 375, height: 667 } }, 4, 'normal', {}], ['iPhone SE dunkel', { viewport: { width: 375, height: 667 }, colorScheme: 'dark' }, 2, 'adv', {}],
     ['iPhone 15', devices['iPhone 13'], 3, 'adv', { theme: 'dark' }], ['Handy quer', { viewport: { width: 852, height: 393 } }, 1, 'easy', {}],
