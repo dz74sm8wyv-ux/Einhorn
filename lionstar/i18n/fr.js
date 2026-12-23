@@ -1,6 +1,12 @@
 // Lionstar – Français. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Rosé“.': 'Nouveau look : bleu nuit et or, sombre par défaut. Tu préfères le rose ? Touche « Rosé » en haut.',
+  'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.': 'Nouveau décompte : trois griffes découpent le tapis, il tombe au sol et vos cartes s\'envolent une à une sur les piles.',
+  'Am Ende wird der Sieger gekrönt, und ihr könnt ein Siegerbild teilen.': 'À la fin, le gagnant est couronné et vous pouvez partager une image du vainqueur.',
+  'Lionstar spricht jetzt auch Französisch, Spanisch und Türkisch.': 'Lionstar parle maintenant aussi français, espagnol et turc.',
+  'Tauschen mit einem Tipp, Brüllen per Wischen, Pause im Spiel gegen Bots, und an jedem Gegner steht, was er zuletzt getan hat.': 'Échange d\'un seul toucher, rugis en glissant, mets en pause les parties contre les bots, et chaque adversaire montre sa dernière action.',
+  'Die Brüll-Vorschau ist jetzt aus. In den Hausregeln kannst du sie wieder einschalten.': 'L\'aperçu du rugissement est désactivé. Tu peux le réactiver dans les règles maison.',
   'Hast du zwei gleiche Karten, kannst du beide zusammen gegen die gezogene tauschen. Dann hast du eine Karte weniger! Sind sie doch nicht gleich, bekommst du eine Karte dazu.': 'Si tu as deux cartes identiques, tu peux les échanger ensemble contre la carte piochée. Tu as alors une carte de moins ! Si elles ne sont pas identiques, tu reçois une carte en plus.',
   'Glaubst du, du hast die kleinste Summe, brülle zu Beginn deines Zugs: Wisch den Löwen nach rechts. Alle anderen haben noch einen Zug. Liegst du richtig: 0 Punkte. Sonst Summe + 7.': 'Si tu penses avoir la somme la plus basse, rugis au début de ton tour : fais glisser le lion vers la droite. Tous les autres ont encore un tour. Si tu as raison : 0 point. Sinon, somme + 7.',
   'Weiter spielen': 'Continuer la partie',
