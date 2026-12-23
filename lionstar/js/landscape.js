@@ -3,7 +3,7 @@
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
 import { lionStill } from './ambient.js?v=38';
-import { genChunk, setUnicorn, CW, pal, mix, rgb, hash } from './landgen.js?v=38';
+import { genChunk, setUnicorn, setRose, CW, pal, mix, rgb, hash } from './landgen.js?v=38';
 
 const LAYERS = [
   // ext: die Ebene wird nach unten verlängert (gleiche Form, nur mehr Fuß), damit nie eine Lücke zur nächsten Ebene entsteht
@@ -23,6 +23,15 @@ let skyC = null, skyAt = -1e9, skyKey = '';
 // Safari (und andere) können im Hintergrund-Thread scheitern, ohne einen Fehler zu melden. Dann fehlte der ganze Boden.
 // Deshalb: Fehler oder 3 s ohne Antwort -> Hintergrund-Thread aufgeben und die Kacheln im Hauptthread erzeugen.
 const lionImgs = {};
+// Look „Rosé“: andere Farbwelt, gleicher Rechenaufwand. Beim Umschalten entstehen die Kacheln neu und blenden sanft ein
+let rose = false;
+export function setLandLook(on) {
+  on = !!on; if (on === rose) return;
+  rose = on; setRose(on); skyKey = '';
+  for (const v of cache.values()) v.img.close?.();
+  cache.clear(); pending.clear(); gen++; fadeIn = 0;
+  window.lsLandKick?.();
+}
 let lastReply = 0, waitSince = 0;
 function dropWorker() {
   if (!worker) return;
@@ -103,7 +112,7 @@ function want(L, c, hh, ex = 0) {
     const now = performance.now();
     if (!pending.size) waitSince = now;
     else if (now - waitSince > 3000 && now - lastReply > 3000) { dropWorker(); return null; }
-    pending.add(key); worker.postMessage({ key, id: L.id, c, hh, ex, f: L.f, R: TR }); return null;
+    pending.add(key); worker.postMessage({ key, id: L.id, c, hh, ex, f: L.f, R: TR, rose }); return null;
   }
   // Notlösung ohne Hintergrund-Thread: im Leerlauf erzeugen
   pending.add(key);
@@ -221,10 +230,10 @@ function drawSky(t) {
 
 // Regenbogen: hin und wieder spannt sich einer über die fernen Berge
 function drawBow(t) {
-  const f = .05, SEG = 2600, off = cams * f;
+  const f = .05, SEG = rose ? 1300 : 2600, off = cams * f;
   const k0 = Math.floor((off - W) / SEG), k1 = Math.floor((off + W * 2) / SEG);
   for (let k = k0; k <= k1; k++) {
-    if (hash(k * 41 + 2) > .42) continue;
+    if (hash(k * 41 + 2) > (rose ? .8 : .42)) continue; // im Look „Rosé“ fast immer einer am Himmel
     const w = Math.min(W * 1.3, 900), x = k * SEG + hash(k * 43) * SEG * .5 - off, y = H * .56 - w * .53;
     const a = .55 + .25 * Math.sin(t / 7000 + k); // atmet ganz leicht
     ctx.globalAlpha = a; ctx.drawImage(bowSprite, x, y, w, w * .53); ctx.globalAlpha = 1;

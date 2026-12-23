@@ -7,6 +7,7 @@ import { crownShow } from './crownshow.js?v=38';
 import { haptic, hapticSeq, buzz } from './haptic.js?v=38';
 import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=38';
 import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=38';
+import { ROSE_NAME, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=38';
 import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=38';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
@@ -223,7 +224,9 @@ const cycleTheme = () => { localStorage.setItem('ls-theme', THEMES[(THEMES.index
 const CSTYLES = ['auto', 'A', 'B', 'C'];
 const CSTYLE_TXT = { auto: '🃏 Karten: passend zum Design', A: '🃏 Karten: Gravur hell', B: '🃏 Karten: Gravur Nacht', C: '🃏 Karten: Savanne' };
 const cstyle = () => CSTYLES.includes(localStorage.getItem('ls-cards')) ? localStorage.getItem('ls-cards') : 'auto';
-const applyCardStyle = () => { setCardStyle(cstyle() === 'auto' ? (isDark() ? 'B' : 'A') : cstyle()); const P = isPlus() ? px() : null; setPlusDeck(P && P.deck !== 'auto' ? P.deck : null, P?.sign ? initials() : ''); };
+const applyCardStyle = () => { setCardStyle(cstyle() === 'auto' ? (isDark() ? 'B' : 'A') : cstyle()); const P = isPlus() ? px() : null; setPlusDeck(P && P.deck !== 'auto' ? P.deck : null, P?.sign ? initials() : ''); applyRose({ faces: cstyle() === 'auto' && (!P || P.deck === 'auto'), dark: isDark() }); };
+const roseBtn = () => `<button class="sec rosebtn ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">🌸 ${ROSE_NAME}: ${isRose() ? T('an') : T('aus')}</button>`;
+const switchRose = () => { toggleRose(); applyTheme(); applyCardStyle(); };
 const initials = () => (localStorage.getItem('ls-name') || '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2) || 'L';
 const syncPlus = () => { applyPlus(); applyCardStyle(); setMusicPack(isPlus() ? px().music : 'savanna'); };
 const cardBtn = () => `<button class="sec cardbtn" data-cstyle>${T(CSTYLE_TXT[cstyle()])}</button>`;
@@ -266,8 +269,8 @@ function home(prefillCode = '') {
   const mode = getMode();
   const nb = earned(prof).length;
   const standalone = NATIVE || navigator.webdriver || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  $app.innerHTML = `<div class="home h2">
-    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">🏅 <b>${nb}/${BADGES.length}</b></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">⚙️ <span>${T('Einstellungen')}</span></button></div>
+  $app.innerHTML = `<div class="home h2">${roseSparkles()}
+    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">🏅 <b>${nb}/${BADGES.length}</b></button><button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">🌸 <b>${ROSE_NAME}</b></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">⚙️ <span>${T('Einstellungen')}</span></button></div>
     <div class="hleft">
       <div class="hero"><button class="hlogo crest" id="roar" aria-label="${T('Brüllen')}">${lionCrest('hl')}<i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle">Lionstar</h1><div class="claim"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
       <div class="panel prof2">
@@ -304,6 +307,7 @@ function home(prefillCode = '') {
   $app.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); reHome(); });
   $app.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); reHome(); });
   $app.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); reHome(); });
+  $app.querySelectorAll('[data-rose]').forEach(b => b.onclick = () => { switchRose(); reHome(); });
   $app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); reHome(); });
   $app.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); reHome(); });
   bindAudio($app, () => reHome());
@@ -1825,7 +1829,7 @@ const tipsBtn = () => `<button class="sec ${tipsOn() ? 'on' : ''}" data-tips ari
 function showSettings(after) {
   openModal(`<h2>⚙️ ${T('Einstellungen')}</h2>
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
-    <div class="setgrid">${themeBtn()}${cardBtn()}${bigBtn()}${ecoBtn()}${calmBtn()}${hapticBtn()}${tipsBtn()}</div>
+    <div class="setgrid">${themeBtn()}${roseBtn()}${cardBtn()}${bigBtn()}${ecoBtn()}${calmBtn()}${hapticBtn()}${tipsBtn()}</div>
     ${audioBtns()}
     <button class="plusbtn" data-plus>⭐ ${FREE_ALL ? T('Extras') : 'Lionstar Plus' + (isPlus() ? ' · ' + T('aktiv') : '')}</button>
     <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
@@ -1840,6 +1844,7 @@ function showSettings(after) {
   $modal.querySelectorAll('[data-hap]').forEach(b => b.onclick = () => { localStorage.setItem('ls-haptic', hapticOn() ? '0' : '1'); if (hapticOn()) buzz(40); again(); });
   $modal.querySelectorAll('[data-tips]').forEach(b => b.onclick = () => { localStorage.setItem('ls-tips', tipsOn() ? '0' : '1'); again(); });
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); again(); });
+  $modal.querySelectorAll('[data-rose]').forEach(b => b.onclick = () => { switchRose(); again(); });
   $modal.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); again(); });
   $modal.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
   bindAudio($modal, again);
@@ -1882,6 +1887,7 @@ function showMenu() {
     ${ecoBtn()}
     ${calmBtn()}
     ${themeBtn()}
+    ${roseBtn()}
     ${cardBtn()}
     ${audioBtns()}
     <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
@@ -1893,6 +1899,7 @@ function showMenu() {
   $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); closeModal(); render(); });
   $modal.querySelectorAll('[data-calm]').forEach(b => b.onclick = () => { toggleCalm(); closeModal(); render(); });
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); closeModal(); render(); });
+  $modal.querySelectorAll('[data-rose]').forEach(b => b.onclick = () => { switchRose(); closeModal(); render(); });
   $modal.querySelectorAll('[data-cstyle]').forEach(b => b.onclick = () => { cycleCards(); closeModal(); render(); });
   bindAudio($modal, () => { closeModal(); showMenu(); });
   document.getElementById('m-sc').onclick = showScores;
