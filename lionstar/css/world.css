@@ -145,11 +145,15 @@ html.world.dk .h3 .qstart { padding: 9px 14px; font-size: .86rem; border-radius:
 @media (max-height: 740px) and (orientation: portrait) { html.world.dk .home.h3 { gap: 6px; grid-template-rows: auto minmax(172px, 1fr); } .world .h3 .pbig.fr small, .world .h3 .pbig.on small { display: none; } html.world.dk .h3 .pbig.fr, html.world.dk .h3 .pbig.on { padding: 9px 10px; } html.world.dk .h3 .pbig.bot { padding: 10px 14px; } html.world.dk .h3 .learn button { padding: 7px 4px; } }
 @media (min-width: 700px) and (orientation: portrait) { html.world.dk .home.h3 { max-width: 620px; gap: 12px; padding-block: 24px; } html.world.dk .hero2 button.hlogo.emb { width: 100%; max-height: none; } html.world.dk .h3 h1.ltitle.lt2 { font-size: 3.8rem; } html.world.dk .h3 .pbig.bot { padding: 22px 26px; } html.world.dk .h3 .pbig.bot b { font-size: 1.6rem; } html.world.dk .h3 .pbig.fr, html.world.dk .h3 .pbig.on { padding: 20px; } .world .h3 .pbig.fr b, .world .h3 .pbig.on b { font-size: 1.25rem; } .world .h3 .pbig.fr small, .world .h3 .pbig.on small { font-size: .9rem; } html.world.dk .h3 .learn button { font-size: 1rem; padding: 15px; } html.world.dk .h3 .daily, html.world.dk .h3 button.weekly { font-size: .92rem !important; padding: 12px 16px !important; } .world .h3 .prof2 .pstat { font-size: .95rem; } }
 html.world.dk .h3 .daily .dst { flex: none; font-size: 1rem; }
+/* längere Sprachen: Texte brechen um, statt herauszuragen; auf kleinen Handys ohne Zusatzzeilen */
+html.world.dk .h3 .daily > *, html.world.dk .h3 button.weekly > * { min-width: 0; } html.world.dk .h3 .daily, html.world.dk .h3 button.weekly { hyphens: auto; overflow-wrap: anywhere; }
+html.world.dk .h3 .learn button { min-width: 0; } .world .h3 .prof2 .pstat { max-height: 2.7em; overflow: hidden; }
+@media (max-width: 380px), (max-height: 420px) { html.world.dk .h3 .learn button { font-size: .76rem; gap: 4px; padding-inline: 3px; } html.world.dk .h3 .learn button svg.gi { width: 16px; height: 16px; } .world .h3 .pbig.fr small, .world .h3 .pbig.on small { display: none; } .world .h3 .pbig.fr b, .world .h3 .pbig.on b { font-size: .84rem; } .world .h3 .pbig.fr .pi svg.gi, .world .h3 .pbig.on .pi svg.gi { width: 24px; height: 24px; } html.world.dk .h3 .daily, html.world.dk .h3 button.weekly { font-size: .66rem !important; min-height: 38px; padding: 4px 8px !important; } html.world.dk .h3 button.weekly > :last-child:not(.wic):not(:only-child) { font-size: .9em; } .world .h3 .prof2 .pstat { font-size: .68rem; } }
 /* Querformat und Computer: links der Löwe über die ganze Höhe, rechts die Bedienung */
 @media (min-width: 560px) and (orientation: landscape) {
   html.world.dk .home.h3 { max-width: 1240px; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); padding-left: calc(50% + 8px); grid-template-rows: none; align-content: center; margin-inline: auto; }
   html.world.dk .home.h3 .hleft > .hero2 { grid-column: auto; grid-row: auto; }
-  .world .h3 .hero2 { position: absolute; left: max(8px, env(safe-area-inset-left)); width: calc(50% - 16px); top: 8px; bottom: 10px; }
+  .world .h3 .hero2 { position: fixed; left: max(8px, env(safe-area-inset-left), calc(50vw - 620px)); width: min(calc(50vw - 24px), 600px); top: 8px; bottom: 10px; }
   html.world.dk .hero2 button.hlogo.emb { max-height: none; width: 100%; }
   html.world.dk .h3 h1.ltitle.lt2 { font-size: clamp(1.7rem, 4.4vw, 3.7rem); }
   html.world.dk .home.h3::before { background: linear-gradient(90deg, rgba(4,2,12,0) 40%, rgba(4,2,12,.5) 66%, rgba(4,2,12,.62) 100%); }
@@ -234,3 +238,4 @@ html.calm.world .h3 h1.ltitle.lt2, html.calm.wc .mbox, html.calm.wc .cwhite::aft
 html.wc.dk .crowning .crrays { background: repeating-conic-gradient(from 0deg, rgba(255,46,160,.34) 0deg 7deg, transparent 7deg 18deg, rgba(63,227,255,.30) 18deg 25deg, transparent 25deg 36deg); }
 html.wc.dk .crowning .crav { box-shadow: 0 0 0 4px #3fe3ff, 0 0 0 8px rgba(255,46,160,.55), 0 0 60px rgba(255,46,160,.6); } html.wc.dk .crowning .crtitle { color: #fff; text-shadow: 0 0 6px #ff2ea0, 0 0 30px rgba(255,46,160,.8); }
 html.world.dk .crowning .crtitle { font-size: clamp(1.15rem, 5.4vw, 2.6rem); }
+html.world.dk .h3 button.weekly .wbest { white-space: normal; max-width: 38%; text-align: right; font-size: .92em; }
