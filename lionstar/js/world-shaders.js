@@ -90,7 +90,7 @@ void main(){vec4 m=texture2D(uN,t);if(m.a<.35)discard;vec2 n2=(m.rg*255.-128.)/1
   vec3 A=mix(vec3(.10,.62,1.),vec3(1.,.16,.66),smoothstep(-.32,.32,o.x+.10*sin(uT*.6)+o.y*.3));
   float ed=pow(1.-max(dot(n,V),0.),1.6);c=A*(.02+key*key*key*.55*ao+ed*1.25*ao+rim*rim*.55*ao)+mix(A,vec3(.8,1.,1.),.7)*(pow(key,14.)*ao*1.1+pow(ed,3.)*.8);c+=A*smoothstep(.54,.86,cav)*1.5;
   float sw=pow(.5+.5*sin(o.y*5.+uT*1.3),26.);vec2 gq=abs(fract(vec2(o.x,o.y)*34.)-.5);float wi=smoothstep(.40,.48,max(gq.x,gq.y));c+=mix(A,vec3(.6,1.,1.),.5)*wi*sw*1.3;c+=A*sw*.45;
-  float gt=step(.90,h1(vec2(floor(uT*5.),2.))),rw=h1(vec2(floor(o.y*30.),floor(uT*16.)));c*=1.-gt*step(.72,rw)*.75;c+=vec3(.2,1.,1.)*gt*step(.93,rw)*.5;
+  float gt=step(.90,h1(vec2(floor(uT*5.),2.))),rw=h1(vec2(floor(o.y*30.),floor(uT*16.)));c*=1.-gt*step(.72,rw)*.75;c+=vec3(.2,1.,1.)*gt*step(.96,rw)*.22;
   c+=vec3(.6,1.,1.)*(ey*(1.8+4.*uBurst)+eg*(.12+1.2*uBurst));
   float b=o.y+.5,k=clamp(uIn*.85,0.,1.4)-.1,ma=smoothstep(k,k-.05,b);c=c*ma+vec3(.5,1.,1.)*exp(-pow((b-k)*34.,2.))*step(k,1.05)*1.3; // baut sich von unten auf
   c*=sc*(.94+.06*sin(uT*21.))*(1.12+uBurst);float ft=smoothstep(-.52,-.30,o.y);vec3 k3=tone(c*1.7);gl_FragColor=vec4(k3*k3*(1.7-.7*k3)*al*ft,al*ft*ma*.72);

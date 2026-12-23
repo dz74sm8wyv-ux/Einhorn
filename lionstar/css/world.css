@@ -198,7 +198,7 @@ html.wc.dk .slide { background: repeating-linear-gradient(0deg, rgba(255,255,255
 html.wc.dk .slide .knob { border-radius: 3px; }
 html.world.dk .slide .knob { background: radial-gradient(circle at 35% 30%, var(--w1), var(--w2)); box-shadow: 0 0 18px rgba(var(--wg),.8); }
 html.world.dk .slide .slt { font-family: var(--wtext); letter-spacing: .06em; text-shadow: 0 1px 4px rgba(60,0,10,.8); }
-html.world.dk .banner, html.world.dk .banner.big { background: var(--prim); color: var(--won); font-family: var(--whead); letter-spacing: .02em; font-size: clamp(.95rem, 4.4vw, 1.5rem); box-shadow: 0 0 60px rgba(var(--wg),.55), inset 0 0 0 1.5px rgba(255,255,255,.65); }
+html.world.dk .banner, html.world.dk .banner.big { background: var(--prim); color: var(--won); font-family: var(--whead); letter-spacing: .02em; font-size: clamp(.9rem, min(4.4vw, 5.2vh), 1.5rem); box-shadow: 0 0 60px rgba(var(--wg),.55), inset 0 0 0 1.5px rgba(255,255,255,.65); }
 html.wc.dk .banner, html.wc.dk .banner.big { color: #fff; border-radius: 3px; text-shadow: 0 0 12px rgba(80,0,90,.8); }
 html.world.dk #toast { font-family: var(--wtext); }
 
