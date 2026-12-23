@@ -1,6 +1,7 @@
 // Lionstar – Français. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Thema': 'Thème', 'Obsidian': 'Obsidienne', 'Neon-City': 'Neon City',
   'Girly-Modus': 'Mode girly',
   'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.': 'Nouveau look : bleu nuit et or, sombre par défaut. Tu préfères le rose ? Touche « Mode girly » en haut.',
   'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.': 'Nouveau décompte : trois griffes découpent le tapis, il tombe au sol et vos cartes s\'envolent une à une sur les piles.',

@@ -81,7 +81,7 @@ export function initLandscape(canvas) {
   let running = false, lastDraw = -1e9, dirty = true;
   const still = () => document.documentElement.classList.contains('eco') || document.documentElement.classList.contains('calm');
   const loop = t => {
-    if (document.hidden) { running = false; lastT = 0; return; }
+    if (document.hidden || document.documentElement.classList.contains('world')) { running = false; lastT = 0; return; } // Thema B/C: eigene Welt (world.js), die Savanne ruht
     const g = !!document.querySelector('#app .table');
     if (g !== inGame) { inGame = g; const d = inGame ? 1 : Math.min(devicePixelRatio || 1, 2); if (d !== D) { D = d; cv.width = Math.round(W * D); cv.height = Math.round(H * D); } } // Kacheln bleiben, nur die Ausgabe wird gröber
     const FRAME = inGame ? 1000 / 30 : 1000 / 60;

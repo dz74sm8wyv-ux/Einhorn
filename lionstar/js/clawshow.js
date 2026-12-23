@@ -8,6 +8,7 @@
 // Technik (flüssig auch auf dem iPhone): Schlitze, Krallen und Fasern malt ein kleines Canvas (Bühne plus Rand), das Feld
 // bekommt EINMAL ein clip-path-Polygon entlang der Schnittlinie. Keine Filter-Animation auf großen Flächen.
 // Antippen überspringt. Gibt ein Promise zurück, das am Ende erfüllt wird.
+import { getWorld, worldSnap } from './world.js?v=38';
 import { cardMarkup } from './cards.js?v=38';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -214,7 +215,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       const el = document.createElement('div'); el.className = 'cpiece';
       el.style.cssText = `left:${L}px;top:${T}px;width:${W}px;height:${H}px`;
       el.style.clipPath = el.style.webkitClipPath = field.style.clipPath;
-      const bg = document.createElement('canvas'), land = document.getElementById('land');
+      const bg = document.createElement('canvas'), land = worldSnap() || document.getElementById('land'); // Thema B/C: aktuelles Bild der eigenen Welt
       bg.width = Math.round(W * dpr); bg.height = Math.round(H * dpr);
       const bx = bg.getContext('2d');
       if (land && land.width) { const r = land.getBoundingClientRect(), sx = land.width / r.width, sy = land.height / r.height; bx.drawImage(land, (L - r.left) * sx, (T - r.top) * sy, W * sx, H * sy, 0, 0, bg.width, bg.height); }
@@ -300,10 +301,10 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       const noise = getShaderNoiseTexture(); if (!noise.complete) await new Promise(r => { noise.onload = r; noise.onerror = r; setTimeout(r, 800); });
       if (skipped || root.classList.contains('out') || !noise.complete || !noise.naturalWidth) return;
       const rose = document.documentElement.classList.contains('rose');
-      const colors = rose ? ['#ff9ec850', '#ffd6e680', '#d0569d44', '#ffe4de66'] : ['#ffcf6e40', '#fff0c070', '#c8902e38', '#ffe2a050'];
+      const wl = getWorld(), colors = wl === 'b' ? ['#ffb84a55', '#fff0c080', '#b8741c4a', '#ffdf9c60'] : wl === 'c' ? ['#ff2ea066', '#3fe3ff66', '#8a5bff55', '#ffd0f060'] : rose ? ['#ff9ec850', '#ffd6e680', '#d0569d44', '#ffe4de66'] : ['#ffcf6e40', '#fff0c070', '#c8902e38', '#ffe2a050'];
       const host = root.querySelector('.cshader');
       shader = new ShaderMount(host, godRaysFragmentShader, {
-        u_colorBack: col('#00000000'), u_colorBloom: col(rose ? '#ff7ab8' : '#ffb347'),
+        u_colorBack: col('#00000000'), u_colorBloom: col(wl === 'c' ? '#b45bff' : rose ? '#ff7ab8' : '#ffb347'),
         u_colors: colors.map(col), u_colorsCount: colors.length,
         u_density: .3, u_spotty: .4, u_midSize: .18, u_midIntensity: .5, u_intensity: .6, u_bloom: .3,
         u_noiseTexture: noise,
@@ -427,7 +428,8 @@ let LINEN = null;
 function linenPattern(g) {
   if (!LINEN) {
     const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d');
-    x.fillStyle = '#e8dcc3'; x.fillRect(0, 0, 24, 24);
+    x.fillStyle = { a: '#e8dcc3', b: '#ffc65c', c: '#ff5ac0' }[getWorld()]; // Schnittkante: Leinen, glühendes Gold oder Neon
+    x.fillRect(0, 0, 24, 24);
     const r = rng(42);
     for (let i = 0; i < 24; i += 2) { x.fillStyle = `rgba(150,120,70,${.1 + r() * .12})`; x.fillRect(0, i, 24, 1); x.fillStyle = `rgba(255,255,255,${.12 + r() * .1})`; x.fillRect(i, 0, 1, 24); }
     for (let i = 0; i < 18; i++) { x.fillStyle = `rgba(120,90,50,${r() * .18})`; x.fillRect(r() * 24, r() * 24, 1 + r() * 2, 1); }

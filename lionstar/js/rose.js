@@ -2,10 +2,11 @@
 // Rein optisch und nur auf diesem Gerät. Farben stehen in css/rose.css, hier Schalter, Wappen und Landschaft.
 import { setSkin } from './cards.js?v=38';
 import { setLandLook } from './landscape.js?v=38';
+import { isWorld } from './world.js?v=38';
 
 export const ROSE_DECK = 'crystal'; // passt zum Look, solange kein Deck ausgesucht wurde
 // Name im Spiel: „Girly-Modus“ (übersetzt über T('Girly-Modus') in app.js)
-export const isRose = () => localStorage.getItem('ls-rose') === '1';
+export const isRose = () => localStorage.getItem('ls-rose') === '1' && !isWorld(); // gehört zu Thema A
 
 // Wappen: Magenta-Medaillon, roségoldener Ring, pinke Mähne
 const CREST = {

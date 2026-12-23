@@ -8,6 +8,7 @@ import { haptic, hapticSeq, buzz } from './haptic.js?v=38';
 import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=38';
 import { holoCards, holoReady } from './holo.js?v=38';
 import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=38';
+import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=38';
 import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=38';
 // Neues Lionstar-Logo: Goldrelief-Karte aus dem App-Icon (im Girly-Modus roségold)
 const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=38`;
@@ -17,7 +18,7 @@ const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
 const theme = () => THEMES.includes(localStorage.getItem('ls-theme')) ? localStorage.getItem('ls-theme') : 'dark'; // Standard: dunkel mit Gold (erwachsener Look, Kritik 21)
-const isDark = () => theme() === 'dark' || theme() === 'auto' && darkMQ.matches;
+const isDark = () => isWorld() || theme() === 'dark' || theme() === 'auto' && darkMQ.matches;
 function applyTheme() {
   const d = isDark();
   document.documentElement.classList.toggle('dk', d);
@@ -26,6 +27,7 @@ function applyTheme() {
   // iPhone-App: Uhrzeit und Akku in der Statusleiste hell auf dunklem Grund, dunkel auf hellem (die Leiste liegt randlos über dem Spiel)
   try { window.Capacitor?.Plugins?.StatusBar?.setStyle?.({ style: d ? 'DARK' : 'LIGHT' })?.catch?.(() => {}); } catch (e) {}
   if (!d && window.lionstarWeltWunsch) window.lionstarWelt?.(window.lionstarWeltWunsch);
+  applyWorld();
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
@@ -226,13 +228,16 @@ applyCalm();
 const calmBtn = () => `<button class="sec calmbtn ${isCalm() ? 'on' : ''}" data-calm aria-pressed="${isCalm()}">🍃 ${T('Weniger Bewegung')}: ${isCalm() ? T('an') : T('aus')}</button>`;
 const toggleCalm = () => { localStorage.setItem('ls-calm', isCalm() ? '0' : '1'); applyCalm(); };
 const THEME_TXT = { auto: '🌓 Design: wie Gerät', light: '☀️ Design: hell', dark: '🌙 Design: dunkel' };
-const themeBtn = () => `<button class="sec themebtn" data-theme>${T(THEME_TXT[theme()])}</button>`;
+const themeBtn = () => isWorld() ? '' : `<button class="sec themebtn" data-theme>${T(THEME_TXT[theme()])}</button>`;
 const cycleTheme = () => { localStorage.setItem('ls-theme', THEMES[(THEMES.indexOf(theme()) + 1) % 3]); applyTheme(); };
 // Kartendeck: eigene Wahl, sonst Schwarzgold (im Girly-Modus Sternenkristall). Alte Decknamen aus früheren Versionen zählen als „nicht gewählt“.
 const deckPick = () => { const d = localStorage.getItem('ls-cards'); return isDeck(d) ? d : null; };
-const applyDeck = () => { setDeck(deckPick() || (isRose() ? ROSE_DECK : null)); applyRose({ dark: isDark() }); };
-const roseBtn = () => `<button class="sec rosebtn ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">🌸 ${T('Girly-Modus')}: ${isRose() ? T('an') : T('aus')}</button>`;
+const applyDeck = () => { setDeck(deckPick() || WORLD_DECK[getWorld()] || (isRose() ? ROSE_DECK : null)); applyRose({ dark: isDark() }); };
+const roseBtn = () => isWorld() ? '' : `<button class="sec rosebtn ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">🌸 ${T('Girly-Modus')}: ${isRose() ? T('an') : T('aus')}</button>`;
 const switchRose = () => { toggleRose(); applyTheme(); applyDeck(); };
+// Themen A, B, C: freie Wahl, A ist der Standard. Hell/dunkel und Girly-Modus gehören zu A.
+const worldPicker = () => `<div class="worlds" role="radiogroup" aria-label="${T('Thema')}"><b class="dkh">✨ ${T('Thema')}</b>${WORLDS.map(([w, n]) => `<button class="wd1 w${w} ${getWorld() === w ? 'on' : ''}" role="radio" aria-checked="${getWorld() === w}" data-world="${w}"><img alt="" src="${worldThumb(w)}"><span><i>${w.toUpperCase()}</i>${T(n)}</span></button>`).join('')}</div>`;
+const bindWorlds = (root, done) => root.querySelectorAll('[data-world]').forEach(b => b.onclick = () => { if (b.dataset.world === getWorld()) return; setWorld(b.dataset.world); applyTheme(); applyDeck(); buzz(30); done?.(); });
 const syncPlus = () => { applyPlus(); applyDeck(); setMusicPack(isPlus() ? px().music : 'savanna'); };
 const deckPicker = () => `<div class="decks" role="radiogroup" aria-label="${T('Kartendeck')}"><b class="dkh">🃏 ${T('Kartendeck')}</b>${DECKS.map(([d, n]) => `<button class="dk1 ${getDeck() === d ? 'on' : ''}" role="radio" aria-checked="${getDeck() === d}" data-deck="${d}"><img alt="" src="${deckImg(0, d)}"><span>${T(n)}</span></button>`).join('')}</div>`;
 const bindDecks = (root, done) => root.querySelectorAll('[data-deck]').forEach(b => b.onclick = () => {
@@ -320,7 +325,7 @@ function home(prefillCode = '') {
     </footer>
   </div>`;
   const roarBtn = document.getElementById('roar'); let roarT = 0;
-  roarBtn.onclick = () => { if (Date.now() - roarT < 1200) return; roarT = Date.now(); roarNow(isPlus() ? px().voice : undefined); buzz(60); roarBtn.classList.remove('roaring'); void roarBtn.offsetWidth; roarBtn.classList.add('roaring'); setTimeout(() => roarBtn.classList.remove('roaring'), 1500); };
+  roarBtn.onclick = () => { if (Date.now() - roarT < 1200) return; roarT = Date.now(); worldRoar(); roarNow(isPlus() ? px().voice : undefined); buzz(60); roarBtn.classList.remove('roaring'); void roarBtn.offsetWidth; roarBtn.classList.add('roaring'); setTimeout(() => roarBtn.classList.remove('roaring'), 1500); };
   liveLion(roarBtn);
   if (!prefillCode && newsDue()) { const tryNews = (k = 0) => { if (net || !$modal.classList.contains('hidden')) return; if (document.querySelector('.intro') && k < 10) return setTimeout(() => tryNews(k + 1), 600); showNews(); }; setTimeout(tryNews, 900); }
   document.getElementById('hset').onclick = () => showSettings(() => reHome());
@@ -1020,6 +1025,11 @@ function noteAct(f, v, pv) {
   if (nmEl) { nmEl.querySelector('.lastact')?.remove(); nmEl.insertAdjacentHTML('beforeend', lastActTag(f.p)); }
 }
 const lastActTag = pi => lastAct.has(pi) ? `<span class="lastact">${lastAct.get(pi)}</span>` : '';
+// Themen B und C: Der Raum antwortet auf Aktionen mit einer Lichtwelle, beim Brüllen besonders stark
+function worldFx(f, v) {
+  if (['call', 'roar', 'brueller'].includes(f.kind)) worldRoar();
+  else worldPulse($app.querySelector(`.opp[data-p="${f.p}"]`) || $app.querySelector('.piles'), ['draw', 'discard'].includes(f.kind) ? .5 : 1);
+}
 function playFx(f, v, pv) {
   // Effekte erst, wenn das Rampenlicht fertig ist – nichts soll sich überschneiden
   const wait = ['prowl', 'pounce', 'glance', 'wunschruf', 'eclipse', 'brueller', 'komet'].includes(f.kind) ? Math.max(0, spotUntil - performance.now()) : 0;
@@ -1027,6 +1037,7 @@ function playFx(f, v, pv) {
   playFx2(f, v, pv);
 }
 function playFx2(f, v, pv) {
+  if (isWorld()) worldFx(f, v);
   sfx(f.kind, v.profs?.[f.p]?.px?.voice);
   const mine = f.p === v.me && !v.watch;
   const P = v.players[f.p];
@@ -1957,6 +1968,7 @@ const tipsBtn = () => `<button class="sec ${tipsOn() ? 'on' : ''}" data-tips ari
 function showSettings(after) {
   openModal(`<h2>⚙️ ${T('Einstellungen')}</h2>
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
+    ${worldPicker()}
     ${deckPicker()}
     <div class="setgrid">${themeBtn()}${roseBtn()}${bigBtn()}${ecoBtn()}${calmBtn()}${hapticBtn()}${tipsBtn()}</div>
     ${audioBtns()}
@@ -1975,6 +1987,7 @@ function showSettings(after) {
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); again(); });
   $modal.querySelectorAll('[data-rose]').forEach(b => b.onclick = () => { switchRose(); again(); });
   bindDecks($modal, () => after?.());
+  bindWorlds($modal, again);
   $modal.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
   bindAudio($modal, again);
 }
@@ -2023,6 +2036,7 @@ function showMenu() {
     ${calmBtn()}
     ${themeBtn()}
     ${roseBtn()}
+    ${worldPicker()}
     ${deckPicker()}
     ${audioBtns()}
     <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
@@ -2037,6 +2051,7 @@ function showMenu() {
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); closeModal(); render(); });
   $modal.querySelectorAll('[data-rose]').forEach(b => b.onclick = () => { switchRose(); closeModal(); render(); });
   bindDecks($modal, render);
+  bindWorlds($modal, () => { closeModal(); render(); });
   bindAudio($modal, () => { closeModal(); showMenu(); });
   document.getElementById('m-sc').onclick = showScores;
   document.getElementById('m-ru').onclick = () => showRules(view?.mode);
