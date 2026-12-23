@@ -75,7 +75,7 @@ html:not(.rose).dk .steps b.on { box-shadow: 0 0 0 1.5px #17153f; }
 :where(html:not(.rose)) .slide .slt { color: #fff3dc; text-shadow: 0 1px 3px rgba(60,10,0,.5); }
 :where(html:not(.rose)) .slide .knob { background: radial-gradient(circle at 35% 30%, #fff6d8, #f3cd6a); box-shadow: 0 3px 10px rgba(60,10,0,.45), 0 0 0 2px #fff0b8; }
 :where(html:not(.rose)) .card.pick { box-shadow: 0 0 0 1.5px rgba(232,184,74,.95), 0 3px 8px rgba(20,10,50,.34); }
-:where(html:not(.rose)) .drawnbox.useable .card { box-shadow: 0 0 0 3px #fff6d8, 0 0 0 6px #e8b84a, 0 0 22px 6px rgba(232,184,74,.6); }
+:where(html:not(.rose)) .drawnbox.useable .card { box-shadow: 0 0 0 1px #fff6d8, 0 0 0 2.5px #e8b84a, 0 0 22px 6px rgba(232,184,74,.6); }
 :where(html:not(.rose)) .tipline, :where(html:not(.rose)) .ftip { background: rgba(255,240,196,.92); color: #4a3510; }
 html:not(.rose).dk .tipline, html:not(.rose).dk .ftip { background: rgba(60,46,16,.92); color: #fff1c4; }
 :where(html:not(.rose)) button.plusbtn { background: var(--prim); color: #1a1430; }
