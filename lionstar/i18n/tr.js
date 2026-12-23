@@ -1,6 +1,8 @@
 // Lionstar – Türkçe. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Wertung: Das ausgeschnittene Feld fällt jetzt wie ein Vorhang in Falten zu Boden.': 'Puanlama: kesilen masa artık bir perde gibi kıvrımlarla yere düşüyor.',
+  'Neue Startseite und neues Logo, und die App nutzt das ganze Display bis an den Rand.': 'Yeni ana ekran ve yeni logo; uygulama artık tüm ekranı kenardan kenara kullanıyor.',
   'Girly-Modus': 'Girly modu',
   'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.': 'Yeni görünüm: lacivert ve altın, varsayılan karanlık. Pembe mi seversin? Üstte „Girly modu“na dokun.',
   'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.': 'Yeni puanlama: üç pençe masayı keser, yere düşer ve kartlarınız tek tek yığınlara uçar.',

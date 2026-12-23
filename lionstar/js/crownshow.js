@@ -1,7 +1,7 @@
 // Krönung am Spielende (23.12.2026): Nach der letzten Krallen-Wertung senkt sich eine goldene Krone auf den Sieger,
 // goldenes Licht, das echte Löwenbrüllen, dazu „[Name] hat gewonnen!“. Gleichstand: alle Sieger nebeneinander, jeder mit Krone.
 // Nur transform/opacity werden animiert (flüssig auf dem iPhone). Antippen überspringt. Gibt ein Promise zurück.
-import { T } from './i18n.js?v=38';
+import { T } from './i18n.js?v=39';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const wait = ms => new Promise(r => setTimeout(r, ms));

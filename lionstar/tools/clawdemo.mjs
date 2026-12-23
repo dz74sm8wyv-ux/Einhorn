@@ -13,9 +13,9 @@ await p.click('#p-bot'); await p.waitForTimeout(600); await p.click('#bgo'); awa
 await p.click('[data-own="0"]').catch(() => {}); await p.click('[data-own="2"]').catch(() => {}); await p.waitForTimeout(9000);
 const t0 = Date.now(); console.log('START', (Date.now() - T0) / 1000);
 await p.evaluate(async kind => {
-  const { clawShow } = await import('/lionstar/js/clawshow.js?v=38');
-  const { crownShow } = await import('/lionstar/js/crownshow.js?v=38');
-  const { cardMarkup } = await import('/lionstar/js/cards.js?v=38');
+  const { clawShow } = await import('/lionstar/js/clawshow.js?v=39');
+  const { crownShow } = await import('/lionstar/js/crownshow.js?v=39');
+  const { cardMarkup } = await import('/lionstar/js/cards.js?v=39');
   const st0 = document.createElement('style'); st0.id = '__hideFx'; st0.textContent = '.banner, .toast, .flyer, #fx > * { display: none !important; }'; document.head.appendChild(st0); // Vorschau: laufendes Spiel ausblenden
   const v0 = window.__ls().view, vals = [[3, 0, 5, 2], [7, 12, 4, 9], [1, 6, 6, 8], [10, 2, 11, 5]];
   const v = structuredClone(v0);

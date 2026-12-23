@@ -1,6 +1,8 @@
 // Lionstar – Español. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Wertung: Das ausgeschnittene Feld fällt jetzt wie ein Vorhang in Falten zu Boden.': 'Recuento: el tapete recortado ahora cae al suelo en pliegues como un telón.',
+  'Neue Startseite und neues Logo, und die App nutzt das ganze Display bis an den Rand.': 'Nueva pantalla de inicio y nuevo logo, y la app usa toda la pantalla de borde a borde.',
   'Girly-Modus': 'Modo girly',
   'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.': 'Nuevo aspecto: azul noche y oro, oscuro por defecto. ¿Prefieres rosa? Toca «Modo girly» arriba.',
   'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.': 'Nuevo recuento: tres garras recortan el tapete, cae al suelo y vuestras cartas vuelan una a una a los montones.',
