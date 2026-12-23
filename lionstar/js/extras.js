@@ -1,7 +1,7 @@
 // Spielgefühl: ruhige Klänge und Musik, Intro, Abzeichen, Tagesaufgabe, Tipps für die ersten Partien, QR-Code
-import { T } from './i18n.js?v=38';
-import qrcode from './vendor/qrcode.js?v=38';
-import * as S from './sound.js?v=38';
+import { T } from './i18n.js?v=42';
+import qrcode from './vendor/qrcode.js?v=42';
+import * as S from './sound.js?v=42';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -259,8 +259,12 @@ export function rankOf(p) {
 }
 
 // ======================= „Was ist neu?“ (einmal pro Update) =======================
-export const NEWS = { id: 22, items: [
+export const NEWS = { id: 24, items: [
+  ['👓', 'Neu in den Einstellungen: „Ich habe meine Brille nicht dabei“ zeigt die Zahlen auf den Karten extra groß.'],
+  ['☀️', 'Hell oder Dunkel wechselst du jetzt direkt oben auf der Startseite.'],
   ['🃏', 'Fünf neue Kartendecks in 3D: Schwarzgold, Sternenkristall, Marmor und Smaragd, Neon-Nacht und Savanne. Aussuchen kannst du sie in den Einstellungen.'],
+  ['🎭', 'Wertung: Das ausgeschnittene Feld fällt jetzt wie ein Vorhang in Falten zu Boden.'],
+  ['✨', 'Neue Startseite und neues Logo, und die App nutzt das ganze Display bis an den Rand.'],
   ['🦁', 'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.'],
   ['🐾', 'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.'],
   ['👑', 'Am Ende wird der Sieger gekrönt, und ihr könnt ein Siegerbild teilen.'],

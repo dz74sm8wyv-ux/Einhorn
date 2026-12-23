@@ -1,6 +1,6 @@
 // Info-Seite: Impressum/Kontakt, Datenschutz, Nutzungsbedingungen, Lizenzen (Deutsch und Englisch).
 // Die Texte folgen den Entwürfen in den Projektdateien (lionstar-start/). Inhaberdaten kommen aus js/config.js.
-import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=38';
+import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=42';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const L = {
@@ -82,7 +82,7 @@ const LIBS = [
   ['Schriften auf den Karten: Outfit', 'SIL OFL 1.1', 'https://github.com/Outfitio/Outfit-Fonts'],
   ['Bodoni Moda (Owen Earl)', 'SIL OFL 1.1', 'https://github.com/indestructible-type/Bodoni'],
   ['Exo 2 (Natanael Gama)', 'SIL OFL 1.1', 'https://github.com/NDISCOVER/Exo-2.0'],
-  ['Yeseva One (Jovanny Lemonad)', 'SIL OFL 1.1', 'https://fonts.google.com/specimen/Yeseva+One'],
+  ['Marcellus (Astigmatic)', 'SIL OFL 1.1', 'https://fonts.google.com/specimen/Marcellus'],
   ['Capacitor (App-Hülle)', 'MIT', 'https://github.com/ionic-team/capacitor'],
   ['Capawesome Haptics (Robin Genz)', 'MIT', 'https://github.com/capawesome-team/capacitor-plugins'],
   ['Symbole von game-icons.net (Lorc, Delapouite)', 'CC BY 3.0', 'https://game-icons.net'],

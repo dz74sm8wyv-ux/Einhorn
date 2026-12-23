@@ -1,19 +1,19 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=38';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=38';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=38';
-import { initLandscape } from './landscape.js?v=38';
-import { clawShow } from './clawshow.js?v=38';
-import { crownShow } from './crownshow.js?v=38';
-import { haptic, hapticSeq, buzz } from './haptic.js?v=38';
-import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=38';
-import { holoCards, holoReady } from './holo.js?v=38';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=38';
-import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=38';
-import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=38';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=42';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=42';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=42';
+import { initLandscape } from './landscape.js?v=42';
+import { clawShow } from './clawshow.js?v=42';
+import { crownShow } from './crownshow.js?v=42';
+import { haptic, hapticSeq, buzz } from './haptic.js?v=42';
+import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=42';
+import { holoCards, holoReady } from './holo.js?v=42';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=42';
+import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=42';
+import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=42';
 // Neues Lionstar-Logo: Goldrelief-Karte aus dem App-Icon (im Girly-Modus roségold)
-const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=38`;
+const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=42`;
 const logoImg = (c = '') => `<img class="lslogo ${c}" src="${logoSrc()}" alt="" draggable="false" decoding="async">`;
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=38';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=42';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -32,12 +32,12 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=38';
-import { MATCH_URL, OWNER } from './config.js?v=38';
-import { legalHTML } from './legal.js?v=38';
-import { gi } from './icons.js?v=38';
-import { BUILD } from './net.js?v=38';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=38';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=42';
+import { MATCH_URL, OWNER } from './config.js?v=42';
+import { legalHTML } from './legal.js?v=42';
+import { gi } from './icons.js?v=42';
+import { BUILD } from './net.js?v=42';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=42';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -208,11 +208,11 @@ function toast(msg, ms = 2600) {
   toast.t = setTimeout(() => $toast.classList.add('hidden'), ms);
 }
 
-// ---------- Große Schrift (Seniorenmodus): größere Zahlen und Texte, stärkerer Kontrast ----------
+// ---------- „Ich habe meine Brille nicht dabei“ (Seniorenmodus): größere Zahlen und Texte, stärkerer Kontrast ----------
 const isBig = () => localStorage.getItem('ls-big') === '1';
 const applyBig = () => document.documentElement.classList.toggle('big', isBig());
 applyBig();
-const bigBtn = () => `<button class="sec bigbtn ${isBig() ? 'on' : ''}" data-big aria-pressed="${isBig()}">👓 ${T('Große Schrift')}: ${isBig() ? T('an') : T('aus')}</button>`;
+const bigBtn = () => `<button class="sec bigbtn ${isBig() ? 'on' : ''}" data-big aria-pressed="${isBig()}">👓 <span>${T('Ich habe meine Brille nicht dabei')}: ${isBig() ? T('an') : T('aus')}<small>${T('Sehr große Zahlen auf den Karten, größere Schrift')}</small></span></button>`;
 const toggleBig = () => { localStorage.setItem('ls-big', isBig() ? '0' : '1'); applyBig(); };
 // Akku sparen: Landschaft steht, keine Hintergrund-Szenen. Ohne eigene Wahl automatisch bei schwachem Akku (wo der Browser das verrät)
 let ecoAuto = false;
@@ -258,7 +258,7 @@ function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
   // Glanz, der einmal über eine frisch aufgedeckte Karte wandert
   if (isFace(c)) { const sk = `${c.id || 'x'}:${c.v}:${c.m || ''}:${c.k ?? ''}`; if (!seenFace.has(sk)) { seenFace.add(sk); if (seenFace.size > 400) seenFace.clear(); cls += ' shine'; } }
   if (!isFace(c)) inner = `<div class="card back ${cls}" ${attrs} role="img" aria-label="${T('Verdeckte Karte')}">${cardMarkup(null)}</div>`;
-  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} role="img" aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}${c.m ? '' : `<b class="bn" aria-hidden="true">${vn(c.v)}</b>`}</div>`;
+  else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} role="img" aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}</div>`;
   return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
 }
 const lionSVG = (mood = 'happy', s = 1.6) => `<svg viewBox="0 0 200 200" aria-hidden="true">${lionHead(100, 104, s, mood)}</svg>`;
@@ -270,9 +270,9 @@ function modeCards(cur, attr = 'data-mode') {
     <span class="mic ${k}">${ic[k]}</span><span class="mtx"><b>${m.name}</b><small>${m.who}</small><span class="chips">${m.chips.map(c => `<i>${c}</i>`).join('')}</span></span></button>`).join('');
 }
 const getMode = () => { const m = localStorage.getItem('ls-mode'); return MODE[m] ? m : 'normal'; };
-const rankHTML = p => { const r = rankOf(p); return `<span class="rank" title="${r.next ? T('Noch {n} Punkte bis {r}', { n: r.next.at - r.pts, r: T(r.next.n) }) : ''}">${r.ic} <b>${T(r.n)}</b>${r.next ? `<i style="--p:${(r.prog * 100).toFixed(0)}%"></i>` : ''}</span>`; };
+const rankHTML = p => { const r = rankOf(p); return `<span class="rank" title="${r.next ? T('Noch {n} Punkte bis {r}', { n: r.next.at - r.pts, r: T(r.next.n) }) : ''}"><em class="ric">${r.ic}</em> <b>${T(r.n)}</b>${r.next ? `<i style="--p:${(r.prog * 100).toFixed(0)}%"></i>` : ''}</span>`; };
 const noun = s => getLang() === 'de' ? s : T(s).toLowerCase(); // nur Deutsch schreibt Hauptwörter mitten im Satz groß
-const pstat = p => `${rankHTML(p)} 🏆 ${p.wins} ${noun(p.wins === 1 ? 'Sieg' : 'Siege')} · 🎲 ${p.games} ${noun(p.games === 1 ? 'Spiel' : 'Spiele')}${petOf(p)}`;
+const pstat = p => `${rankHTML(p)} <span class="pst">${gi('trophy')} ${p.wins} ${noun(p.wins === 1 ? 'Sieg' : 'Siege')}</span> <span class="pst">${p.games} ${noun(p.games === 1 ? 'Spiel' : 'Spiele')}</span>${petOf(p)}`;
 // Bildschirm bleibt während einer Partie an (App: @capacitor-community/keep-awake, MIT; Browser: Screen Wake Lock)
 let awakeOn = false, wakeLock = null;
 function setAwake(on) {
@@ -297,7 +297,7 @@ function home(prefillCode = '') {
   const standalone = NATIVE || navigator.webdriver || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const firstHome = !homeShown; homeShown = true;
   $app.innerHTML = `<div class="home h2 h3${firstHome ? ' enter' : ''}">${roseSparkles()}
-    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button><button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
+    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button><button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip hmode" data-hl aria-label="${T(wantsDark() ? 'Hell' : 'Dunkel')}" title="${T(wantsDark() ? 'Hell' : 'Dunkel')}">${wantsDark() ? '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>' : '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z"/></svg>'}<span>${T(wantsDark() ? 'Hell' : 'Dunkel')}</span></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
     <div class="hleft">
       <div class="hero hero2"><button class="hlogo emb" id="roar" aria-label="${T('Brüllen')}"><span class="halo"></span><span class="orbit"><i></i><i></i><i></i></span><span class="tilt">${logoImg('hl')}<span class="glint"></span></span><i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle lt2" data-t="Lionstar">Lionstar</h1><div class="claim cl2"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
       <div class="panel prof2">
@@ -317,7 +317,7 @@ function home(prefillCode = '') {
         <button class="pbig fr" id="p-fr"><span class="pi">${gi('fr')}</span><b>${T('Mit Freunden')}</b><small>${T('Raum erstellen oder beitreten')}</small></button>
         <button class="pbig on" id="p-on"><span class="pi">${gi('on')}</span><b>${T('Online')}</b><small>${T('gegen Spieler aus aller Welt')}</small></button>
       </div>
-      ${(() => { const q = lastBots(); return q && !(saved && saved.local) ? `<button class="sec qstart" id="qstart">⚡ <b>${T('Noch eine Partie')}</b> <small>${q.n} × ${q.lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[q.lv])} · ${md(q.mode).name}</small></button>` : ''; })()}
+      ${(() => { const q = lastBots(); return q && !(saved && saved.local) ? `<button class="sec qstart" id="qstart">${gi('bot')} <b>${T('Noch eine Partie')}</b> <small>${q.n} × ${q.lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[q.lv])} · ${md(q.mode).name}</small></button>` : ''; })()}
       <div class="learn"><button class="sec" id="tut">${gi('learn')}${T('Lernen')}</button><button class="sec" id="prac">${gi('prac')}${T('Üben')}</button><button class="sec" id="rules">${gi('rules')}${T('Regeln')}</button></div>
     </div>
     <footer class="hfoot">
@@ -336,6 +336,7 @@ function home(prefillCode = '') {
   $app.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); reHome(); });
   $app.querySelectorAll('[data-rose]').forEach(b => b.onclick = () => { switchRose(); reHome(); });
   $app.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); reHome(); });
+  $app.querySelectorAll('[data-hl]').forEach(b => b.onclick = () => { localStorage.setItem('ls-theme', wantsDark() ? 'light' : 'dark'); applyTheme(); reHome(); });
   bindAudio($app, () => reHome());
   const getName = () => {
     const n = document.getElementById('nm').value.trim();
@@ -589,7 +590,7 @@ function showBadges() {
 }
 function dailyHTML() {
   const d = daily();
-  return `<div class="daily ${d.done ? 'done' : ''}"><span class="dst">${gi('daily', d.done ? 'done' : '')}</span><span><b>${T('Tagesaufgabe')}</b> ${T(d.task.t)}${d.task.need > 1 && !d.done ? ` <small>(${d.n}/${d.task.need})</small>` : ''}${d.done ? ` · <small>${T('geschafft!')}</small>` : ''}</span>${d.streak ? `<span class="streak">🔥 ${d.streak}</span>` : ''}</div>`;
+  return `<div class="daily ${d.done ? 'done' : ''}"><span class="dst">${gi('daily', d.done ? 'done' : '')}</span><span><b>${T('Tagesaufgabe')}</b> ${T(d.task.t)}${d.task.need > 1 && !d.done ? ` <small>(${d.n}/${d.task.need})</small>` : ''}${d.done ? ` · <small>${T('geschafft!')}</small>` : ''}</span>${d.streak ? `<span class="streak" title="${T('Tage in Folge')}">${d.streak}<small>${T('Tage')}</small></span>` : ''}</div>`;
 }
 const audioBtns = () => `<div class="row two"><button class="sec small ${soundOn() ? 'on' : ''}" data-snd aria-pressed="${soundOn()}">${soundOn() ? '🔔' : '🔕'} ${T('Klänge')}: ${soundOn() ? T('an') : T('aus')}</button><button class="sec small ${musicWanted() ? 'on' : ''}" data-mus aria-pressed="${musicWanted()}">🎵 ${T('Musik')}: ${musicWanted() ? T('an') : T('aus')}</button></div>`;
 function bindAudio(root, again) {
@@ -885,7 +886,7 @@ function impact(el) {
   }
 }
 const backImg = () => `<div class="card back" style="--card-w:100%;width:100%">${cardMarkup(null)}</div>`;
-const faceImg = c => !isFace(c) ? backImg() : `<div class="card face" style="--card-w:100%;width:100%">${cardMarkup(c)}${c.m ? '' : `<b class="bn" aria-hidden="true">${vn(c.v)}</b>`}</div>`;
+const faceImg = c => !isFace(c) ? backImg() : `<div class="card face" style="--card-w:100%;width:100%">${cardMarkup(c)}</div>`;
 // Karte fliegt im Bogen; optional dreht sie sich unterwegs um (endHtml) und zieht eine Glitzerspur
 function fly(from, to, html, ms = 800, { endHtml = null, arc = 1, delay = 0, hide = true } = {}) {
   const a = rectOf(from), b = rectOf(to);
@@ -1971,7 +1972,7 @@ function showSettings(after) {
     <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
     ${worldPicker()}
     ${deckPicker()}
-    <div class="setgrid">${themeBtn()}${roseBtn()}${bigBtn()}${ecoBtn()}${calmBtn()}${hapticBtn()}${tipsBtn()}</div>
+    <div class="setgrid">${bigBtn()}${themeBtn()}${roseBtn()}${ecoBtn()}${calmBtn()}${hapticBtn()}${tipsBtn()}</div>
     ${audioBtns()}
     <button class="plusbtn" data-plus>⭐ ${FREE_ALL ? T('Extras') : 'Lionstar Plus' + (isPlus() ? ' · ' + T('aktiv') : '')}</button>
     <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>

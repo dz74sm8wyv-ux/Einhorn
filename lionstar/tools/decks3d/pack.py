@@ -2,7 +2,7 @@
 # Rohbilder -> Spielbilder: kleine Karte 320x480 (img/decks) und schlanker Atlas 960x1080 (img/holo): Karte | Figur je 480x720, darunter ihre Normalen in halber Höhe
 import sys,os,re;from PIL import Image,ImageDraw,ImageFilter;import numpy as np
 W=os.environ.get('DECKS_W',os.path.dirname(os.path.abspath(__file__))+'/');OUT=sys.argv[1].rstrip('/')+'/'
-BL={'gold':.10,'crystal':.18,'marble':.10,'neon':.85,'savanna':.35}  # Leuchten je Deck
+BL={'gold':.10,'crystal':.18,'marble':.10,'neon':.6,'savanna':.35}  # Leuchten je Deck
 def glow(im,k,keep=None):
     n=im.width;a=np.asarray(im.convert('RGB'),'f4')/255;m=np.clip((a.max(2)-.62)/.38,0,1)*np.clip((a.max(2)-a.min(2))*2.2,.05,1);h=Image.fromarray((a*m[...,None]*255).astype('u1')).resize((n//4,im.height//4),Image.BOX)
     g=sum(np.asarray(h.filter(ImageFilter.GaussianBlur(n/4*b)).resize(im.size,Image.BICUBIC),'f4')*w for b,w in((.012,.6),(.035,.9),(.09,.9)))/255*k
@@ -19,5 +19,5 @@ for f in sys.argv[2:]:
     A=np.ones((1080,960,4),'f4');A[:720,:480,:3]=rs(B,(480,720));A[:720,480:,:3]=rs(Fc,(480,720));A[:720,480:,3]=np.maximum(rs(np.repeat(al,3,2),(480,720))[...,0],1/255);A[720:,:480,:3]=rs(bn,(480,360));A[720:,480:,:3]=rs(fn,(480,360))
     for s in('decks/','holo/'):os.makedirs(OUT+s+d,exist_ok=True)
     if v.isdigit():Image.fromarray((A*255+.5).astype('u1'),'RGBA').save(OUT+f'holo/{d}/{v}.webp',quality=74,alpha_quality=80,method=6,exact=True)
-    S=B*(1-al)+Fc*al;S=Image.fromarray((S*255+.5).astype('u1')).resize((320,480),Image.LANCZOS).filter(ImageFilter.UnsharpMask(1,50,2)).convert('RGBA');m=Image.new('L',(1280,1920),0);ImageDraw.Draw(m).rounded_rectangle((0,0,1279,1919),154,fill=255);S.putalpha(m.resize((320,480),Image.LANCZOS));S.save(OUT+f'decks/{d}/{v}.webp',quality=82,method=6)
+    S=B*(1-al)+Fc*al;S=Image.fromarray((S*255+.5).astype('u1')).resize((320,480),Image.LANCZOS).filter(ImageFilter.UnsharpMask(1,50,2)).convert('RGBA');m=Image.new('L',(1280,1920),0);ImageDraw.Draw(m).rounded_rectangle((0,0,1279,1919),109,fill=255);S.putalpha(m.resize((320,480),Image.LANCZOS));S.save(OUT+f'decks/{d}/{v}.webp',quality=82,method=6)
     print(f,os.path.getsize(OUT+f'decks/{d}/{v}.webp')//1000)

@@ -2,10 +2,10 @@
 // Aufbau: Die Räume sind in Blender gerendert und in Lichtebenen zerlegt (a Grundbild, l Leuchtlinien, r Ringlicht/Hologrammlicht, z Tiefe).
 // Der Shader mischt sie neu, deshalb wandert echtes Licht durch ein stehendes Bild. Davor stehen echte 3D-Objekte in derselben Kamera:
 // der Löwe (Relief-Modell), Lichtring, Feuer, Funken, Hologramme und Verkehr. Alles selbst geschrieben, kein Fremdcode.
-import { SCENES } from './world-data.js?v=38';
-import { VS_PLATE, FS_PLATE, VS_LION, FS_LION, VS_SPR, FS_SPR } from './world-shaders.js?v=38';
+import { SCENES } from './world-data.js?v=42';
+import { VS_PLATE, FS_PLATE, VS_LION, FS_LION, VS_SPR, FS_SPR } from './world-shaders.js?v=42';
 
-const V = '?v=38', DIR = new URL('../img/worlds/', import.meta.url).href;
+const V = '?v=42', DIR = new URL('../img/worlds/', import.meta.url).href;
 export const WORLDS = [['a', 'Savanne'], ['b', 'Obsidian'], ['c', 'Neon-City']];
 export const WORLD_DECK = { b: 'gold', c: 'neon' }; // passendes Deck, solange keins ausgesucht wurde
 export const getWorld = () => { const w = localStorage.getItem('ls-world'); return w === 'b' || w === 'c' ? w : 'a'; };
