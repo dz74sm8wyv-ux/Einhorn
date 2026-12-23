@@ -260,7 +260,7 @@ export function rankOf(p) {
 
 // ======================= „Was ist neu?“ (einmal pro Update) =======================
 export const NEWS = { id: 22, items: [
-  ['🦁', 'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Rosé“.'],
+  ['🦁', 'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.'],
   ['🐾', 'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.'],
   ['👑', 'Am Ende wird der Sieger gekrönt, und ihr könnt ein Siegerbild teilen.'],
   ['🌍', 'Lionstar spricht jetzt auch Französisch, Spanisch und Türkisch.'],

@@ -1,7 +1,8 @@
 // Lionstar – Türkçe. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
-  'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Rosé“.': 'Yeni görünüm: lacivert ve altın, varsayılan karanlık. Pembe mi seversin? Üstte „Rosé“ye dokun.',
+  'Girly-Modus': 'Girly modu',
+  'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.': 'Yeni görünüm: lacivert ve altın, varsayılan karanlık. Pembe mi seversin? Üstte „Girly modu“na dokun.',
   'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.': 'Yeni puanlama: üç pençe masayı keser, yere düşer ve kartlarınız tek tek yığınlara uçar.',
   'Am Ende wird der Sieger gekrönt, und ihr könnt ein Siegerbild teilen.': 'Sonunda kazanan taç giyer ve bir kazanan resmi paylaşabilirsiniz.',
   'Lionstar spricht jetzt auch Französisch, Spanisch und Türkisch.': 'Lionstar artık Fransızca, İspanyolca ve Türkçe de konuşuyor.',

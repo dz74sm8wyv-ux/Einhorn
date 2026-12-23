@@ -5,9 +5,12 @@ import { initLandscape } from './landscape.js?v=38';
 import { clawShow } from './clawshow.js?v=38';
 import { crownShow } from './crownshow.js?v=38';
 import { haptic, hapticSeq, buzz } from './haptic.js?v=38';
+// Neues Lionstar-Logo: Goldrelief-Karte aus dem App-Icon (im Girly-Modus roségold)
+const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=38`;
+const logoImg = (c = '') => `<img class="lslogo ${c}" src="${logoSrc()}" alt="" draggable="false" decoding="async">`;
 import { cardMarkup, cardName, lionHead, lionCrest, setBackStyle, setCardStyle, setPlusDeck } from './cards.js?v=38';
 import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=38';
-import { ROSE_NAME, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=38';
+import { isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=38';
 import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=38';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
@@ -229,7 +232,7 @@ const CSTYLES = ['auto', 'A', 'B', 'C'];
 const CSTYLE_TXT = { auto: '🃏 Karten: passend zum Design', A: '🃏 Karten: Gravur hell', B: '🃏 Karten: Gravur Nacht', C: '🃏 Karten: Savanne' };
 const cstyle = () => CSTYLES.includes(localStorage.getItem('ls-cards')) ? localStorage.getItem('ls-cards') : 'auto';
 const applyCardStyle = () => { setCardStyle(cstyle() === 'auto' ? (isDark() ? 'B' : 'A') : cstyle()); const P = isPlus() ? px() : null; setPlusDeck(P && P.deck !== 'auto' ? P.deck : null, P?.sign ? initials() : ''); applyRose({ faces: cstyle() === 'auto' && (!P || P.deck === 'auto'), dark: isDark() }); };
-const roseBtn = () => `<button class="sec rosebtn ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">🌸 ${ROSE_NAME}: ${isRose() ? T('an') : T('aus')}</button>`;
+const roseBtn = () => `<button class="sec rosebtn ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">🌸 ${T('Girly-Modus')}: ${isRose() ? T('an') : T('aus')}</button>`;
 const switchRose = () => { toggleRose(); applyTheme(); applyCardStyle(); };
 const initials = () => (localStorage.getItem('ls-name') || '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2) || 'L';
 const syncPlus = () => { applyPlus(); applyCardStyle(); setMusicPack(isPlus() ? px().music : 'savanna'); };
@@ -285,10 +288,11 @@ function home(prefillCode = '') {
   const mode = getMode();
   const nb = earned(prof).length;
   const standalone = NATIVE || navigator.webdriver || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  $app.innerHTML = `<div class="home h2">${roseSparkles()}
-    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button><button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${ROSE_NAME}</b></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
+  const firstHome = !homeShown; homeShown = true;
+  $app.innerHTML = `<div class="home h2 h3${firstHome ? ' enter' : ''}">${roseSparkles()}
+    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button><button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
     <div class="hleft">
-      <div class="hero"><button class="hlogo crest" id="roar" aria-label="${T('Brüllen')}">${lionCrest('hl')}<i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle">Lionstar</h1><div class="claim"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
+      <div class="hero hero2"><button class="hlogo emb" id="roar" aria-label="${T('Brüllen')}"><span class="halo"></span><span class="orbit"><i></i><i></i><i></i></span><span class="tilt">${logoImg('hl')}<span class="glint"></span></span><i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle lt2" data-t="Lionstar">Lionstar</h1><div class="claim cl2"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
       <div class="panel prof2">
         <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar, Begleiter und Spruch')}">${avOf(prof)}<em>✏️</em></button><div class="pcol"><input id="nm" maxlength="16" placeholder="${T('Dein Name')}" value="${esc(name)}" autocomplete="nickname" aria-label="${T('Dein Name')}"><div class="muted pstat">${pstat(prof)}</div></div></div>
         ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
@@ -388,9 +392,21 @@ function showNews() {
 }
 // Lebendiger Start-Löwe: blinzelt ab und zu, schaut dem Finger/Mauszeiger nach, schläft zwischen 22 und 6 Uhr (Tippen weckt ihn kurz)
 let lionStop = null;
+let homeShown = false;
+// Logo neigt sich leicht zum Finger / zur Maus (3D), auf dem Handy auch mit der Lage des Geräts
+function tiltLogo(btn) {
+  const el = btn.querySelector('.tilt'); if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let raf = 0, tx = 0, ty = 0;
+  const set = (x, y) => { tx = Math.max(-1, Math.min(1, x)); ty = Math.max(-1, Math.min(1, y)); if (!raf) raf = requestAnimationFrame(() => { raf = 0; el.style.setProperty('--rx', (-ty * 9).toFixed(2) + 'deg'); el.style.setProperty('--ry', (tx * 12).toFixed(2) + 'deg'); el.style.setProperty('--gx', (50 + tx * 40).toFixed(1) + '%'); }); };
+  const mv = e => { if (!btn.isConnected) return off(); const r = btn.getBoundingClientRect(); set((e.clientX - r.left - r.width / 2) / 220, (e.clientY - r.top - r.height / 2) / 220); };
+  const ori = e => { if (!btn.isConnected) return off(); if (e.gamma == null) return; set(e.gamma / 30, (e.beta - 45) / 30); };
+  const off = () => { removeEventListener('pointermove', mv); removeEventListener('deviceorientation', ori); };
+  addEventListener('pointermove', mv, { passive: true }); addEventListener('deviceorientation', ori, { passive: true });
+  lionStop = off;
+}
 function liveLion(btn) {
   lionStop?.();
-  const pu = btn.querySelector('.pu'); let alive = true, bt = 0, wakeT = 0;
+  const pu = btn.querySelector('.pu'); if (!pu) return tiltLogo(btn); let alive = true, bt = 0, wakeT = 0;
   const night = () => { const h = new Date().getHours(); return h >= 22 || h < 6; };
   const setSleep = () => btn.classList.toggle('sleep', night() && Date.now() > wakeT);
   setSleep();
@@ -414,7 +430,7 @@ const LEVEL_WHO = { cub: 'verspielt, macht Fehler', lioness: 'merkt sich ihre Ka
 // Erster Start (Kritik 10): neutral fragen; wer das Spielprinzip nicht kennt, bekommt die Kurz-Anleitung und dann eine geführte Partie gegen Junges
 function firstOr(name) {
   if (localStorage.getItem('ls-known') || (getProf().games || 0) > 0) return botDialog(name);
-  openModal(`<div class="callq"><div class="cu crest">${lionCrest('fq')}</div><h2>${T('Kennst du solche Merkspiele schon?')}</h2>
+  openModal(`<div class="callq"><div class="cu emb">${logoImg('cq')}</div><h2>${T('Kennst du solche Merkspiele schon?')}</h2>
     <div class="muted">${T('Verdeckte Karten merken, tauschen, im richtigen Moment brüllen.')}</div></div>
     <div class="row"><button class="sec" id="fq-no">${T('Nein, zeig es mir')}</button><button class="go" id="fq-yes">${T('Ja, los')}</button></div>`);
   document.getElementById('fq-yes').onclick = () => { localStorage.setItem('ls-known', '1'); closeModal(); botDialog(name); };
@@ -1709,7 +1725,7 @@ function callConfirm(tapped = false) {
     ? T('Du kennst alle deine {n} Karten: Summe <b>{s}</b>.', { n: mine.length, s: sum })
     : kn.length ? T('Du kennst {k} von {n} Karten (Summe {s}). {u} sind unbekannt.', { k: kn.length, n: mine.length, s: sum, u: mine.length - kn.length })
     : T('Du kennst keine deiner {n} Karten. Mutig!', { n: mine.length });
-  openModal(`<div class="callq"><div class="cu crest">${lionCrest('cq')}</div><h2>${T('Wirklich brüllen?')}</h2>${tapped ? `<div class="slhint">👉 ${T('Zum Brüllen den Löwen im Regler ganz nach rechts ziehen.')}</div>` : ''}
+  openModal(`<div class="callq"><div class="cu emb">${logoImg('cq')}</div><h2>${T('Wirklich brüllen?')}</h2>${tapped ? `<div class="slhint">👉 ${T('Zum Brüllen den Löwen im Regler ganz nach rechts ziehen.')}</div>` : ''}
     ${v.house?.preview === false ? '' : `<div class="known">${mine.map(c => `<span class="kc ${seenIds.has(c.id) ? '' : 'q'}">${seenIds.has(c.id) ? vn(seenIds.get(c.id)) : '?'}</span>`).join('')}</div><div class="kt">${known}</div>`}<div>${T('Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.')}</div>
     <div class="muted">${T('Hast du dann die kleinste Summe (auch gleichauf), bekommst du 0 Punkte. Sonst deine Summe +7.')}</div></div>
     <div class="row"><button class="sec" data-m="close">${T('Abbrechen')}</button><button id="mok" class="danger">🦁 ${T('Ja, Brüll!')}</button></div>`);
@@ -1851,8 +1867,8 @@ async function shareResult() {
   g.strokeStyle = gold; g.lineWidth = 5; g.strokeRect(34, 34, W - 68, H - 68); g.lineWidth = 1.5; g.strokeRect(50, 50, W - 100, H - 100);
   // Wappenlöwe aus dem SVG
   try {
-    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(lionCrest('sh').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" '));
-    await img.decode(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 40; g.drawImage(img, W / 2 - 150, 150, 300, 300); g.shadowBlur = 0;
+    const img = new Image(); img.src = logoSrc();
+    await img.decode(); const lh = 310, lw = lh * img.naturalWidth / img.naturalHeight; g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 40; g.drawImage(img, W / 2 - lw / 2, 148, lw, lh); g.shadowBlur = 0;
   } catch {}
   g.textAlign = 'center'; g.fillStyle = gold; g.font = '700 54px Cinzel, Georgia, serif'; g.fillText('LIONSTAR', W / 2, 112);
   const easy = v.mode === 'easy', winners = go.ranking.filter(r => r.winner);
@@ -2078,4 +2094,4 @@ const params = new URLSearchParams(location.search);
 const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
 const preFp = (new URLSearchParams(location.hash.slice(1)).get('h') || '').toLowerCase();
 home(CODE_RE.test(pre) ? pre : '');
-intro(() => lionCrest('il'));
+intro(() => logoImg('il'));

@@ -1,7 +1,8 @@
 // Lionstar – Español. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
-  'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Rosé“.': 'Nuevo aspecto: azul noche y oro, oscuro por defecto. ¿Prefieres rosa? Toca «Rosé» arriba.',
+  'Girly-Modus': 'Modo girly',
+  'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.': 'Nuevo aspecto: azul noche y oro, oscuro por defecto. ¿Prefieres rosa? Toca «Modo girly» arriba.',
   'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.': 'Nuevo recuento: tres garras recortan el tapete, cae al suelo y vuestras cartas vuelan una a una a los montones.',
   'Am Ende wird der Sieger gekrönt, und ihr könnt ein Siegerbild teilen.': 'Al final se corona al ganador y podéis compartir una imagen del ganador.',
   'Lionstar spricht jetzt auch Französisch, Spanisch und Türkisch.': 'Lionstar ahora también habla francés, español y turco.',
