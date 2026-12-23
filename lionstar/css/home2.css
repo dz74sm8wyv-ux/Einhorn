@@ -153,3 +153,58 @@ html.eco .h3 { --surf: rgba(14,11,34,.9); }
   .h3 h1.ltitle.lt2 { font-size: 1.9rem; } .h3 .pbig.bot { min-height: 76px; }
 }
 @media (max-width: 390px) { .h3 .claim.cl2 { letter-spacing: .2em; gap: 7px; } .h3 .claim.cl2::before, .h3 .claim.cl2::after { width: 16px; } }
+
+/* ===== Mehr Licht und Details (23.12. abends): Dunkel weniger düster, Hell wirklich hell ===== */
+/* Dunkel: Nachtblau-Violett statt Schwarz, Licht von oben auf jeder Fläche */
+html.dk .home.h3 { --surf: linear-gradient(165deg, rgba(62,48,138,.66), rgba(30,23,76,.7)); --line: rgba(255,255,255,.13); --sub3: #d6cbb0; }
+html.dk.rose .home.h3 { --surf: linear-gradient(165deg, rgba(110,34,86,.62), rgba(56,14,44,.68)); }
+html.dk .home.h3::before { background: linear-gradient(180deg, rgba(10,8,30,.32) 0, rgba(10,8,30,0) 28%, rgba(10,8,30,0) 62%, rgba(10,8,30,.3) 100%); }
+.h3 .panel, .h3 .daily, .h3 .weekly, .h3 .pbig.fr, .h3 .pbig.on, .h3 .learn button, .h3 .qstart, .h3 .hchip, .h3 .hfoot {
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,.14), 0 12px 30px rgba(0,0,0,.18) !important; }
+
+/* Hell: helle Glasflächen, dunkle Schrift, Gold als feine Linie */
+html:not(.dk) .home.h3 {
+  --a1: #8a5d12; --a2: #b8862b; --a3: #7a520e; --glow: 201,150,58; --ink3: #231a4a; --sub3: #5a5180;
+  --surf: linear-gradient(165deg, rgba(255,255,255,.9), rgba(252,247,236,.84)); --surf2: rgba(36,28,79,.04); --line: rgba(36,28,79,.12); --gline3: rgba(184,134,43,.55); }
+html:not(.dk).rose .home.h3 {
+  --a1: #9c2a62; --a2: #d6317f; --a3: #8a1f52; --glow: 214,49,127; --ink3: #4a1033; --sub3: #8a5470;
+  --surf: linear-gradient(165deg, rgba(255,255,255,.9), rgba(255,240,247,.86)); --line: rgba(74,16,51,.12); --gline3: rgba(214,49,127,.45); }
+html:not(.dk) .home.h3::before { background: linear-gradient(180deg, rgba(255,255,255,.4) 0, rgba(255,255,255,0) 26%, rgba(255,255,255,0) 64%, rgba(255,255,255,.3) 100%); }
+html:not(.dk) .h3 .panel, html:not(.dk) .h3 .daily, html:not(.dk) .h3 .weekly, html:not(.dk) .h3 .pbig.fr, html:not(.dk) .h3 .pbig.on, html:not(.dk) .h3 .learn button, html:not(.dk) .h3 .qstart, html:not(.dk) .h3 .hchip, html:not(.dk) .h3 .hfoot {
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 #fff, 0 10px 26px rgba(40,30,90,.14) !important; }
+html:not(.dk) .h3 h1.ltitle.lt2 { background-image: linear-gradient(180deg, #c99a3a 0%, #9c6a1c 60%, #6e4a10 100%) !important; filter: drop-shadow(0 1px 0 rgba(255,255,255,.8)) drop-shadow(0 3px 8px rgba(80,50,10,.25)); }
+html:not(.dk).rose .h3 h1.ltitle.lt2 { background-image: linear-gradient(180deg, #e0559a 0%, #b8306f 60%, #8a1f52 100%) !important; }
+html:not(.dk) .h3 .claim.cl2 { text-shadow: 0 1px 0 rgba(255,255,255,.9), 0 0 12px rgba(255,255,255,.8); }
+html:not(.dk) .h3 .prof2 .avbtn em { background: #fff !important; }
+html:not(.dk) .hero2 img.lslogo { filter: drop-shadow(0 14px 18px rgba(40,30,90,.35)); }
+
+/* Details: farbige Akzente je Spielart, Symbol im Ring, Pfeil, kleine Sterne */
+.h3 .pbig.fr { --acc: 169,139,255; } .h3 .pbig.on { --acc: 95,212,196; }
+html:not(.dk) .h3 .pbig.fr { --acc: 110,80,220; } html:not(.dk) .h3 .pbig.on { --acc: 20,140,128; }
+.h3 .pbig.fr, .h3 .pbig.on { background-image: radial-gradient(120% 90% at 100% 0%, rgba(var(--acc),.22), transparent 55%), var(--surf) !important; }
+.h3 .pbig.fr .pi, .h3 .pbig.on .pi { color: rgb(var(--acc)) !important; }
+.h3 .pbig .pi { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; margin-bottom: 4px;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.18), rgba(255,255,255,.03)); box-shadow: inset 0 0 0 1px rgba(var(--acc, 227,181,90),.55); }
+.h3 .pbig.bot .pi { background: rgba(255,255,255,.28); box-shadow: inset 0 0 0 1px rgba(60,40,0,.25); }
+.h3 .pbig .pi svg.gi { width: 24px; height: 24px; }
+.h3 .pbig::after { content: '›'; position: absolute; right: 16px; top: 50%; translate: 0 -50%; font: 300 1.9rem/1 Nunito, sans-serif; opacity: .45; transition: translate .2s ease, opacity .2s; pointer-events: none; }
+.h3 .pbig.fr::after, .h3 .pbig.on::after { top: 22px; translate: 0 0; font-size: 1.5rem; }
+@media (hover: hover) { .h3 .pbig:hover::after { opacity: .9; translate: 4px -50%; } .h3 .pbig.fr:hover::after, .h3 .pbig.on:hover::after { translate: 4px 0; } }
+/* Gegen Bots: feine Sternenprägung und Lichtkante */
+.h3 .pbig.bot { background-image:
+    radial-gradient(1.2px 1.2px at 70% 30%, rgba(255,255,255,.9), transparent), radial-gradient(1px 1px at 82% 62%, rgba(255,255,255,.8), transparent),
+    radial-gradient(1.4px 1.4px at 90% 22%, rgba(255,255,255,.9), transparent), radial-gradient(1px 1px at 62% 72%, rgba(255,255,255,.7), transparent),
+    radial-gradient(140% 120% at 100% 0%, rgba(255,250,225,.55), transparent 45%), linear-gradient(180deg, #efca76, #d6a446) !important; }
+html.rose .h3 .pbig.bot { background-image: radial-gradient(1.2px 1.2px at 70% 30%, #fff, transparent), radial-gradient(1.4px 1.4px at 90% 22%, #fff, transparent),
+    radial-gradient(140% 120% at 100% 0%, rgba(255,240,248,.6), transparent 45%), linear-gradient(180deg, #f9bcd7, #e486b0) !important; }
+/* Funkelnde Sterne ums Logo */
+.hero2 .halo::before, .hero2 .halo::after { content: '✦'; position: absolute; color: var(--a1); font-size: 12px; text-shadow: 0 0 8px rgba(var(--glow),.9); animation: h3twk 3.2s ease-in-out infinite; }
+html.dk .hero2 .halo::before, html.dk .hero2 .halo::after { color: #fff3cf; }
+.hero2 .halo::before { left: 6%; top: 18%; } .hero2 .halo::after { right: 4%; bottom: 22%; font-size: 9px; animation-delay: 1.6s; }
+@keyframes h3twk { 0%, 100% { opacity: .15; transform: scale(.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+/* Hell/Dunkel-Schalter oben */
+.h3 .hmode span { display: none; }
+@media (min-width: 420px) { .h3 .hmode span { display: inline; } }
+.h3 .hmode svg.gi { width: 16px; height: 16px; }
+.h3 .hchip { white-space: nowrap; }
+@media (max-width: 429px) { .h3 #hset span { display: none; } .h3 .htop { gap: 6px; } }

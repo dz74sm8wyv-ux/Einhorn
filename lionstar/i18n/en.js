@@ -1,6 +1,8 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  "Hell": "Light",
+  "Dunkel": "Dark",
   "Tage": "days",
   "Tage in Folge": "days in a row",
   "Wertung: Das ausgeschnittene Feld fällt jetzt wie ein Vorhang in Falten zu Boden.": "Scoring: the cut-out table now drops to the floor in folds like a curtain.",
