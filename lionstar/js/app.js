@@ -80,7 +80,7 @@ const seenIds = new Map(); let seenKey = null;
 let revealTimer = null;
 let modalKind = null;
 let viewN = 0;
-if (window.TS_BROKERS) window.__ls = () => ({ viewN, view, modalKind, uiMode, sel, wishVal, callConfirm, shareResult, showReport, _setView: x => { view = x; } }); // nur für lokale Tests
+if (window.TS_BROKERS) window.__ls = () => ({ viewN, view, modalKind, uiMode, sel, wishVal, callConfirm, shareResult, showReport, _setView: x => { view = x; }, _render: () => render() }); // nur für lokale Tests
 let prev = null;         // vorherige Sicht (für Animationen)
 let lastFx = null, lastEmote = null, emoOpen = false, prevAim = false;
 let uiMode = null;       // 'pranke' | 'constel' | 'twin' – lokale Auswahl-Modi
