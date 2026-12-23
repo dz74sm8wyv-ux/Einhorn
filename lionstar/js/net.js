@@ -436,6 +436,8 @@ export class Host {
       this.botT = setTimeout(() => {
         this.botT = null;
         if (this.closed || !this.state || this.state.seq !== seq) return this.botTick();
+        // lokales Spiel: Bots warten, solange bei dir ein Fenster offen ist (Menü, „Merk dir“ …) oder die App im Hintergrund liegt
+        if (this.local && this.paused?.()) { this.botT = setTimeout(() => { this.botT = null; this.botTick(); }, 350); return; }
         const r = E.applyAction(this.state, s.id, a);
         if (!r.ok) {
           // Sicherheitsnetz: falls ein Bot-Zug ungültig ist, einen einfachen gültigen Zug machen, damit das Spiel nie hängt
@@ -522,6 +524,8 @@ export class Host {
       info: this.state ? { round: this.state.round, rounds: this.state.rounds, mode: this.state.mode, totals: this.state.players.map(p => [p.name, p.total, p.id === 'host']) } : null,
     });
   }
+  // Lokales Spiel unterbrechen: Stand bleibt gespeichert, auf der Startseite geht es mit „Weiter“ weiter
+  suspend() { if (this.closed) return; this.save(); this.closed = true; clearInterval(this.hostT); clearTimeout(this.turnT); clearTimeout(this.botT); }
   async close() {
     this.closed = true; clearInterval(this.hostT); clearTimeout(this.turnT);
     localStorage.removeItem('ls-host');

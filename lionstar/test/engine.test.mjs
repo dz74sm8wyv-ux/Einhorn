@@ -65,7 +65,7 @@ const drawDisc = (s, v) => { const t = cur(s); s.deck.unshift(C(v)); act(s, t, {
   // Hausregeln
   {
     const h = E.createGame(P(2), { mode: 'adv', house: { magic: false, twins: false } }, seeded(7));
-    ok(h.house.magic === false && h.house.twins === false && h.house.preview === true, 'Hausregeln übernommen, Rest Standard');
+    ok(h.house.magic === false && h.house.twins === false && h.house.preview === false, 'Hausregeln übernommen, Rest Standard');
     ok([...h.deck, ...h.discard, ...h.players.flatMap(p => p.cards)].every(c => c.m === undefined), 'ohne Zauberkarten kein Zauber im Stapel');
     ok(E.createGame(P(2), { mode: 'adv' }, seeded(7)).deck.some(c => c.m !== undefined), 'Standard: Zauberkarten im Stapel');
     for (const p of h.players) act(h, p.id, { type: 'startPick', idx: [0, 1] });

@@ -32,12 +32,12 @@ const { chromium, devices } = await import('playwright');
 const browser = await chromium.launch();
 const page = async (opts = {}, init = {}) => {
   const c = await browser.newContext({ reducedMotion: 'reduce', ...opts });
-  await c.addInitScript(i => { sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-lang', i.lang || 'de'); if (i.big) localStorage.setItem('ls-big', '1'); if (i.theme) localStorage.setItem('ls-theme', i.theme); }, init);
+  await c.addInitScript(i => { sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-known', '1'); localStorage.setItem('ls-lang', i.lang || 'de'); if (i.big) localStorage.setItem('ls-big', '1'); if (i.theme) localStorage.setItem('ls-theme', i.theme); }, init);
   const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); return p;
 };
 const botGame = async (p, bots, mode) => {
   await p.goto(URL); await p.fill('#nm', 'Prüfer'); await p.click('#p-bot');
-  await p.click(`[data-bn="${bots}"]`); await p.click(`[data-bmode="${mode}"]`); await p.click('#bgo'); await p.waitForTimeout(1500);
+  await p.click('#badj'); await p.click(`[data-bn="${bots}"]`); await p.click(`[data-bmode="${mode}"]`); await p.click('#bgo'); await p.waitForTimeout(1500);
   if (mode !== 'easy') { await p.click('[data-own="0"]'); await p.click('[data-own="1"]'); }
   // warten, bis man selbst ziehen darf; zwischendurch gemeinsame Wahl (Komet, Brüller) mitmachen
   const t0 = Date.now();

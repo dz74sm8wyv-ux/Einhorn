@@ -18,7 +18,7 @@ const names = ['Anna', 'Ben', 'Cleo', 'Dora', 'Emil'].slice(0, N);
 const pages = [], errors = [], warn = []; let warnN = 0;
 for (const n of names) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: MOTION ? 'no-preference' : 'reduce' });
-  await ctx.addInitScript(([l, relay, CLAW_ON]) => { if (CLAW_ON) window.__claw = 1; window.TS_BROKERS = ['ws://127.0.0.1:9001', 'ws://127.0.0.1:9002']; if (relay) window.LS_RELAY_URL = relay; localStorage.setItem('ls-lang', l); sessionStorage.setItem('ls-intro', '1'); }, [process.env.UILANG || 'de', process.env.RELAY || '', !!process.env.CLAW]);
+  await ctx.addInitScript(([l, relay, CLAW_ON]) => { if (CLAW_ON) window.__claw = 1; window.TS_BROKERS = ['ws://127.0.0.1:9001', 'ws://127.0.0.1:9002']; if (relay) window.LS_RELAY_URL = relay; localStorage.setItem('ls-lang', l); sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-known', '1'); }, [process.env.UILANG || 'de', process.env.RELAY || '', !!process.env.CLAW]);
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(`${n} PAGEERROR ${e.message}`));
   p.on('console', m => { if (m.type() === 'error') errors.push(`${n} console ${m.text()}`); });
@@ -38,8 +38,10 @@ const swipeCall = async p => {
   const k = await (await p.$('[data-slide] .knob')).boundingBox(), sl = await (await p.$('[data-slide]')).boundingBox();
   await p.mouse.move(k.x + k.width / 2, k.y + k.height / 2); await p.mouse.down();
   for (let i = 1; i <= 10; i++) await p.mouse.move(k.x + k.width / 2 + (sl.x + sl.width - k.x - k.width) * i / 10, k.y + k.height / 2);
-  await p.mouse.up(); await p.waitForSelector('#mok', { timeout: 4000 }); await click(p, '#mok');
+  await p.mouse.up(); await p.waitForTimeout(500); // Wischen = Brüllen, ohne zweites Fenster
 };
+// Tippen auf den Regler erklärt das Wischen; im Fenster geht Brüllen auch per Knopf (Barrierefreiheit)
+const tapCall = async p => { await click(p, '[data-slide] .slt'); await p.waitForSelector('#mok', { timeout: 4000 }); await click(p, '#mok'); };
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${MODE}-${name}.png` }); };
 
 // ---------- Lobby ----------
@@ -102,7 +104,7 @@ while (!done && steps < 6000) {
           bump('ui:constel'); await click(p, '[data-act="constel"]'); await click(p, `[data-own="${cp[0]}"]`); await click(p, `[data-own="${cp[1]}"]`);
           if (!shots.has('constel')) { shots.add('constel'); await shot(p, '06-sternbild'); }
           await click(p, '[data-act="constelGo"]');
-        } else if (S.has['[data-slide]'] && me.turns >= 3 && rnd() < (v.mode === 'normal' ? .12 : .07)) { bump('ui:call'); await swipeCall(p); }
+        } else if (S.has['[data-slide]'] && me.turns >= 3 && rnd() < (v.mode === 'normal' ? .12 : .07)) { bump('ui:call'); await (rnd() < .5 ? swipeCall(p) : tapCall(p)); }
         else if (S.has['[data-act="takeDiscard"]:not([disabled])'] && rnd() < .3) { bump('ui:takeDiscard'); await click(p, 'button[data-act="takeDiscard"]'); }
         else { bump('ui:drawDeck'); await click(p, 'button[data-act="drawDeck"]'); }
         acted = true;

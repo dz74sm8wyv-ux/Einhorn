@@ -15,7 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 for (const d of DEVICES) for (const lang of (process.env.LANGS || 'de,en').split(',')) for (const theme of (process.env.THEMES || 'light,dark').split(',')) {
   const c = await b.newContext({ viewport: d.viewport, deviceScaleFactor: d.dpr, isMobile: d.mobile, hasTouch: true });
   await c.addInitScript(([l, t]) => {
-    window.__noLane = 1; sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-lang', l); localStorage.setItem('ls-theme', t);
+    window.__noLane = 1; sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-known', '1'); localStorage.setItem('ls-lang', l); localStorage.setItem('ls-theme', t);
     // Beispielprofil für die Store-Bilder: cooler Name, ein paar Siege und Abzeichen
     localStorage.setItem('ls-name', 'Nova');
     localStorage.setItem('ls-profile', JSON.stringify({ pid: 'store-demo', av: 0, wins: 42, games: 67, lastGid: null, motto: l === 'de' ? 'Tief spielen, laut brüllen' : 'Play low, roar loud',

@@ -58,8 +58,8 @@ const AB = {
   pranke: { name: 'Paw', icon: '🐾', text: 'später die frisch abgelegte Karte schnappen' },
 };
 const MODE = {
-  easy: { name: 'Einfach', who: 'Für Kinder und Großeltern', chips: ['👀 Eigene Karten offen', '💡 Tipps', '↩ Rückgängig', '6 Züge pro Runde'] },
-  normal: { name: 'Normal', who: 'Das Familienspiel', chips: ['👁 Check · 👀 Sneak · 🔄 Switch', '🦁 Löwenpaar & Rudel', '„Brüll!“ beendet'] },
+  easy: { name: 'Einfach', who: 'Karten offen, zum Reinkommen', chips: ['👀 Eigene Karten offen', '💡 Tipps', '↩ Rückgängig', '6 Züge pro Runde'] },
+  normal: { name: 'Normal', who: 'Merken, bluffen, brüllen', chips: ['👁 Check · 👀 Sneak · 🔄 Switch', '🦁 Löwenpaar & Rudel', '„Brüll!“ beendet'] },
   adv: { name: 'Advanced', who: 'Für Kartenhaie', chips: ['✨ +5 Zauberkarten', '⭐ Sternbild = 10', '🌌 Sternenhimmel-Uhr'] },
 };
 const vn = v => String(v ?? 0);
@@ -77,6 +77,7 @@ let lastSeqModal = -1;   // für Rundenende-Modal
 let revealQueue = [];
 // Karten, die ich in dieser Nacht schon gesehen habe (Kartenid -> Wert): für die Brüll-Vorschau
 const seenIds = new Map(); let seenKey = null;
+const saveSeen = () => { if (seenKey) try { localStorage.setItem('ls-seen', JSON.stringify({ k: seenKey, e: [...seenIds] })); } catch {} };
 let revealTimer = null;
 let modalKind = null;
 let viewN = 0;
@@ -251,7 +252,7 @@ const lionSVG = (mood = 'happy', s = 1.6) => `<svg viewBox="0 0 200 200" aria-hi
 
 // ---------- Startseite ----------
 function modeCards(cur, attr = 'data-mode') {
-  const ic = { easy: lionSVG('happy', 1.25), normal: lionSVG('wink', 1.45), adv: lionSVG('roar', 1.3) };
+  const ic = Object.fromEntries(['easy', 'normal', 'adv'].map((k, i) => [k, lionCrest('md' + k + attr.length) + `<em class="mst">${'★'.repeat(i + 1)}</em>`]));
   return Object.keys(MODE).map(k => [k, md(k)]).map(([k, m]) => `<button class="mode glass ${k} ${cur === k ? 'on' : ''}" ${attr}="${k}" aria-pressed="${cur === k}">
     <span class="mic ${k}">${ic[k]}</span><span class="mtx"><b>${m.name}</b><small>${m.who}</small><span class="chips">${m.chips.map(c => `<i>${c}</i>`).join('')}</span></span></button>`).join('');
 }
@@ -346,7 +347,7 @@ function home(prefillCode = '') {
     document.querySelector('.pmotto')?.remove(); if (p.motto) document.querySelector('.prof2 .row')?.insertAdjacentHTML('afterend', `<div class="pmotto">${mottoOf(p)}</div>`);
   };
   const nameOr = async () => { const n = getName(); if (n) await applyPreset(n); return n; };
-  document.getElementById('p-bot').onclick = async () => { const n = await nameOr(); if (n) botDialog(n); };
+  document.getElementById('p-bot').onclick = async () => { const n = await nameOr(); if (n) firstOr(n); };
   document.getElementById('weekly').onclick = async () => { const n = await nameOr(); if (n) startBots(n, { n: 2, lv: 'mix', mode: 'normal', nights: 3, house: {}, weekly: weekKey() }); };
   document.getElementById('qstart')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startBots(n, lastBots()); });
   document.getElementById('p-fr').onclick = async () => { const n = await nameOr(); if (n) friendsDialog(n, prefillCode); };
@@ -364,7 +365,7 @@ function home(prefillCode = '') {
 // Auszeichnungen am Spielende (aus dem Spiel gezählt, siehe engine AWARDS)
 function awardsHTML(v, go) {
   const A = go.awards || []; if (!A.length || v.mode === 'easy') return '';
-  const why = { roar: a => T(a.val === 1 ? 'nach {n} Zug erfolgreich gebrüllt' : 'nach {n} Zügen erfolgreich gebrüllt', { n: a.val }), switch: a => T('{n}× Switch', { n: a.val }), lucky: a => T('{n}× 0 oder 1 gezogen', { n: a.val }), night: a => T('Nacht mit {n} Punkten', { n: vn(a.val) }), twin: a => T('{n}× Löwenpaar oder Rudel', { n: a.val }), sneak: a => T('{n}× Sneak', { n: a.val }) };
+  const why = { roar: a => T(a.val === 0 ? 'gleich im ersten Zug erfolgreich gebrüllt' : 'im {n}. Zug erfolgreich gebrüllt', { n: a.val + 1 }), switch: a => T('{n}× Switch', { n: a.val }), lucky: a => T('{n}× 0 oder 1 gezogen', { n: a.val }), night: a => T('Nacht mit {n} Punkten', { n: vn(a.val) }), twin: a => T('{n}× Löwenpaar oder Rudel', { n: a.val }), sneak: a => T('{n}× Sneak', { n: a.val }) };
   return `<div class="awards">${A.map((a, k) => { const d = AWARDS.find(x => x.k === a.k); return `<div class="aw" style="animation-delay:${.9 + k * .2}s"><span class="awi">${d.ic}</span><b>${T(d.n)}</b><span>${a.is.map(i => esc(i === v.me ? T('Du') : v.players[i].name)).join(' & ')}</span><small>${why[a.k](a)}</small></div>`; }).join('')}</div>`;
 }
 function showNews() {
@@ -396,9 +397,30 @@ function liveLion(btn) {
 // ---------- Spielen: Bots / Freunde / Online ----------
 const LEVEL_NAME = { cub: 'Junges', lioness: 'Löwin', king: 'König' };
 const LEVEL_WHO = { cub: 'verspielt, macht Fehler', lioness: 'merkt sich ihre Karten', king: 'zählt Karten, brüllt im richtigen Moment' };
+// Erster Start (Kritik 10): neutral fragen; wer das Spielprinzip nicht kennt, bekommt die Kurz-Anleitung und dann eine geführte Partie gegen Junges
+function firstOr(name) {
+  if (localStorage.getItem('ls-known') || (getProf().games || 0) > 0) return botDialog(name);
+  openModal(`<div class="callq"><div class="cu crest">${lionCrest('fq')}</div><h2>${T('Kennst du solche Merkspiele schon?')}</h2>
+    <div class="muted">${T('Verdeckte Karten merken, tauschen, im richtigen Moment brüllen.')}</div></div>
+    <div class="row"><button class="sec" id="fq-no">${T('Nein, zeig es mir')}</button><button class="go" id="fq-yes">${T('Ja, los')}</button></div>`);
+  document.getElementById('fq-yes').onclick = () => { localStorage.setItem('ls-known', '1'); closeModal(); botDialog(name); };
+  document.getElementById('fq-no').onclick = () => {
+    localStorage.setItem('ls-known', '1'); localStorage.removeItem('ls-tips'); closeModal();
+    tutorial(openModal, closeModal, cardHTML, () => { toast(T('Jetzt eine echte Partie gegen Junges, mit Tipps.')); startBots(name, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); });
+  };
+}
 function botDialog(name) {
-  let n = +(localStorage.getItem('ls-botn') || 1), lv = localStorage.getItem('ls-botlv') || 'lioness', mode = getMode(), nights = savedNights(), house = houseOf(savedHouse()), hOpen = false;
+  let n = +(localStorage.getItem('ls-botn') || 1), lv = localStorage.getItem('ls-botlv') || 'lioness', mode = getMode(), nights = savedNights(), house = houseOf(savedHouse()), hOpen = false, adj = false;
   const draw = () => {
+    const sumLine = `${T(n === 1 ? '{n} Bot' : '{n} Bots', { n })} · ${lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[lv])} · ${md(mode).name}${mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: nights }) : ''}`;
+    if (!adj) {
+      openModal(`<h2>🤖 ${T('Gegen Bots')}</h2><div class="bsum">${sumLine}</div>
+        <div class="row"><button class="sec" id="badj">⚙️ ${T('Anpassen')}</button><button id="bgo" class="go">▶ ${T('Los geht’s!')}</button></div>
+        <div class="row"><button class="sec small" data-m="close">${T('Zurück')}</button></div>`);
+      document.getElementById('badj').onclick = () => { adj = true; draw(); };
+      document.getElementById('bgo').onclick = go;
+      return;
+    }
     openModal(`<h2>🤖 ${T('Gegen Bots')}</h2>
       <h3>${T('Wie viele Bots?')}</h3><div class="row seg">${[1, 2, 3, 4].map(k => `<button class="sec ${k === n ? 'on' : ''}" data-bn="${k}">${k}</button>`).join('')}</div>
       <h3>${T('Wie stark?')}</h3><div class="lvls">${[...Object.keys(LEVEL_NAME), 'mix'].map(k => `<button class="sec lvl ${k === lv ? 'on' : ''}" data-lv="${k}"><b>${k === 'mix' ? '🎲 ' + T('Gemischt') : { cub: '🐾 ', lioness: '🦁 ', king: '👑 ' }[k] + T(LEVEL_NAME[k])}</b><small>${k === 'mix' ? T('Junges, Löwin und König') : T(LEVEL_WHO[k])}</small></button>`).join('')}</div>
@@ -413,11 +435,12 @@ function botDialog(name) {
     const hd = $modal.querySelector('details.house'); if (hd) { hd.open = hOpen; hd.ontoggle = () => { hOpen = hd.open; }; }
     $modal.querySelectorAll('[data-house]').forEach(b => b.onclick = () => { house[b.dataset.house] = !house[b.dataset.house]; localStorage.setItem('ls-house', JSON.stringify(house)); draw(); });
     bindHouseSets($modal, () => house, h => { house = h; localStorage.setItem('ls-house', JSON.stringify(house)); draw(); });
-    document.getElementById('bgo').onclick = () => {
-      localStorage.setItem('ls-botn', n); localStorage.setItem('ls-botlv', lv); localStorage.setItem('ls-mode', mode);
-      const set = { n, lv, mode, nights, house }; localStorage.setItem('ls-botlast', JSON.stringify(set));
-      closeModal(); startBots(name, set);
-    };
+    document.getElementById('bgo').onclick = go;
+  };
+  const go = () => {
+    localStorage.setItem('ls-botn', n); localStorage.setItem('ls-botlv', lv); localStorage.setItem('ls-mode', mode);
+    const set = { n, lv, mode, nights, house }; localStorage.setItem('ls-botlast', JSON.stringify(set));
+    closeModal(); startBots(name, set);
   };
   draw();
 }
@@ -548,7 +571,7 @@ const handlers = {
   onStatus: s => { status = s; renderStatus(); },
   onLobby: l => { if (!net) return; lobby = l; if (!l.started) renderLobby(); },
   onView: v => { if (!net) return; view = v; viewN++; noteRecent(v); render(); },
-  onReveal: r => { if (r.cardId && r.v !== undefined) seenIds.set(r.cardId, r.v); revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
+  onReveal: r => { if (r.cardId && r.v !== undefined) { seenIds.set(r.cardId, r.v); saveSeen(); } revealQueue.push(r); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
   onError: e => toast(T(e)),
   onFatal: e => { toast(T(e), 4000); localStorage.removeItem('ls-last'); home(); },
   onOutdated: (ver, code) => {
@@ -568,6 +591,7 @@ async function reloadFresh(code) {
 function startHost(opts) {
   isHost = true;
   net = new Host(handlers, opts);
+  net.paused = () => document.hidden || !$modal.classList.contains("hidden") || performance.now() < fxBusyUntil; // Bots warten, solange ein Fenster offen ist
   net.anon = !!opts.anon;
   if (opts.autoStart) {
     // Online-Spiel: sobald alle gefundenen Mitspieler im Raum sind, geht es los (nach 45 s auch mit weniger)
@@ -610,8 +634,12 @@ function renderStatus() {
 const savedNights = () => [3, 5, 8].includes(+localStorage.getItem('ls-nights')) ? +localStorage.getItem('ls-nights') : 5;
 // Hausregeln: vor dem Spiel ein- und ausschaltbar, alle sehen sie
 const HOUSE_RULES = [['twins', '🦁', 'Löwenpaar und Rudel'], ['magic', '✨', 'Zauberkarten'], ['memo', '🧠', 'Gedächtnisstütze'], ['preview', '🔮', 'Brüll-Vorschau'], ['brave', '💪', 'Löwenmut (−3)'], ['zero', '🌟', 'Stern-Bonus (−5)'], ['fast', '⚡', 'Schnelle Nacht']];
-const savedHouse = () => { try { return JSON.parse(localStorage.getItem('ls-house')) || {}; } catch { return {}; } };
-const houseOf = h => ({ twins: true, magic: true, memo: false, preview: true, brave: false, zero: false, fast: false, ...(h || {}) });
+const savedHouse = () => { try {
+  const h = JSON.parse(localStorage.getItem('ls-house')) || {};
+  // Brüll-Vorschau ist seit Build 2 standardmäßig aus (Kritik 9): alte gespeicherte Einstellungen einmal zurücksetzen
+  if (localStorage.getItem('ls-hv') !== '2') { delete h.preview; localStorage.setItem('ls-house', JSON.stringify(h)); localStorage.setItem('ls-hv', '2'); }
+  return h; } catch { return {}; } };
+const houseOf = h => ({ twins: true, magic: true, memo: false, preview: false, brave: false, zero: false, fast: false, ...(h || {}) });
 const houseRules = (mode, h, edit) => {
   const list = HOUSE_RULES.filter(([k]) => k !== 'magic' || mode === 'adv');
   if (mode === 'easy') return '';
@@ -675,7 +703,8 @@ function renderLobby() {
 }
 
 // ---------- Spieltisch ----------
-function send(action) { sel = []; net.send(action); }
+let swapT = 0, swapAt = 0;
+function send(action) { clearTimeout(swapT); sel = []; net.send(action); }
 
 // ---------- Alles passt auf einen Bildschirm ----------
 // Prüft nach jedem Zeichnen, ob etwas übersteht (Mitte, Mitspieler, eigene Hand), blendet erst Tipp und Protokoll aus
@@ -931,6 +960,27 @@ function floatAlong(br, html, { start = 500, ms = 1500, reverse = false, to = nu
 
 
 let spotUntil = 0;
+// Kritik 12: was hat der Gegner zuletzt getan? Kleines Schild am Platz; der nächste Bot wartet, bis die Meldung zu sehen war
+const lastAct = new Map(); let lastActKey = '', fxBusyUntil = 0;
+const FX_BUSY = { exchange: 1700, discard: 1100, twin: 1900, glance: 1300, prowl: 2600, pounce: 2700, call: 3000, wunschruf: 2700, magic: 2000, eclipse: 2000, constellation: 2000, pranke: 1500 };
+function noteAct(f, v, pv) {
+  const key = v.gid + ':' + v.round; if (key !== lastActKey) { lastActKey = key; lastAct.clear(); }
+  fxBusyUntil = performance.now() + (FX_BUSY[f.kind] || 0);
+  if (f.p === undefined || f.p === v.me && !v.watch) return;
+  const nm = i => esc(v.players[i]?.name || '');
+  const t = {
+    exchange: () => f.from === 'discard' ? T('nahm die {v}', { v: vn(pv?.discardTop?.v ?? '?') }) : T('tauschte Karte {i}', { i: f.i + 1 }),
+    discard: () => T('warf {v} ab', { v: vn(v.discardTop?.v ?? '?') }),
+    twin: () => f.ok ? T('Paar ✓') : T('Paar ✗, +1 Karte'),
+    glance: () => '👁 Check', prowl: () => '👀 ' + T('Sneak bei {n}', { n: f.tp === v.me ? T('dir') : nm(f.tp) }),
+    pounce: () => '🔄 ' + T('Switch mit {n}', { n: f.tp === v.me ? T('dir') : nm(f.tp) }), call: () => T('brüllt!'),
+  }[f.kind];
+  if (!t && !['magic', 'wunschruf', 'eclipse', 'constellation', 'komet', 'brueller', 'pranke'].includes(f.kind)) return;
+  lastAct.set(f.p, t ? t() : '✨ ' + T('Zauberkarte'));
+  const nmEl = document.querySelector(`.opp[data-p="${f.p}"] .nm`);
+  if (nmEl) { nmEl.querySelector('.lastact')?.remove(); nmEl.insertAdjacentHTML('beforeend', lastActTag(f.p)); }
+}
+const lastActTag = pi => lastAct.has(pi) ? `<span class="lastact">${lastAct.get(pi)}</span>` : '';
 function playFx(f, v, pv) {
   // Effekte erst, wenn das Rampenlicht fertig ist – nichts soll sich überschneiden
   const wait = ['prowl', 'pounce', 'glance', 'wunschruf', 'eclipse', 'brueller', 'komet'].includes(f.kind) ? Math.max(0, spotUntil - performance.now()) : 0;
@@ -1057,7 +1107,7 @@ function callShow(v) {
   const me = v.caller === v.me && !v.watch;
   const rx = v.profs?.[v.caller]?.px?.roar;
   const d = document.createElement('div'); d.className = 'callfx' + (rx ? ' rx-' + rx : '');
-  d.innerHTML = `<div class="cuni lionroar">${lionSVG('roar', 1.5)}</div><div class="cwow">${me ? T('Du brüllst') : T('{n} brüllt', { n: esc(v.players[v.caller].name) })}</div><div class="cname">${T('BRÜLL!')}</div>
+  d.innerHTML = `<div class="cuni lionroar crest">${lionCrest('rr')}</div><div class="cwow">${me ? T('Du brüllst') : T('{n} brüllt', { n: esc(v.players[v.caller].name) })}</div><div class="cname">${T('BRÜLL!')}</div>
     <div class="csub">${T('Jetzt haben alle anderen nur noch einen Zug ✨')}</div>`;
   $fx.appendChild(d); setTimeout(() => d.remove(), 3800);
   fxBurst(); fxConfetti(70);
@@ -1141,9 +1191,13 @@ function render() {
   applyCardStyle();
   setBackStyle(((v.round || 1) - 1) % 7);
   moonPhase(v.phase === 'lobby' ? 0 : v.round, v.rounds);
-  if (seenKey !== v.gid + ':' + v.round) { seenKey = v.gid + ':' + v.round; seenIds.clear(); }
+  if (seenKey !== v.gid + ':' + v.round) { // gemerkte Karten überstehen Neuladen und Pause (nur dieselbe Nacht)
+    seenKey = v.gid + ':' + v.round; seenIds.clear();
+    let sv = null; try { sv = JSON.parse(localStorage.getItem('ls-seen') || 'null'); } catch {} if (sv?.k === seenKey) for (const [id, val] of sv.e || []) seenIds.set(id, val);
+  }
   if (v.drawn?.id && v.drawn.v !== undefined) seenIds.set(v.drawn.id, v.drawn.v);
   for (const p of v.players) for (const c of p.cards) if (c.v !== undefined && c.m === undefined) seenIds.set(c.id, c.v);
+  saveSeen();
   const me = v.players[v.me];
   const W = !!v.watch; // Zuschauer: sieht den Tisch aus Sicht des Gastgebers, kann nichts tun
   const myTurn = v.turn === v.me && !W;
@@ -1183,7 +1237,7 @@ function render() {
         <button class="sec" data-act="takeDiscard" ${!v.discardTop || topMagic ? 'disabled' : ''}>${T('Ablage nehmen')}</button>
         ${adv && me.cards.length >= 2 ? `<button class="sec" data-act="constel">⭐ ${T('Sternbild')}</button>` : ''}
         ${easy ? `<button class="sec" data-act="tip">💡 ${T('Tipp')}</button>` : ''}
-        ${!easy && v.caller === null && v.finalBy === null ? `<div class="slide" data-slide="call" role="slider" aria-label="${T('Zum Brüllen nach rechts wischen')}"><span class="slt">${T('Wischen für Brüll! ›››')}</span><span class="knob">${lionSVG('roar', 1.55)}</span></div>` : ''}`;
+        ${!easy && v.caller === null && v.finalBy === null ? `<div class="slide" data-slide="call" role="button" tabindex="0" aria-label="${T('Zum Brüllen nach rechts wischen')}"><span class="slt">${T('Wischen für Brüll! ›››')}</span><span class="knob crest">${lionCrest('kn')}</span></div>` : ''}`;
     } else {
       prompt = T('{n} ist am Zug …', { n: esc(turnName) });
       if (uiMode === 'pranke') { prompt = '🐾 ' + T('Paw: Tippe die eigene Karte an, die du gegen die {v} tauschst.', { v: vn(v.discardTop.v) }); pickOwn = () => true; buttons = `<button class="sec" data-act="prankeOff">${T('Abbrechen')}</button>`; }
@@ -1192,9 +1246,9 @@ function render() {
   } else if (v.phase === 'drawn') {
     if (myTurn && uiMode === 'twin') {
       const lbl = T(sel.length >= 3 ? 'Rudel' : 'Löwenpaar');
-      prompt = `🦁 <b>${lbl}:</b> ` + T('Tippe 2 oder mehr deiner Karten an, die gleich sind ({k} gewählt). Alle werden aufgedeckt. Stimmt es, fliegen sie raus. Sonst bleiben sie bis zu deinem nächsten Zug offen und die gezogene Karte kommt dazu.', { k: sel.length });
+      prompt = `🦁 <b>${lbl}:</b> ` + T('Tippe 2 oder mehr gleiche Karten an ({k} gewählt). Alle werden aufgedeckt.', { k: sel.length }) + ` <b>${T('Gleich = weg. Falsch = +1 Karte')}</b>`;
       pickOwn = () => true;
-      buttons = `<button class="sec" data-act="twinOff">${T('Abbrechen')}</button>${sel.length >= 2 ? `<button data-act="twinGo">🦁 ${T('{l} tauschen ({k})', { l: lbl, k: sel.length })}</button>` : ''}`;
+      buttons = `<button class="sec" data-act="twinOff">${T('Abbrechen')}</button>${sel.length >= 2 ? `<button data-act="twinGo">🦁 ${T('{k} Karten ablegen', { k: sel.length })}</button>` : ''}`;
     } else if (myTurn) {
       const fromDeck = v.drawn.from === 'deck', fromDisc = v.drawn.from === 'discard';
       const abk = fromDeck ? abilityOf(v.drawn.v, v.mode) : null;
@@ -1202,10 +1256,10 @@ function render() {
         : (abk ? `${AB[abk].icon} <b>${AB[abk].name}</b>! ` + T('Abwerfen = {t}. Oder behalten: tippe eine deiner Karten an.', { t: abT(abk).text }) : T('Tippe eine deiner Karten zum Tauschen an – oder wirf die Karte ab.'));
       if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
       pickOwn = () => true;
-      buttons = `${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}${T('Mit Karte {i} tauschen', { i: sel[0] + 1 })}</button>` : ''}
+      buttons = `${sel.length && !easy ? `<button class="sec undo2" data-act="undo"><i style="animation-delay:-${Math.min(2000, Math.round(performance.now() - swapAt))}ms"></i>↩ ${T('Rückgängig')}</button>` : ''}${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}${T(easy ? 'Mit Karte {i} tauschen' : 'Jetzt mit Karte {i} tauschen', { i: sel[0] + 1 })}</button>` : ''}
         ${fromDisc ? `<button class="sec" data-act="returnDiscard">↩ ${T('Zurücklegen')}</button>` : ''}
         ${!fromDisc ? `<button class="sec" data-act="discardDrawn">${T('Abwerfen')}${abk ? ` + ${AB[abk].icon} ${AB[abk].name}` : ''}</button>` : ''}
-        ${!easy && v.house?.twins !== false && me.cards.length >= 2 ? `<button class="sec" data-act="twin">🦁 ${T('Löwenpaar / Rudel')}</button>` : ''}
+        ${!easy && !sel.length && v.house?.twins !== false && me.cards.length >= 2 ? `<button class="sec twb" data-act="twin">🦁 ${T('Gleiche Karten ablegen')}<small>${T('Gleich = weg. Falsch = +1 Karte')}</small></button>` : ''}
         ${easy && sel.length ? `<button class="sec" data-act="undo">↩ ${T('Rückgängig')}</button>` : ''}
         ${easy ? `<button class="sec" data-act="tip">💡 ${T('Tipp')}</button>` : ''}`;
     } else prompt = T(v.drawn.from === 'discard' ? '{n} hat die Ablage genommen …' : '{n} hat eine Karte gezogen …', { n: esc(turnName) });
@@ -1310,7 +1364,7 @@ function render() {
     const p = v.players[pi], pr = pairsOf(p);
     const cards = p.cards.map((c, ci) => cardHTML(c, { cls: (pr.has(ci) ? 'pair ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: ` data-p="${pi}" data-c="${ci}"` })).join('');
     return `<div data-p="${pi}" class="opp ${v.turn === pi && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}${p.away ? ' away' : ''}">
-      <div class="nm">${plate(v.profs?.[pi], p.name, { dot: !!v.online?.[pi], extra: (v.caller === pi ? '<span class="badge">🦁</span>' : '') + prTag(pi) + startTag(pi) + pendTag(pi) + awayTag(pi), pts: ptsOf(p) })}</div>
+      <div class="nm">${plate(v.profs?.[pi], p.name, { dot: !!v.online?.[pi], extra: (v.caller === pi ? '<span class="badge">🦁</span>' : '') + prTag(pi) + startTag(pi) + pendTag(pi) + awayTag(pi), pts: ptsOf(p) })}${lastActTag(pi)}</div>
       <div class="hand"${p.cards.length > 4 ? ` style="--card-w: calc(var(--ow) * var(--fit, 1) * ${(4 / p.cards.length).toFixed(3)})"` : ''}>${cards}</div></div>`;
   }).join('');
 
@@ -1351,7 +1405,7 @@ function render() {
   const roundLbl = T(easy ? 'Runde {a} von {b}' : 'Nacht {a} von {b}', { a: v.round, b: v.rounds });
   snapRects();
   $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}">
-    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span>${roundLbl}</span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
+    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span class="rlbl">${roundLbl}<small>${T('Ziel: kleinste Summe')}</small></span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
     <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${(() => { let i = 0; return EMOTE_GROUPS.map((g, gi) => gi === 4 && !isPlus() ? (i += g.length, '') : `<div class="emog${gi === 4 ? ' plus' : ''}">${g.map(e => `<button data-act="emote" data-e="${i++}" aria-label="${e}">${e}</button>`).join('')}</div>`).join(''); })()}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
@@ -1420,6 +1474,7 @@ function render() {
   else if (v.fx && v.fx.n !== lastFx) {
     lastFx = v.fx.n; if (!newRound) playFx(v.fx, v, pv);
     const f = v.fx;
+    noteAct(f, v, pv);
     if (f.p === v.me && !W) {
       if (f.kind === 'twin' && f.ok) { trackEv('twin'); if (f.idx.length >= 3) trackEv('pack'); }
       if (['glance', 'prowl', 'pounce'].includes(f.kind)) trackEv('action');
@@ -1471,7 +1526,10 @@ $app.addEventListener('click', e => {
     if (uiMode === 'twin') { sel = sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i]; return render(); }
     if (v.phase === 'ability' && v.ability === 'wunschruf' && wishVal !== null) { const val = wishVal; wishVal = null; return send({ type: 'wishcall', val, own: i }); }
     if (uiMode === 'constel') { sel = sel.includes(i) ? sel.filter(x => x !== i) : sel.length < 2 ? [...sel, i] : [sel[1], i]; return render(); }
-    if (v.phase === 'drawn') { sel = sel[0] === i ? [] : [i]; return render(); }
+    if (v.phase === 'drawn') { // Kritik 8: ein Tipp tauscht nach 2 Sekunden, bis dahin „Rückgängig“
+      clearTimeout(swapT); sel = sel[0] === i ? [] : [i];
+      if (sel.length && v.mode !== 'easy') { swapAt = performance.now(); const gid = v.gid, turn = v.turn; swapT = setTimeout(() => { if (view && view.gid === gid && view.turn === turn && view.phase === 'drawn' && sel[0] === i) send({ type: 'exchange', i }); }, 2000); }
+      return render(); }
     return;
   }
   if (t.dataset.tp !== undefined) {
@@ -1494,7 +1552,7 @@ $app.addEventListener('click', e => {
     case 'prankeOff': uiMode = null; return render();
     case 'wishBack': wishVal = null; return render();
     case 'tip': tipOn = !tipOn; { const tp = easyTip(v); if (tipOn && tp?.i !== null && tp?.i !== undefined && v.phase === 'drawn') sel = [tp.i]; } return render();
-    case 'undo': sel = []; tipOn = false; return render();
+    case 'undo': clearTimeout(swapT); sel = []; tipOn = false; return render();
     case 'nextRound': closeModal(); return send({ type: 'nextRound' });
     case 'newGame': closeModal(); sel = []; lastSeqModal = -1; return net.newGame();
     case 'showRound': return showRound();
@@ -1517,10 +1575,14 @@ $app.addEventListener('pointerdown', e => {
   const up = ev => { if (ev.pointerId !== id) return;
     sl.removeEventListener('pointermove', move); sl.removeEventListener('pointerup', up); sl.removeEventListener('pointercancel', up);
     sl.classList.remove('active'); releaseRender();
-    if (x >= max * .88) { knob.style.transform = `translateX(${max}px)`; haptic('heavy'); glitter(knob, 18); setTimeout(callConfirm, 250); setTimeout(() => { knob.style.transform = ''; sl.style.setProperty('--p', 0); }, 600); }
+    // Der Wisch IST die Bestätigung (Kritik 9): kein zweites Fenster. Nur Tippen erklärt, wie es geht.
+    if (x >= max * .88) { knob.style.transform = `translateX(${max}px)`; haptic('heavy'); glitter(knob, 18); setTimeout(() => { if (view && view.turn === view.me && view.caller === null) send({ type: 'call' }); }, 250); setTimeout(() => { knob.style.transform = ''; sl.style.setProperty('--p', 0); }, 600); }
+    else if (x < 8) { knob.style.transform = ''; sl.style.setProperty('--p', 0); callConfirm(true); }
     else { knob.style.transition = 'transform .35s cubic-bezier(.2,1.5,.4,1)'; knob.style.transform = ''; sl.style.setProperty('--p', 0); setTimeout(() => knob.style.transition = '', 400); } };
   sl.addEventListener('pointermove', move); sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
 });
+
+$app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-slide]')) { e.preventDefault(); callConfirm(true); } });
 
 // ---------- Wischgesten / Ziehen & Ablegen ----------
 const drag = { el: null, kind: null, i: null, x0: 0, y0: 0, ghost: null, active: false, suppress: false };
@@ -1614,7 +1676,7 @@ $modal.addEventListener('click', e => {
 });
 
 
-function callConfirm() {
+function callConfirm(tapped = false) {
   const v = view; if (!v) return;
   // Vorschau: was weiß ich über meine eigenen Karten?
   const mine = v.players[v.me].cards, kn = mine.filter(c => seenIds.has(c.id));
@@ -1623,7 +1685,7 @@ function callConfirm() {
     ? T('Du kennst alle deine {n} Karten: Summe <b>{s}</b>.', { n: mine.length, s: sum })
     : kn.length ? T('Du kennst {k} von {n} Karten (Summe {s}). {u} sind unbekannt.', { k: kn.length, n: mine.length, s: sum, u: mine.length - kn.length })
     : T('Du kennst keine deiner {n} Karten. Mutig!', { n: mine.length });
-  openModal(`<div class="callq"><div class="cu">${lionSVG('roar', 1.5)}</div><h2>${T('Wirklich brüllen?')}</h2>
+  openModal(`<div class="callq"><div class="cu crest">${lionCrest('cq')}</div><h2>${T('Wirklich brüllen?')}</h2>${tapped ? `<div class="slhint">👉 ${T('Zum Brüllen den Löwen im Regler ganz nach rechts ziehen.')}</div>` : ''}
     ${v.house?.preview === false ? '' : `<div class="known">${mine.map(c => `<span class="kc ${seenIds.has(c.id) ? '' : 'q'}">${seenIds.has(c.id) ? vn(seenIds.get(c.id)) : '?'}</span>`).join('')}</div><div class="kt">${known}</div>`}<div>${T('Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.')}</div>
     <div class="muted">${T('Hast du dann die kleinste Summe (auch gleichauf), bekommst du 0 Punkte. Sonst deine Summe +7.')}</div></div>
     <div class="row"><button class="sec" data-m="close">${T('Abbrechen')}</button><button id="mok" class="danger">🦁 ${T('Ja, Brüll!')}</button></div>`);
@@ -1634,6 +1696,15 @@ function confirmModal(title, text, ok, fn) {
   document.getElementById('mok').onclick = () => { closeModal(); fn(); };
 }
 
+// Eigener Schimmer-Effekt für die eine große Karte (Folienglanz folgt Finger/Maus, sonst langsamer Lichtlauf). Nur eine Karte, nur transform/opacity/background-position.
+function bindShimmer(root) {
+  root.querySelectorAll('.shwrap').forEach(w => {
+    let raf = 0;
+    const set = (x, y) => { w.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); w.style.setProperty('--my', (y * 100).toFixed(1) + '%'); w.style.setProperty('--rx', ((x - .5) * 16).toFixed(2) + 'deg'); w.style.setProperty('--ry', ((.5 - y) * 16).toFixed(2) + 'deg'); };
+    w.addEventListener('pointermove', e => { const r = w.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { w.classList.add('live'); set(Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))); }); });
+    w.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); w.classList.remove('live'); w.style.removeProperty('--rx'); w.style.removeProperty('--ry'); });
+  });
+}
 function showReveals() {
   const rs = revealQueue; revealQueue = [];
   if (!rs.length || !view) return;
@@ -1642,9 +1713,10 @@ function showReveals() {
     const idx = owner ? owner.cards.findIndex(c => c.id === r.cardId) : -1;
     const mine = owner && view.players[view.me].id === owner.id;
     const lbl = mine ? T('Deine Karte {i}', { i: idx + 1 }) : `${esc(r.ownerName || owner?.name)}: ${T('Karte {v}', { v: idx + 1 })}`;
-    return `<div class="slot bigcard">${cardHTML({ v: r.v, k: r.ck ?? r.k, up: false })}<span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
+    return `<div class="slot bigcard"><div class="shwrap">${cardHTML({ v: r.v, k: r.ck ?? r.k, up: false })}<i class="shim"></i></div><span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
   }).join('');
   openModal(`<h2>${T('Merk dir:')}</h2><div class="cards">${items}</div><div class="muted">${T('Nur du siehst das. Schließt sich gleich von selbst – oder tippen.')}</div><div class="timer"></div>`, 'reveal');
+  bindShimmer($modal);
   const mb = $modal.querySelector('.mbox'); mb.addEventListener('click', closeModal);
   clearTimeout(showReveals.t); showReveals.t = setTimeout(() => { if (modalKind === 'reveal') closeModal(); }, isBig() ? 9000 : 4500);
 }
@@ -1671,7 +1743,7 @@ function seriesTable(v) {
   const se = v.series; if (!se || se.games.length < 2) return '';
   const wins = v.players.map((p, i) => se.games.filter(g => g.res[i]?.win).length);
   const losses = v.players.map((p, i) => se.games.filter(g => g.res[i]?.lose).length);
-  const rows = se.games.map((g, n) => `<tr><td>${T('Spiel {n}', { n: n + 1 })}</td>${v.players.map((p, i) => { const r = g.res[i]; return `<td>${r ? (r.win ? '👑 ' : r.lose ? '🐌 ' : '') + vn(r.total) : '–'}</td>`; }).join('')}</tr>`).join('');
+  const rows = se.games.map((g, n) => `<tr><td>${T('Spiel {n}', { n: n + 1 })}</td>${v.players.map((p, i) => { const r = g.res[i]; return `<td>${r ? (r.win ? '👑 ' : '') + vn(r.total) : '–'}</td>`; }).join('')}</tr>`).join('');
   return `<h3>🌠 ${T('Eure Serie (gleiche Runde)')}</h3><table class="score sheet"><tr><th></th>${v.players.map((p, i) => `<th>${avOf(v.profs?.[i])}<br>${esc(p.name)}</th>`).join('')}</tr>${rows}
     <tr class="sum"><td>${T('Siege')}</td>${wins.map(w => `<td><b>${w}</b></td>`).join('')}</tr><tr><td>${T('Letzte')}</td>${losses.map(w => `<td>${w}</td>`).join('')}</tr></table>`;
 }
@@ -1690,19 +1762,20 @@ function showRound() {
     const medal = k => ['🥇', '🥈', '🥉'][k] || `${k + 1}.`;
     const keyOf = r => easy ? r.stars + '|' + r.total : String(r.total);
     let place = 0, lastK = null;
-    const list = go.ranking.map((r, k) => { if (keyOf(r) !== lastK) { place = k; lastK = keyOf(r); } return `<li class="${r.winner ? 'w' : r.loser ? 'l' : ''}" style="animation-delay:${.25 + k * .18}s"><span class="md">${r.loser ? '🐌' : medal(place)}</span><span class="av">${avOf(v.profs?.[r.i])}</span><span class="nmx">${esc(r.name)}</span><b>${easy ? r.stars + ' 🌠' : vn(r.total)}</b></li>`; }).join('');
+    const list = go.ranking.map((r, k) => { if (keyOf(r) !== lastK) { place = k; lastK = keyOf(r); } return `<li class="${r.winner ? 'w' : r.loser ? 'l' : ''}" style="animation-delay:${.25 + k * .18}s"><span class="md">${medal(place)}</span><span class="av">${avOf(v.profs?.[r.i])}</span><span class="nmx">${esc(r.name)}</span><b>${easy ? r.stars + ' 🌠' : vn(r.total)}</b></li>`; }).join('');
     openModal(`<div class="final">
-      <div class="crownbig">${lionSVG('wink', 1.5)}</div>
-      <h2>${winners.map(r => `${avOf(v.profs?.[r.i])} ${esc(r.name)}`).join(' & ')} ${T(winners.length > 1 ? 'gewinnen!' : 'gewinnt!')}</h2>
+      <div class="crownbig crest">${lionCrest('cw')}</div>
+      <div class="wavs">${winners.map(r => avOf(v.profs?.[r.i])).join(' ')}</div>
+      <h2>${winners.map(r => esc(r.name)).join(' & ')} ${T(winners.length > 1 ? 'gewinnen!' : 'gewinnt!')}</h2>
       <div class="muted">${easy ? T(winners[0].stars === 1 ? 'mit {k} Sternschnuppe nach {r} Runden' : 'mit {k} Sternschnuppen nach {r} Runden', { k: winners[0].stars, r: v.rounds }) : T('mit {k} Punkten nach {r} Nächten', { k: vn(winners[0].total), r: v.rounds })}</div>
       <ol class="podium">${list}</ol>
       ${eveningHTML(v)}
       ${awardsHTML(v, go)}
-      ${losers.length && !easy ? `<div class="loser">🐌 ${T(losers.length > 1 ? '{n} haben mit {k} Punkten die meisten.' : '{n} hat mit {k} Punkten die meisten.', { n: losers.map(r => esc(r.name)).join(' & '), k: vn(losers[0].total) })}</div>` : ''}
+      ${losers.length && !easy ? `<div class="loser">${T(losers.length > 1 ? '{n} haben mit {k} Punkten die meisten.' : '{n} hat mit {k} Punkten die meisten.', { n: losers.map(r => esc(r.name)).join(' & '), k: vn(losers[0].total) })}</div>` : ''}
       <details open><summary>${T(easy ? 'Alle Runden' : 'Alle Nächte')}</summary>${roundTable(v)}</details>
       ${seriesTable(v)}
       ${!v.isHost ? `<div class="muted">🔁 ${T('Revanche? Der Gastgeber kann sofort ein neues Spiel mit allen starten.')}</div>` : ''}
-      <button class="sec small" id="shres">📤 ${T('Ergebnis als Bild teilen')}</button>
+      <button class="go shbtn" id="shres">📤 ${T('Ergebnis als Bild teilen')}</button>
       ${actions}</div>`, 'round');
     document.getElementById('shres').onclick = shareResult;
   } else {
@@ -1739,23 +1812,46 @@ function showRound() {
 // Teilen-Bild nach dem Spiel: Podest als PNG (1080×1350), ohne Profilsprüche, nur Spielnamen und Punkte
 async function shareResult() {
   const v = view, go = v?.gameResult; if (!go) return;
+  // Teilbild am Spielende: Wappenlöwe, Siegername in Cinzel, Rangliste. Nur Canvas, keine fremden Bilder.
+  try { await Promise.all(['700 80px Cinzel', '800 40px Nunito', '700 40px Fredoka'].map(f => document.fonts.load(f))); } catch {}
+  const rose = document.documentElement.classList.contains('rose');
+  const C = rose ? { bg0: '#2a0b26', bg1: '#4a1240', hi: '#f48fbe', mid: '#d64a86', lo: '#8f1a62', txt: '#ffe3ef', dim: '#e6b3cc' } : { bg0: '#0d0b26', bg1: '#241c4f', hi: '#fff0b8', mid: '#e8b84a', lo: '#9c6a1c', txt: '#f6e3a8', dim: '#cdbb8a' };
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#12163a'); bg.addColorStop(1, '#2a2160'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 140; i++) { g.globalAlpha = .2 + Math.random() * .6; g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(Math.random() * W, Math.random() * H * .7, Math.random() * 2.2, 0, 7); g.fill(); }
-  g.globalAlpha = 1; const gold = g.createLinearGradient(0, 0, W, 0); gold.addColorStop(0, '#b8862b'); gold.addColorStop(.5, '#f6d77a'); gold.addColorStop(1, '#b8862b');
-  g.strokeStyle = gold; g.lineWidth = 6; g.strokeRect(30, 30, W - 60, H - 60); g.lineWidth = 2; g.strokeRect(46, 46, W - 92, H - 92);
-  g.textAlign = 'center'; g.fillStyle = gold; g.font = '700 96px Fredoka, Nunito, sans-serif'; g.fillText('Lionstar', W / 2, 190);
-  g.fillStyle = '#e9d9a8'; g.font = '700 34px Nunito, sans-serif'; g.fillText(T(v.mode === 'easy' ? 'nach {r} Runden' : 'nach {r} Nächten', { r: v.rounds }), W / 2, 250);
-  const easy = v.mode === 'easy', rk = go.ranking.slice(0, 5);
-  const podium = [[1, W / 2, 560, 1.25], [2, W / 2 - 300, 640, 1], [3, W / 2 + 300, 690, .9]];
-  podium.forEach(([place, x, y, s]) => { const r = rk[place - 1]; if (!r) return;
-    g.font = `${Math.round(150 * s)}px sans-serif`; g.fillText(avOf(v.profs?.[r.i]), x, y - 60);
-    g.fillStyle = '#fff'; g.font = `800 ${Math.round(46 * s)}px Nunito, sans-serif`; g.fillText(r.name.slice(0, 14), x, y + 10);
-    g.fillStyle = gold; g.font = `700 ${Math.round(38 * s)}px Nunito, sans-serif`; g.fillText(easy ? `${r.stars} 🌠` : `${r.total} ${T('Punkte')}`, x, y + 60);
-    g.fillRect(x - 120 * s, y + 90, 240 * s, 900 - (y + 90)); g.fillStyle = '#12163a'; g.font = `800 ${Math.round(60 * s)}px Fredoka, sans-serif`; g.fillText(['🥇', '🥈', '🥉'][place - 1], x, y + 160); g.fillStyle = gold; });
-  rk.slice(3).forEach((r, k) => { g.fillStyle = '#e9d9a8'; g.font = '700 38px Nunito, sans-serif'; g.fillText(`${k + 4}. ${r.name.slice(0, 14)} · ${easy ? r.stars + ' 🌠' : r.total}`, W / 2, 1010 + k * 56); });
-  g.fillStyle = '#e9d9a8'; g.font = '700 30px Nunito, sans-serif'; g.fillText(T('Tief spielen. Laut brüllen.'), W / 2, H - 110);
-  g.font = '600 26px Nunito, sans-serif'; g.fillText(new Date().toLocaleDateString(getLang()), W / 2, H - 70);
+  const bg = g.createRadialGradient(W / 2, 360, 60, W / 2, 560, 900); bg.addColorStop(0, C.bg1); bg.addColorStop(1, C.bg0); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // Strahlen hinter dem Wappen
+  g.save(); g.translate(W / 2, 330); for (let i = 0; i < 36; i++) { g.rotate(Math.PI * 2 / 36); g.globalAlpha = i % 2 ? .05 : .1; g.fillStyle = C.mid; g.beginPath(); g.moveTo(0, 0); g.lineTo(-70, -1500); g.lineTo(70, -1500); g.closePath(); g.fill(); } g.restore();
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 160; i++) { g.globalAlpha = .15 + rnd() * .6; g.fillStyle = C.hi; g.beginPath(); g.arc(rnd() * W, rnd() * H, rnd() * 2.2, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  const gold = g.createLinearGradient(0, 0, W, H); gold.addColorStop(0, C.lo); gold.addColorStop(.35, C.hi); gold.addColorStop(.6, C.mid); gold.addColorStop(1, C.lo);
+  g.strokeStyle = gold; g.lineWidth = 5; g.strokeRect(34, 34, W - 68, H - 68); g.lineWidth = 1.5; g.strokeRect(50, 50, W - 100, H - 100);
+  // Wappenlöwe aus dem SVG
+  try {
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(lionCrest('sh').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" '));
+    await img.decode(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 40; g.drawImage(img, W / 2 - 150, 150, 300, 300); g.shadowBlur = 0;
+  } catch {}
+  g.textAlign = 'center'; g.fillStyle = gold; g.font = '700 54px Cinzel, Georgia, serif'; g.fillText('LIONSTAR', W / 2, 112);
+  const easy = v.mode === 'easy', winners = go.ranking.filter(r => r.winner);
+  g.fillStyle = C.txt; g.font = '800 34px Nunito, sans-serif'; g.fillText(T(winners.length > 1 ? 'gewinnen!' : 'gewinnt!').replace('!', '').toUpperCase(), W / 2, 600);
+  const wn = winners.map(r => r.name.slice(0, 14)).join(' & ');
+  let fs = 92; g.font = `700 ${fs}px Cinzel, Georgia, serif`; while (g.measureText(wn).width > W - 200 && fs > 44) { fs -= 4; g.font = `700 ${fs}px Cinzel, Georgia, serif`; }
+  const wg = g.createLinearGradient(0, 500, 0, 560); wg.addColorStop(0, C.hi); wg.addColorStop(1, C.mid); g.fillStyle = wg; g.fillText(wn, W / 2, 545);
+  g.fillStyle = C.dim; g.font = '700 32px Nunito, sans-serif';
+  g.fillText(easy ? T(winners[0].stars === 1 ? 'mit {k} Sternschnuppe nach {r} Runden' : 'mit {k} Sternschnuppen nach {r} Runden', { k: winners[0].stars, r: v.rounds }) : T('mit {k} Punkten nach {r} Nächten', { k: winners[0].total, r: v.rounds }), W / 2, 650);
+  // Rangliste
+  const rk = go.ranking.slice(0, 6), rowH = 84, top = 712 + Math.max(0, (6 - rk.length) * rowH / 2) - 20;
+  let place = 0, lastK = null;
+  rk.forEach((r, k) => {
+    const key = easy ? r.stars + '|' + r.total : String(r.total); if (key !== lastK) { place = k; lastK = key; }
+    const y = top + k * rowH;
+    g.globalAlpha = r.winner ? .22 : .1; g.fillStyle = C.mid; g.beginPath(); g.roundRect?.(150, y, W - 300, rowH - 14, 18); g.fill(); g.globalAlpha = 1;
+    g.textAlign = 'left'; g.fillStyle = r.winner ? C.hi : C.txt; g.font = '700 34px Cinzel, Georgia, serif'; g.fillText(`${place + 1}.`, 180, y + 47);
+    g.font = '36px sans-serif'; g.fillText(avOf(v.profs?.[r.i]), 250, y + 48);
+    g.font = '800 34px Nunito, sans-serif'; g.fillText(r.name.slice(0, 16), 310, y + 47);
+    g.textAlign = 'right'; g.font = '800 34px Nunito, sans-serif'; g.fillText(easy ? `${r.stars} ★` : `${r.total} ${T('Punkte')}`, W - 180, y + 47);
+  });
+  g.textAlign = 'center'; g.fillStyle = gold; g.font = '700 30px Cinzel, Georgia, serif'; g.fillText(T('Tief spielen. Laut brüllen.'), W / 2, H - 118);
+  g.fillStyle = C.dim; g.font = '600 24px Nunito, sans-serif'; g.fillText(new Date().toLocaleDateString(getLang()), W / 2, H - 78);
   const blob = await new Promise(r => c.toBlob(r, 'image/png')); const file = new File([blob], 'lionstar.png', { type: 'image/png' });
   try {
     if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: 'Lionstar', text: T('Unser Lionstar-Ergebnis 🦁') });
@@ -1892,6 +1988,7 @@ function showMenu() {
     ${cardBtn()}
     ${audioBtns()}
     <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
+    ${net?.local && view?.phase !== 'gameOver' ? `<button class="sec" id="m-pz">⏸ ${T('Pause, später weiterspielen')}</button>` : ''}
     <button class="${net?.local ? 'sec' : 'danger'}" id="m-lv">${T(net?.local ? 'Spiel beenden' : isHost ? 'Raum schließen' : 'Spiel verlassen')}</button><button data-m="close">${T('Zurück')}</button>`);
   $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); closeModal(); render(); });
   $modal.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
@@ -1910,6 +2007,7 @@ function showMenu() {
     try { await shareLink({ title: APP, url: link }); } catch {}
   };
   document.getElementById('m-lv').onclick = () => { closeModal(); leave(); };
+  document.getElementById('m-pz')?.addEventListener('click', () => { closeModal(); heartbeat(false); net?.suspend?.(); net = null; home(); });
 }
 
 const RULES = {

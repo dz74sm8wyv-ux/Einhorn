@@ -6,7 +6,7 @@ const b = await chromium.launch();
 let bad = 0;
 for (const [w, h] of SIZES) {
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: w < 900, isMobile: w < 900, locale: 'de-DE' });
-  await c.addInitScript(() => { window.TS_BROKERS = ['ws://127.0.0.1:9001']; sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-lang', 'de'); localStorage.setItem('ls-name', 'Nova'); localStorage.setItem('ls-botn', '3'); localStorage.setItem('ls-mode', 'normal'); localStorage.setItem('ls-sound', '0'); });
+  await c.addInitScript(() => { window.TS_BROKERS = ['ws://127.0.0.1:9001']; sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-known', '1'); localStorage.setItem('ls-lang', 'de'); localStorage.setItem('ls-name', 'Nova'); localStorage.setItem('ls-botn', '3'); localStorage.setItem('ls-mode', 'normal'); localStorage.setItem('ls-sound', '0'); });
   const p = await c.newPage();
   await p.goto('http://127.0.0.1:8080/lionstar/index.html'); await p.waitForTimeout(1200);
   await p.click('#p-bot'); await p.waitForTimeout(500); await p.click('#bgo'); await p.waitForTimeout(2500);
