@@ -19,6 +19,8 @@ function applyTheme() {
   document.documentElement.classList.toggle('dk', d);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', d ? '#140f36' : '#2c2370');
   window.lionstarNacht?.(d ? true : null);
+  // iPhone-App: Uhrzeit und Akku in der Statusleiste hell auf dunklem Grund, dunkel auf hellem (die Leiste liegt randlos über dem Spiel)
+  try { window.Capacitor?.Plugins?.StatusBar?.setStyle?.({ style: d ? 'DARK' : 'LIGHT' })?.catch?.(() => {}); } catch (e) {}
   if (!d && window.lionstarWeltWunsch) window.lionstarWelt?.(window.lionstarWeltWunsch);
 }
 applyTheme();
@@ -761,6 +763,15 @@ function fitTable() {
     // Sehr kleine Bildschirme (z. B. iPhone SE mit 5 Spielern): Passt es selbst ganz klein nicht, darf der Tisch scrollen,
     // statt dass sich Hinweistext, Stapel und eigene Karten überdecken.
     if (overflows(t)) { best = [.5, 2, 1]; apply(best); }
+  }
+  // Hochkant auf dem Handy: Ist noch Platz, werden die Karten größer, damit der ganze Bildschirm genutzt wird
+  if (!best[2] && best[0] >= cap && innerWidth < 700 && innerHeight > innerWidth) {
+    const wide = () => [...t.querySelectorAll('.hand, .opps, .piles')].some(h => h.scrollWidth > h.clientWidth + 1 || h.getBoundingClientRect().right > t.getBoundingClientRect().right + 1 || h.getBoundingClientRect().left < t.getBoundingClientRect().left - 1);
+    let lo = best[0], hi = 1.3;
+    apply([hi, best[1]]);
+    if (overflows(t) || wide()) { for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; apply([m, best[1]]); if (overflows(t) || wide()) hi = m; else lo = m; } lo = Math.max(best[0], lo - .015); }
+    else lo = hi;
+    best = [+lo.toFixed(3), best[1]]; apply(best);
   }
   if (fitCache.size > 60) fitCache.clear();
   fitCache.set(key, best);

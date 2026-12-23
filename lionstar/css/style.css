@@ -1670,3 +1670,7 @@ html.calm .shwrap .shim, html.eco .shwrap .shim { animation: none; background-po
 .crowning .crav { background: radial-gradient(circle at 50% 40%, #3b3a8c, #17153f 75%) !important; box-shadow: 0 0 0 calc(var(--s) * .035) #e8b84a, 0 0 0 calc(var(--s) * .06) rgba(20,16,48,.9), 0 0 calc(var(--s) * .35) rgba(232,184,74,.45) !important; }
 .crowning .crtitle { font-family: Cinzel, Georgia, serif; font-weight: 700; letter-spacing: .02em; }
 html.rose .crowning .crav { background: radial-gradient(circle at 50% 40%, #7a2a66, #3a0d34 75%) !important; box-shadow: 0 0 0 calc(var(--s) * .035) #f48fbe, 0 0 0 calc(var(--s) * .06) rgba(50,12,44,.9), 0 0 calc(var(--s) * .35) rgba(244,143,190,.45) !important; }
+/* Randlos: Startseite und Spieltisch reichen bis unter Statusleiste/Dynamic Island und Home-Balken.
+   Die sicheren Ränder setzen diese Ansichten selbst (Inhalt bleibt frei von Insel, Ecken und Balken). */
+body:has(> #app > .table), body:has(> #app > .home.h2) { padding-top: 0; padding-bottom: 0; }
+.home.h2 { padding-bottom: max(14px, calc(env(safe-area-inset-bottom) + 4px)); }
