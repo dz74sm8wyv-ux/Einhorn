@@ -4,7 +4,7 @@
 //   cub   = „Junges“  – spielt fröhlich und eher zufällig, vergisst schnell
 //   lioness = „Löwin“ – merkt sich ihre Karten, tauscht klug, brüllt bei niedriger Summe
 //   king  = „König“   – zählt zusätzlich alle gesehenen Karten, merkt sich fremde Karten und brüllt im richtigen Moment
-import { buildDeck, abilityOf } from './engine.js?v=40';
+import { buildDeck, abilityOf } from './engine.js?v=41';
 
 export const LEVELS = ['cub', 'lioness', 'king'];
 export const BOT_NAMES = { cub: ['Pip', 'Tami', 'Fips', 'Lulu'], lioness: ['Zuri', 'Ama', 'Lea', 'Kaya'], king: ['Leo', 'Rex', 'Baraka', 'Ari'] };

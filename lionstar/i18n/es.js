@@ -1,6 +1,8 @@
 // Lionstar – Español. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Hell': 'Claro',
+  'Dunkel': 'Oscuro',
   'Tage': 'días',
   'Tage in Folge': 'días seguidos',
   'Wertung: Das ausgeschnittene Feld fällt jetzt wie ein Vorhang in Falten zu Boden.': 'Recuento: el tapete recortado ahora cae al suelo en pliegues como un telón.',

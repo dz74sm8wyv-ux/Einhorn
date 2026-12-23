@@ -1,5 +1,5 @@
 // Öffentliche Info-Seite (Link für App Store / Google Play): info.html?t=dsg|imp|agb|lic&lang=de|en
-import { legalHTML } from './legal.js?v=40';
+import { legalHTML } from './legal.js?v=41';
 const q = new URLSearchParams(location.search);
 const lang = q.get('lang') || (/^de/i.test(navigator.language) ? 'de' : 'en');
 document.documentElement.lang = lang;

@@ -1,6 +1,8 @@
 // Lionstar – Türkçe. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Hell': 'Açık',
+  'Dunkel': 'Koyu',
   'Tage': 'gün',
   'Tage in Folge': 'gün üst üste',
   'Wertung: Das ausgeschnittene Feld fällt jetzt wie ein Vorhang in Falten zu Boden.': 'Puanlama: kesilen masa artık bir perde gibi kıvrımlarla yere düşüyor.',

@@ -1,6 +1,6 @@
 // Schiller auf der groß gezeigten Karte: eigener Shader (WebGL 1) mit zwei Ebenen, wanderndem Licht über Normalen, Folienglanz und Partikeln je Deck.
 // Selbst geschrieben, kein Fremdcode. Es gibt nur eine WebGL-Fläche für alles; am Spieltisch selbst läuft nichts davon, dort liegen fertige Bilder.
-import { DECKS, getDeck, holoImg } from './cards.js?v=40';
+import { DECKS, getDeck, holoImg } from './cards.js?v=41';
 
 const VS = 'attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 const FS = `precision highp float;
