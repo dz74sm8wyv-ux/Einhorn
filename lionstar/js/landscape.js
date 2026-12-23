@@ -12,7 +12,7 @@ const LAYERS = [
   { id: 'hill', f: .42, y0: .44, y1: .74, ext: .12 },
   { id: 'meadow', f: 1, y0: .58, y1: 1.0 },
 ];
-let curZoom = 1.035, TR = 1, MAXC = 40;
+let curZoom = 1.035, TR = 1, MAXC = 40, inGame = false;
 const SPEED = 17; // CSS-Pixel pro Sekunde auf der Wiesen-Ebene – gemächlich
 let cv, ctx, W = 0, H = 0, D = 1, cams = 0, lastT = 0, worker = null, gen = 0;
 const cache = new Map(), pending = new Set();
@@ -49,7 +49,7 @@ export function initLandscape(canvas) {
   }
   makeSprites();
   const resize = () => {
-    W = innerWidth; H = Math.max(innerHeight, cv.parentElement?.clientHeight || 0); D = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = Math.max(innerHeight, cv.parentElement?.clientHeight || 0); D = inGame ? 1 : Math.min(devicePixelRatio || 1, 2);
     TR = Math.min(D, W > 900 ? 1.5 : 2); // Kacheln in Geräteauflösung: gestochen scharf
     MAXC = 4 * (Math.ceil(W / CW) + 4) + 4;
     cv.width = Math.round(W * D); cv.height = Math.round(H * D); cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -67,11 +67,15 @@ export function initLandscape(canvas) {
   window.einhornReise = x => { cams = x; }; // zum Ausprobieren: an eine Stelle der Reise springen
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // flüssig mit 60 Bildern/s (auch auf 120-Hz-Bildschirmen gleichmäßig); bei verstecktem Tab oder „Akku sparen“ steht die Schleife ganz
-  const FRAME = 1000 / 60;
+  // Im laufenden Spiel liegt der Tisch über der Landschaft: dann reichen 30 Bilder/s und einfache Auflösung.
+  // Das spart auf dem iPhone den größten Teil der Rechenzeit (Messung 23.12.: Hauptursache für Ruckeln im Spiel).
   let running = false, lastDraw = -1e9, dirty = true;
   const still = () => document.documentElement.classList.contains('eco') || document.documentElement.classList.contains('calm');
   const loop = t => {
     if (document.hidden) { running = false; lastT = 0; return; }
+    const g = !!document.querySelector('#app .table');
+    if (g !== inGame) { inGame = g; const d = inGame ? 1 : Math.min(devicePixelRatio || 1, 2); if (d !== D) { D = d; cv.width = Math.round(W * D); cv.height = Math.round(H * D); } } // Kacheln bleiben, nur die Ausgabe wird gröber
+    const FRAME = inGame ? 1000 / 30 : 1000 / 60;
     if (t - lastDraw >= FRAME - 2) {
       const dt = lastT ? Math.min(.1, (t - lastT) / 1000) : 0; lastT = t; lastDraw = t;
       if (!still()) cams += dt * SPEED;
