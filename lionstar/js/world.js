@@ -100,7 +100,7 @@ function start() {
     cv = document.createElement('canvas'); cv.id = 'world'; document.getElementById('scene').append(cv);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; scene = null; plates.clear(); tex = {}; lionM = null; });
     cv.addEventListener('webglcontextrestored', () => { try { setup(); kick(); } catch { dead = true; } });
-    try { setup(); } catch (e) { dead = true; cv.remove(); return; } // ohne WebGL bleibt das stehende Bild aus css/world.css
+    try { setup(); } catch (e) { dead = true; cv.remove(); root.classList.add('worldflat'); return; } // ohne WebGL bleibt das stehende Bild aus css/world.css
     addEventListener('resize', () => { size(); kick(); });
     document.addEventListener('visibilitychange', kick);
     addEventListener('pointermove', e => { tilt.tx = (e.clientX / innerWidth - .5) * 2; tilt.ty = (e.clientY / innerHeight - .5) * 2; }, { passive: true });
@@ -112,17 +112,24 @@ function start() {
 }
 function stop() { if (cv) { cv.hidden = true; cancelAnimationFrame(raf); raf = 0; for (const p of plates.values()) if (p.ok && gl) p.t.forEach(t => gl.deleteTexture(t)); plates.clear(); scene = null; } }
 function size() {
-  W = innerWidth; H = innerHeight; D = Math.min(devicePixelRatio || 1, inGame() ? 1.25 : 2); const m = Math.sqrt(1.7e6 / (W * H * D * D)); if (m < 1) D *= m;
+  W = innerWidth; H = innerHeight; D = Math.min(devicePixelRatio || 1, inGame() ? 1.25 : 2); const m = Math.sqrt(1.7e6 / (W * H * D * D)); if (m < 1) D *= m; D *= quality;
   cv.width = Math.round(W * D); cv.height = Math.round(H * D);
 }
 const inGame = () => !!document.querySelector('#app .table');
 function kick() { if (!raf && cv && !cv.hidden && gl && isWorld() && !document.hidden) raf = requestAnimationFrame(loop); }
 let wasGame = null;
+// Selbstschutz: Schafft ein Gerät das Tempo nicht, sinkt die Auflösung der Welt in kleinen Schritten (höchstens drei)
+let quality = 1, slow = 0, seen = 0, prevT = 0;
+function pace(ts, goal) {
+  const d = ts - prevT; prevT = ts; if (d > 250) { slow = seen = 0; return; } // Pause oder Fensterwechsel zählt nicht
+  seen++; if (d > goal * 1.6) slow++;
+  if (seen >= 90) { if (slow > 40 && quality > .55) { quality *= .8; size(); } slow = seen = 0; }
+}
 function loop(ts) {
   raf = 0; if (!gl || cv.hidden || document.hidden || !isWorld()) return;
   const g = inGame(); if (g !== wasGame) { wasGame = g; size(); }
   if (ts - last >= (g ? 1000 / 30 : 1000 / 60) - 2) {
-    last = ts; const name = getWorld() + (g ? 'table' : 'home') + (W / H < .72 ? 'p' : 'w');
+    last = ts; if (!navigator.webdriver) pace(ts, g ? 1000 / 30 : 1000 / 60); const name = getWorld() + (g ? 'table' : 'home') + (W / H < .72 ? 'p' : 'w');
     if (name !== want) want = name;
     const p = plate(name); if (p.ok && scene !== p) { scene = p; fade = now(); cv.classList.add('on'); }
     if (scene) draw(still() ? 3 : now());

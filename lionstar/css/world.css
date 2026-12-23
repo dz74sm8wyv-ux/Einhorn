@@ -102,6 +102,7 @@ html.world.dk .h3 .hchip { background: var(--wpane) padding-box, var(--wedge) bo
 html.world.dk .hero2 button.hlogo.emb { flex: 1 1 auto; width: min(100%, 380px); height: auto; min-height: 120px; max-height: 460px; border-radius: 30px; clip-path: none; }
 .world .hero2 .halo, .world .hero2 .orbit, .world .hero2 .tilt { display: none; }
 .world .hero2 .hlogo .rw { display: none; }
+.worldflat .hero2 .hlogo .tilt { display: block; width: min(56%, 200px); } /* ohne WebGL: stehendes Bild und Logo-Karte */
 html.world.dk .h3 h1.ltitle.lt2 { font-family: var(--whead) !important; font-size: clamp(1.7rem, 9.2vw, 2.6rem); letter-spacing: .1em; margin: 0 0 0 .1em; line-height: 1.15; white-space: nowrap; }
 .wb .h3 h1.ltitle.lt2 { filter: drop-shadow(0 2px 1px rgba(0,0,0,.7)) drop-shadow(0 0 22px rgba(255,180,80,.45)); }
 html.wc.dk .h3 h1.ltitle.lt2 { position: relative; font-size: clamp(1.6rem, 8.6vw, 2.5rem); letter-spacing: .06em; background-image: linear-gradient(180deg, #fff 18%, #aef3ff 46%, #ff7ac6 54%, #ff2ea0 92%) !important; background-size: 100% 100% !important; animation: wcflick 7s linear infinite; filter: drop-shadow(0 0 3px rgba(255,46,160,.9)) drop-shadow(0 0 18px rgba(63,227,255,.55)); }
@@ -114,7 +115,7 @@ html.world.dk .h3 .claim.cl2 { font: 600 .68rem var(--wtext) !important; letter-
 .world .h3 .prof2 .prof { gap: 10px; align-items: center; } .world .h3 .prof2 .pmotto { display: none; }
 html.world.dk .h3 .prof2 .avbtn { width: 44px; height: 44px; min-width: 44px; font-size: 24px; padding: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(var(--wg),.38), rgba(0,0,0,.5)) !important; box-shadow: inset 0 0 0 1.5px rgba(var(--wg),.8), 0 0 16px rgba(var(--wg),.25) !important; }
 .world .h3 .prof2 .avbtn em { transform: scale(.72); }
-.world .h3 .prof2 .pcol { display: grid; grid-template-columns: minmax(84px, .8fr) minmax(0, 1.4fr); align-items: center; gap: 8px; }
+.world .h3 .prof2 .pcol { display: grid; grid-template-columns: minmax(104px, .9fr) minmax(0, 1.3fr); align-items: center; gap: 8px; }
 html.world.dk .h3 .prof2 input#nm { height: 38px; padding: 4px 12px; font-size: 1rem; font-weight: 700; }
 .world .h3 .prof2 .pstat { font-size: .74rem; line-height: 1.35; text-align: left; }
 .world .h3 .play { gap: 8px; }
@@ -137,6 +138,7 @@ html.wc.dk .h3 .learn button { background: linear-gradient(135deg, #ff2ea0 7.2px
 .world .h3 .learn button svg.gi { width: 20px; height: 20px; }
 html.world.dk .h3 .daily, html.world.dk .h3 button.weekly { min-width: 0; min-height: 46px; padding: 6px 11px !important; margin: 0; gap: 8px; font-size: .74rem !important; line-height: 1.25; border-radius: var(--r2); text-align: left; display: flex; align-items: center; }
 .world .h3 .daily .dst svg.gi, .world .h3 button.weekly .wic svg.gi { width: 20px; height: 20px; color: var(--w2); }
+html.world.dk .h3 button.weekly small { display: none; }
 html.wc.dk .h3 button.weekly { clip-path: none !important; }
 .world .h3 .hfoot { padding: 0; margin: 0; } .world .h3 .hfoot .muted { display: none; } html.world.dk .h3 .hfoot .linkbtn { background: none !important; box-shadow: none !important; border: 0; padding: 4px 10px; min-height: 0; font-size: .74rem; }
 html.world.dk .h3 .qstart { padding: 9px 14px; font-size: .86rem; border-radius: var(--r2) !important; background: var(--wpane) padding-box, var(--wedge) border-box !important; border: 1px solid transparent !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -146,12 +148,14 @@ html.world.dk .h3 .daily .dst { flex: none; font-size: 1rem; }
 /* Querformat und Computer: links der Löwe über die ganze Höhe, rechts die Bedienung */
 @media (min-width: 560px) and (orientation: landscape) {
   html.world.dk .home.h3 { max-width: 1240px; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); padding-left: calc(50% + 8px); grid-template-rows: none; align-content: center; margin-inline: auto; }
+  html.world.dk .home.h3 .hleft > .hero2 { grid-column: auto; grid-row: auto; }
   .world .h3 .hero2 { position: absolute; left: max(8px, env(safe-area-inset-left)); width: calc(50% - 16px); top: 8px; bottom: 10px; }
   html.world.dk .hero2 button.hlogo.emb { max-height: none; width: 100%; }
   html.world.dk .h3 h1.ltitle.lt2 { font-size: clamp(1.7rem, 4.4vw, 3.7rem); }
   html.world.dk .home.h3::before { background: linear-gradient(90deg, rgba(4,2,12,0) 40%, rgba(4,2,12,.5) 66%, rgba(4,2,12,.62) 100%); }
   html.world.dk .h3 .pbig.fr, html.world.dk .h3 .pbig.on, html.world.dk .h3 .pbig.bot { padding-block: 9px; }
 }
+@media (max-height: 420px) and (orientation: landscape) { html.world.dk .home.h3 { gap: 6px; } html.world.dk .h3 .learn button { padding: 7px 6px; } html.world.dk .h3 .hfoot .linkbtn { padding: 0 8px; } .world .h3 .prof2 { padding: 4px 10px !important; } }
 @media (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
   html.world.dk .home.h3 { gap: 14px; } .world .h3 .hero2 { top: 5%; bottom: 7%; }
   html.world.dk .h3 .pbig.bot { padding: 24px 26px; } html.world.dk .h3 .pbig.bot b { font-size: 1.7rem; } html.world.dk .h3 .pbig.fr, html.world.dk .h3 .pbig.on { padding: 20px; } .world .h3 .pbig.fr b, .world .h3 .pbig.on b { font-size: 1.2rem; } .world .h3 .pbig.fr small, .world .h3 .pbig.on small { font-size: .86rem; } .world .h3 .pbig.bot small { font-size: .95rem; }
@@ -171,6 +175,7 @@ html.wc.dk .isturn { box-shadow: 0 0 0 1.5px #3fe3ff, 0 0 24px rgba(255,46,160,.
 html.wc.dk .mine, html.wc.dk .prompt { position: relative; }
 html.wc.dk .mine::before, html.wc.dk .prompt::before { content: ''; position: absolute; inset: -4px; pointer-events: none; --l: 16px; --t: 2px;
   background: linear-gradient(#ff2ea0 0 0) 0 0 / var(--l) var(--t), linear-gradient(#ff2ea0 0 0) 0 0 / var(--t) var(--l), linear-gradient(#3fe3ff 0 0) 100% 0 / var(--l) var(--t), linear-gradient(#3fe3ff 0 0) 100% 0 / var(--t) var(--l), linear-gradient(#ff2ea0 0 0) 0 100% / var(--l) var(--t), linear-gradient(#ff2ea0 0 0) 0 100% / var(--t) var(--l), linear-gradient(#3fe3ff 0 0) 100% 100% / var(--l) var(--t), linear-gradient(#3fe3ff 0 0) 100% 100% / var(--t) var(--l); background-repeat: no-repeat; }
+html.world.dk .ppts { background: rgba(0,0,0,.42); color: var(--w1); box-shadow: inset 0 0 0 1px rgba(var(--wg),.5); } html.wc.dk .ppts { border-radius: 3px; }
 html.world.dk .prompt { border-radius: var(--r2); font-weight: 700; } html.world.dk .prompt.mineturn { box-shadow: 0 0 22px rgba(var(--wg),.35) !important; }
 html.world.dk .steps b { background: rgba(255,255,255,.08); color: var(--wsub); } html.world.dk .steps b.done { background: rgba(var(--wg),.14); color: var(--w1); } html.world.dk .steps b.on { background: var(--prim); color: var(--won); box-shadow: 0 0 14px rgba(var(--wg),.5); } html.wc.dk .steps b { border-radius: 2px; } html.wc.dk .steps b.on { color: #fff; }
 html.world.dk .tipline, html.world.dk .ftip { background: rgba(var(--wg),.10); color: var(--w1); box-shadow: inset 0 0 0 1px rgba(var(--wg),.25); border-radius: 10px; font-weight: 600; } html.wc.dk .ftip, html.wc.dk .tipline { border-radius: 2px; }
@@ -226,3 +231,6 @@ html.world.dk .intro .ilogo { font-family: var(--whead); font-size: clamp(26px, 
 /* Ruhig / Akku sparen */
 html.calm.world .h3 h1.ltitle.lt2, html.calm.wc .mbox, html.calm.wc .cwhite::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { html.wc.dk .mbox, html.wc.dk .claw .cwhite::after { animation: none; } }
+html.wc.dk .crowning .crrays { background: repeating-conic-gradient(from 0deg, rgba(255,46,160,.34) 0deg 7deg, transparent 7deg 18deg, rgba(63,227,255,.30) 18deg 25deg, transparent 25deg 36deg); }
+html.wc.dk .crowning .crav { box-shadow: 0 0 0 4px #3fe3ff, 0 0 0 8px rgba(255,46,160,.55), 0 0 60px rgba(255,46,160,.6); } html.wc.dk .crowning .crtitle { color: #fff; text-shadow: 0 0 6px #ff2ea0, 0 0 30px rgba(255,46,160,.8); }
+html.world.dk .crowning .crtitle { font-size: clamp(1.15rem, 5.4vw, 2.6rem); }
