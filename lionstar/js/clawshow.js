@@ -77,7 +77,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
   const M = Math.round(Lc + 24); // Rand des Canvas um die Bühne (Lappen, Krallen, Fasern)
   const root = document.createElement('div');
   root.className = 'claw' + (big ? ' big' : ''); root.setAttribute('aria-hidden', 'true');
-  root.innerHTML = `<div class="cwhite" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px"><div class="crays"></div>${Array.from({ length: 14 }, (_, k) => `<i class="cdust" style="left:${(k * 37 + 11) % 100}%;--d:${(k * 0.53) % 7}s;--s:${5 + (k * 7) % 6}s"></i>`).join('')}</div><div class="ccols" style="--n:${n};left:${L + 10}px;top:${T + 12}px;width:${W - 20}px;height:${H - FLOOR - 16}px">${v.players.map((p, i) => `<div class="ccol" data-i="${i}"><div class="cname">${avatars[i] || '🦁'} ${esc(names[i] || p.name)}</div><div class="cstack" style="width:${cw}px;height:${cw * 1.5 + (maxK - 1) * off}px"></div><div class="csum">0</div><div class="cscore"></div></div>`).join('')}</div>
+  root.innerHTML = `<div class="cwhite" style="left:${L}px;top:${T}px;width:${W}px;height:${H}px"><div class="crays"></div><div class="cshader"></div>${Array.from({ length: 14 }, (_, k) => `<i class="cdust" style="left:${(k * 37 + 11) % 100}%;--d:${(k * 0.53) % 7}s;--s:${5 + (k * 7) % 6}s"></i>`).join('')}</div><div class="ccols" style="--n:${n};left:${L + 10}px;top:${T + 12}px;width:${W - 20}px;height:${H - FLOOR - 16}px">${v.players.map((p, i) => `<div class="ccol" data-i="${i}"><div class="cname">${avatars[i] || '🦁'} ${esc(names[i] || p.name)}</div><div class="cstack" style="width:${cw}px;height:${cw * 1.5 + (maxK - 1) * off}px"></div><div class="csum">0</div><div class="cscore"></div></div>`).join('')}</div>
     <canvas class="ccan" style="left:${L - M}px;top:${T - M}px;width:${W + 2 * M}px;height:${H + 2 * M}px"></canvas>`;
   document.body.appendChild(root);
   const field = root.querySelector('.cwhite'), can = root.querySelector('.ccan');
@@ -94,6 +94,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
   const hid = [];
   const end = () => {
     if (root.classList.contains('out')) return; root.classList.add('out'); cancelAnimationFrame(raf);
+    try { shader?.dispose(); } catch (e) {} shader = null;
     hid.forEach(e => { e.style.visibility = ''; }); document.querySelectorAll('.cgive').forEach(e => e.classList.remove('cgive'));
     setTimeout(() => { root.remove(); done(); }, 420);
   };
@@ -223,7 +224,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       if (cl) {
                 cl.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
         cl.querySelectorAll('[data-p],[data-drag],[data-drop],[data-own]').forEach(x => { x.removeAttribute('data-p'); x.removeAttribute('data-drag'); x.removeAttribute('data-drop'); x.removeAttribute('data-own'); });
-        const wrap = document.createElement('div'); wrap.className = 'cpwrap'; wrap.id = 'app';
+        const wrap = document.createElement('div'); wrap.className = 'cpwrap'; wrap.id = 'app'; // Kopie ohne Einblend-Animationen (sonst blenden Felder neu ein)
         wrap.style.cssText = `position:absolute;left:${-L}px;top:${-T}px;width:${innerWidth}px;height:${innerHeight}px;pointer-events:none`;
         wrap.appendChild(cl); el.appendChild(wrap);
         // Scrollstand des Tischs übernehmen
@@ -237,6 +238,29 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       root.insertBefore(el, can);
       return el;
     } catch (e) { return null; }
+  }
+  // Lichtstrahlen hinter der Wertung: Paper Shaders „God Rays“ (WebGL, Apache-2.0). Klappt das nicht, bleiben die CSS-Strahlen.
+  let shader = null;
+  async function mountShader() {
+    if (document.documentElement.classList.contains('calm') || !window.WebGL2RenderingContext) return;
+    try {
+      const [{ ShaderMount }, { godRaysFragmentShader }, { getShaderColorFromString: col }, { getShaderNoiseTexture }, { defaultObjectSizing: sz, ShaderFitOptions }] = await Promise.all([
+        import('./vendor/paper-shaders/shader-mount.js'), import('./vendor/paper-shaders/shaders/god-rays.js'), import('./vendor/paper-shaders/get-shader-color-from-string.js'),
+        import('./vendor/paper-shaders/get-shader-noise-texture.js'), import('./vendor/paper-shaders/shader-sizing.js')]);
+      const noise = getShaderNoiseTexture(); if (!noise.complete) await new Promise(r => { noise.onload = r; noise.onerror = r; setTimeout(r, 800); });
+      if (skipped || root.classList.contains('out') || !noise.complete || !noise.naturalWidth) return;
+      const rose = document.documentElement.classList.contains('rose');
+      const colors = rose ? ['#ff9ec850', '#ffd6e680', '#d0569d44', '#ffe4de66'] : ['#ffcf6e40', '#fff0c070', '#c8902e38', '#ffe2a050'];
+      const host = root.querySelector('.cshader');
+      shader = new ShaderMount(host, godRaysFragmentShader, {
+        u_colorBack: col('#00000000'), u_colorBloom: col(rose ? '#ff7ab8' : '#ffb347'),
+        u_colors: colors.map(col), u_colorsCount: colors.length,
+        u_density: .3, u_spotty: .4, u_midSize: .18, u_midIntensity: .5, u_intensity: .6, u_bloom: .3,
+        u_noiseTexture: noise,
+        u_fit: ShaderFitOptions.cover, u_scale: 1, u_rotation: 0, u_offsetX: 0, u_offsetY: -.35, u_originX: .5, u_originY: .5, u_worldWidth: 0, u_worldHeight: 0,
+      }, { premultipliedAlpha: true, alpha: true, powerPreference: 'low-power' }, .45, 0, 1, Math.min(W * H, 240000));
+      field.classList.add('shd');
+    } catch (e) { shader = null; }
   }
   let stopHap = null;
   const table = document.querySelector('.table');
@@ -266,7 +290,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     // Krallen ziehen sich nach hinten zurück
     await tween(200 * sp, t => { st.clawOut = t; st.bulge = 1 - t; }); if (skipped) return;
     // 4. Das ausgeschnittene Stück kippt nach hinten und fällt auf den Boden des Felds, wo es liegen bleibt
-    const piece = makePiece();
+    const piece = makePiece(); mountShader();
     st.f = .06; draw();                               // innere Schlitze sind jetzt Teil des Stücks
     field.style.opacity = '';
     // Fallwinkel so, dass das liegende Stück genau den Boden (FLOOR) füllt (Perspektive mitgerechnet)

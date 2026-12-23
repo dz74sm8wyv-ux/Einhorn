@@ -1,0 +1,1 @@
+Paper Shaders 0.0.84 (https://github.com/paper-design/shaders), Apache-2.0. Unverändert bis auf entfernte Source-Map-Verweise; nur die für God Rays nötigen Dateien.

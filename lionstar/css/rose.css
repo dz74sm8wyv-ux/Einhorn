@@ -127,3 +127,17 @@ html.eco .rosefx, html.calm .rosefx { display: none; }
 html.eco .rosewave, html.calm .rosewave { display: none; }
 @media (prefers-reduced-motion: reduce) { .rosefx, .rosewave { display: none; } }
 @media (max-width: 374px) { #hset span { display: none; } }
+
+/* Krallen-Wertung in Rosé: Feld in Pflaume und Beere statt Nachtblau, Strahlen und Staub in Roségold */
+html.rose .claw .cwhite { background: radial-gradient(ellipse at 50% 28%, #6e1d5c 0%, #3d0d3a 52%, #1a0519 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 170, 200, .55), inset 0 14px 40px rgba(20, 0, 15, .6); }
+html.rose.dk .claw .cwhite { background: radial-gradient(ellipse at 50% 28%, #4f1245 0%, #2a0727 52%, #0f020e 100%); }
+html.rose .claw .crays { background: repeating-conic-gradient(from 0deg, rgba(255, 186, 206, .6) 0deg 4deg, transparent 4deg 18deg); opacity: .26; }
+html.rose .claw .cdust { background: #ffc6dc; box-shadow: 0 0 6px 1px rgba(255, 150, 200, .75); }
+html.rose .claw .cname { color: #ffd6e6; }
+html.rose .claw .csum { border-color: #f2a3ae; }
+html.rose .claw .cwin .csum { background: linear-gradient(100deg, #f2a3ae, #ffe4de 50%, #e08d9f); color: #4a0f35; }
+html.rose .claw .cscore { color: #ffe3ee; }
+html.rose .claw .cscore b { color: #ffb3d1; }
+html.rose .claw .ccol.cnow { background: rgba(255, 160, 200, .14); box-shadow: inset 0 0 0 1px rgba(255, 170, 200, .45); }
+html.rose .cgive { outline-color: rgba(255, 140, 190, .95); }
