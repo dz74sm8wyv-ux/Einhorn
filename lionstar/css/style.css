@@ -844,9 +844,20 @@ html.big .bn.bu i { text-decoration: underline; text-decoration-thickness: .08em
 html.big .bn small { font: 900 calc(var(--cw) * .175)/1.1 Nunito, system-ui, sans-serif; text-transform: uppercase; color: var(--bc); letter-spacing: .02em; }
 html.big .bn:has(small):not(.bm) i { font-size: .88em; } html.big .bn.bu:has(small) i { font-size: .8em; padding-bottom: .13em; }
 html.big .bn.b-check { --bc: #7cc8ff; } html.big .bn.b-sneak { --bc: #ffd23a; } html.big .bn.b-switch { --bc: #ff9a5a; } html.big .bn.bm { --bc: #dcbcff; top: auto; bottom: 14%; height: 26%; }
-html.big .bn.bm small { font-size: calc(var(--cw) * .185); letter-spacing: 0; }
+html.big .bn.bm small { font-size: calc(var(--cw) * .165); letter-spacing: 0; }
 html.big .opp .bn small { display: none; } html.big .opp .bn:has(small):not(.bm) i { font-size: 1em; padding-bottom: 0; } html.big .opp .bn.bm small { display: block; }
 html.big .opp .card > .bn:not(.bm) { top: 4%; height: 64%; } html.big .opp:has(.card.face):not(:has(.card.back)) .lastact { display: none; }
+/* Brillen-Modus auf engem Hochformat: Platz bei Kopfzeilen und Knöpfen sparen, damit die Karten groß bleiben */
+@media (orientation: portrait) and (max-width: 600px) {
+  html.big .table.tight { gap: 4px; }
+  html.big .table.tight .opp { padding-top: 3px; padding-bottom: 4px; } html.big .table.tight .opp .nm { margin-bottom: 2px; }
+  html.big .table.tight .opp .pav { width: 24px; height: 24px; font-size: 14px; } html.big .table.tight .opp .ppts { padding-top: 0; padding-bottom: 0; }
+  html.big .table.tight .mine { padding-top: 4px; padding-bottom: 3px; } html.big .table.tight .mine .nm { margin-bottom: 2px; }
+  html.big .table.tight .mine .pav { width: 30px; height: 30px; font-size: 18px; } html.big .table.tight .mine .ppts { padding-top: 1px; padding-bottom: 1px; }
+  html.big .table.tight .prompt { padding: 3px 10px; font-size: .92rem; line-height: 1.2; }
+  html.big .table.tight .pile > span { margin-top: -7px; position: relative; z-index: 20; }
+  html.big .table.tight .actions { gap: 5px; } html.big .table.tight .actions button { min-height: 44px; padding: 4px 8px; font-size: 1rem; line-height: 1.15; }
+}
 html.big .claw .bn { top: 3%; height: 40%; } html.big .claw .bn small { display: none; } html.big .claw .bn i { font-size: .8em; }
 .bigbtn { grid-column: 1 / -1; } .bigbtn small { display: block; font-size: .78em; font-weight: 700; opacity: .8; margin-top: 2px; }
 html.big .muted, html.big .statusline, html.big .log { font-size: 1rem; color: var(--muted); font-weight: 800; }
