@@ -108,7 +108,7 @@ def extra(v,L,L2,S,E,E2,lion,lb,F,CO,tubes=None,cy=.05):
         o=[glowplane(1.0,corona(*CO),0,cy+.12,.05,1.15),curve([circ(.535,cy=cy+.12)],.08,.05,L,.02)]
         bpy.ops.mesh.primitive_uv_sphere_add(segments=128,ring_count=64,radius=.5,location=(0,cy+.12,.12));q=bpy.context.object;q.scale=(1,1,.5);bpy.ops.object.shade_smooth();q.data.materials.append(S);return o+[q]
     if v=='komet':
-        return grp(arrows(tubes[0] if tubes else L),TR(0,cy+.12,.0,s=.94))+[star3(0,cy+.12,.26,.46,.13,.18,L_),star3(0,cy+.12,.24,.28,.10,.13,E,rot=45)]
+        return grp(arrows(tubes[0] if tubes else lit(L,.45) if lb=="#1a0a50" else L),TR(0,cy+.12,.0,s=.94))+[star3(0,cy+.12,.26,.46,.13,.18,L_),star3(0,cy+.12,.24,.28,.10,.13,E,rot=45)]
     if v=='pranke':return pads(L,L2,tubes[0] if tubes else None,cy=cy+.08)
 def lit(m,e=.22,ro=.4):
     m=m.copy();i=m.node_tree.nodes['Principled BSDF'].inputs;i['Roughness'].default_value=ro;i['Emission Color'].default_value=i['Base Color'].default_value;i['Emission Strength'].default_value=e;return m

@@ -332,7 +332,7 @@ export class Host {
     const r = E.applyAction(this.state, id, action);
     if (!r.ok) return this.toSeat(id, { k: 'error', error: r.error });
     for (const rv of r.reveals) {
-      this.toSeat(rv.to, { k: 'reveal', owner: rv.owner, cardId: rv.cardId, v: rv.v, ck: rv.k, ownerName: this.seats.find(s => s.id === rv.owner)?.name });
+      this.toSeat(rv.to, { k: 'reveal', owner: rv.owner, cardId: rv.cardId, v: rv.v, m: rv.m, ck: rv.k, ownerName: this.seats.find(s => s.id === rv.owner)?.name });
     }
     this.push();
   }
@@ -445,7 +445,7 @@ export class Host {
           const ph2 = this.state.phase, fb = ph2 === 'drawn' ? [{ type: 'discardDrawn' }, { type: 'exchange', i: 0 }] : ph2 === 'ability' ? [{ type: 'skipAbility' }] : ph2 === 'turn' ? [{ type: 'drawDeck' }] : [];
           for (const f of fb) if (E.applyAction(this.state, s.id, f).ok) break;
         }
-        else for (const rv of r.reveals) this.toSeat(rv.to, { k: 'reveal', owner: rv.owner, cardId: rv.cardId, v: rv.v, ck: rv.k, ownerName: this.seats.find(x => x.id === rv.owner)?.name });
+        else for (const rv of r.reveals) this.toSeat(rv.to, { k: 'reveal', owner: rv.owner, cardId: rv.cardId, v: rv.v, m: rv.m, ck: rv.k, ownerName: this.seats.find(x => x.id === rv.owner)?.name });
         this.push();
       }, ms * (.8 + Math.random() * .5) * (this.botSpeed || 1));
       return;

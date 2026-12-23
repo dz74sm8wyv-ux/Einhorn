@@ -198,7 +198,7 @@ export function applyAction(state, pid, a) {
     if (me.ready) return err('Schon gewählt');
     const idx = a.idx || [];
     if (idx.length !== 2 || idx[0] === idx[1] || !me.cards[idx[0]] || !me.cards[idx[1]]) return err('Wähle zwei verschiedene Karten');
-    for (const i of idx) { const c = me.cards[i]; reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v, k: c.k }); }
+    for (const i of idx) { const c = me.cards[i]; reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v, k: c.k, m: c.m }); }
     me.ready = true;
     fx(state, { kind: 'startPeek', p: pi, idx });
     log(state, '{p0} hat sich zwei Karten angesehen.', { p0: name });
@@ -376,7 +376,7 @@ export function applyAction(state, pid, a) {
       if (state.phase !== 'ability' || state.ability !== 'glance') return err('Nicht jetzt');
       const c = me.cards[a.i];
       if (!c || c.up) return err('Wähle eine deiner verdeckten Karten');
-      reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v, k: c.k });
+      reveals.push({ to: pid, owner: pid, cardId: c.id, v: c.v, k: c.k, m: c.m });
       fx(state, { kind: 'glance', p: pi, i: a.i });
       log(state, '🌙 {p0} schaut sich eine eigene Karte an.', { p0: name });
       endTurn(state);
@@ -388,7 +388,7 @@ export function applyAction(state, pid, a) {
       if (ti < 0 || ti === pi || state.players[ti].away) return err('Wähle einen Mitspieler');
       const c = state.players[ti].cards[a.i];
       if (!c || c.up) return err('Wähle eine verdeckte Karte');
-      reveals.push({ to: pid, owner: a.target, cardId: c.id, v: c.v, k: c.k });
+      reveals.push({ to: pid, owner: a.target, cardId: c.id, v: c.v, k: c.k, m: c.m });
       fx(state, { kind: 'prowl', p: pi, tp: ti, ti: a.i }); aw(me, 'sneak');
       log(state, '🐾 {p0} schleicht sich an und schaut eine Karte von {p1} an.', { p0: name, p1: state.players[ti].name });
       endTurn(state);

@@ -99,12 +99,13 @@ function load(url) {
   if (tex.size > 4) { const [k0, v] = tex.entries().next().value; tex.delete(k0); v.then(t => g.deleteTexture(t), () => {}); }
   return pr;
 }
+const isValue = key => /^\d+$/.test(key); // Zauberkarten haben keinen Wert und werden nur als fertiges Bild gezeigt
 // Schon beim Ansehen vorladen, damit der Schiller sofort startet
-export const holoReady = key => { if (setup()) load(holoImg(key, getDeck())).catch(() => {}); };
+export const holoReady = key => { if (isValue(key) && setup()) load(holoImg(key, getDeck())).catch(() => {}); };
 
 // items: [{ el, key }]. Legt über jede Karte eine Zeichenfläche. Ohne WebGL oder ohne Datei bleibt einfach das fertige Bild stehen.
 export function holoCards(items) {
-  if (!setup()) return;
+  items = items.filter(x => isValue(x.key)); if (!items.length || !setup()) return;
   const k = DECKS.findIndex(d => d[0] === getDeck()), t0 = performance.now();
   const cards = items.map(({ el, key }) => {
     const o = { el, tx: null, at: 0, x: 0, y: 0, px: 0, py: 0, held: false };

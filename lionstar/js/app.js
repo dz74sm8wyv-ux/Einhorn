@@ -601,7 +601,7 @@ const handlers = {
   onStatus: s => { status = s; renderStatus(); },
   onLobby: l => { if (!net) return; lobby = l; if (!l.started) renderLobby(); },
   onView: v => { if (!net) return; view = v; viewN++; noteRecent(v); render(); },
-  onReveal: r => { if (r.cardId && r.v !== undefined) { seenIds.set(r.cardId, r.v); saveSeen(); } revealQueue.push(r); if (r.v !== undefined && holoOn()) holoReady(r.v); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
+  onReveal: r => { if (r.cardId && r.v !== undefined) { seenIds.set(r.cardId, r.v); saveSeen(); } revealQueue.push(r); if (holoOn()) holoReady(cardKey(r)); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
   onError: e => toast(T(e)),
   onFatal: e => { toast(T(e), 4000); localStorage.removeItem('ls-last'); home(); },
   onOutdated: (ver, code) => {
@@ -1744,7 +1744,7 @@ function showReveals() {
     const idx = owner ? owner.cards.findIndex(c => c.id === r.cardId) : -1;
     const mine = owner && view.players[view.me].id === owner.id;
     const lbl = mine ? T('Deine Karte {i}', { i: idx + 1 }) : `${esc(r.ownerName || owner?.name)}: ${T('Karte {v}', { v: idx + 1 })}`;
-    return `<div class="slot bigcard"><div class="shwrap" data-key="${cardKey({ v: r.v })}">${cardHTML({ v: r.v, k: r.ck ?? r.k, up: false })}</div><span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
+    return `<div class="slot bigcard"><div class="shwrap" data-key="${cardKey(r)}">${cardHTML({ v: r.v, m: r.m, k: r.ck ?? r.k, up: false })}</div><span style="font-size:.9rem;color:var(--ink)">${lbl}</span></div>`;
   }).join('');
   openModal(`<h2>${T('Merk dir:')}</h2><div class="cards n${rs.length}">${items}</div><div class="muted">${T('Nur du siehst das. Schließt sich gleich von selbst – oder tippen.')}</div><div class="timer"></div>`, 'reveal');
   if (holoOn()) holoCards([...$modal.querySelectorAll('.shwrap')].map(el => ({ el, key: el.dataset.key })));
