@@ -7,15 +7,15 @@ fs.mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch();
 const vp = DEV === 'mac' ? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } : { ...devices['iPhone 13'] };
 const c = await b.newContext({ ...vp, recordVideo: { dir: OUT, size: vp.viewport }, locale: 'de-DE' });
-await c.addInitScript(() => { window.TS_BROKERS = ['ws://127.0.0.1:9001']; window.__noLane = 0; sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-lang', 'de'); localStorage.setItem('ls-name', 'Nova'); localStorage.setItem('ls-botn', '3'); localStorage.setItem('ls-mode', 'normal'); localStorage.setItem('ls-sound', '0'); });
+await c.addInitScript(([rose, theme]) => { if (rose) localStorage.setItem('ls-rose', '1'); if (theme) localStorage.setItem('ls-theme', theme); window.TS_BROKERS = ['ws://127.0.0.1:9001']; window.__noLane = 0; sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-known', '1'); localStorage.setItem('ls-lang', 'de'); localStorage.setItem('ls-name', 'Nova'); localStorage.setItem('ls-botn', '3'); localStorage.setItem('ls-mode', 'normal'); localStorage.setItem('ls-sound', '0'); }, [process.env.ROSE || '', process.env.THEME || '']);
 const T0 = Date.now(); const p = await c.newPage(); await p.goto('http://127.0.0.1:8080/lionstar/index.html'); await p.waitForTimeout(1500);
 await p.click('#p-bot'); await p.waitForTimeout(600); await p.click('#bgo'); await p.waitForTimeout(2500);
 await p.click('[data-own="0"]').catch(() => {}); await p.click('[data-own="2"]').catch(() => {}); await p.waitForTimeout(9000);
 const t0 = Date.now(); console.log('START', (Date.now() - T0) / 1000);
 await p.evaluate(async kind => {
-  const { clawShow } = await import('/lionstar/js/clawshow.js?v=37');
-  const { crownShow } = await import('/lionstar/js/crownshow.js?v=37');
-  const { cardMarkup } = await import('/lionstar/js/cards.js?v=37');
+  const { clawShow } = await import('/lionstar/js/clawshow.js?v=38');
+  const { crownShow } = await import('/lionstar/js/crownshow.js?v=38');
+  const { cardMarkup } = await import('/lionstar/js/cards.js?v=38');
   const st0 = document.createElement('style'); st0.id = '__hideFx'; st0.textContent = '.banner, .toast, .flyer, #fx > * { display: none !important; }'; document.head.appendChild(st0); // Vorschau: laufendes Spiel ausblenden
   const v0 = window.__ls().view, vals = [[3, 0, 5, 2], [7, 12, 4, 9], [1, 6, 6, 8], [10, 2, 11, 5]];
   const v = structuredClone(v0);

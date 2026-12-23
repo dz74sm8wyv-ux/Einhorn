@@ -65,7 +65,7 @@ function keep(state) { (state.moments ||= []).push(state.log[state.log.length - 
 //   brave   Löwenmut: wer mit mindestens einer nie gesehenen eigenen Karte brüllt und gewinnt, bekommt −3
 //   zero    Stern-Bonus: Nachtsumme genau 0 gibt −5
 //   fast    Schnelle Nacht: nur 30 Karten im Spiel; ist der Stapel leer, haben alle anderen noch einen Zug
-export const HOUSE_DEFAULT = { twins: true, magic: true, memo: false, preview: true, brave: false, zero: false, fast: false };
+export const HOUSE_DEFAULT = { twins: true, magic: true, memo: false, preview: false, brave: false, zero: false, fast: false };
 export const BRAVE_BONUS = -3, ZERO_BONUS = -5, FAST_CARDS = 30;
 export function normHouse(h) { const o = { ...HOUSE_DEFAULT }; for (const k in o) if (typeof h?.[k] === 'boolean') o[k] = h[k]; return o; }
 

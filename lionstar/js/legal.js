@@ -1,6 +1,6 @@
 // Info-Seite: Impressum/Kontakt, Datenschutz, Nutzungsbedingungen, Lizenzen (Deutsch und Englisch).
 // Die Texte folgen den Entwürfen in den Projektdateien (lionstar-start/). Inhaberdaten kommen aus js/config.js.
-import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=37';
+import { OWNER, RELAY_URL, MATCH_URL } from './config.js?v=38';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const L = {
@@ -68,6 +68,7 @@ const VERSION = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1] || '–';
 const LIBS = [
   ['MQTT.js', 'MIT', 'https://github.com/mqttjs/MQTT.js'],
   ['QR Code Generator (Kazuhiko Arase)', 'MIT', 'https://github.com/kazuhikoarase/qrcode-generator'],
+  ['Paper Shaders (Paper Design)', 'Apache 2.0', 'https://github.com/paper-design/shaders'],
   ['Lion roar „Lion loud.mp3“ (Bidone, Freesound)', 'CC0', 'https://freesound.org/people/Bidone/sounds/69570/'],
   ['Cinzel (Natanael Gama)', 'SIL OFL 1.1', 'https://github.com/NDISCOVER/Cinzel'],
   ['Fredoka (Milena Brandão)', 'SIL OFL 1.1', 'https://github.com/hafontia-zz/Fredoka'],

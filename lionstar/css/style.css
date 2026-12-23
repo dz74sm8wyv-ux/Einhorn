@@ -256,7 +256,9 @@ table.score tr.win td { background: linear-gradient(90deg, rgba(255,240,168,.8),
   80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -110%) scale(.9); } }
 
 /* ---------- Zielauswahl für Spy/Swap (Karten der Mitspieler groß in der Mitte) ---------- */
-.table.aiming .piles, .table.aiming .log, .table.aiming .opps { display: none; }
+/* Sneak/Switch-Auswahl: Gegnerreihe und eigene Hand weichen (sonst überdeckt die Hand die Auswahl), die Auswahl nutzt die ganze Höhe */
+.table.aiming .piles, .table.aiming .log, .table.aiming .opps, .table.aiming .mine { display: none !important; }
+.table.aiming .center { overflow-y: auto; }
 .table.aiming .center { grid-column: 1 / -1; }
 .aim { border-radius: 22px; padding: 8px 12px; display: grid; gap: 8px 16px; justify-items: center; align-content: center; animation: aimin .35s cubic-bezier(.3,1.5,.5,1); max-width: 100%; }
 .aimt { grid-column: 1 / -1; font-weight: 900; color: var(--ink); font-size: .95rem; text-align: center; }
@@ -264,8 +266,8 @@ table.score tr.win td { background: linear-gradient(90deg, rgba(255,240,168,.8),
 .aimrow > span { font-weight: 800; font-size: .8rem; color: var(--ink); background: rgba(255,255,255,.6); border-radius: 8px; padding: 0 8px; }
 .aimrow .hand { gap: 6px; }
 .aim .card.pick { animation: pulse 1.4s infinite, aimcard .45s cubic-bezier(.3,1.6,.5,1) backwards; }
-.aim.n1 { --card-w: min(20vw, 28dvh, 110px); } .aim.n2 { --card-w: min(19vw, calc(18dvh - 18px), 100px); }
-.aim.n3 { --card-w: min(19vw, calc(12.5dvh - 18px), 90px); } .aim.n4 { --card-w: min(19vw, calc(9.4dvh - 18px), 80px); }
+.aim.n1 { --card-w: min(20vw, calc((100dvh - 240px) / 1.5 - 16px), 120px); } .aim.n2 { --card-w: min(19vw, calc(((100dvh - 240px) / 2 - 26px) / 1.5), 110px); }
+.aim.n3 { --card-w: min(19vw, calc(((100dvh - 240px) / 3 - 26px) / 1.5), 100px); } .aim.n4 { --card-w: min(19vw, calc(((100dvh - 240px) / 4 - 26px) / 1.5), 90px); }
 @media (orientation: landscape) {
   .aim.n2 { grid-template-columns: repeat(2, auto); } .aim.n3 { grid-template-columns: repeat(3, auto); } .aim.n4 { grid-template-columns: repeat(4, auto); }
   .aim.n1 { --card-w: min(14vw, 26dvh, 120px); } .aim.n2 { --card-w: min(9vw, 26dvh, 100px); }
@@ -747,6 +749,10 @@ body:has(.table) { padding-top: 0; padding-bottom: 0; }
 @font-face { font-family: Nunito; font-weight: 600; font-display: swap; src: url(../fonts/nun600.ttf) format('truetype'); }
 @font-face { font-family: Nunito; font-weight: 800; font-display: swap; src: url(../fonts/nun800.ttf) format('truetype'); }
 @font-face { font-family: Nunito; font-weight: 900; font-display: swap; src: url(../fonts/nun900.ttf) format('truetype'); }
+/* Ergänzung für Türkisch (ğ, ş, İ): fehlt in den Grunddateien, lädt nur bei Bedarf */
+@font-face { font-family: Cinzel; font-weight: 700; font-display: swap; src: url(../fonts/cinzel7-ext.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+0218-021B; }
+@font-face { font-family: Fredoka; font-weight: 600; font-display: swap; src: url(../fonts/fred6-ext.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+0218-021B; }
+@font-face { font-family: Fredoka; font-weight: 700; font-display: swap; src: url(../fonts/fred7-ext.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+0218-021B; }
 body.lionstar { font-family: Nunito, ui-rounded, "SF Pro Rounded", system-ui, sans-serif; --ink: #3d2a5c; }
 body.lionstar h1, body.lionstar h2, body.lionstar h3, .cname, .spott { font-family: Fredoka, Nunito, sans-serif; }
 .card > svg.art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
@@ -810,7 +816,7 @@ button.go { background: linear-gradient(90deg, #ff9a5c, #ff7aa8 55%, #9a7bff); b
 .scc .mini.wu { font-weight: 900; }
 
 /* Sprachwahl */
-.langs { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.langs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
 .langs button { min-width: 0; padding: 6px 14px; opacity: .7; }
 .langs button.on { opacity: 1; outline: 2px solid rgba(255, 215, 120, .85); }
 
@@ -1517,29 +1523,48 @@ html.night #amb .mphase, html.dk #amb .mphase { opacity: .9; }
 /* ---------- Krallen-Wertung (js/clawshow.js): Leinwand reißt auf, dahinter das helle Wertungsfeld ---------- */
 .claw { position: fixed; inset: 0; z-index: 60; cursor: pointer; transition: opacity .4s; -webkit-tap-highlight-color: transparent; }
 .claw.out { opacity: 0; }
+/* Menü (und jeder andere Dialog) liegt immer über Wertung und Krönung */
+body:has(#modal:not(.hidden)) .claw, body:has(#modal:not(.hidden)) .crowning { z-index: 30; }
 .claw .ccan { position: absolute; pointer-events: none; }
-.claw .cwhite { position: absolute; background: radial-gradient(ellipse at 50% 35%, #fffdf8 0%, #faf5ea 60%, #efe5d0 100%);
-  box-shadow: inset 0 0 0 2px rgba(230, 195, 106, .55), inset 0 10px 30px rgba(120, 90, 40, .22); clip-path: polygon(0 0, 0 0, 0 0); }
+.claw .cwhite { position: absolute; overflow: hidden; background: radial-gradient(ellipse at 50% 28%, #2b2350 0%, #161230 50%, #08070f 100%);
+  box-shadow: inset 0 0 0 1px rgba(230, 195, 106, .5), inset 0 14px 40px rgba(0, 0, 0, .6); clip-path: polygon(0 0, 0 0, 0 0); }
+/* Hintergrund der Wertung: langsam kreisende Goldstrahlen und aufsteigender Goldstaub (nur transform/opacity, keine Filter) */
+.claw .crays { position: absolute; left: 50%; top: 30%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; opacity: .22;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 120, .55) 0deg 4deg, transparent 4deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.5) 18%, transparent 42%); mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.5) 18%, transparent 42%);
+  animation: crays 40s linear infinite; will-change: transform; }
+@keyframes crays { to { transform: rotate(360deg); } }
+.claw .cshader { position: absolute; inset: 0; }
+.claw .cwhite.shd .crays { display: none; }
+.claw .cdust { position: absolute; bottom: -6px; width: 3px; height: 3px; border-radius: 50%; background: #ffd77a; box-shadow: 0 0 6px 1px rgba(255, 210, 110, .7);
+  opacity: 0; animation: cdust var(--s) linear var(--d) infinite; will-change: transform, opacity; }
+@keyframes cdust { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .9; } 100% { transform: translate(14px, -420px); opacity: 0; } }
+/* das herausgeschnittene Stück: kippt um die Unterkante nach hinten und bleibt am Boden liegen */
+.claw .cpiece { position: absolute; overflow: hidden; transform-origin: 50% 100%; will-change: transform; pointer-events: none; }
+.claw .cpiece > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.claw .cpwrap *, .claw .cpwrap *::before, .claw .cpwrap *::after { animation: none !important; transition: none !important; }
+.claw .cpshade { position: absolute; inset: 0; background: #07050d; opacity: 0; }
+html.calm .claw .crays, html.calm .claw .cdust { animation: none; } html.calm .claw .cdust { display: none; }
 .claw .ccols { position: absolute; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; opacity: 0; transition: opacity .3s; }
 .claw.cols .ccols { opacity: 1; }
 .claw .ccol { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.claw .cname { color: #3a2350; font-weight: 800; font-size: clamp(.72rem, 1.6vw, 1rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.claw .cname { color: #f1dca2; font: 700 clamp(.7rem, 1.5vw, .98rem) Cinzel, Georgia, serif; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .claw .cstack { position: relative; margin: 6px 0; }
 .claw .cflip { position: absolute; perspective: 700px; will-change: transform; }
 .claw .cin { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
-.claw .cin > .card { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 6px 14px rgba(40, 20, 70, .3); }
+.claw .cin > .card { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, .55); }
 .claw .cin > .cback { transform: rotateY(180deg); }
 .claw .cflip.cpair .cfront { opacity: .55; }
-.claw .csum { min-width: 2.2em; padding: 2px 12px; border-radius: 99px; background: #fff; border: 2px solid #e6c36a; color: #3a2350; font: 800 clamp(1.05rem, 2.6vw, 1.6rem) Fredoka, Nunito, sans-serif; text-align: center; }
+.claw .csum { min-width: 2.2em; padding: 2px 12px; border-radius: 99px; background: rgba(255, 255, 255, .06); border: 1.5px solid #e6c36a; color: #fff; font: 800 clamp(1.05rem, 2.6vw, 1.6rem) Fredoka, Nunito, sans-serif; text-align: center; }
 .claw .cwin .csum { background: #e6c36a; color: #2a1a00; }
 .claw .cwin .cname::before { content: '👑 '; }
-.claw .cscore { margin-top: 4px; min-height: 1.4em; color: #3a2350; font-weight: 700; font-size: clamp(.75rem, 1.6vw, 1rem); opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s; white-space: nowrap; }
+.claw .cscore { margin-top: 4px; min-height: 1.4em; color: #e9dcc0; font-weight: 700; font-size: clamp(.75rem, 1.6vw, 1rem); opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s; white-space: nowrap; }
 .claw.scored .cscore { opacity: 1; transform: none; }
-.claw .cscore b { color: #7a3fd0; }
+.claw .cscore b { color: #ffd36a; }
 /* Wertung: wessen Karten gerade fliegen – Platz am Tisch und Spalte leuchten kurz (nur Umriss, kein Filter) */
 .cgive { outline: 3px solid rgba(230, 195, 106, .95); outline-offset: 2px; border-radius: 14px; transition: outline-color .2s; }
 .claw .ccol { border-radius: 12px; transition: background .2s; }
-.claw .ccol.cnow { background: rgba(230, 195, 106, .22); }
+.claw .ccol.cnow { background: rgba(230, 195, 106, .12); box-shadow: inset 0 0 0 1px rgba(230, 195, 106, .35); }
 /* Startseite auf dem Handy aufgeräumt: erst Profil und Spielen, dann Lernen, dann Aufgaben; weniger Text, kleineres Wappen */
 @media (max-width: 899px) {
   .h2 .hleft, .h2 .hright { display: contents; }
@@ -1572,3 +1597,73 @@ html.night #amb .mphase, html.dk #amb .mphase { opacity: .9; }
 .crowning .crtitle { margin-top: 18px; font: 800 clamp(1.7rem, 7vw, 3.2rem)/1.1 Fredoka, Nunito, sans-serif; color: #ffe9a8; text-shadow: 0 2px 0 #8a5a10, 0 6px 26px rgba(255, 200, 80, .55); opacity: 0; }
 .crowning .crsub { color: #f4e8ff; font-weight: 700; font-size: clamp(1rem, 3.6vw, 1.3rem); opacity: 0; }
 .crowning .crspark { position: absolute; left: 50%; top: 50%; color: #ffe38a; font-style: normal; font-size: 18px; text-shadow: 0 0 8px rgba(255, 220, 120, .9); pointer-events: none; }
+.final .wavs { font-size: 2.1rem; line-height: 1; margin-top: -4px; }
+/* Spielziel immer sichtbar (Kritik 7) */
+.topbar .rlbl { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.topbar .rlbl small { font-size: .7rem; font-weight: 700; opacity: .78; letter-spacing: .01em; }
+/* Wappenlöwe statt Baby-Löwe (Kritik 17) */
+.mic { position: relative; }
+.mic.easy, .mic.normal, .mic.adv { background: none; }
+.mic .mst { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); font-style: normal; font-size: .58rem; letter-spacing: -.5px; line-height: 1; padding: 1px 5px; border-radius: 999px; background: #1a1430; color: #f3cd6a; border: 1px solid #c99a3a; white-space: nowrap; }
+.callq .cu.crest { filter: drop-shadow(0 6px 14px rgba(180,130,40,.45)); }
+.crownbig.crest { filter: drop-shadow(0 6px 16px rgba(240,180,60,.55)); }
+.callq .cu.crest svg, .crownbig.crest svg { width: 92px; height: 92px; }
+/* Brüll-Moment dunkel mit Gold (Kritik 6 + 17) */
+.callfx { background: radial-gradient(circle at 50% 45%, rgba(46,36,96,.94), rgba(20,16,48,.95) 55%, rgba(8,6,22,.96)); }
+.callfx .cuni { filter: drop-shadow(0 0 22px rgba(245,200,90,.55)) drop-shadow(0 10px 18px rgba(0,0,0,.5)); }
+.callfx .cuni svg { width: clamp(110px, 30vw, 170px); }
+.callfx .cwow { color: #f6e3a8; text-shadow: 0 2px 10px rgba(0,0,0,.6); letter-spacing: .02em; }
+.callfx .cname, .callfx.rx-gold .cname { font-family: Cinzel, Fredoka, serif; letter-spacing: .04em; background: linear-gradient(180deg, #fff6c8, #f5c84a 55%, #b9811c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 16px rgba(255,200,80,.55)) drop-shadow(0 3px 0 rgba(0,0,0,.45)); }
+.callfx .csub, html.dk .callfx .csub { background: rgba(20,16,48,.92); color: #f6e3a8; border: 1px solid rgba(233,184,74,.7); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+html.rose .callfx { background: radial-gradient(circle at 50% 45%, rgba(92,24,74,.94), rgba(50,12,44,.95) 55%, rgba(24,6,22,.96)); }
+html.rose .callfx .cwow { color: #ffd3e6; }
+html.rose .callfx .cname, html.rose .callfx.rx-gold .cname { background: linear-gradient(180deg, #fff0f6, #f48fbe 55%, #c2357c); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 16px rgba(255,120,180,.55)) drop-shadow(0 3px 0 rgba(0,0,0,.45)); }
+html.rose .callfx .csub, html.rose.dk .callfx .csub { background: rgba(50,12,44,.94); color: #ffd3e6; border-color: rgba(244,143,190,.7); }
+.callq .slhint { margin: 4px 0 8px; font-weight: 800; color: #6a4f20; background: rgba(255,240,190,.9); border-radius: 12px; padding: 6px 10px; } html.dk .callq .slhint { background: rgba(74,60,24,.92); color: #fff1c4; }
+.slide .knob.crest svg { width: 44px; height: 44px; }
+/* Ein-Tipp-Tausch mit 2 s Rückgängig (Kritik 8) */
+.undo2 { position: relative; overflow: hidden; }
+.undo2 i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #e8b84a; transform-origin: left; animation: undo2 2s linear forwards; }
+@keyframes undo2 { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.twb { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.twb small { font-size: .68rem; font-weight: 700; opacity: .8; }
+/* Letzte Aktion eines Gegners (Kritik 12): schwebt über dem unteren Kartenrand, verändert das Layout nicht */
+.opp { position: relative; }
+.opp .lastact { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); z-index: 4; pointer-events: none; max-width: 94%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: .7rem; font-weight: 800; line-height: 1.2; padding: 2px 8px; border-radius: 999px; background: rgba(20,16,48,.9); color: #f6e3a8; border: 1px solid rgba(233,184,74,.75); box-shadow: 0 2px 8px rgba(0,0,0,.35); animation: lastact .35s ease-out both; }
+@keyframes lastact { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translateX(-50%); } }
+html.rose .opp .lastact { background: rgba(50,12,44,.92); color: #ffd3e6; border-color: rgba(244,143,190,.75); }
+/* Kontrast (Kritik 6): Glanz-Ebenen hinter den Text, Beschriftungen als Schilder mit mind. 4,5:1 */
+.glass, .opp, .panel { isolation: isolate; }
+.glass::after, .opp::after, .panel::after { z-index: -1; }
+.pile > span, .drawnbox > span { background: rgba(255,255,255,.9); color: #2a2160; padding: 1px 9px; border-radius: 999px; }
+html.dk .pile > span, html.dk .drawnbox > span { background: rgba(20,16,48,.88); color: #f6e3a8; }
+.drawnbox.useable span, .pile.disc.useable span, html.dk .drawnbox.useable span, html.dk .pile.disc.useable span { color: #f6e3a8; background: #1a1430; border: 1px solid #c99a3a; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.pn em { color: #f3cd6a; background: #1a1430; border: 1px solid rgba(201,154,58,.8); }
+html.rose .drawnbox.useable span, html.rose .pile.disc.useable span, html.rose .pn em { color: #fff; background: #8f1a62; border-color: #f48fbe; }
+.callfx .cwow { margin: 12px 0 10px; font-size: clamp(1.2rem, 5.4vw, 1.7rem); }
+.callfx .cname { padding: 0 .1em; }
+/* Schimmer auf der großen „Merk dir“-Karte (eigener Effekt, keine fremde Vorlage) */
+.shwrap { position: relative; display: inline-block; border-radius: calc(var(--card-w) * .12); transform: perspective(700px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); transition: transform .5s cubic-bezier(.2,.8,.3,1); }
+.shwrap.live { transition: transform .08s linear; }
+.shwrap .shim { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden; mix-blend-mode: normal; opacity: 1;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 40%),
+    linear-gradient(115deg, rgba(255,255,255,0) 36%, rgba(240,190,80,.38) 45%, rgba(255,255,255,.75) 50%, rgba(232,170,60,.38) 55%, rgba(255,255,255,0) 64%);
+  background-size: 100% 100%, 260% 260%; background-repeat: no-repeat; background-position: 0 0, 120% 0; animation: shimrun 3.4s ease-in-out .5s infinite; }
+.shwrap .shim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: .22; mix-blend-mode: multiply;
+  background: linear-gradient(125deg, rgba(255,120,160,.0) 20%, rgba(255,190,110,.55) 35%, rgba(140,230,190,.5) 50%, rgba(130,170,255,.55) 65%, rgba(200,140,255,0) 80%); background-size: 220% 220%; background-position: var(--mx, 50%) var(--my, 50%); }
+.shwrap.live .shim { animation: none; background-position: 0 0, calc(var(--mx) * -1 + 120%) calc(var(--my) * -1 + 60%); }
+@keyframes shimrun { 0% { background-position: 0 0, 130% 0; } 55%, 100% { background-position: 0 0, -40% 100%; } }
+html.rose .shwrap .shim { background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 40%),
+    linear-gradient(115deg, rgba(255,255,255,0) 36%, rgba(244,143,190,.38) 45%, rgba(255,255,255,.75) 50%, rgba(214,74,134,.32) 55%, rgba(255,255,255,0) 64%);
+  background-size: 100% 100%, 260% 260%; background-repeat: no-repeat; }
+html.calm .shwrap .shim, html.eco .shwrap .shim { animation: none; background-position: 0 0, 50% 50%; }
+@media (prefers-reduced-motion: reduce) { .shwrap .shim { animation: none; } .shwrap { transform: none; } }
+.callfx .cname { font-size: min(clamp(2.8rem, 14vw, 5rem), calc(88vw / (var(--n, 6) * .8))); white-space: nowrap; }
+.opp .lastact { font-size: .64rem; padding: 2px 6px; }
+/* Krönung erwachsener: Avatar auf Nachtblau mit Goldring, Titel in Cinzel */
+.crowning .crav { background: radial-gradient(circle at 50% 40%, #3b3a8c, #17153f 75%) !important; box-shadow: 0 0 0 calc(var(--s) * .035) #e8b84a, 0 0 0 calc(var(--s) * .06) rgba(20,16,48,.9), 0 0 calc(var(--s) * .35) rgba(232,184,74,.45) !important; }
+.crowning .crtitle { font-family: Cinzel, Georgia, serif; font-weight: 700; letter-spacing: .02em; }
+html.rose .crowning .crav { background: radial-gradient(circle at 50% 40%, #7a2a66, #3a0d34 75%) !important; box-shadow: 0 0 0 calc(var(--s) * .035) #f48fbe, 0 0 0 calc(var(--s) * .06) rgba(50,12,44,.9), 0 0 calc(var(--s) * .35) rgba(244,143,190,.45) !important; }

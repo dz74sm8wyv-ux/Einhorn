@@ -1,6 +1,9 @@
-// Prüft, dass jeder übersetzbare deutsche Text eine englische Fassung hat
+// Prüft, dass jeder übersetzbare deutsche Text in jeder Sprache eine Fassung hat
 import { readFileSync } from 'node:fs';
-import en from '../i18n/en.js';
+globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+globalThis.document ??= { documentElement: {} };
+const { DICTS } = await import('../js/i18n.js');
+const en = DICTS.en;
 const dir = new URL('../js/', import.meta.url);
 const app = readFileSync(new URL('app.js', dir), 'utf8');
 const eng = readFileSync(new URL('engine.js', dir), 'utf8');
@@ -20,9 +23,19 @@ grab(eng, /\blog\(state, '((?:[^'\\]|\\.)*)'/g);
 grab(eng, /\? '((?:[^'\\]|\\.)*)' : '(?:[^'\\]|\\.)*', \{/g);
 grab(eng, /\? '(?:[^'\\]|\\.)*' : '((?:[^'\\]|\\.)*)', \{/g);
 grab(net, /\b(?:status|error|fatal)\w*\(['"]((?:[^'"\\]|\\.)*)['"]/g);
-const miss = [...keys].filter(k => !(k in en.strings));
-const ph = [...keys].filter(k => k in en.strings && (k.match(/\{\w+\}/g) || []).sort().join() !== (en.strings[k].match(/\{\w+\}/g) || []).sort().join());
-for (const k of miss) console.log('FEHLT', JSON.stringify(k));
-for (const k of ph) console.log('PLATZHALTER', JSON.stringify(k));
-console.log(`${keys.size} Texte geprüft, ${miss.length} fehlen, ${ph.length} Platzhalter-Fehler`);
-if (miss.length || ph.length) process.exit(1);
+// Maßgeblich sind alle Texte aus dem Code und alle, die Englisch schon hat
+for (const k of Object.keys(en.strings)) keys.add(k);
+const ph = s => [...new Set(s.match(/\{\w+\}/g) || [])].sort().join(), tags = s => (s.match(/<[^>]+>/g) || []).join();
+let bad = 0;
+for (const [l, d] of Object.entries(DICTS)) {
+  const out = (w, k) => { bad++; console.log(l, w, JSON.stringify(k)); };
+  for (const k of keys) {
+    const t = d.strings[k];
+    if (!t) out('FEHLT', k); else if (ph(k) !== ph(t)) out('PLATZHALTER', k); else if (tags(k) !== tags(t)) out('HTML', k);
+  }
+  for (const k of ['base', 'easy', 'normal', 'adv']) {
+    if (!d.rules?.[k]) out('REGELN FEHLEN', k); else if (tags(d.rules[k]) !== tags(en.rules[k])) out('REGELN HTML', k);
+  }
+}
+console.log(`${keys.size} Texte in ${Object.keys(DICTS).length} Sprachen geprüft, ${bad} Fehler`);
+if (bad) process.exit(1);

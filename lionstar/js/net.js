@@ -4,9 +4,9 @@
 // - Jeder Spieler hat ein eigenes ECDH-Schlüsselpaar; Nachrichten zwischen Gastgeber und
 //   Spieler sind Ende-zu-Ende mit AES-GCM verschlüsselt. Andere Mitspieler und der Broker
 //   können verdeckte Karten nicht mitlesen. Zähler verhindern das Wiederabspielen von Aktionen.
-import * as E from './engine.js?v=37';
-import * as BOT from './bot.js?v=37';
-import { RELAY_URL } from './config.js?v=37';
+import * as E from './engine.js?v=38';
+import * as BOT from './bot.js?v=38';
+import { RELAY_URL } from './config.js?v=38';
 // Programmversion (aus ?v= der Modul-URL): alle im Raum müssen dieselbe haben, sonst fehlen Animationen oder Aktionen
 export const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
 
@@ -436,6 +436,8 @@ export class Host {
       this.botT = setTimeout(() => {
         this.botT = null;
         if (this.closed || !this.state || this.state.seq !== seq) return this.botTick();
+        // lokales Spiel: Bots warten, solange bei dir ein Fenster offen ist (Menü, „Merk dir“ …) oder die App im Hintergrund liegt
+        if (this.local && this.paused?.()) { this.botT = setTimeout(() => { this.botT = null; this.botTick(); }, 350); return; }
         const r = E.applyAction(this.state, s.id, a);
         if (!r.ok) {
           // Sicherheitsnetz: falls ein Bot-Zug ungültig ist, einen einfachen gültigen Zug machen, damit das Spiel nie hängt
@@ -522,6 +524,8 @@ export class Host {
       info: this.state ? { round: this.state.round, rounds: this.state.rounds, mode: this.state.mode, totals: this.state.players.map(p => [p.name, p.total, p.id === 'host']) } : null,
     });
   }
+  // Lokales Spiel unterbrechen: Stand bleibt gespeichert, auf der Startseite geht es mit „Weiter“ weiter
+  suspend() { if (this.closed) return; this.save(); this.closed = true; clearInterval(this.hostT); clearTimeout(this.turnT); clearTimeout(this.botT); }
   async close() {
     this.closed = true; clearInterval(this.hostT); clearTimeout(this.turnT);
     localStorage.removeItem('ls-host');

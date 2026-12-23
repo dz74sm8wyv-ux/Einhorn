@@ -32,12 +32,12 @@ const { chromium, devices } = await import('playwright');
 const browser = await chromium.launch();
 const page = async (opts = {}, init = {}) => {
   const c = await browser.newContext({ reducedMotion: 'reduce', ...opts });
-  await c.addInitScript(i => { sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-lang', i.lang || 'de'); if (i.big) localStorage.setItem('ls-big', '1'); if (i.theme) localStorage.setItem('ls-theme', i.theme); }, init);
+  await c.addInitScript(i => { sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-known', '1'); localStorage.setItem('ls-lang', i.lang || 'de'); if (i.big) localStorage.setItem('ls-big', '1'); if (i.theme) localStorage.setItem('ls-theme', i.theme); }, init);
   const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); return p;
 };
 const botGame = async (p, bots, mode) => {
   await p.goto(URL); await p.fill('#nm', 'Prüfer'); await p.click('#p-bot');
-  await p.click(`[data-bn="${bots}"]`); await p.click(`[data-bmode="${mode}"]`); await p.click('#bgo'); await p.waitForTimeout(1500);
+  await p.click('#badj'); await p.click(`[data-bn="${bots}"]`); await p.click(`[data-bmode="${mode}"]`); await p.click('#bgo'); await p.waitForTimeout(1500);
   if (mode !== 'easy') { await p.click('[data-own="0"]'); await p.click('[data-own="1"]'); }
   // warten, bis man selbst ziehen darf; zwischendurch gemeinsame Wahl (Komet, Brüller) mitmachen
   const t0 = Date.now();
@@ -50,12 +50,12 @@ const botGame = async (p, bots, mode) => {
 };
 
 await step(1, 'Alle Dateien syntaktisch korrekt', async () => {
-  const files = [...readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f), 'js/vendor/qrcode.js', 'i18n/en.js', 'sw.js', 'worker/src/index.js'];
+  const files = [...readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f), 'js/vendor/qrcode.js', ...readdirSync(path.join(ROOT, 'i18n')).map(f => 'i18n/' + f), 'sw.js', 'worker/src/index.js'];
   const bad = files.filter(f => !run('node', ['--check', f]).ok);
   return [!bad.length, bad.length ? 'Fehler in ' + bad.join(', ') : `${files.length} Dateien`];
 });
 await step(2, 'Spielregeln (Engine-Tests)', async () => { const r = run('node', ['test/engine.test.mjs']); return [r.ok, r.out.split('\n').pop()]; });
-await step(3, 'Übersetzung Deutsch/Englisch vollständig', async () => { const r = run('node', ['test/i18n.test.mjs']); return [r.ok, r.out.split('\n').pop()]; });
+await step(3, 'Übersetzungen (en, fr, es, tr) vollständig', async () => { const r = run('node', ['test/i18n.test.mjs']); return [r.ok, r.out.split('\n').pop()]; });
 await step(4, 'Bots: 360 Partien, nie hängen, König > Junges', async () => { const r = run('node', ['test/bot.test.mjs']); return [r.ok, r.out.split('\n').filter(l => /Siegquote|Partien|Brüllen/.test(l)).join(' · ')]; });
 await step(5, 'Karten: keine Überschneidung von Motiv, Zahl und Schrift (57 Karten)', async () => { const r = run('node', ['test/cards.overlap.mjs'], { URL: URL + 'index.html' }); return [r.ok, r.out.split('\n').pop()]; });
 await step(6, 'Layout auf 8 Geräten (hell und dunkel, große Schrift): nichts ragt heraus', async () => {

@@ -1,12 +1,12 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=36';
-import { abilityOf, EMOTES } from './engine.js?v=36';
-import { initAmbient } from './ambient.js?v=36';
-import { initLandscape } from './landscape.js?v=36';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=39';
+import { abilityOf, EMOTES } from './engine.js?v=39';
+import { initAmbient } from './ambient.js?v=39';
+import { initLandscape, setSaver, isSaver } from './landscape.js?v=39';
 
 // In der nativen App (Capacitor) zeigen Einladungslinks auf die Web-Version, damit Freunde ohne App per Browser mitspielen können.
 const NATIVE = document.documentElement.dataset.native === '1';
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/tiefstapler/' : location.origin + location.pathname;
-import { cardSVG, cardBackSVG } from './cards.js?v=36';
+import { cardSVG, cardBackSVG } from './cards.js?v=39';
 
 const $app = document.getElementById('app');
 const $modal = document.getElementById('modal');
@@ -64,9 +64,9 @@ const petOf = pr => { const p = PETS[pr?.pet | 0]; if (!p) return '';
 const mottoOf = pr => pr?.motto ? `<span class="motto">„${esc(pr.motto)}“</span>` : '';
 // aufgeräumtes Namensschild: Avatar-Blase (mit Online-Punkt und Begleiter-Plakette), Name, darunter der Spruch
 const petBadge = pr => { const p = PETS[pr?.pet | 0]; return p ? `<span class="pbadge" title="${esc(pr.petName || '')}">${petIcon(p)}</span>` : ''; };
-const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate">
+const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate${dot === false ? ' off' : ''}">
   <span class="pav">${avOf(pr)}${petBadge(pr)}${dot !== undefined ? `<i class="pdot ${dot ? 'on' : ''}"></i>` : ''}</span>
-  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? '<em>du</em>' : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}mit ${esc(pr.petName)}` : ''}</span>` : ''}</span>
+  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? '<em>du</em>' : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${dot !== undefined ? `<span class="ost ${dot ? 'on' : ''}">${dot ? 'online' : 'offline'}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}mit ${esc(pr.petName)}` : ''}</span>` : ''}</span>
   ${pts !== undefined ? `<span class="ppts">${pts}</span>` : ''}</span>`;
 const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}${petOf(v.profs?.[pi])}`;
 // Voreinstellungen für bestimmte Mitspieler (Namen nur als Prüfsumme gespeichert); jeder kann sie danach ändern
@@ -154,7 +154,7 @@ function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
   if (c.v === undefined) {
     inner = `<div class="card back ${cls}" ${attrs}><img class="art" src="${backURL()}" alt="" draggable="false"></div>`;
   } else {
-    inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${cls}" ${attrs} aria-label="Karte ${+c.v}"><img class="art" src="${faceURL(+c.v, +c.k || 0)}" alt="${+c.v}" draggable="false"></div>`;
+    inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${cls}" ${attrs} aria-label="Karte ${+c.v}"><img class="art" src="${faceURL(+c.v, +c.k || 0)}" alt="${+c.v}" draggable="false"><b class="bignum">${+c.v}</b></div>`;
   }
   return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
 }
@@ -167,7 +167,7 @@ function home(prefillCode = '') {
   const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
   const saved = jget('ts-host'), last = jget('ts-last');
   $app.innerHTML = `<div class="home">
-    <div class="logo"><img src="icons/icon-192.png?v=36" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
+    <div class="logo"><img src="icons/icon-192.png?v=39" alt=""><div><h1>Einhorn</h1><div class="muted">Halte deine Summe tief. 2–5 Spieler.</div></div></div>
     <div class="panel"><label class="muted" for="nm">Dein Profil</label>
       <div class="row prof"><button class="sec avbtn" id="av" aria-label="Avatar wählen">${avOf(prof)}</button><input id="nm" maxlength="16" placeholder="z. B. Flo" value="${esc(name)}" autocomplete="nickname"></div>
       <div class="muted pstat">🏆 ${prof.wins} ${prof.wins === 1 ? 'Sieg' : 'Siege'} · 🎲 ${prof.games} ${prof.games === 1 ? 'Spiel' : 'Spiele'}${petOf(prof)}</div>
@@ -179,6 +179,7 @@ function home(prefillCode = '') {
     ${saved && saved.state && saved.hostKey ? `<div class="panel"><div class="muted">Du warst Gastgeber von Raum <b>${esc(saved.code)}</b>.</div><button id="resume" class="sec">Spiel als Gastgeber fortsetzen</button></div>` : ''}
     ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<div class="panel"><button id="rejoin" class="sec">Wieder Raum ${esc(last.code)} beitreten</button></div>` : ''}
     <button id="rules" class="sec">Spielregeln</button>
+    ${optButtons()}
     <div class="muted" style="text-align:center">Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Einhorn zur App.</div>
   </div>`;
   const getName = () => {
@@ -227,6 +228,7 @@ function home(prefillCode = '') {
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: getProf() }));
   document.getElementById('rejoin')?.addEventListener('click', () => { const n = getName(); if (n) startClient(last.code, n); });
   document.getElementById('rules').onclick = showRules;
+  bindOpts(() => { const nm = document.getElementById('nm').value, cd = document.getElementById('code').value; home(prefillCode); document.getElementById('nm').value = nm; document.getElementById('code').value = cd; });
 }
 
 const handlers = {
@@ -603,6 +605,9 @@ function showEmote(em, v) {
   const x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 60);
   const e = EMOTES[em.e] || '';
   const b = document.createElement('div'); b.className = 'emote';
+  // je nach Gefühl eine eigene Bewegung: entsetzt zittert, Liebe pocht mit Herzchen, Freude hüpft mit Konfetti
+  const mood = em.e >= 10 && em.e <= 15 ? 'shock' : em.e >= 16 && em.e <= 21 || em.e === 2 ? 'love' : em.e >= 22 && em.e <= 27 || em.e === 0 ? 'joy' : '';
+  if (mood) b.classList.add(mood);
   b.innerHTML = `<i class="halo"></i><span>${e}</span><small>${esc(v.players[em.p]?.name || '')}</small>`;
   b.style.left = x + 'px'; b.style.top = y + 'px';
   document.body.appendChild(b); setTimeout(() => b.remove(), 2800);
@@ -611,7 +616,7 @@ function showEmote(em, v) {
   // kleine Kopien steigen mit Glitzer auf
   for (let i = 0; i < 6; i++) {
     const m = document.createElement('div'); m.className = 'emomini';
-    m.textContent = i % 2 ? e : EMO_FX[i % EMO_FX.length];
+    m.textContent = i % 2 ? e : (mood === 'love' ? ['💗', '💕', '💖'] : mood === 'joy' ? ['🎊', '✨', '🎉'] : mood === 'shock' ? ['❗', '💦', '⚡'] : EMO_FX)[i % 3];
     m.style.left = (x + (Math.random() * 90 - 45)) + 'px'; m.style.top = y + 'px';
     m.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); m.style.animationDelay = (.15 + i * .12) + 's';
     document.body.appendChild(m); setTimeout(() => m.remove(), 2600);
@@ -629,7 +634,21 @@ function flashTitle() {
 }
 
 let renderHeld = false, renderPending = false;
-function render() {
+// Alles muss auf einen Bildschirm passen: wird es zu eng (kleines Handy, lange Namen, große Schrift), Karten stufenweise verkleinern
+function fitTable() {
+  const t = $app.querySelector('.table'), c = t?.querySelector('.center'); if (!c) return;
+  const ok = () => c.scrollHeight <= c.clientHeight + 2 && t.scrollWidth <= t.clientWidth + 2
+    && [...t.querySelectorAll('.hand')].every(h => h.scrollWidth <= h.clientWidth + 2);
+  const set = k => t.style.setProperty('--fit', k.toFixed(3));
+  // so groß wie möglich (füllt iPad und Mac aus), aber nie so groß, dass sich etwas überlappt
+  let lo = .4, hi = innerWidth > 700 ? 2.2 : 1.35;
+  set(hi); if (ok()) return;
+  for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; set(m); if (ok()) lo = m; else hi = m; }
+  set(lo);
+}
+addEventListener('resize', () => fitTable());
+function render() { renderInner(); fitTable(); }
+function renderInner() {
   if (renderHeld) { renderPending = true; return; } // während Wischen/Ziehen nicht neu zeichnen
   const v = view;
   if (!v) return;
@@ -654,7 +673,8 @@ function render() {
     if (myTurn) {
       prompt = (v.caller !== null ? 'Dein letzter Zug! ' : '') + (v.round === 1 ? 'Stapel antippen oder runterwischen – oder die Ablage direkt auf eine deiner Karten ziehen.' : 'Ziehe vom Stapel oder nimm die Ablage.');
       if (v.discardUsable) { const ab = abilityOf(v.discardTop); prompt += ` Oder tippe die ${AB[ab].icon} ${AB[ab].name}-Karte auf der Ablage an und nutze ihre Aktion.`; }
-      buttons = `<button data-act="drawDeck">Stapel ziehen</button>
+      const dab = v.discardUsable ? abilityOf(v.discardTop) : null;
+      buttons = `${dab ? `<button class="abil" data-act="useDiscard">${AB[dab].icon} ${AB[dab].name} von der Ablage nutzen</button>` : ''}<button data-act="drawDeck">Stapel ziehen</button>
         <button class="sec" data-act="takeDiscard" ${v.discardTop === null ? 'disabled' : ''}>Ablage nehmen</button>
         ${v.caller === null ? `<div class="slide" data-slide="call" role="slider" aria-label="Zum Einhorn-Rufen nach rechts wischen"><span class="slt">Wischen für Einhorn ›››</span><span class="knob">🦄</span></div>` : ''}`;
     } else prompt = `${esc(turnName)} ist am Zug${v.caller !== null && v.caller === v.turn ? '' : ''} …`;
@@ -662,11 +682,11 @@ function render() {
     if (myTurn) {
       const fromDeck = v.drawn.from === 'deck';
       const ab = fromDeck ? abilityOf(v.drawn.v) : null;
-      prompt = (fromDeck ? (ab ? `${AB[ab].icon} ${AB[ab].name}-Karte! Antippen, um sie zu nutzen – oder auf eine deiner Karten ziehen, um sie zu behalten.` : 'Auf eine deiner Karten ziehen = tauschen, auf die Ablage = abwerfen.') : 'Ziehe die Karte auf eine deiner Karten.')
-        + (sel.length > 1 ? ` 👯 ${sel.length} Zwillinge gewählt – jetzt die Karte darauf ziehen.` : v.round === 1 ? ' 👯 Zwillinge? Erst alle gleichen Karten antippen, dann tauschen – alle fliegen raus, du bekommst nur eine Karte zurück.' : '');
+      prompt = (fromDeck ? (ab ? `${AB[ab].icon} ${AB[ab].name}-Karte! Antippen = Aktion nutzen · auf eine deiner Karten ziehen = behalten.` : 'Auf eine deiner Karten ziehen = tauschen, auf die Ablage = abwerfen.') : 'Ziehe die Karte auf eine deiner Karten.')
+        + (sel.length > 1 ? ` 👯 ${sel.length} Zwillinge gewählt – jetzt die Karte darauf ziehen.` : v.round === 1 ? ' 👯 Tipp: gleiche Karten vorher antippen = Zwillinge.' : '');
       pickOwn = () => true;
       buttons = `${sel.length ? `<button data-act="exchange">${sel.length > 1 ? `👯 Zwillinge tauschen (${sel.length})` : `Mit Karte ${sel[0] + 1} tauschen`}</button>` : ''}
-        ${fromDeck ? `<button class="sec" data-act="discardDrawn">Abwerfen${ab ? ` + ${AB[ab].name}` : ''}</button>` : ''}`;
+        ${fromDeck ? (ab ? `<button class="abil" data-act="discardDrawn">${AB[ab].icon} ${AB[ab].name} nutzen</button>` : `<button class="sec" data-act="discardDrawn">Abwerfen</button>`) : ''}`;
     } else prompt = `${esc(turnName)} hat ${v.drawn.from === 'deck' ? 'vom Stapel gezogen' : 'die Ablage genommen'} …`;
   } else if (v.phase === 'ability') {
     if (myTurn) {
@@ -1069,6 +1089,7 @@ function showScores() {
 function showMenu() {
   openModal(`<h2>Menü</h2><button class="sec" id="m-sc">Punkteliste</button><button class="sec" id="m-ru">Spielregeln</button>
     <button class="sec" id="m-sh">Einladungslink teilen</button>
+    ${optButtons()}
     <button class="danger" id="m-lv">${isHost ? 'Raum schließen' : 'Spiel verlassen'}</button><button data-m="close">Zurück</button>`);
   document.getElementById('m-sc').onclick = showScores;
   document.getElementById('m-ru').onclick = showRules;
@@ -1077,6 +1098,28 @@ function showMenu() {
     try { if (navigator.share) await navigator.share({ title: 'Einhorn', url: link }); else { await navigator.clipboard.writeText(link); toast('Link kopiert'); } } catch {}
   };
   document.getElementById('m-lv').onclick = () => { closeModal(); leave(); };
+  bindOpts(showMenu);
+}
+// Große Schrift (für alle, die die Lesebrille vergessen haben) und Energiesparmodus – gelten nur auf diesem Gerät
+const GROSS = () => document.documentElement.classList.contains('gross');
+document.documentElement.classList.toggle('gross', localStorage.getItem('ein-gross') === '1');
+function optButtons() {
+  return `<div class="opts"><button class="sec opt${GROSS() ? ' on' : ''}" id="o-gr">🔍 Große Zahlen &amp; Schrift: <b>${GROSS() ? 'an' : 'aus'}</b></button>
+    <button class="sec opt${isSaver() ? ' on' : ''}" id="o-sp">🔋 Energiesparmodus: <b>${isSaver() ? 'an' : 'aus'}</b></button>
+    ${document.fullscreenEnabled || document.webkitFullscreenEnabled ? `<button class="sec opt" id="o-fs">⛶ ${document.fullscreenElement || document.webkitFullscreenElement ? 'Vollbild beenden' : 'Vollbild (ganzer Bildschirm)'}</button>` : ''}</div>`;
+}
+function bindOpts(again) {
+  document.getElementById('o-gr').onclick = () => { const on = !GROSS(); document.documentElement.classList.toggle('gross', on); localStorage.setItem('ein-gross', on ? '1' : '0'); if (view) render(); again(); };
+  document.getElementById('o-sp').onclick = () => { setSaver(!isSaver()); again(); };
+  const fs = document.getElementById('o-fs');
+  if (fs) fs.onclick = async () => {
+    const d = document, el = d.documentElement;
+    try {
+      if (d.fullscreenElement || d.webkitFullscreenElement) await (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      else await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
+    } catch {}
+    closeModal();
+  };
 }
 
 function showRules() {
