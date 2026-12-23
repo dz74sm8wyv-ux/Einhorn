@@ -1544,6 +1544,9 @@ body:has(#modal:not(.hidden)) .claw, body:has(#modal:not(.hidden)) .crowning { z
 .claw .cpiece { position: absolute; overflow: hidden; transform-origin: 50% 100%; will-change: transform; pointer-events: none; }
 .claw .cpiece > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .claw .cpwrap *, .claw .cpwrap *::before, .claw .cpwrap *::after { animation: none !important; transition: none !important; }
+.claw .cstrip { position: absolute; overflow: hidden; transform-origin: 50% 100%; will-change: transform; pointer-events: none; }
+.claw .cstrip > .cpiece { position: absolute; }
+.claw .cfoldc { position: absolute; pointer-events: none; }
 .claw .cpshade { position: absolute; inset: 0; background: #07050d; opacity: 0; }
 html.calm .claw .crays, html.calm .claw .cdust { animation: none; } html.calm .claw .cdust { display: none; }
 .claw .ccols { position: absolute; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; opacity: 0; transition: opacity .3s; }
@@ -1663,3 +1666,7 @@ html.rose .decks .dk1.on { background: rgba(240,86,156,.2); box-shadow: 0 0 0 2p
 .crowning .crav { background: radial-gradient(circle at 50% 40%, #3b3a8c, #17153f 75%) !important; box-shadow: 0 0 0 calc(var(--s) * .035) #e8b84a, 0 0 0 calc(var(--s) * .06) rgba(20,16,48,.9), 0 0 calc(var(--s) * .35) rgba(232,184,74,.45) !important; }
 .crowning .crtitle { font-family: Cinzel, Georgia, serif; font-weight: 700; letter-spacing: .02em; }
 html.rose .crowning .crav { background: radial-gradient(circle at 50% 40%, #7a2a66, #3a0d34 75%) !important; box-shadow: 0 0 0 calc(var(--s) * .035) #f48fbe, 0 0 0 calc(var(--s) * .06) rgba(50,12,44,.9), 0 0 calc(var(--s) * .35) rgba(244,143,190,.45) !important; }
+/* Randlos: Startseite und Spieltisch reichen bis unter Statusleiste/Dynamic Island und Home-Balken.
+   Die sicheren Ränder setzen diese Ansichten selbst (Inhalt bleibt frei von Insel, Ecken und Balken). */
+body:has(> #app > .table), body:has(> #app > .home.h2) { padding-top: 0; padding-bottom: 0; }
+.home.h2 { padding-bottom: max(14px, calc(env(safe-area-inset-bottom) + 4px)); }

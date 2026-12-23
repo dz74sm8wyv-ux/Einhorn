@@ -1,0 +1,136 @@
+/* Startseite „Gold-Glas“: dunkles Glas, Lichtkanten, schwebendes 3D-Logo, glänzender Schriftzug.
+   Gilt für den Standard-Look und (mit anderen Farben) für den Girly-Modus. Alles nur CSS, keine Zusatz-Bibliothek.
+   Ideen: „Border Beam“/„Shine Border“ (Magic UI, MIT) und „Glass“-Karten, hier eigenständig umgesetzt. */
+@property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+.home.h3 {
+  --a1: #fff0b8; --a2: #f3cd6a; --a3: #c9902e; --glow: 232,184,74; --ink3: #f6ecd2; --sub3: #cdbf98;
+  --glass: rgba(16,12,40,.62); --glass2: rgba(28,21,66,.55); --edge: rgba(243,205,106,.38);
+  position: relative; gap: 10px;
+}
+html.rose .home.h3 {
+  --a1: #ffe3ef; --a2: #ff9ec8; --a3: #d6317f; --glow: 255,122,184; --ink3: #fff1f7; --sub3: #f4c4da;
+  --glass: rgba(60,14,48,.55); --glass2: rgba(84,22,66,.5); --edge: rgba(255,158,200,.45);
+}
+html:not(.dk):not(.rose) .home.h3 { --glass: rgba(22,16,54,.66); --glass2: rgba(34,26,80,.6); }
+
+/* Dunkler Schleier oben und unten: Statusleiste und Inhalte bleiben lesbar, die Hügel bleiben sichtbar */
+.home.h3::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8,6,22,.55) 0, rgba(8,6,22,0) 26%, rgba(8,6,22,0) 62%, rgba(8,6,22,.5) 100%); }
+html.rose .home.h3::before { background: linear-gradient(180deg, rgba(60,10,40,.35) 0, rgba(60,10,40,0) 26%, rgba(60,10,40,0) 62%, rgba(60,10,40,.35) 100%); }
+
+/* Kopfzeile: kleine Glas-Chips */
+.h3 .htop { gap: 8px; }
+.h3 .hchip { background: var(--glass) !important; color: var(--ink3) !important; box-shadow: inset 0 0 0 1px var(--edge) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding: 6px 12px; font-size: .8rem; }
+.h3 .hchip.on { box-shadow: inset 0 0 0 1.5px rgb(var(--glow)), 0 0 14px rgba(var(--glow),.45) !important; }
+.h3 .hchip svg.gi { color: var(--a2) !important; }
+
+/* Logo: schwebende Goldrelief-Karte mit Lichtkranz, Umlauf-Funken und Glanz, kippt zum Finger */
+.hero2 { margin-top: 0 !important; perspective: 700px; }
+.hero2 button.hlogo.emb { position: relative; width: 132px; height: 138px; display: grid; place-items: center; border-radius: 24px; }
+.hero2 .halo { position: absolute; inset: -14px -24px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--glow),.42), rgba(var(--glow),.12) 55%, transparent 72%); animation: h3pulse 4.5s ease-in-out infinite; }
+.hero2 .orbit { position: absolute; inset: -6px -18px; border-radius: 50%; pointer-events: none; animation: h3orbit 12s linear infinite;
+  border: 1px solid transparent; background: conic-gradient(from 0deg, transparent 0 70%, rgba(var(--glow),.9) 85%, transparent 100%) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; transform: rotateX(70deg); }
+.hero2 .orbit i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--a1); box-shadow: 0 0 8px 2px rgba(var(--glow),.9); top: 50%; left: 50%; margin: -2.5px; }
+.hero2 .orbit i:nth-child(1) { transform: rotate(0deg) translateX(84px); }
+.hero2 .orbit i:nth-child(2) { transform: rotate(130deg) translateX(84px); opacity: .7; }
+.hero2 .orbit i:nth-child(3) { transform: rotate(250deg) translateX(84px); opacity: .5; }
+.hero2 .tilt { position: relative; display: block; width: 124px; transform-style: preserve-3d; transition: transform .25s ease-out;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); animation: h3float 5s ease-in-out infinite; }
+.hero2 img.lslogo { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 18px rgba(0,0,0,.5)) drop-shadow(0 0 22px rgba(var(--glow),.25)); user-select: none; -webkit-user-drag: none; }
+/* Glanzstreifen, der über die Karte wandert (nur über dem Logo, durch die Bildform maskiert) */
+.hero2 .glint { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  -webkit-mask: var(--logo-mask) center / contain no-repeat; mask: var(--logo-mask) center / contain no-repeat;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,248,225,.75) 48%, transparent 58%) no-repeat; background-size: 260% 100%;
+  animation: h3glint 5.5s ease-in-out infinite 1.2s; }
+.home.h3 { --logo-mask: url('../img/logo-gold.webp'); }
+html.rose .home.h3 { --logo-mask: url('../img/logo-rose.webp'); }
+.hero2 .hlogo.roaring .tilt { animation: roarShake .9s ease-out; }
+.hero2 .hlogo .rw { inset: 6px -6px; border-radius: 26px; border-color: rgba(var(--glow),.9); }
+
+/* Schriftzug: Metall-Gold mit wanderndem Glanz, sehr weit gesperrt, baut sich beim Start auf */
+.h3 h1.ltitle.lt2 { font-family: Cinzel, Georgia, serif !important; font-weight: 700; font-size: 2.3rem; letter-spacing: .2em; margin: 4px 0 0 .2em; line-height: 1;
+  background-image: linear-gradient(100deg, var(--a3) 0%, var(--a1) 18%, var(--a2) 32%, var(--a3) 46%, var(--a1) 60%, var(--a2) 76%, var(--a3) 100%) !important;
+  background-size: 220% 100% !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent;
+  text-shadow: none !important; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(var(--glow),.35)); animation: h3shine 7s linear infinite; }
+.h3 .claim.cl2 { background: none !important; box-shadow: none !important; padding: 2px 0 0; gap: 10px; font: 600 .66rem Cinzel, Georgia, serif !important; letter-spacing: .32em; color: var(--sub3) !important; }
+.h3 .claim.cl2::before, .h3 .claim.cl2::after { content: ''; width: 34px; height: 1px; background: linear-gradient(90deg, transparent, rgba(var(--glow),.85)); }
+.h3 .claim.cl2::after { transform: scaleX(-1); }
+.h3 .claim.cl2 i { color: var(--a2) !important; font-size: .7rem; }
+
+/* Glas-Karten */
+.h3 .panel, .h3 .daily, .h3 .weekly { background: var(--glass) !important; color: var(--ink3); border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--edge), 0 10px 30px rgba(0,0,0,.28) !important; -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border-radius: 20px; }
+.h3 .prof2 input#nm { background: rgba(0,0,0,.28) !important; color: var(--ink3) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--edge) !important; }
+.h3 .prof2 .pstat, .h3 .muted { color: var(--sub3) !important; }
+.h3 .prof2 .avbtn { background: radial-gradient(circle at 35% 30%, rgba(var(--glow),.35), var(--glass2)) !important; box-shadow: inset 0 0 0 1.5px rgba(var(--glow),.7) !important; }
+
+/* Spielen: Hauptknopf Gold mit umlaufendem Lichtstrahl, die anderen Glas mit Goldkante */
+.h3 .pbig { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px !important; border: 0 !important; transition: transform .15s ease; }
+.h3 .pbig::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 2;
+  background: conic-gradient(from var(--ang), transparent 0 62%, rgba(255,255,255,.95) 75%, rgba(var(--glow),1) 80%, transparent 92%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: h3spin 4.5s linear infinite; }
+.h3 .pbig.fr::after, .h3 .pbig.on::after { animation-duration: 7s; opacity: .8; }
+.h3 .pbig.on::after { animation-delay: -3.5s; }
+.h3 .pbig.bot { min-height: 96px; background: linear-gradient(120deg, var(--a1) 0%, var(--a2) 38%, var(--a3) 100%) !important; color: #1a1430 !important;
+  box-shadow: 0 10px 28px rgba(var(--glow),.35), inset 0 1px 0 rgba(255,255,255,.6) !important; }
+html.rose .h3 .pbig.bot { color: #4a0f33 !important; }
+.h3 .pbig.bot::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.55) 45%, transparent 60%); background-size: 250% 100%; animation: h3glint 4.8s ease-in-out infinite 2s; }
+.h3 .pbig.bot b { font-family: Cinzel, Georgia, serif; letter-spacing: .04em; font-size: 1.5rem; }
+.h3 .pbig.fr, .h3 .pbig.on { background: var(--glass) !important; color: var(--ink3) !important; box-shadow: inset 0 0 0 1px var(--edge), 0 10px 26px rgba(0,0,0,.28) !important;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.h3 .pbig.fr small, .h3 .pbig.on small { color: var(--sub3) !important; }
+.h3 .pbig.fr .pi, .h3 .pbig.on .pi { color: var(--a2) !important; filter: drop-shadow(0 0 8px rgba(var(--glow),.5)); }
+.h3 .pbig:active { transform: scale(.97); }
+.h3 .learn button, .h3 .qstart, .h3 #rejoin { background: var(--glass) !important; color: var(--ink3) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--edge) !important;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-radius: 18px !important; }
+.h3 .learn button svg.gi { color: var(--a2) !important; }
+.h3 .hfoot .linkbtn { color: var(--sub3) !important; background: var(--glass) !important; box-shadow: inset 0 0 0 1px var(--edge) !important; }
+
+/* Auftritt beim ersten Öffnen: Teile gleiten nacheinander herein */
+.h3.enter > * , .h3.enter .hleft > *, .h3.enter .hright > * { animation: h3in .6s cubic-bezier(.2,.8,.2,1) both; }
+.h3.enter .htop { animation-delay: .05s; }
+.h3.enter .hero2 { animation: h3hero .9s cubic-bezier(.2,.8,.2,1) both; }
+.h3.enter .lt2 { animation: h3word 1.2s cubic-bezier(.2,.8,.2,1) both .15s, h3shine 7s linear infinite 1.4s; }
+.h3.enter .hleft > :nth-child(2) { animation-delay: .25s; } .h3.enter .hleft > :nth-child(3) { animation-delay: .55s; } .h3.enter .hleft > :nth-child(4) { animation-delay: .62s; }
+.h3.enter .hright > :nth-child(1) { animation-delay: .32s; } .h3.enter .hright > :nth-child(2) { animation-delay: .4s; } .h3.enter .hright > :nth-child(3) { animation-delay: .48s; }
+.h3.enter .hfoot { animation-delay: .7s; }
+.h3.enter > .hleft, .h3.enter > .hright { animation: none; }
+
+@keyframes h3spin { to { --ang: 360deg; } }
+@keyframes h3orbit { from { transform: rotateX(70deg) rotateZ(0deg); } to { transform: rotateX(70deg) rotateZ(360deg); } }
+@keyframes h3pulse { 0%, 100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes h3float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes h3glint { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+@keyframes h3shine { to { background-position: -220% 0; } }
+@keyframes h3in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes h3hero { from { opacity: 0; transform: translateY(-10px) scale(.92); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes h3word { from { opacity: 0; letter-spacing: .6em; filter: blur(4px) drop-shadow(0 0 18px rgba(var(--glow),.35)); } to { opacity: 1; letter-spacing: .2em; } }
+
+/* Ruhig / Akku sparen / weniger Bewegung: nur stehende Bilder, kein Glas-Weichzeichner */
+html.calm .h3 *, html.calm .h3 *::before, html.calm .h3 *::after { animation: none !important; }
+html.eco .h3 .panel, html.eco .h3 .pbig, html.eco .h3 .hchip, html.eco .h3 .learn button, html.eco .h3 .daily, html.eco .h3 .weekly { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.eco .h3 { --glass: rgba(16,12,40,.86); }
+@media (prefers-reduced-motion: reduce) { .h3 *, .h3 *::before, .h3 *::after { animation: none !important; } }
+
+/* Gleiches Logo in Fragen-Fenstern und im Vorspann */
+.callq .cu.emb { width: 96px; margin: 0 auto 4px; } .callq .cu.emb img { width: 100%; height: auto; filter: drop-shadow(0 8px 14px rgba(0,0,0,.4)); }
+.intro .ilion img.lslogo { width: min(46vw, 220px); height: auto; filter: drop-shadow(0 16px 30px rgba(0,0,0,.5)) drop-shadow(0 0 30px rgba(232,184,74,.35)); }
+
+/* Breite Bildschirme */
+@media (min-width: 760px) and (min-height: 520px) {
+  .hero2 button.hlogo.emb { width: 170px; height: 178px; } .hero2 .tilt { width: 160px; }
+  .hero2 .orbit i { } .h3 h1.ltitle.lt2 { font-size: 3rem; }
+}
+/* Kleine Handys (iPhone SE): etwas kompakter, damit möglichst wenig gescrollt wird */
+@media (max-height: 700px) {
+  .hero2 button.hlogo.emb { width: 104px; height: 108px; } .hero2 .tilt { width: 98px; }
+  .hero2 .orbit i:nth-child(n) { transform: none; display: none; }
+  .h3 h1.ltitle.lt2 { font-size: 1.95rem; } .h3 .pbig.bot { min-height: 82px; }
+}
+.h3 .claim.cl2 span { white-space: nowrap; }
+@media (max-width: 390px) { .h3 .claim.cl2 { letter-spacing: .2em; gap: 7px; } .h3 .claim.cl2::before, .h3 .claim.cl2::after { width: 18px; } }

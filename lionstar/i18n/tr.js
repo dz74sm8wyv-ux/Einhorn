@@ -1,6 +1,13 @@
 // Lionstar – Türkçe. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Girly-Modus': 'Girly modu',
+  'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.': 'Yeni görünüm: lacivert ve altın, varsayılan karanlık. Pembe mi seversin? Üstte „Girly modu“na dokun.',
+  'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.': 'Yeni puanlama: üç pençe masayı keser, yere düşer ve kartlarınız tek tek yığınlara uçar.',
+  'Am Ende wird der Sieger gekrönt, und ihr könnt ein Siegerbild teilen.': 'Sonunda kazanan taç giyer ve bir kazanan resmi paylaşabilirsiniz.',
+  'Lionstar spricht jetzt auch Französisch, Spanisch und Türkisch.': 'Lionstar artık Fransızca, İspanyolca ve Türkçe de konuşuyor.',
+  'Tauschen mit einem Tipp, Brüllen per Wischen, Pause im Spiel gegen Bots, und an jedem Gegner steht, was er zuletzt getan hat.': 'Tek dokunuşla değiştir, kaydırarak kükre, botlara karşı oyunu duraklat; her rakip son hamlesini gösterir.',
+  'Die Brüll-Vorschau ist jetzt aus. In den Hausregeln kannst du sie wieder einschalten.': 'Kükreme önizlemesi artık kapalı. Ev kurallarından yeniden açabilirsin.',
   'Hast du zwei gleiche Karten, kannst du beide zusammen gegen die gezogene tauschen. Dann hast du eine Karte weniger! Sind sie doch nicht gleich, bekommst du eine Karte dazu.': 'İki eşit kartın varsa ikisini birlikte çektiğin kartla değiştirebilirsin. Böylece bir kartın eksilir! Aynı değillerse bir kart fazladan alırsın.',
   'Glaubst du, du hast die kleinste Summe, brülle zu Beginn deines Zugs: Wisch den Löwen nach rechts. Alle anderen haben noch einen Zug. Liegst du richtig: 0 Punkte. Sonst Summe + 7.': 'En düşük toplamın sende olduğunu düşünüyorsan sıranın başında kükre: aslanı sağa kaydır. Diğer herkesin bir hamlesi daha olur. Haklıysan: 0 puan. Değilsen toplam + 7.',
   'Weiter spielen': 'Oyuna devam et',
@@ -106,7 +113,6 @@ const strings = {
   'Marmor und Smaragd': 'Mermer ve Zümrüt',
   'Neon-Nacht': 'Neon Gece',
   'Fünf neue Kartendecks in 3D: Schwarzgold, Sternenkristall, Marmor und Smaragd, Neon-Nacht und Savanne. Aussuchen kannst du sie in den Einstellungen.': 'Beş yeni 3D kart destesi: Siyah Altın, Yıldız Kristali, Mermer ve Zümrüt, Neon Gece ve Savan. Ayarlardan seçebilirsin.',
-  'Alle Extras sind jetzt für alle kostenlos: Tische, Löwenstimmen, Rahmen und mehr. Tippe auf „Extras“.': 'Tüm ekstralar artık herkes için ücretsiz: masalar, aslan sesleri, çerçeveler ve daha fazlası. “Ekstralar”a dokun.',
   'Savanne': 'Savan',
   'Sternennacht': 'Yıldızlı gece',
   'Lagerfeuer': 'Kamp ateşi',

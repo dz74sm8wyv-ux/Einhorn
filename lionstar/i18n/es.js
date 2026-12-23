@@ -1,6 +1,13 @@
 // Lionstar – Español. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Girly-Modus': 'Modo girly',
+  'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.': 'Nuevo aspecto: azul noche y oro, oscuro por defecto. ¿Prefieres rosa? Toca «Modo girly» arriba.',
+  'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.': 'Nuevo recuento: tres garras recortan el tapete, cae al suelo y vuestras cartas vuelan una a una a los montones.',
+  'Am Ende wird der Sieger gekrönt, und ihr könnt ein Siegerbild teilen.': 'Al final se corona al ganador y podéis compartir una imagen del ganador.',
+  'Lionstar spricht jetzt auch Französisch, Spanisch und Türkisch.': 'Lionstar ahora también habla francés, español y turco.',
+  'Tauschen mit einem Tipp, Brüllen per Wischen, Pause im Spiel gegen Bots, und an jedem Gegner steht, was er zuletzt getan hat.': 'Cambia con un toque, ruge deslizando, pausa las partidas contra bots y cada rival muestra lo último que hizo.',
+  'Die Brüll-Vorschau ist jetzt aus. In den Hausregeln kannst du sie wieder einschalten.': 'La vista previa del rugido ahora está desactivada. Puedes activarla en las reglas de la casa.',
   'Hast du zwei gleiche Karten, kannst du beide zusammen gegen die gezogene tauschen. Dann hast du eine Karte weniger! Sind sie doch nicht gleich, bekommst du eine Karte dazu.': 'Si tienes dos cartas iguales, puedes cambiar las dos juntas por la carta robada. ¡Así tienes una carta menos! Si al final no son iguales, recibes una carta más.',
   'Glaubst du, du hast die kleinste Summe, brülle zu Beginn deines Zugs: Wisch den Löwen nach rechts. Alle anderen haben noch einen Zug. Liegst du richtig: 0 Punkte. Sonst Summe + 7.': 'Si crees que tienes la suma más baja, ruge al empezar tu turno: desliza el león a la derecha. Todos los demás tienen un turno más. Si aciertas: 0 puntos. Si no, suma + 7.',
   'Weiter spielen': 'Seguir jugando',
@@ -106,7 +113,6 @@ const strings = {
   'Marmor und Smaragd': 'Mármol y esmeralda',
   'Neon-Nacht': 'Noche de neón',
   'Fünf neue Kartendecks in 3D: Schwarzgold, Sternenkristall, Marmor und Smaragd, Neon-Nacht und Savanne. Aussuchen kannst du sie in den Einstellungen.': 'Cinco barajas nuevas en 3D: Oro negro, Cristal estelar, Mármol y esmeralda, Noche de neón y Sabana. Elige la tuya en los ajustes.',
-  'Alle Extras sind jetzt für alle kostenlos: Tische, Löwenstimmen, Rahmen und mehr. Tippe auf „Extras“.': 'Ahora todos los extras son gratis para todo el mundo: mesas, voces de león, marcos y mucho más. Toca «Extras».',
   'Savanne': 'Sabana',
   'Sternennacht': 'Noche estrellada',
   'Lagerfeuer': 'Hoguera',

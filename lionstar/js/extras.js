@@ -261,14 +261,12 @@ export function rankOf(p) {
 // ======================= „Was ist neu?“ (einmal pro Update) =======================
 export const NEWS = { id: 22, items: [
   ['🃏', 'Fünf neue Kartendecks in 3D: Schwarzgold, Sternenkristall, Marmor und Smaragd, Neon-Nacht und Savanne. Aussuchen kannst du sie in den Einstellungen.'],
-  ['🐾', 'Neue Wertung: Eine Löwenkralle schlitzt die Leinwand auf, und eure Karten schweben nacheinander auf die Stapel. Tippen überspringt.'],
-  ['🔎', 'Auf Laptop und Tablet sind die Karten jetzt etwas größer.'],
-  ['⭐', 'Alle Extras sind jetzt für alle kostenlos: Tische, Löwenstimmen, Rahmen und mehr. Tippe auf „Extras“.'],
-  ['🌍', 'Online ist da: Tippe auf „Online“ und spiel gegen Löwen aus aller Welt. Fremde sehen nur einen Zufallsnamen.'],
-  ['🌍', 'Die Savanne lebt: 30 neue Szenen im Hintergrund, von Erdmännchen und Flamingos bis zum Elefanten, der duscht.'],
-  ['🌌', 'Neuer Himmel: Polarlicht, Wetterleuchten in der Ferne, Wolken-Tiere und ein Sternbild, das golden aufwacht.'],
-  ['🌙', 'Im Spiel wächst der Mond Nacht für Nacht. In der letzten Nacht ist Vollmond.'],
-  ['🎉', 'Die Tiere fiebern mit: Sie jubeln bei Löwenpaar und Rudel, und am Ende gibt es ein Gruppenbild auf dem Felsen.'],
+  ['🦁', 'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.'],
+  ['🐾', 'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.'],
+  ['👑', 'Am Ende wird der Sieger gekrönt, und ihr könnt ein Siegerbild teilen.'],
+  ['🌍', 'Lionstar spricht jetzt auch Französisch, Spanisch und Türkisch.'],
+  ['👆', 'Tauschen mit einem Tipp, Brüllen per Wischen, Pause im Spiel gegen Bots, und an jedem Gegner steht, was er zuletzt getan hat.'],
+  ['🔮', 'Die Brüll-Vorschau ist jetzt aus. In den Hausregeln kannst du sie wieder einschalten.'],
 ] };
 export function newsDue() {
   if (navigator.webdriver) return false; // automatische Tests nicht unterbrechen

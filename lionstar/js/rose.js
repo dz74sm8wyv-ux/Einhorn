@@ -3,8 +3,8 @@
 import { setSkin } from './cards.js?v=38';
 import { setLandLook } from './landscape.js?v=38';
 
-export const ROSE_NAME = 'Rosé'; // Name im Spiel, in allen Sprachen gleich
 export const ROSE_DECK = 'crystal'; // passt zum Look, solange kein Deck ausgesucht wurde
+// Name im Spiel: „Girly-Modus“ (übersetzt über T('Girly-Modus') in app.js)
 export const isRose = () => localStorage.getItem('ls-rose') === '1';
 
 // Wappen: Magenta-Medaillon, roségoldener Ring, pinke Mähne
