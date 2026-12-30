@@ -3,6 +3,7 @@
 // hier wird nur noch mit voller Bildrate und Subpixel-Genauigkeit verschoben, daher ruckelt nichts.
 // Dazu kommen Wolken, ab und zu ein Regenbogen, Sonnenstrahlen und glitzernde Seen.
 import { lionStill } from './ambient.js?v=43';
+import { initSavanne } from './savanne.js?v=43';
 import { genChunk, setUnicorn, setRose, CW, pal, mix, rgb, hash } from './landgen.js?v=43';
 
 const LAYERS = [
@@ -41,6 +42,7 @@ function dropWorker() {
   window.lsLandKick?.();
 }
 export function initLandscape(canvas) {
+  initSavanne(); // läuft sie, ruht diese Landschaft und dient nur als Rückfall
   cv = canvas; ctx = cv.getContext('2d', { alpha: false });
   cams = (Date.now() / 1000 % 100000) * 2; // jeder startet an einer anderen Stelle der Reise
   try {
@@ -81,7 +83,7 @@ export function initLandscape(canvas) {
   let running = false, lastDraw = -1e9, dirty = true;
   const still = () => document.documentElement.classList.contains('eco') || document.documentElement.classList.contains('calm');
   const loop = t => {
-    if (document.hidden || document.documentElement.classList.contains('world')) { running = false; lastT = 0; return; } // Thema B/C: eigene Welt (world.js), die Savanne ruht
+    if (document.hidden || document.documentElement.classList.contains('world') || document.documentElement.classList.contains('savanne')) { running = false; lastT = 0; return; } // Thema B/C (world.js) oder neue Savanne (savanne.js): diese Landschaft ruht
     const g = !!document.querySelector('#app .table');
     if (g !== inGame) { inGame = g; const d = inGame ? 1 : Math.min(devicePixelRatio || 1, 2); if (d !== D) { D = d; cv.width = Math.round(W * D); cv.height = Math.round(H * D); } } // Kacheln bleiben, nur die Ausgabe wird gröber
     const FRAME = inGame ? 1000 / 30 : 1000 / 60;

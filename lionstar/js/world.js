@@ -48,9 +48,9 @@ export function worldPulse(from, power = 1) {
   const r = from?.getBoundingClientRect?.(); const x = r ? r.left + r.width / 2 : from?.x ?? W / 2, y = r ? r.top + r.height / 2 : from?.y ?? H / 2;
   pulses.push({ x: x / W, y: y / H, t: now(), p: power }); if (pulses.length > 4) pulses.shift();
 }
-export function worldRoar() { if (gl) { roar.t = now(); worldPulse(null, 1.6); } }
+export function worldRoar() { window.lsSavRoar?.(); if (gl) { roar.t = now(); worldPulse(null, 1.6); } }
 // aktuelles Bild für das herausgeschnittene Stück der Krallen-Wertung (die Zeichenfläche wird sonst nach jedem Bild geleert)
-export function worldSnap() { if (!gl || !scene) return null; draw(now()); return cv; }
+export function worldSnap() { const sav = window.lsSavSnap?.(); if (sav) return sav; if (!gl || !scene) return null; draw(now()); return cv; }
 
 // ---------- Laden ----------
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = DIR + src + V; });
