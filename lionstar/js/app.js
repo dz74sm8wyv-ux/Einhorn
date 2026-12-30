@@ -299,28 +299,30 @@ function home(prefillCode = '') {
   const nb = earned(prof).length;
   const standalone = NATIVE || navigator.webdriver || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const firstHome = !homeShown; homeShown = true;
-  $app.innerHTML = `<div class="home h2 h3${firstHome ? ' enter' : ''}">${roseSparkles()}
-    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button><button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip hmode" data-hl aria-label="${T(wantsDark() ? 'Hell' : 'Dunkel')}" title="${T(wantsDark() ? 'Hell' : 'Dunkel')}">${wantsDark() ? '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>' : '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z"/></svg>'}<span>${T(wantsDark() ? 'Hell' : 'Dunkel')}</span></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
+  const newbie = (prof.games || 0) < 3; // Build 4: neue Spieler bekommen eine geführte Startseite
+  $app.innerHTML = `<div class="home h2 h3${firstHome ? ' enter' : ''}${newbie ? ' newbie' : ''}">${roseSparkles()}
+    <div class="htop">${prof.games ? `<button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button>` : ''}<button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip hmode" data-hl aria-label="${T(wantsDark() ? 'Hell' : 'Dunkel')}" title="${T(wantsDark() ? 'Hell' : 'Dunkel')}">${wantsDark() ? '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>' : '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z"/></svg>'}<span>${T(wantsDark() ? 'Hell' : 'Dunkel')}</span></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
     <div class="hleft">
       <div class="hero hero2"><button class="hlogo emb" id="roar" aria-label="${T('Brüllen')}"><span class="halo"></span><span class="orbit"><i></i><i></i><i></i></span><span class="tilt">${logoImg('hl')}<span class="glint"></span></span><i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle lt2" data-t="Lionstar">Lionstar</h1><div class="claim cl2"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
       <div class="panel prof2">
         <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar, Begleiter und Spruch')}">${avOf(prof)}<em>✏️</em></button><div class="pcol"><input id="nm" maxlength="16" placeholder="${T('Dein Name')}" value="${esc(name)}" autocomplete="nickname" aria-label="${T('Dein Name')}"><div class="muted pstat">${pstat(prof)}</div></div></div>
         ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
       </div>
-      <div class="dw">${dailyHTML()}${weeklyHTML()}</div>
+      ${prof.games ? `<div class="dw">${dailyHTML()}${weeklyHTML()}</div>` : ''}
     </div>
     <div class="hright">
       ${prefillCode ? `<div class="panel invite"><div class="muted">${T('Einladung in Raum {c}', { c: '<b>' + esc(prefillCode) + '</b>' })}</div><button id="joinpre" class="go">${T('Beitreten')}</button></div>` : ''}
       ${saved && saved.state && saved.hostKey ? (saved.local ? `<div class="panel cont"><div class="ctop"><b>🤖 ${T('Dein Spiel gegen Bots')}</b>${saved.info ? `<span class="muted">${T(saved.info.mode === 'easy' ? 'Runde {r} von {n}' : 'Nacht {r} von {n}', { r: saved.info.round, n: saved.info.rounds })}</span>` : ''}</div>${saved.info ? `<div class="ctot">${saved.info.totals.map(([n, t, me]) => `<span class="${me ? 'me' : ''}">${esc(me ? T('du') : n)} <b>${t}</b></span>`).join('')}</div>` : ''}<div class="row"><button id="resume" class="go">${T('Weiterspielen')}</button><button id="dropsave" class="sec small">${T('Neu anfangen')}</button></div></div>`
         : `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>`) : ''}
       ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<button id="rejoin" class="sec small">↩ ${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button>` : ''}
+      ${newbie && !prefillCode ? `<button class="panel howto" id="howto"><span class="hplay" aria-hidden="true">▶</span><span><b>${T('Neu hier? So geht Lionstar')}</b><small>${T('In unter einer Minute erklärt')}</small></span><span class="chev" aria-hidden="true">›</span><span class="hgoal">${T('Jeder hat 4 verdeckte Karten. Merk dir, was du siehst, tausche hohe Karten gegen niedrige und brülle, wenn du glaubst, die kleinste Summe zu haben.')}</span></button>` : ''}
       <div class="play">
         <button class="pbig bot" id="p-bot"><span class="pi">${gi('bot')}</span><b>${T('Gegen Bots')}</b><small>${T('sofort, auch ohne Internet')}</small></button>
         <button class="pbig fr" id="p-fr"><span class="pi">${gi('fr')}</span><b>${T('Mit Freunden')}</b><small>${T('Raum erstellen oder beitreten')}</small></button>
         <button class="pbig on" id="p-on"><span class="pi">${gi('on')}</span><b>${T('Online')}</b><small>${T('gegen Spieler aus aller Welt')}</small></button>
       </div>
       ${(() => { const q = lastBots(); return q && !(saved && saved.local) ? `<button class="sec qstart" id="qstart">${gi('bot')} <b>${T('Noch eine Partie')}</b> <small>${q.n} × ${q.lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[q.lv])} · ${md(q.mode).name}</small></button>` : ''; })()}
-      <div class="learn"><button class="sec" id="tut">${gi('learn')}${T('Lernen')}</button><button class="sec" id="prac">${gi('prac')}${T('Üben')}</button><button class="sec" id="rules">${gi('rules')}${T('Regeln')}</button></div>
+      <div class="learn"><button class="sec" id="tut">${gi('learn')}${T("So geht's")}</button><button class="sec" id="prac">${gi('prac')}${T('Üben')}</button><button class="sec" id="rules">${gi('rules')}${T('Regeln')}</button></div>
     </div>
     <footer class="hfoot">
       ${standalone ? '' : `<div class="muted">📲 ${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>`}
@@ -375,14 +377,15 @@ function home(prefillCode = '') {
   };
   const nameOr = async () => { const n = getName(); if (n) await applyPreset(n); return n; };
   document.getElementById('p-bot').onclick = async () => { const n = await nameOr(); if (n) firstOr(n); };
-  document.getElementById('weekly').onclick = async () => { const n = await nameOr(); if (n) startBots(n, { n: 2, lv: 'mix', mode: 'normal', nights: 3, house: {}, weekly: weekKey() }); };
+  if (document.getElementById('weekly')) document.getElementById('weekly').onclick = async () => { const n = await nameOr(); if (n) startBots(n, { n: 2, lv: 'mix', mode: 'normal', nights: 3, house: {}, weekly: weekKey() }); };
   document.getElementById('qstart')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startBots(n, lastBots()); });
   document.getElementById('p-fr').onclick = async () => { const n = await nameOr(); if (n) friendsDialog(n, prefillCode); };
   document.getElementById('p-on').onclick = async () => { const n = await nameOr(); if (n) onlineDialog(n); };
   document.getElementById('joinpre')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startClient(prefillCode, n); });
   document.getElementById('prac').onclick = () => practice(openModal, closeModal, cardHTML, (r, n) => { if (r) toast(T('{r} von {n} auf Anhieb richtig! 🦁', { r, n })); });
+  document.getElementById('howto')?.addEventListener('click', () => document.getElementById('tut')?.click()); // „Neu hier?“ = derselbe Weg wie „So geht's“
   document.getElementById('tut').onclick = () => tutorial(openModal, closeModal, cardHTML, async ok => { if (!ok) return; const n = await nameOr(); if (n) { toast(T('Jetzt eine echte Partie gegen Junges, mit Tipps.')); startBots(n, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); } }); // Kritik 15: „Los geht’s!“ startet direkt
-  document.getElementById('bdg').onclick = () => showBadges();
+  document.getElementById('bdg')?.addEventListener('click', () => showBadges());
   document.getElementById('dropsave')?.addEventListener('click', () => { localStorage.removeItem('ls-host'); reHome(); });
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: saved.anon ? anonProf() : getProf(), anon: saved.anon }));
   document.getElementById('rejoin')?.addEventListener('click', () => { if (last.anon) return startClient(last.code, last.anon, true); const n = getName(); if (n) startClient(last.code, n); });
@@ -1458,7 +1461,7 @@ function render() {
   const roundLbl = T(easy ? 'Runde {a} von {b}' : 'Nacht {a} von {b}', { a: v.round, b: v.rounds });
   snapRects();
   $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}">
-    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span class="rlbl">${roundLbl}<small>${T('Ziel: kleinste Summe')}${(lobby?.watchers || []).length ? ` · <span class="wcount" title="${T('Zuschauer')}">👁 ${lobby.watchers.length}</span>` : ''}</small></span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
+    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span class="rlbl">${roundLbl}<small>${T('Ziel: kleinste Summe')}${(lobby?.watchers || []).length ? ` · <span class="wcount" title="${T('Zuschauer')}">👁 ${lobby.watchers.length}</span>` : ''}</small></span><span class="tr"><span id="st" class="statusline"></span><button class="sec helpq" data-act="cheat" aria-label="${T('Kurz erklärt')}">?</button><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
     <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${(() => { let i = 0; return EMOTE_GROUPS.map((g, gi) => gi === 4 && !isPlus() ? (i += g.length, '') : `<div class="emog${gi === 4 ? ' plus' : ''}">${g.map(e => `<button data-act="emote" data-e="${i++}" aria-label="${e}">${e}</button>`).join('')}</div>`).join(''); })()}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
@@ -1611,6 +1614,7 @@ $app.addEventListener('click', e => {
     case 'newGame': closeModal(); sel = []; lastSeqModal = -1; return net.newGame();
     case 'showRound': return showRound();
     case 'menu': return showMenu();
+    case 'cheat': return showCheat();
     case 'emo': emoOpen = !emoOpen; document.querySelector('.emobar')?.classList.toggle('hidden', !emoOpen); return;
     case 'emote': emoOpen = false; document.querySelector('.emobar')?.classList.add('hidden'); return net.send({ type: 'emote', e: +t.dataset.e });
     default: return send({ type: act });
@@ -1723,6 +1727,22 @@ window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 
 // ---------- Modals ----------
+// Build 4: Spickzettel im Spiel – die ganze Regel auf einen Blick, ohne das Spiel zu verlassen (Bots warten, solange er offen ist)
+function showCheat() {
+  const easy = view?.mode === 'easy', adv = view?.mode === 'adv';
+  const row = (ic, h, t) => `<div class="chr"><span class="chi" aria-hidden="true">${ic}</span><div><b>${T(h)}</b><span>${T(t)}</span></div></div>`;
+  openModal(`<h2>${T('Kurz erklärt')}</h2><div class="cheat">
+    ${easy ? row('🎯', 'Ziel', 'Am Ende der Runde gewinnt die kleinste Summe. Deine Karten liegen offen.')
+      + row('🔁', 'Dein Zug', 'Nimm die Ablage oder zieh vom Stapel. Tausche die Karte gegen eine eigene oder wirf sie ab.')
+    : row('🎯', 'Ziel', 'Jede Nacht zählt die Summe deiner Karten. Wenig ist gut, nach der letzten Nacht gewinnt der kleinste Gesamtstand.')
+      + row('🙈', 'Verdeckt', 'Deine Karten liegen verdeckt. Am Anfang siehst du zwei davon: merk sie dir.')
+      + row('🔁', 'Dein Zug', '1 Ziehen (Stapel oder Ablage), 2 gegen eine eigene Karte tauschen oder abwerfen, 3 bei Aktionskarten vom Stapel: Aktion nutzen.')
+      + `<div class="chr"><span class="chi" aria-hidden="true">✨</span><div><b>${T('Aktionskarten')}</b><span class="chact"><em>5/6 Check</em> ${T('eigene Karte ansehen')}</span><span class="chact"><em>8/9 Sneak</em> ${T('fremde Karte ansehen')}</span><span class="chact"><em>10/11 Switch</em> ${T('zwei Karten blind tauschen')}</span></div></div>`
+      + row('🦁', 'Gleiche Karten', 'Kennst du zwei gleiche Karten, leg sie zusammen ab. Liegst du falsch, bekommst du eine Karte dazu.')
+      + row('📣', 'Brüllen', 'Glaubst du, die kleinste Summe zu haben, wische „Brüll!“. Alle anderen haben noch einen Zug. Hast du am wenigsten, zählt deine Nacht 0, sonst +7.')
+      + (adv ? row('🌠', 'Sonderkarten', 'Im Profi-Modus erklärt sich jede Sonderkarte, sobald du sie ziehst.') : '')}
+  </div><div class="row"><button class="go" data-m="close">${T('Weiter spielen')}</button></div>`, 'cheat');
+}
 function openModal(html, kind = 'x') {
   modalKind = kind; clearTimeout(closeModal.t); $modal.classList.remove('closing');
   $modal.innerHTML = `<div class="mbox">${html}</div>`;
