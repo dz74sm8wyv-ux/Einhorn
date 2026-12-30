@@ -1713,7 +1713,7 @@ body:has(> #app > .table), body:has(> #app > .home.h2) { padding-top: 0; padding
 
 /* ---------- Insel (Dynamic Island, js/isle.js): Hinweise wachsen aus der echten Insel heraus ---------- */
 #isle { --sp: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017 20.5%, 1.043 24.4%, 1.035 28.5%, 1.007 37.5%, .998 46.3%, 1);
-  position: fixed; z-index: 200; left: 50%; top: var(--it, 11px); width: 96px; height: 37px; border-radius: 19px; transform: translateX(-50%);
+  position: fixed; z-index: 35; left: 50%; top: var(--it, 11px); width: 96px; height: 37px; border-radius: 19px; transform: translateX(-50%);
   background: #000; color: #fff; display: flex; align-items: center; gap: 10px; padding: 0 14px; box-sizing: border-box; overflow: hidden;
   opacity: 0; pointer-events: none; font: 600 14px/1.25 -apple-system, 'SF Pro Text', system-ui, sans-serif; letter-spacing: -.01em;
   transition: width .55s var(--sp), height .55s var(--sp), border-radius .55s var(--sp), opacity .2s ease .35s; }
@@ -1734,6 +1734,7 @@ body:has(> #app > .table), body:has(> #app > .home.h2) { padding-top: 0; padding
 #isle.open.turn .il-dot { opacity: 1; }
 #isle.still, #isle.still * { transition-duration: .01s !important; animation: none !important; }
 @keyframes ildot { 50% { opacity: .35; box-shadow: 0 0 2px #e8c068; } }
+.log { max-height: calc(1.25em + 6px) !important; flex: none; }
 .log div:not(:first-child) { display: none; } /* Build 3: nur die neueste Zeile, die ältere schien halb durch und wirkte doppelt */
 /* Build 3: „Weiterspielen“ und „Neu anfangen“ gleich groß und auf einer Höhe */
 .panel.cont .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
