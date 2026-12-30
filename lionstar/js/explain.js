@@ -22,12 +22,13 @@ export const ACTS = [
 // ---------- Drehbuch ----------
 // a = Tisch-Aktionen (siehe unten in explain()), me/op = Hand unten/oben, Plätze 0..3
 export const SC = [
-  { h: 'Darum geht’s', ms: 8400, s: [
+  { h: 'Darum geht’s', ms: 12200, s: [
     [0, a => { a.deal([2, 0, 12, 1], [9, 7, 11, 3], 6); a.cap('Du und die anderen haben je 4 Karten.'); }],
     [1200, a => { a.flip('me', [0, 1, 2, 3], 1); a.flip('op', [0, 1, 2, 3], 1); a.snd('flip'); }],
     [2700, a => { a.cap('Die kleinste Summe gewinnt.'); a.sum('me'); a.sum('op'); }],
     [3500, a => { a.win('me'); a.snd('star'); }],
     [5200, a => { a.win(null); a.cap('0 ist die beste Karte, 12 die schlechteste.'); a.mark('me', [1], 'good'); a.mark('me', [2], 'bad'); }],
+    [8300, a => { a.mark('me', [1, 2], ''); a.win('me'); a.cap('Wer sich sicher ist, brüllt. Dann geht die Runde zu Ende.'); a.snd('star'); }],
   ] },
   { h: 'Gut merken', ms: 12600, s: [
     [0, a => { a.deal([3, 12, 3, 7], [7, 0, 5, 4], 10); a.cap('Aber alle Karten liegen verdeckt.'); }],

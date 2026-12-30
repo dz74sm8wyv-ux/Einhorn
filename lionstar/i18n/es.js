@@ -1,6 +1,7 @@
 // Lionstar – Español. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Erklärfilm (js/explain.js)
+  "Wer sich sicher ist, brüllt. Dann geht die Runde zu Ende.": "Quien está seguro, ruge. Entonces la ronda llega a su fin.",
   "Das war eine Nacht. Nach ein paar Nächten gewinnen die wenigsten Punkte.": "Eso fue una noche. Tras varias noches gana quien tenga menos puntos.",
   "Zieh vom Stapel oder nimm die offene Karte von der Ablage.": "Roba del mazo o toma la carta visible del descarte.",
   "Doch nicht gleich? Dann bekommst du eine Karte dazu.": "¿No eran iguales? Entonces recibes una carta más.",

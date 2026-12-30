@@ -1,6 +1,7 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
   // Erklärfilm (js/explain.js)
+  "Wer sich sicher ist, brüllt. Dann geht die Runde zu Ende.": "Feeling sure? Then you roar, and the round comes to an end.",
   "Das war eine Nacht. Nach ein paar Nächten gewinnen die wenigsten Punkte.": "That was one night. After a few nights, the fewest points win.",
   "Zieh vom Stapel oder nimm die offene Karte von der Ablage.": "Draw from the deck or take the open card from the discard pile.",
   "Doch nicht gleich? Dann bekommst du eine Karte dazu.": "Not the same after all? Then you get an extra card.",

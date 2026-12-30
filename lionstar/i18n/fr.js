@@ -1,6 +1,7 @@
 // Lionstar – Français. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Erklärfilm (js/explain.js)
+  "Wer sich sicher ist, brüllt. Dann geht die Runde zu Ende.": "Si tu es sûr de toi, tu rugis. La manche touche à sa fin.",
   "Das war eine Nacht. Nach ein paar Nächten gewinnen die wenigsten Punkte.": "C’était une nuit. Après quelques nuits, le moins de points gagne.",
   "Zieh vom Stapel oder nimm die offene Karte von der Ablage.": "Pioche une carte ou prends la carte visible de la défausse.",
   "Doch nicht gleich? Dann bekommst du eine Karte dazu.": "Pas identiques ? Tu reçois une carte en plus.",

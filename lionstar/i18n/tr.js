@@ -1,6 +1,7 @@
 // Lionstar – Türkçe. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Erklärfilm (js/explain.js)
+  "Wer sich sicher ist, brüllt. Dann geht die Runde zu Ende.": "Emin olan kükrer. O zaman tur sona erer.",
   "Das war eine Nacht. Nach ein paar Nächten gewinnen die wenigsten Punkte.": "Bu bir geceydi. Birkaç gece sonunda en az puanı olan kazanır.",
   "Zieh vom Stapel oder nimm die offene Karte von der Ablage.": "Desteden çek ya da ıskartadaki açık kartı al.",
   "Doch nicht gleich? Dann bekommst du eine Karte dazu.": "Aynı değiller miydi? O zaman bir kartın daha olur.",
