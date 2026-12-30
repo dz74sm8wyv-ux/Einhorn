@@ -17,6 +17,8 @@ grab(app, /\bT\('((?:[^'\\]|\\.)*)'/g);
 grab(ext, /\bT\('((?:[^'\\]|\\.)*)'/g);
 grab(exp, /\bT\('((?:[^'\\]|\\.)*)'/g);
 grab(exp, /\bcap\('((?:[^'\\]|\\.)*)'/g);
+grab(exp, /\bstep\(\d, '((?:[^'\\]|\\.)*)'/g);
+grab(exp, /\b(?:n|p): '((?:[^'\\]|\\.)*)'/g);
 grab(exp, /\bh: '((?:[^'\\]|\\.)*)'/g);
 grab(crw, /\bT\('((?:[^'\\]|\\.)*)'/g);
 grab(ext, /\b(?:name|how|t|h|p|glance|prowl|pounce): '((?:[^'\\]|\\.)*)'/g);
