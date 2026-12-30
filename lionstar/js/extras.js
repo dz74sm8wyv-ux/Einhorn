@@ -147,51 +147,6 @@ export function qrSVG(text, px = 180) {
   } catch { return ''; }
 }
 
-// ======================= 60-Sekunden-Tutorial =======================
-// Interaktiv: jede Seite hat eine kleine Aufgabe (Karten antippen), erst dann geht es weiter.
-export function tutorial(openModal, closeModal, cardHTML, onDone) {
-  const C = (v, extra = '') => cardHTML({ v, k: v % 4, up: true }, { attrs: extra });
-  const B = (i, extra = '') => cardHTML({}, { attrs: `data-tc="${i}" ${extra}` });
-  const steps = [
-    { h: 'Tiefe Summe gewinnt', p: 'Jede Person hat 4 Karten. Am Ende zählt die Summe. Die 0 ist die beste Karte, die 12 die schlechteste.', body: `<div class="tcards">${C(0)}${C(3)}${C(12)}</div>`, task: null },
-    { h: 'Zwei Karten merken', p: 'Zu Beginn darfst du dir zwei deiner verdeckten Karten ansehen. Tippe zwei Karten an!', body: `<div class="tcards">${[0, 1, 2, 3].map(i => B(i)).join('')}</div>`, task: 'flip2' },
-    { h: 'Dein Zug', p: 'Zieh eine Karte und tausche sie gegen eine eigene (die alte kommt offen auf die Ablage) oder wirf sie ab. Du hast eine 2 gezogen: Tippe deine hohe 9 an, um sie zu tauschen!', body: `<div class="tcards"><div class="tdrawn">${C(2)}<small>${T('Gezogen')}</small></div><span class="tarrow">➜</span>${C(9, 'data-tsw="9"')}${C(1, 'data-tsw="1"')}</div>`, task: 'swap' },
-    { h: 'Aktionskarten', p: 'Wirfst du eine frisch gezogene 5/6, 8/9 oder 10/11 ab, darfst du eine Aktion nutzen: 👁 Check (eigene Karte ansehen), 👀 Sneak (fremde Karte ansehen), 🔄 Switch (blind tauschen).', body: `<div class="tcards">${C(5)}${C(8)}${C(10)}</div>`, task: null },
-    { h: 'Löwenpaar', p: 'Hast du zwei gleiche Karten, kannst du beide zusammen gegen die gezogene tauschen. Dann hast du eine Karte weniger! Sind sie doch nicht gleich, bekommst du eine Karte dazu.', body: `<div class="tcards">${C(7)}${C(7)}<span class="tarrow">➜</span>${C(1)}</div>`, task: null },
-    { h: 'Brüll!', p: 'Glaubst du, du hast die kleinste Summe, brülle zu Beginn deines Zugs: Wisch den Löwen nach rechts. Alle anderen haben noch einen Zug. Liegst du richtig: 0 Punkte. Sonst Summe + 7.', body: `<div class="troar"><span class="tk">🦁</span>${T('Wischen für Brüll! ›››')}</div>`, task: 'roar' },
-  ];
-  let k = 0;
-  const show = () => {
-    const s = steps[k];
-    openModal(`<div class="tut"><div class="tdots">${steps.map((x, i) => `<i class="${i <= k ? 'on' : ''}"></i>`).join('')}</div>
-      <h2>${T(s.h)}</h2><p>${T(s.p)}</p>${s.body}
-      <div class="row"><button class="sec" id="tskip">${T('Überspringen')}</button><button id="tnext" ${s.task ? 'disabled' : ''}>${k === steps.length - 1 ? T('Los geht’s!') : T('Weiter')}</button></div></div>`, 'tut');
-    const next = document.getElementById('tnext');
-    document.getElementById('tskip').onclick = () => { closeModal(); onDone(false); };
-    next.onclick = () => { sfx('tick'); if (++k < steps.length) show(); else { closeModal(); onDone(true); } };
-    const done = () => { next.disabled = false; next.classList.add('pulse'); sfx('star'); };
-    if (s.task === 'flip2') {
-      const vals = [3, 0, 9, 6]; let n = 0;
-      document.querySelectorAll('[data-tc]').forEach(el => el.onclick = () => {
-        if (el.dataset.open || n >= 2) return; el.dataset.open = 1; n++; sfx('flip');
-        el.outerHTML = cardHTML({ v: vals[+el.dataset.tc], k: 1, up: true }, { cls: 'shine' });
-        if (n === 2) done();
-      });
-    }
-    if (s.task === 'swap') document.querySelectorAll('[data-tsw]').forEach(el => el.onclick = () => {
-      if (el.dataset.tsw === '9') { sfx('place'); el.outerHTML = C(2); document.querySelector('.tdrawn').innerHTML = C(9) + `<small>${T('Ablage')}</small>`; done(); }
-      else { el.classList.add('nope'); setTimeout(() => el.classList.remove('nope'), 500); }
-    });
-    if (s.task === 'roar') { // wie im Spiel: wischen statt tippen
-      const tr = document.querySelector('.troar'), tk = tr.querySelector('.tk'); let x0 = null, ok = false;
-      tr.onpointerdown = e => { x0 = e.clientX; tr.setPointerCapture?.(e.pointerId); };
-      tr.onpointermove = e => { if (x0 === null || ok) return; const dx = Math.max(0, Math.min(tr.clientWidth - tk.offsetWidth - 8, e.clientX - x0)); tk.style.transform = `translateX(${dx}px)`; if (dx >= tr.clientWidth - tk.offsetWidth - 14) { ok = true; tr.classList.add('go'); sfx('roar'); done(); } };
-      tr.onpointerup = tr.onpointercancel = () => { x0 = null; if (!ok) tk.style.transform = ''; };
-    }
-  };
-  show();
-}
-
 // ======================= Übungsmodus „Lern die Aktionen“ =======================
 // Drei Mini-Rätsel zu Check, Sneak und Switch. Jede Antwort bekommt sofort eine Erklärung.
 export function practice(openModal, closeModal, cardHTML, onDone) {

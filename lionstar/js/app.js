@@ -38,7 +38,8 @@ import { MATCH_URL, OWNER } from './config.js?v=43';
 import { legalHTML } from './legal.js?v=43';
 import { gi } from './icons.js?v=43';
 import { BUILD } from './net.js?v=43';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=43';
+import { explain, explainDue } from './explain.js?v=43';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=43';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -381,7 +382,7 @@ function home(prefillCode = '') {
   document.getElementById('p-on').onclick = async () => { const n = await nameOr(); if (n) onlineDialog(n); };
   document.getElementById('joinpre')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startClient(prefillCode, n); });
   document.getElementById('prac').onclick = () => practice(openModal, closeModal, cardHTML, (r, n) => { if (r) toast(T('{r} von {n} auf Anhieb richtig! 🦁', { r, n })); });
-  document.getElementById('tut').onclick = () => tutorial(openModal, closeModal, cardHTML, async ok => { if (!ok) return; const n = await nameOr(); if (n) { toast(T('Jetzt eine echte Partie gegen Junges, mit Tipps.')); startBots(n, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); } }); // Kritik 15: „Los geht’s!“ startet direkt
+  document.getElementById('tut').onclick = () => showFilm(); // Erklärfilm, danach auf Wunsch gleich eine geführte Partie
   document.getElementById('bdg').onclick = () => showBadges();
   document.getElementById('dropsave')?.addEventListener('click', () => { localStorage.removeItem('ls-host'); reHome(); });
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: saved.anon ? anonProf() : getProf(), anon: saved.anon }));
@@ -436,17 +437,20 @@ function liveLion(btn) {
 // ---------- Spielen: Bots / Freunde / Online ----------
 const LEVEL_NAME = { cub: 'Junges', lioness: 'Löwin', king: 'König' };
 const LEVEL_WHO = { cub: 'verspielt, macht Fehler', lioness: 'merkt sich ihre Karten', king: 'zählt Karten, brüllt im richtigen Moment' };
-// Erster Start (Kritik 10): neutral fragen; wer das Spielprinzip nicht kennt, bekommt die Kurz-Anleitung und dann eine geführte Partie gegen Junges
+// Erklärfilm: beim allerersten Öffnen von selbst (Start unten), sonst über #tut. „Jetzt ausprobieren“ startet eine Partie gegen Junges mit Tipps
+const firstGame = name => { localStorage.setItem('ls-known', '1'); localStorage.removeItem('ls-tips'); toast(T('Jetzt eine echte Partie gegen Junges, mit Tipps.')); startBots(name, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); };
+function showFilm() {
+  const typed = document.getElementById('nm')?.value.trim() || localStorage.getItem('ls-name') || '';
+  explain({ askName: !typed, onDone: async (why, nm) => {
+    const name = (nm || typed).slice(0, 16), f = document.getElementById('nm');
+    if (nm) { localStorage.setItem('ls-name', nm); if (f) f.value = nm; await applyPreset(nm); }
+    if (why === 'play') firstGame(name || T('Du'));
+  } });
+}
+// Erste Partie gegen Bots: Wer noch nie gespielt hat, startet direkt gegen Junges, statt Einstellungen wählen zu müssen
 function firstOr(name) {
   if (localStorage.getItem('ls-known') || (getProf().games || 0) > 0) return botDialog(name);
-  openModal(`<div class="callq"><div class="cu emb">${logoImg('cq')}</div><h2>${T('Kennst du solche Merkspiele schon?')}</h2>
-    <div class="muted">${T('Verdeckte Karten merken, tauschen, im richtigen Moment brüllen.')}</div></div>
-    <div class="row"><button class="sec" id="fq-no">${T('Nein, zeig es mir')}</button><button class="go" id="fq-yes">${T('Ja, los')}</button></div>`);
-  document.getElementById('fq-yes').onclick = () => { localStorage.setItem('ls-known', '1'); closeModal(); botDialog(name); };
-  document.getElementById('fq-no').onclick = () => {
-    localStorage.setItem('ls-known', '1'); localStorage.removeItem('ls-tips'); closeModal();
-    tutorial(openModal, closeModal, cardHTML, () => { toast(T('Jetzt eine echte Partie gegen Junges, mit Tipps.')); startBots(name, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); });
-  };
+  firstGame(name);
 }
 function botDialog(name) {
   let n = +(localStorage.getItem('ls-botn') || 1), lv = localStorage.getItem('ls-botlv') || 'lioness', mode = getMode(), nights = savedNights(), house = houseOf(savedHouse()), hOpen = false, adj = false;
@@ -2122,3 +2126,4 @@ const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
 const preFp = (new URLSearchParams(location.hash.slice(1)).get('h') || '').toLowerCase();
 home(CODE_RE.test(pre) ? pre : '');
 intro(() => logoImg('il'));
+if (!CODE_RE.test(pre) && explainDue(getProf().games || 0)) showFilm();
