@@ -43,6 +43,10 @@ const strings = {
   "Das war eine Nacht. Am Ende gewinnt, wer die wenigsten Punkte hat.": "Eso fue una noche. Al final gana quien tenga menos puntos.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht\'s“.': 'Nuevo: un vídeo corto explica Lionstar la primera vez que lo abres. Después lo encuentras en «Cómo se juega».',
+  'Im Spiel oben das ? antippen: Ziel, Zug, Aktionskarten und Brüllen auf einen Blick.': 'Toca el ? arriba durante la partida: objetivo, turno, cartas de acción y rugido de un vistazo.',
+  'Neue Startseite für Neue: erst erklären, dann direkt losspielen. Quer auf dem Handy jetzt in zwei Spalten.': 'Nueva pantalla de inicio para principiantes: primero la explicación, luego directo a jugar. En horizontal en el móvil, ahora dos columnas.',
+  'In deinen ersten Partien zeigen gesehene eigene Karten klein ihren Wert.': 'En tus primeras partidas, tus cartas ya vistas muestran su valor en pequeño.',
   'Neu hier? So geht Lionstar': '¿Nuevo? Así se juega a Lionstar',
   'In unter einer Minute erklärt': 'Explicado en menos de un minuto',
   'Jeder hat 4 verdeckte Karten. Merk dir, was du siehst, tausche hohe Karten gegen niedrige und brülle, wenn du glaubst, die kleinste Summe zu haben.': 'Cada uno tiene 4 cartas boca abajo. Recuerda lo que ves, cambia cartas altas por bajas y ruge cuando creas tener la suma más baja.',

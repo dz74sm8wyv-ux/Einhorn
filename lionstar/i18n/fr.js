@@ -43,6 +43,10 @@ const strings = {
   "Das war eine Nacht. Am Ende gewinnt, wer die wenigsten Punkte hat.": "C’était une nuit. À la fin, le moins de points gagne.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht\'s“.': 'Nouveau : un court film explique Lionstar au premier lancement. Ensuite, tu le retrouves sous « Comment jouer ».',
+  'Im Spiel oben das ? antippen: Ziel, Zug, Aktionskarten und Brüllen auf einen Blick.': 'Touche le ? en haut pendant la partie : but, tour, cartes action et rugissement d’un coup d’œil.',
+  'Neue Startseite für Neue: erst erklären, dann direkt losspielen. Quer auf dem Handy jetzt in zwei Spalten.': 'Nouvel accueil pour les nouveaux : d’abord l’explication, puis directement une partie. En paysage sur téléphone, deux colonnes.',
+  'In deinen ersten Partien zeigen gesehene eigene Karten klein ihren Wert.': 'Pendant tes premières parties, tes cartes déjà vues affichent leur valeur en petit.',
   'Neu hier? So geht Lionstar': 'Nouveau ? Comment jouer à Lionstar',
   'In unter einer Minute erklärt': 'Expliqué en moins d’une minute',
   'Jeder hat 4 verdeckte Karten. Merk dir, was du siehst, tausche hohe Karten gegen niedrige und brülle, wenn du glaubst, die kleinste Summe zu haben.': 'Chacun a 4 cartes face cachée. Retiens ce que tu vois, échange les cartes hautes contre des basses et rugis quand tu penses avoir la plus petite somme.',

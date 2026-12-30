@@ -1,7 +1,7 @@
 // Spielgefühl: ruhige Klänge und Musik, Intro, Abzeichen, Tagesaufgabe, Tipps für die ersten Partien, QR-Code
-import { T } from './i18n.js?v=43';
-import qrcode from './vendor/qrcode.js?v=43';
-import * as S from './sound.js?v=43';
+import { T } from './i18n.js?v=44';
+import qrcode from './vendor/qrcode.js?v=44';
+import * as S from './sound.js?v=44';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -214,7 +214,11 @@ export function rankOf(p) {
 }
 
 // ======================= „Was ist neu?“ (einmal pro Update) =======================
-export const NEWS = { id: 25, items: [
+export const NEWS = { id: 26, items: [
+  ['🎬', 'Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht\'s“.'],
+  ['❓', 'Im Spiel oben das ? antippen: Ziel, Zug, Aktionskarten und Brüllen auf einen Blick.'],
+  ['🧭', 'Neue Startseite für Neue: erst erklären, dann direkt losspielen. Quer auf dem Handy jetzt in zwei Spalten.'],
+  ['🧠', 'In deinen ersten Partien zeigen gesehene eigene Karten klein ihren Wert.'],
   ['🎨', 'Zwei neue Themen zum Ausprobieren: Obsidian und Neon-City, jeweils hell und dunkel. Umschalten kannst du in den Einstellungen.'],
   ['🏝️', 'Auf iPhones mit Dynamic Island wachsen Hinweise wie „Du bist dran!“ jetzt direkt aus der Insel.'],
   ['📳', 'Vibration überarbeitet: kurze, feste Impulse statt langem Brummen, die Wertung ist viel ruhiger.'],

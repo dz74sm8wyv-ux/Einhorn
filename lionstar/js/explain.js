@@ -2,10 +2,10 @@
 // echten Karten des gewählten Decks: scharf auf jedem Gerät, in allen Sprachen, ohne Internet.
 // Aufbau: SC = Kapitel, jedes mit Schritten [ms, was]. Beim Springen werden alle Schritte davor sofort ausgeführt, so stimmt der Tisch immer.
 // Die Partie im Film ist durchgerechnet (test/explain.test.mjs prüft sie gegen die Werte und Aktionen aus engine.js).
-import { T } from './i18n.js?v=43';
-import { deckImg, lionCrest } from './cards.js?v=43';
-import { sfx } from './extras.js?v=43';
-import { haptic } from './haptic.js?v=43';
+import { T } from './i18n.js?v=44';
+import { deckImg, lionCrest } from './cards.js?v=44';
+import { sfx } from './extras.js?v=44';
+import { haptic } from './haptic.js?v=44';
 
 const KEY = 'ls-explain';
 export const explainSeen = () => { try { localStorage.setItem(KEY, '1'); } catch {} };

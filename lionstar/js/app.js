@@ -1,20 +1,20 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=43';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=43';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=43';
-import { initLandscape } from './landscape.js?v=43';
-import { clawShow } from './clawshow.js?v=43';
-import { crownShow } from './crownshow.js?v=43';
-import { haptic, hapticSeq, hapticPat, buzz } from './haptic.js?v=43';
-import { isle, isleTurn } from './isle.js?v=43';
-import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=43';
-import { holoCards, holoReady } from './holo.js?v=43';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=43';
-import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=43';
-import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=43';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=44';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=44';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=44';
+import { initLandscape } from './landscape.js?v=44';
+import { clawShow } from './clawshow.js?v=44';
+import { crownShow } from './crownshow.js?v=44';
+import { haptic, hapticSeq, hapticPat, buzz } from './haptic.js?v=44';
+import { isle, isleTurn } from './isle.js?v=44';
+import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=44';
+import { holoCards, holoReady } from './holo.js?v=44';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=44';
+import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=44';
+import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=44';
 // Neues Lionstar-Logo: Goldrelief-Karte aus dem App-Icon (im Girly-Modus roségold)
-const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=43`;
+const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=44`;
 const logoImg = (c = '') => `<img class="lslogo ${c}" src="${logoSrc()}" alt="" draggable="false" decoding="async">`;
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=43';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=44';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -33,13 +33,13 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=43';
-import { MATCH_URL, OWNER } from './config.js?v=43';
-import { legalHTML } from './legal.js?v=43';
-import { gi } from './icons.js?v=43';
-import { BUILD } from './net.js?v=43';
-import { explain, explainDue } from './explain.js?v=43';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=43';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=44';
+import { MATCH_URL, OWNER } from './config.js?v=44';
+import { legalHTML } from './legal.js?v=44';
+import { gi } from './icons.js?v=44';
+import { BUILD } from './net.js?v=44';
+import { explain, explainDue } from './explain.js?v=44';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=44';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -491,7 +491,9 @@ function botDialog(name) {
   draw();
 }
 async function startBots(name, { n, lv, mode, nights, house, seed, weekly }) {
-  startHost({ name, prof: getProf(), opts: { mode, nights, house: houseOf(house), local: true, ...(weekly ? { weekly } : {}) }, seed });
+  // Build 4: In den ersten drei Partien gegen Bots hilft die Gedächtnisstütze (gesehene eigene Karten zeigen klein ihren Wert)
+  const hs = houseOf(house); if (!weekly && (getProf().games || 0) < 3) hs.memo = true;
+  startHost({ name, prof: getProf(), opts: { mode, nights, house: hs, local: true, ...(weekly ? { weekly } : {}) }, seed });
   await net.ready;
   const L = ['cub', 'lioness', 'king'];
   for (let i = 0; i < n; i++) net.addBot(lv === 'mix' ? L[(i + 1) % 3] : lv);

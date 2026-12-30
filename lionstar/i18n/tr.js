@@ -43,6 +43,10 @@ const strings = {
   "Das war eine Nacht. Am Ende gewinnt, wer die wenigsten Punkte hat.": "Bu bir geceydi. Sonunda en az puanı olan kazanır.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht\'s“.': 'Yeni: kısa bir film Lionstar’ı ilk açılışta anlatıyor. Sonra „Nasıl oynanır“ altında bulursun.',
+  'Im Spiel oben das ? antippen: Ziel, Zug, Aktionskarten und Brüllen auf einen Blick.': 'Oyunda üstteki ?’e dokun: amaç, tur, aksiyon kartları ve kükreme bir bakışta.',
+  'Neue Startseite für Neue: erst erklären, dann direkt losspielen. Quer auf dem Handy jetzt in zwei Spalten.': 'Yeniler için yeni ana ekran: önce anlatım, sonra hemen oyun. Telefonda yatay ekran artık iki sütun.',
+  'In deinen ersten Partien zeigen gesehene eigene Karten klein ihren Wert.': 'İlk oyunlarında gördüğün kendi kartların değerini küçük gösterir.',
   'Neu hier? So geht Lionstar': 'Yeni misin? Lionstar böyle oynanır',
   'In unter einer Minute erklärt': 'Bir dakikadan kısa sürede anlatılıyor',
   'Jeder hat 4 verdeckte Karten. Merk dir, was du siehst, tausche hohe Karten gegen niedrige und brülle, wenn du glaubst, die kleinste Summe zu haben.': 'Herkesin 4 kapalı kartı var. Gördüklerini aklında tut, yüksek kartları düşüklerle değiştir ve en düşük toplamın sende olduğunu düşündüğünde kükre.',

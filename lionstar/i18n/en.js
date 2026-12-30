@@ -43,6 +43,10 @@ const strings = {
   "Das war eine Nacht. Am Ende gewinnt, wer die wenigsten Punkte hat.": "That was one night. In the end, the fewest points win.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  "Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht's“.": "New: a short film explains Lionstar the first time you open it. Later you'll find it under “How to play”.",
+  "Im Spiel oben das ? antippen: Ziel, Zug, Aktionskarten und Brüllen auf einen Blick.": "Tap the ? at the top during a game: goal, turn, action cards and roaring at a glance.",
+  "Neue Startseite für Neue: erst erklären, dann direkt losspielen. Quer auf dem Handy jetzt in zwei Spalten.": "New home screen for newcomers: explanation first, then straight into a game. Landscape on phones now uses two columns.",
+  "In deinen ersten Partien zeigen gesehene eigene Karten klein ihren Wert.": "In your first games, your own cards you've seen show their value in small print.",
   "Neu hier? So geht Lionstar": "New here? How Lionstar works",
   "In unter einer Minute erklärt": "Explained in under a minute",
   "Jeder hat 4 verdeckte Karten. Merk dir, was du siehst, tausche hohe Karten gegen niedrige und brülle, wenn du glaubst, die kleinste Summe zu haben.": "Everyone has 4 face-down cards. Remember what you see, swap high cards for low ones and roar when you think you have the lowest sum.",
