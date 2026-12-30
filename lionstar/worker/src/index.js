@@ -30,21 +30,39 @@ export default {
   },
 };
 
+// Name kommt vom Server: nur „Löwe 123“ in den Spielsprachen, sonst vergibt der Server selbst einen Zufallsnamen
+const NAME_RE = /^(Löwe|Lion|León|Aslan) [1-9][0-9]{2}$/;
+const rndName = () => 'Löwe ' + (100 + (crypto.getRandomValues(new Uint16Array(1))[0] % 900));
+const ipOf = req => req.headers.get('CF-Connecting-IP') || 'x';
+const IP_RATE = { n: 12, ms: 60000 }, IP_WAIT = 2; // je IP höchstens 12 Verbindungen pro Minute und 2 gleichzeitig in der Warteschlange
+
 export class Lobby {
-  constructor(state, env) { this.state = state; this.env = env; }
+  constructor(state, env) { this.state = state; this.env = env; this.hits = new Map(); }
+
+  // Bremse je IP-Adresse (die Herkunftsprüfung lässt sich außerhalb eines Browsers fälschen)
+  limited(ip) {
+    const now = Date.now(), h = (this.hits.get(ip) || []).filter(t => now - t < IP_RATE.ms);
+    if (this.hits.size > 5000) this.hits.clear();
+    if (h.length >= IP_RATE.n) { this.hits.set(ip, h); return true; }
+    h.push(now); this.hits.set(ip, h);
+    return this.state.getWebSockets().filter(ws => { const a = ws.deserializeAttachment(); return ws.readyState === 1 && a && !a.matched && a.ip === ip; }).length >= IP_WAIT;
+  }
 
   async fetch(req) {
     const url = new URL(req.url);
+    const ip = ipOf(req);
+    if (this.limited(ip)) return new Response('zu viele Anfragen', { status: 429 });
     const mode = MODES.includes(url.searchParams.get('mode')) ? url.searchParams.get('mode') : 'normal';
     const size = Math.min(5, Math.max(2, parseInt(url.searchParams.get('size'), 10) || 2));
     const ver = String(url.searchParams.get('v') || '').slice(0, 12);
-    const name = String(url.searchParams.get('name') || 'Gast').replace(/[\u0000-\u001f<>]/g, '').slice(0, 16) || 'Gast';
+    const asked = String(url.searchParams.get('name') || '');
+    const name = NAME_RE.test(asked) ? asked : rndName();
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     // Version gehört zur Warteschlange: nur gleiche App-Versionen spielen zusammen
     const queue = `${mode}|${size}|${ver}`;
     this.state.acceptWebSocket(server, [queue]);
-    server.serializeAttachment({ queue, name, at: Date.now() });
+    server.serializeAttachment({ queue, name, ip, at: Date.now() });
     this.tryMatch(queue, size);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -105,9 +123,11 @@ export class Room {
     const url = new URL(req.url);
     const prefix = 'lionstar/v1/' + url.searchParams.get('r');
     if (this.state.getWebSockets().length >= MAX_SOCKETS) return new Response('voll', { status: 429 });
+    const ip = ipOf(req); // je IP höchstens 6 Verbindungen in einem Raum
+    if (this.state.getWebSockets().filter(ws => ws.deserializeAttachment()?.ip === ip).length >= 6) return new Response('zu viele Verbindungen', { status: 429 });
     const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server);
-    server.serializeAttachment({ prefix, subs: [], will: null, n: 0, t0: Date.now() });
+    server.serializeAttachment({ prefix, ip, subs: [], will: null, n: 0, t0: Date.now() });
     await this.touch();
     return new Response(null, { status: 101, webSocket: client });
   }

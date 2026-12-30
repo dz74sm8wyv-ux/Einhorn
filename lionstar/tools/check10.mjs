@@ -125,7 +125,14 @@ await step(10, 'Matchmaking-Server: Warteschlange, Gruppen, Abbruch', async () =
   const [cleo, dan] = socks.slice(-2); dan.readyState = 3; dan.closed = true; await lobby.webSocketClose(dan);
   const last = cleo.sent.filter(m => m.k === 'wait').pop();
   const abortOk = last?.have === 1 && last?.need === 3;
-  return [matched.length === 2 && codes.size === 1 && hosts === 1 && abortOk,
+  // Namen vergibt der Server („Anna“ wird ein Zufalls-Löwe), und eine Adresse darf nicht beliebig viele Plätze belegen
+  const names = matched[0].sent.find(m => m.k === 'match').players;
+  const namesOk = names.every(n => /^Löwe [1-9][0-9]{2}$/.test(n));
+  try { await lobby.fetch(req('Eve', 4)); } catch {}
+  let st = 0; try { st = (await lobby.fetch(req('Finn', 4))).status; } catch { st = 101; }
+  const limitOk = st === 429;
+  return [matched.length === 2 && codes.size === 1 && hosts === 1 && abortOk && namesOk && limitOk,
+    `Namen vom Server: ${namesOk ? 'ja' : 'nein (' + names + ')'}, Bremse je Adresse: ${limitOk ? 'ja' : 'nein (' + st + ')'}, ` +
     `Abbruch richtig gezählt: ${abortOk ? 'ja' : 'nein (' + JSON.stringify(last) + ')'}, ` + `${matched.length} von 2 zusammengebracht, gemeinsamer Raumcode: ${codes.size === 1 ? 'ja' : 'nein'}, genau ein Gastgeber: ${hosts === 1 ? 'ja' : 'nein'}`];
 });
 

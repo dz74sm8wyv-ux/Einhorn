@@ -711,7 +711,7 @@ function renderLobby() {
         ${houseRules(opts.mode, opts.house, true)}
         <div class="row nights tm"><span class="muted">🏆 ${T('Spieleabend:')}</span>${[0, 3, 5].map(k => `<button class="sec ${(opts.evening || 0) === k ? 'on' : ''}" data-eve="${k}">${k ? T('{n} Spiele', { n: k }) : T('aus')}</button>`).join('')}</div>
         ${net?.local ? '' : `<div class="row nights tm"><span class="muted">⏱ ${T('Zugzeit:')}</span>${[0, 30, 60].map(k => `<button class="sec ${(opts.timer || 0) === k ? 'on' : ''}" data-timer="${k}">${k ? T('{n} s', { n: k }) : T('aus')}</button>`).join('')}</div>`}`
-      : `<div class="lmode"><b>${md(opts.mode).name}</b> · ${md(opts.mode).who}${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: opts.nights }) : ' · ' + T('3 Runden')}${opts.timer ? ' · ⏱ ' + T('{n} s', { n: opts.timer }) : ''}${opts.evening ? ' · 🏆 ' + T('Spieleabend: {n} Spiele', { n: opts.evening }) : ''}</div>${houseRules(opts.mode, opts.house, false)}`}</div>
+      : `<div class="lmode"><b>${md(opts.mode).name}</b> · ${md(opts.mode).who}${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: +opts.nights || 0 }) : ' · ' + T('3 Runden')}${opts.timer ? ' · ⏱ ' + T('{n} s', { n: +opts.timer || 0 }) : ''}${opts.evening ? ' · 🏆 ' + T('Spieleabend: {n} Spiele', { n: +opts.evening || 0 }) : ''}</div>${houseRules(opts.mode, opts.house, false)}`}</div>
     <div class="panel"><div class="muted">${T('Spieler ({n}/5)', { n: players.length })}</div>
       <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? `<span class="host">${T('Gastgeber')}</span>` : '' })}
       ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
@@ -1406,7 +1406,7 @@ function render() {
   const pendTag = pi => v.pending && v.pending.need[pi] ? (v.pending.done[pi] ? '<span class="badge">✓</span>' : '<span class="badge wait">…</span>') : '';
   const prTag = pi => adv && v.players[pi].pranke ? `<span class="badge paw" title="Paw">🐾${v.players[pi].pranke > 1 ? '×' + v.players[pi].pranke : ''}</span>` : '';
   const startTag = pi => v.phase === 'start' ? (v.players[pi].ready ? '<span class="badge">✓</span>' : '<span class="badge wait">…</span>') : '';
-  const ptsOf = p => easy ? `${'🌠'.repeat(p.stars) || '0 🌠'}` : T('{p} P', { p: p.total });
+  const ptsOf = p => easy ? `${'🌠'.repeat(Math.max(0, Math.min(99, +p.stars || 0))) || '0 🌠'}` : T('{p} P', { p: +p.total || 0 });
 
   // Gegner im Uhrzeigersinn nach mir
   const opps = [];
@@ -1456,7 +1456,7 @@ function render() {
   const roundLbl = T(easy ? 'Runde {a} von {b}' : 'Nacht {a} von {b}', { a: v.round, b: v.rounds });
   snapRects();
   $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}">
-    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span class="rlbl">${roundLbl}<small>${T('Ziel: kleinste Summe')}</small></span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
+    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span class="rlbl">${roundLbl}<small>${T('Ziel: kleinste Summe')}${(lobby?.watchers || []).length ? ` · <span class="wcount" title="${T('Zuschauer')}">👁 ${lobby.watchers.length}</span>` : ''}</small></span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
     <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${(() => { let i = 0; return EMOTE_GROUPS.map((g, gi) => gi === 4 && !isPlus() ? (i += g.length, '') : `<div class="emog${gi === 4 ? ' plus' : ''}">${g.map(e => `<button data-act="emote" data-e="${i++}" aria-label="${e}">${e}</button>`).join('')}</div>`).join(''); })()}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
@@ -2029,6 +2029,7 @@ function showMenu() {
   openModal(`<h2>${T('Menü')}</h2><button class="go" data-m="close">▶ ${T('Weiter spielen')}</button>
     <div class="row two"><button class="sec" id="m-sc">${T('Punkteliste')}</button><button class="sec" id="m-ru">${T('Spielregeln')}</button></div>
     ${net?.local ? '' : `<button class="sec" id="m-sh">${T('Einladungslink teilen')}</button>`}
+    ${(lobby?.watchers || []).length ? `<div class="wlist"><b>👁 ${T('Zuschauer')}</b>${lobby.watchers.map(w => `<span class="wch">${esc(w.name)}${isHost ? `<button class="x" data-unwatch="${esc(w.token)}" aria-label="${T('Entfernen')}" title="${T('Entfernen')}">✕</button>` : ''}</span>`).join('')}</div>` : ''}
     ${net?.local && view?.phase !== 'gameOver' ? `<button class="sec" id="m-pz">⏸ ${T('Pause, später weiterspielen')}</button>` : ''}
     <button class="${net?.local ? 'sec' : 'danger'}" id="m-lv">${T(net?.local ? 'Spiel beenden' : isHost ? 'Raum schließen' : 'Spiel verlassen')}</button>
     <details class="msets"><summary>⚙️ ${T('Einstellungen')}</summary><div class="msin">
@@ -2062,6 +2063,7 @@ function showMenu() {
     try { await shareLink({ title: APP, url: link }); } catch {}
   };
   document.getElementById('m-lv').onclick = () => { closeModal(); leave(); };
+  $modal.querySelectorAll('[data-unwatch]').forEach(b => b.addEventListener('click', () => { net?.kickWatcher?.(b.dataset.unwatch); b.closest('.wch')?.remove(); toast(T('Zuschauer entfernt')); }));
   document.getElementById('m-pz')?.addEventListener('click', () => { closeModal(); heartbeat(false); net?.suspend?.(); net = null; home(); });
 }
 

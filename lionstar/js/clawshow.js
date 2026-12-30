@@ -412,7 +412,7 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     rows.forEach((r, i) => {
       sumEls[i].textContent = r.sum; if (r.sum === best) root.querySelector(`.ccol[data-i="${i}"]`).classList.add('cwin');
       const roar = rr.caller === i ? (r.winner ? '🦁 ✓ ' : '🦁 +7 ') : '';
-      scEls[i].innerHTML = easy ? (r.winner ? '+1 🌠' : '') : `${roar}<b>${r.score >= 0 ? '+' : '−'}${Math.abs(r.score)}</b> → ${r.total}`;
+      scEls[i].innerHTML = easy ? (r.winner ? '+1 🌠' : '') : `${roar}<b>${+r.score >= 0 ? "+" : "−"}${Math.abs(+r.score || 0)}</b> → ${+r.total || 0}`;
     });
     root.classList.add('scored'); sfx('tick');
     const callerRow = rr.caller != null ? rows[rr.caller] : null;

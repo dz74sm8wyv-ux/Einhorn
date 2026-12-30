@@ -1,6 +1,9 @@
 // Lionstar – Türkçe. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  'Zuschauer': 'İzleyiciler',
+  'Entfernen': 'Çıkar',
+  'Zuschauer entfernt': 'İzleyici çıkarıldı',
   'Thema': 'Tema', 'Obsidian': 'Obsidyen', 'Neon-City': 'Neon City',
   'Neu in den Einstellungen: „Ich habe meine Brille nicht dabei“ zeigt die Zahlen auf den Karten extra groß.': 'Ayarlarda yeni: „Gözlüğüm yanımda değil“ kartlardaki sayıları çok büyük gösterir.',
   'Hell oder Dunkel wechselst du jetzt direkt oben auf der Startseite.': 'Açık ve koyu arasında ana ekranın üstünden geçiş yap.',

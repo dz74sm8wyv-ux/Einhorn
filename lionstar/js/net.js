@@ -20,6 +20,19 @@ export const AVATARS = ['🦁', '🐉', '🦊', '🐼', '🐸', '🐙', '🦉', 
 export const PETS = ['', 'lagotto', '🐶', '🐩', '🐱', '🐰', '🐹', '🦜', '🐢', '🐴', '🐷', '🦔', 'lion'];
 const txt = (x, n) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n) : '';
 const int = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0;
+// Alles, was vom Gastgeber kommt, ist für Gäste und Zuschauer fremde Eingabe: Ein manipulierter Gastgeber könnte
+// sonst HTML (z. B. eine Weiterleitung) in Zahlen- oder Textfelder schmuggeln. Darum Zeichen entfernen, mit denen
+// HTML oder Attribute entstehen, Zahlen nur als echte endliche Zahlen durchlassen und Tiefe/Länge begrenzen.
+const HTMLISH = /[<>"'`]/g;
+export function sanHost(x, d = 0) {
+  if (d > 12) return null;
+  if (typeof x === 'string') return x.length > 2000 ? x.slice(0, 2000).replace(HTMLISH, '') : x.replace(HTMLISH, '');
+  if (typeof x === 'number') return Number.isFinite(x) ? x : 0;
+  if (typeof x === 'boolean' || x === null) return x;
+  if (Array.isArray(x)) return x.slice(0, 500).map(v => sanHost(v, d + 1));
+  if (typeof x === 'object') { const o = {}; let k = 0; for (const key of Object.keys(x)) { if (++k > 300) break; if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue; o[key.replace(HTMLISH, '')] = sanHost(x[key], d + 1); } return o; }
+  return null;
+}
 export function sanProf(p) {
   if (!p || typeof p !== 'object') return null;
   const pid = typeof p.pid === 'string' && /^[a-z0-9-]{8,40}$/.test(p.pid) ? p.pid : null;
@@ -223,7 +236,7 @@ export class Host {
   async init({ name, resume }) {
     if (resume) {
       this.hostKey = resume.hostKey; this.state = resume.state ? E.deserialize(resume.state) : null;
-      this.seats = resume.seats; this.revealN = resume.revealN || 0; this.series = resume.series || null; this.opts = normOpts(resume.opts || this.opts);
+      this.seats = resume.seats; this.revealN = resume.revealN || 0; this.banned = Array.isArray(resume.banned) ? resume.banned.filter(x => typeof x === 'string').slice(-50) : []; this.series = resume.series || null; this.opts = normOpts(resume.opts || this.opts);
       const hs = this.seats.find(s => s.id === 'host'); if (hs && this.prof) hs.prof = this.prof;
     } else {
       this.hostKey = await newKeyPair();
@@ -284,6 +297,8 @@ export class Host {
       this.lastJoin = this.lastJoin || {};
       if (now - (this.lastJoin[id] || 0) < 1200) return; // doppelte Nachricht über beide Server
       this.lastJoin[id] = now;
+      // Vom Gastgeber entfernt (Spieler oder Zuschauer): kommt mit derselben Kennung nicht wieder herein
+      if ((this.banned || []).includes(id)) { this.mesh.publish(`${this.base}/dn/${id}/e`, await enc(key, { k: 'fatal', error: 'Du wurdest aus dem Raum entfernt.' })); return; }
       const name = String(m.name || 'Gast').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16) || 'Gast';
       // Veraltete App beim Mitspieler (z. B. alte Seite noch offen): zum Neuladen auffordern, statt halb kaputt mitzuspielen
       if (String(m.ver || '') !== BUILD) {
@@ -381,13 +396,25 @@ export class Host {
     if (!seat) return;
     if (seat.key) enc(seat.key, { k: 'fatal', error: 'Du wurdest aus dem Raum entfernt.' }).then(p => this.mesh.publish(`${this.base}/dn/${id}/e`, p));
     this.seats = this.seats.filter(s => s !== seat);
+    this.ban(id);
     this.clearSeat(seat);
+    this.push();
+  }
+  ban(id) { this.banned = [...(this.banned || []).filter(x => x !== id), id].slice(-50); }
+  // Zuschauer entfernen (sieht der Gastgeber im Spielmenü); danach kommt er mit derselben Kennung nicht wieder herein
+  kickWatcher(id) {
+    const w = (this.watchers || []).find(x => x.id === id); if (!w) return;
+    enc(w.key, { k: 'fatal', error: 'Du wurdest aus dem Raum entfernt.' }).then(p => this.mesh?.publish(`${this.base}/dn/${id}/e`, p));
+    this.watchers = this.watchers.filter(x => x !== w);
+    this.ban(id);
+    this.mesh?.publish(`${this.base}/dn/${id}/s`, '', true);
     this.push();
   }
   clearSeat(seat) { this.mesh?.publish(`${this.base}/dn/${seat.id}/s`, '', true); }
   online(id) { if (this.seats.find(s => s.id === id)?.bot) return true; return id === 'host' ? document.visibilityState !== 'hidden' : !!this.presence[id]; }
   lobbyMsg() {
-    return { code: this.code, started: !!this.state, opts: this.opts, players: this.seats.map(s => ({ name: s.name, online: this.online(s.id), token: s.id, prof: pubProf(s.prof) })) };
+    return { code: this.code, started: !!this.state, opts: this.opts, players: this.seats.map(s => ({ name: s.name, online: this.online(s.id), token: s.id, prof: pubProf(s.prof) })),
+      watchers: (this.watchers || []).map(w => ({ name: w.name, token: w.id })) };
   }
   viewOf(id) {
     return this.state ? { ...E.viewFor(this.state, id), online: this.seats.map(x => this.online(x.id)), profs: this.seats.map(x => pubProf(x.prof)), series: this.seriesFor(), isHost: id === 'host', code: this.code, tl: this.deadline ? Math.max(0, this.deadline - Date.now()) : null, tlMax: (this.opts.timer || 0) * 1000 } : null;
@@ -520,7 +547,7 @@ export class Host {
   save() {
     if (this.closed) return;
     save('ls-host', {
-      code: this.code, hostKey: this.hostKey, revealN: this.revealN, at: Date.now(), opts: this.opts, local: this.local, anon: !!this.anon, weekly: this.weekly,
+      code: this.code, hostKey: this.hostKey, revealN: this.revealN, banned: this.banned || [], at: Date.now(), opts: this.opts, local: this.local, anon: !!this.anon, weekly: this.weekly,
       seats: this.seats.map(({ key, ...s }) => s), state: this.state ? E.serialize(this.state) : null, series: this.series || null,
       info: this.state ? { round: this.state.round, rounds: this.state.rounds, mode: this.state.mode, totals: this.state.players.map(p => [p.name, p.total, p.id === 'host']) } : null,
     });
@@ -615,8 +642,9 @@ export class Client {
       return;
     }
     if (!this.key || !payload) return;
-    const m = await dec(this.key, payload);
-    if (!m) return;
+    const raw = await dec(this.key, payload);
+    if (!raw || typeof raw !== 'object') return;
+    const m = sanHost(raw);
     if (m.k === 'state') {
       if (!(m.ps > this.lastPs)) return;
       this.lastPs = m.ps;

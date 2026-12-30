@@ -34,6 +34,15 @@ await w.waitForTimeout(2500);
 const s1 = await w.evaluate(() => { const v = window.__ls().view; return { seq: v.seq, drawnV: v.drawn?.v }; });
 if (!(s1.seq > s0.seq)) fail.push('keine neuen Stände');
 if (s1.drawnV !== undefined) fail.push('Zuschauer sieht gezogene Karte des Gastgebers');
+// Gastgeber sieht den Zuschauer und kann ihn entfernen; danach kommt er nicht wieder herein
+await h.waitForSelector('.wcount', { timeout: 10000 }).catch(() => fail.push('Gastgeber sieht keinen Zuschauer'));
+await h.click('[data-act="menu"]'); await h.waitForSelector('[data-unwatch]', { timeout: 5000 }).catch(() => fail.push('kein Entfernen-Knopf'));
+await h.click('[data-unwatch]').catch(() => {});
+await h.keyboard.press('Escape').catch(() => {});
+await w.waitForFunction(() => /entfernt/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => fail.push('Zuschauer merkt das Entfernen nicht'));
+await w.goto(URL + '?r=' + code); await w.fill('#nm', 'Zoe'); await w.click('#joinpre');
+await w.waitForFunction(() => /entfernt/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => fail.push('Entfernter kommt wieder herein'));
+if (await w.evaluate(() => !!window.__ls?.()?.view?.watch)) fail.push('Entfernter sieht wieder zu');
 const hp = await h.evaluate(() => window.__ls().view.players.length);
 if (hp !== 3) fail.push('Zuschauer wurde Mitspieler');
 console.log(fail.length || errors.length ? 'FEHLER: ' + [...fail, ...errors].join(' | ') : `ok: Zuschauer sieht ${s0.n} Plätze, keine geheimen Karten, Stände ${s0.seq}→${s1.seq}`);

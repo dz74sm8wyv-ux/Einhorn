@@ -18,6 +18,7 @@ const m1 = await open(`${BASE}/match?${q}&name=Test1`), m2 = await open(`${BASE}
 await sleep(2500);
 const mt = [m1, m2].map(w => w.got.map(x => JSON.parse(x)).find(m => m.k === 'match'));
 check('Online-Suche bringt zwei Spieler zusammen', mt[0] && mt[1] && mt[0].code === mt[1].code && (!!mt[0].host) !== (!!mt[1].host), JSON.stringify(mt));
+check('Server vergibt die Namen', mt[0]?.players?.every(n => /^(Löwe|Lion|León|Aslan) [1-9][0-9]{2}$/.test(n)), JSON.stringify(mt[0]?.players));
 m1.close(); m2.close();
 
 // Relais: gespeicherte Nachricht, Weiterleitung, Trennung der Räume

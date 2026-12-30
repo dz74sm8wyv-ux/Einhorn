@@ -1694,3 +1694,7 @@ html.rose .crowning .crav { background: radial-gradient(circle at 50% 40%, #7a2a
    Die sicheren Ränder setzen diese Ansichten selbst (Inhalt bleibt frei von Insel, Ecken und Balken). */
 body:has(> #app > .table), body:has(> #app > .home.h2) { padding-top: 0; padding-bottom: 0; }
 .home.h2 { padding-bottom: max(14px, calc(env(safe-area-inset-bottom) + 4px)); }
+/* Zuschauer im Spielmenü (Gastgeber kann sie entfernen) */
+.wlist { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: .9rem; }
+.wlist .wch { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(232,184,74,.45); }
+.wlist .wch .x { padding: 2px 8px; min-height: 0; font-size: .8rem; }
