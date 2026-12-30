@@ -1,6 +1,16 @@
 // Lionstar – English. Keys are the German source texts; {x} are placeholders.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  // Build 3
+  "Spieltipps ausschalten": "Turn off game tips",
+  "Spieltipps aus. In den Einstellungen kannst du sie wieder einschalten.": "Game tips off. You can turn them back on in Settings.",
+  "Zwei neue Themen zum Ausprobieren: Obsidian und Neon-City, jeweils hell und dunkel. Umschalten kannst du in den Einstellungen.": "Two new themes to try: Obsidian and Neon City, each in light and dark. Switch in Settings.",
+  "Auf iPhones mit Dynamic Island wachsen Hinweise wie „Du bist dran!“ jetzt direkt aus der Insel.": "On iPhones with Dynamic Island, hints like “Your turn!” now grow right out of the island.",
+  "Vibration überarbeitet: kurze, feste Impulse statt langem Brummen, die Wertung ist viel ruhiger.": "Vibration reworked: short, firm taps instead of long buzzing, and the scoring is much calmer.",
+  "Wertung: Das ausgeschnittene Feld löst sich jetzt und fällt ganz aus dem Bild.": "Scoring: the cut-out field now comes loose and drops right out of view.",
+  "Spieltipps erscheinen nur noch am Anfang und lassen sich mit einem Tipp auf ✕ ausschalten.": "Game tips now only appear at the start and can be turned off with one tap on ✕.",
+  "Aufgeräumt: ruhigere Startseite, kein Rückblick mehr in der Wertung, schärfere obere Leiste.": "Tidied up: calmer home screen, no more recap in the scoring, sharper top bar.",
+  "Online sicherer: Zuschauer sieht der Gastgeber jetzt und kann sie entfernen, Entfernte kommen nicht wieder herein.": "Safer online: the host now sees spectators and can remove them, and removed players can't come back in.",
   "Zuschauer": "Spectators",
   "Entfernen": "Remove",
   "Zuschauer entfernt": "Spectator removed",

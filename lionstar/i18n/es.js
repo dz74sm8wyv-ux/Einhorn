@@ -1,6 +1,16 @@
 // Lionstar – Español. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  // Build 3
+  'Spieltipps ausschalten': 'Desactivar consejos',
+  'Spieltipps aus. In den Einstellungen kannst du sie wieder einschalten.': 'Consejos desactivados. Puedes volver a activarlos en Ajustes.',
+  'Zwei neue Themen zum Ausprobieren: Obsidian und Neon-City, jeweils hell und dunkel. Umschalten kannst du in den Einstellungen.': 'Dos temas nuevos para probar: Obsidiana y Neon City, cada uno en claro y oscuro. Cámbialos en Ajustes.',
+  'Auf iPhones mit Dynamic Island wachsen Hinweise wie „Du bist dran!“ jetzt direkt aus der Insel.': 'En iPhone con Dynamic Island, avisos como «¡Te toca!» ahora salen directamente de la isla.',
+  'Vibration überarbeitet: kurze, feste Impulse statt langem Brummen, die Wertung ist viel ruhiger.': 'Vibración renovada: impulsos cortos y firmes en vez de un zumbido largo, y el recuento es mucho más tranquilo.',
+  'Wertung: Das ausgeschnittene Feld löst sich jetzt und fällt ganz aus dem Bild.': 'Recuento: el trozo recortado ahora se suelta y cae fuera de la pantalla.',
+  'Spieltipps erscheinen nur noch am Anfang und lassen sich mit einem Tipp auf ✕ ausschalten.': 'Los consejos solo aparecen al principio y se desactivan con un toque en ✕.',
+  'Aufgeräumt: ruhigere Startseite, kein Rückblick mehr in der Wertung, schärfere obere Leiste.': 'Más ordenado: pantalla de inicio más tranquila, sin resumen en el recuento y barra superior más nítida.',
+  'Online sicherer: Zuschauer sieht der Gastgeber jetzt und kann sie entfernen, Entfernte kommen nicht wieder herein.': 'Online más seguro: el anfitrión ahora ve a los espectadores y puede expulsarlos, y quien es expulsado no puede volver a entrar.',
   'Zuschauer': 'Espectadores',
   'Entfernen': 'Quitar',
   'Zuschauer entfernt': 'Espectador quitado',

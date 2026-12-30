@@ -208,3 +208,13 @@ html.dk .hero2 .halo::before, html.dk .hero2 .halo::after { color: #fff3cf; }
 .h3 .hmode svg.gi { width: 16px; height: 16px; }
 .h3 .hchip { white-space: nowrap; }
 @media (max-width: 429px) { .h3 #hset span { display: none; } .h3 .htop { gap: 6px; } }
+
+/* Build 3, Florestan „Startseite aufgeräumter“: Tagesaufgabe und Wochen-Challenge nebeneinander, Fußzeile ohne Kasten */
+.h3 .dw { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.h3 .dw > * { margin: 0 !important; min-width: 0; font-size: .84rem; align-items: center; }
+.h3 .dw .weekly small { display: none; }
+.h3 .dw .weekly { display: flex; gap: 8px; text-align: left; }
+.h3 .dw .weekly .wbest { margin-left: auto; }
+.h3 .hfoot { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 4px 0 !important; }
+.h3 .hfoot .linkbtn { font-size: .8rem; opacity: .8; }
+@media (max-width: 899px) { .h2 .dw { order: 5; } .h2 .panel.cont, .h2 #rejoin { order: 1; } }

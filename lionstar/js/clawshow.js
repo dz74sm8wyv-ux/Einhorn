@@ -8,8 +8,8 @@
 // Technik (flüssig auch auf dem iPhone): Schlitze, Krallen und Fasern malt ein kleines Canvas (Bühne plus Rand), das Feld
 // bekommt EINMAL ein clip-path-Polygon entlang der Schnittlinie. Keine Filter-Animation auf großen Flächen.
 // Antippen überspringt. Gibt ein Promise zurück, das am Ende erfüllt wird.
-import { getWorld, worldSnap } from './world.js?v=42';
-import { cardMarkup } from './cards.js?v=42';
+import { getWorld, worldSnap } from './world.js?v=43';
+import { cardMarkup } from './cards.js?v=43';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -33,16 +33,18 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
 
   // ---- Bühne: Tischmitte, etwas größer, nie über den Bildschirm hinaus; im Querformat Mitspieler-Spalte frei lassen ----
   const c = document.querySelector('.table .center')?.getBoundingClientRect();
+  // Sicherheitsabstände (Dynamic Island im Querformat, Home-Leiste): das Feld bleibt immer im sicheren Bereich
+  const sa = (() => { const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;left:env(safe-area-inset-left);right:env(safe-area-inset-right);top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom)'; document.body.appendChild(p); const r = p.getBoundingClientRect(); p.remove(); return { l: r.left, r: innerWidth - r.right, b: innerHeight - r.bottom }; })();
   let W = Math.min(innerWidth - 16, Math.max(300, (c?.width || 360) + 40)), H = Math.min(innerHeight * .62, Math.max(240, (c?.height || 260) + 30));
   const o = document.querySelector('.table .opps')?.getBoundingClientRect();
-  const minL = o && c && o.right <= c.left + 4 ? o.right + 10 : 8;
-  W = Math.min(W, innerWidth - minL - 8);
-  const L = Math.round(Math.max(minL, Math.min(innerWidth - W - 8, (c ? c.left + c.width / 2 : innerWidth / 2) - W / 2)));
+  const minL = Math.max(sa.l + 8, o && c && o.right <= c.left + 4 ? o.right + 10 : 8), padR = sa.r + 8;
+  W = Math.min(W, innerWidth - minL - padR);
+  const L = Math.round(Math.max(minL, Math.min(innerWidth - W - padR, (c ? c.left + c.width / 2 : innerWidth / 2) - W / 2)));
   const topMin = Math.max(8, (document.querySelector('.table .topbar')?.getBoundingClientRect().bottom || 0) + 6); // Kopfzeile frei lassen
-  H = Math.min(H, innerHeight - topMin - 8);
-  const T = Math.round(Math.max(topMin, Math.min(innerHeight - H - 8, (c ? c.top + c.height / 2 : innerHeight / 2) - H / 2)));
+  H = Math.min(H, innerHeight - topMin - 8 - sa.b);
+  const T = Math.round(Math.max(topMin, Math.min(innerHeight - H - 8 - sa.b, (c ? c.top + c.height / 2 : innerHeight / 2) - H / 2)));
   W = Math.round(W); H = Math.round(H);
-  const FLOOR = Math.round(H * .24);                // unten liegt nachher das herausgeschnittene Stück
+  const FLOOR = Math.round(H * .1);                 // etwas Luft unten (das Stück fällt seit Build 3 aus dem Bild)
   const cw = Math.max(26, Math.min(110, W / n * .55, (H - FLOOR - 92) / (1.5 + (maxK - 1) * .2)));
   const off = cw * 1.5 * .2;
 
@@ -240,56 +242,6 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
       return el;
     } catch (e) { return null; }
   }
-  // Vorhang: oben hängt der Stoff noch glatt und sackt nach, unten staut er sich zu einem Haufen in Falten.
-  // Nur zwei Ebenen (hängender Teil + Haufen) und eine Leinwand für die Falten, damit es auf dem Handy flüssig bleibt.
-  function curtain(piece) {
-    try {
-      const mk = (inner) => { const w = document.createElement('div'); w.className = 'cstrip'; w.style.cssText = `left:${L}px;top:${T}px;width:${W}px;height:${H}px`; inner.style.left = '0px'; inner.style.top = '0px'; inner.style.transform = 'none'; w.appendChild(inner); return w; };
-      const twin = piece.cloneNode(true);
-      { const a = piece.querySelectorAll('canvas'), b = twin.querySelectorAll('canvas'); b.forEach((c, i) => c.getContext('2d').drawImage(a[i], 0, 0)); }
-      const hang = mk(piece), pile = mk(twin);
-      const fc = document.createElement('canvas'); fc.className = 'cfoldc';
-      fc.width = Math.round(W * dpr); fc.height = Math.round(H * dpr);
-      fc.style.cssText = `left:${L}px;top:${T}px;width:${W}px;height:${H}px`;
-      root.insertBefore(hang, can); root.insertBefore(pile, can); root.insertBefore(fc, can);
-      const n = Math.max(6, Math.min(11, Math.round(H / 46)));          // so viele Falten hat der Haufen am Ende
-      const seed = Array.from({ length: 24 }, (_, k) => Math.sin(k * 12.9898) * 43758.5453 % 1);
-      return { hang, pile, inner: [piece, twin], fx: fc.getContext('2d'), n, seed, P: FLOOR / H };
-    } catch (e) { return null; }
-  }
-  // g = wie viel Stoff schon unten angekommen ist (0..1), sq = Nachsacken am Ende, t = Zeit (für das Schwingen)
-  function layCurtain(c, g, sq, t) {
-    const { hang, pile, inner, fx, n, seed, P } = c;
-    const cl = Math.max(.5, g * H), ph = Math.max(.5, cl * P * (1 - .08 * sq));  // angekommener Stoff und Höhe des Haufens
-    const top = H - cl;                                // Unterkante des noch hängenden Stoffs (ungefaltet)
-    // hängender Teil: rutscht nach unten, schwingt leicht hin und her wie Stoff
-    const amp = 2.6 * Math.min(1, g * 6) * (1 - g);
-    hang.style.height = Math.max(0, top + 1).toFixed(2) + 'px';
-    hang.style.transform = `translateY(${(cl - ph).toFixed(2)}px) skewX(${(Math.sin(t * 10) * amp).toFixed(2)}deg)`;
-    hang.style.transformOrigin = '50% 100%';
-    // Haufen: der angekommene Stoff, zusammengeschoben auf die Höhe des Haufens
-    pile.style.top = (T + top).toFixed(2) + 'px'; pile.style.height = cl.toFixed(2) + 'px';
-    inner[1].style.top = (-top).toFixed(2) + 'px';
-    pile.style.transformOrigin = '50% 100%';
-    pile.style.transform = `scaleY(${(ph / cl).toFixed(4)})`;
-    // Falten auf den Haufen malen: helle Kämme, dunkle Täler, die Kanten wellig wie Stoff
-    const d = dpr; fx.setTransform(d, 0, 0, d, 0, 0); fx.clearRect(0, 0, W, H);
-    const k = Math.max(1, g * n), bh = ph / k, y0 = H - ph, steps = 14;
-    const wave = (i, x) => Math.sin(x / W * Math.PI * (1.4 + seed[i % 24] * 1.6) + seed[(i + 5) % 24] * 6) * bh * .22;
-    for (let i = 0; i < Math.ceil(k); i++) {
-      const ya = y0 + i * bh, yb = Math.min(H, ya + bh);
-      fx.beginPath();
-      for (let s = 0; s <= steps; s++) { const x = 4 + (W - 8) * s / steps; fx.lineTo(x, ya + (i ? wave(i, x) : wave(i, x) * .6)); }
-      for (let s = steps; s >= 0; s--) { const x = 4 + (W - 8) * s / steps; fx.lineTo(x, yb + (i + 1 < k ? wave(i + 1, x) : 0)); }
-      fx.closePath();
-      const gr = fx.createLinearGradient(0, ya - bh * .2, 0, yb + bh * .2);
-      gr.addColorStop(0, 'rgba(255,240,214,.55)'); gr.addColorStop(.16, 'rgba(255,240,214,.12)');
-      gr.addColorStop(.5, 'rgba(10,6,18,.12)'); gr.addColorStop(.9, 'rgba(10,6,18,.7)'); gr.addColorStop(1, 'rgba(10,6,18,.8)');
-      fx.fillStyle = gr; fx.fill();
-    }
-    // Schatten, wo der hängende Stoff in den Haufen übergeht
-    if (top > 1) { const sg = fx.createLinearGradient(0, y0 - 10, 0, y0 + 4); sg.addColorStop(0, 'rgba(10,6,18,0)'); sg.addColorStop(1, 'rgba(10,6,18,.35)'); fx.fillStyle = sg; fx.fillRect(0, y0 - 10, W, 14); }
-  }
   // Lichtstrahlen hinter der Wertung: Paper Shaders „God Rays“ (WebGL, Apache-2.0). Klappt das nicht, bleiben die CSS-Strahlen.
   let shader = null;
   async function mountShader() {
@@ -327,7 +279,10 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     await tween(220 * sp, t => { st.claw = backOut(t); }); if (skipped) return;
     // 3. Die drei Krallen schlitzen die Leinwand einmal rundherum auf; an jeder Ecke ein kurzer Ruck, Riss-Ton je Seite
     const cut = 1900 * sp, sideF = sideStart.map(k => k / NS);
-    stopHap = haptic.seq ? haptic.seq(Array.from({ length: Math.floor(cut / 80) }, (_, k) => [sideF.some(f => Math.abs(k * 80 / cut - f) < .02) ? 'place' : 'tap', k * 80])) : null;
+    // Build 3 („stark aber dezent“): statt 23 Einzelstößen ein leises, durchgehendes Reißen und ein fester Ruck an jeder Ecke
+    const corners = sideF.map(f => Math.round(f * cut));
+    stopHap = haptic.pat ? haptic.pat({ events: [{ time: 0, duration: Math.round(cut), intensity: .32, sharpness: .55 }, ...corners.map(t => ({ time: t, intensity: .9, sharpness: .8 }))] }, corners.map(t => ['place', t]))
+      : haptic.seq ? haptic.seq(corners.map(t => ['place', t])) : null;
     let lastK = 0, side = -1;
     await tween(cut, t => {
       // gleichmäßig, aber in den Ecken kurz langsamer (die Kralle setzt neu an)
@@ -340,28 +295,32 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     st.p = 1; stopHap?.(); stopHap = null;
     // Krallen ziehen sich nach hinten zurück
     await tween(200 * sp, t => { st.clawOut = t; st.bulge = 1 - t; }); if (skipped) return;
-    // 4. Das ausgeschnittene Stück fällt wie ein losgelassener Vorhang in sich zusammen: oben sackt es nach,
-    //    unten legt sich der Stoff in weiche Falten und bleibt als Haufen am Boden des Felds liegen
+    // 4. Build 3 (Florestan: das Herunterfallen des Vorhangs gefiel noch nicht): das ausgeschnittene Stück bleibt ganz,
+    //    löst sich oben, kippt leicht nach vorn und fällt mit Schwerkraft aus dem Bild. Nichts bleibt zerdrückt liegen.
     const piece = makePiece(); mountShader();
     st.f = .06; draw();                               // innere Schlitze sind jetzt Teil des Stücks
     field.style.opacity = '';
-    const strips = piece ? curtain(piece) : null;
-    if (strips) {
+    if (piece) {
       sfx('stretch');
-      const fall = 980 * sp;
-      let lastFold = -1;
-      await tween(fall, t => {
-        const g = Math.pow(t, 1.7);                   // Schwerkraft (etwas gebremst: Stoff fällt gegen die Luft)
-        layCurtain(strips, g, 0, t);
-        st.f = Math.max(st.f, .06 + .94 * g);
-        const k = Math.floor(g * strips.n); if (k > lastFold && k < strips.n) { lastFold = k; haptic('tap'); }
+      const R = rng((v.gid || 7) * 31 + v.round), dir = R() < .5 ? -1 : 1, drop = innerHeight - T + 60;
+      piece.style.transformOrigin = `${dir < 0 ? 85 : 15}% 0%`; piece.style.willChange = 'transform, opacity';
+      piece.style.boxShadow = '0 30px 60px rgba(0,0,0,.45)';
+      // a) Lösen: kurzes Nachgeben, das Stück neigt sich nach vorn und dreht sich um die noch hängende obere Ecke
+      await tween(260 * sp, t => { const e = t * t * (3 - 2 * t);
+        piece.style.transform = `perspective(1100px) translateY(${(e * 10).toFixed(2)}px) rotateX(${(e * 9).toFixed(2)}deg) rotate(${(dir * e * 3).toFixed(2)}deg)`;
+        st.f = Math.max(st.f, .06 + .2 * e); }); if (skipped) return;
+      haptic('place');
+      // b) Fallen: beschleunigt (Schwerkraft), dreht weiter, wird zum Ende hin durchsichtig
+      let hit = false;
+      await tween(760 * sp, t => { const g = t * t;
+        const y = 10 + g * drop, r = dir * (3 + t * 9), rx = 9 + t * 22;
+        piece.style.transform = `perspective(1100px) translateY(${y.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotate(${r.toFixed(2)}deg) scale(${(1 - t * .05).toFixed(3)})`;
+        piece.style.opacity = String(Math.min(1, 1.6 - t * 1.4).toFixed(3));
+        st.f = Math.max(st.f, .26 + .74 * Math.min(1, g * 1.6));
+        if (!hit && y > H * .7) { hit = true; sfx('open'); haptic('heavy'); table?.animate?.([{ transform: 'translate(0,0)' }, { transform: 'translate(0,3px)' }, { transform: 'translate(0,-1px)' }, { transform: 'translate(0,0)' }], { duration: 240, easing: 'ease-out' }); }
       }); if (skipped) return;
-      sfx('open'); haptic('heavy');
-      table?.animate?.([{ transform: 'translate(0,0)' }, { transform: 'translate(0,3px)' }, { transform: 'translate(0,-1px)' }, { transform: 'translate(0,0)' }], { duration: 240, easing: 'ease-out' });
-      for (let k = 0; k < 7; k++) fibers(W * (.1 + k * .13), H - 4, 3, 1.4); // Staub, wo der Stoff aufkommt
-      // Der Haufen sackt noch etwas nach und kommt zur Ruhe
-      await tween(420 * sp, t => { layCurtain(strips, 1, Math.sin(t * Math.PI) * (1 - t * .5), 1); }); if (skipped) return;
-      layCurtain(strips, 1, 0, 1);
+      piece.remove();
+      for (let k = 0; k < 7; k++) fibers(W * (.1 + k * .13), H - 4, 3, 1.4); // ein paar Fasern wirbeln am unteren Rand
     } else {
       sfx('open'); haptic('heavy');
       await tween(400 * sp, t => { st.f = t; }); if (skipped) return;
@@ -398,8 +357,8 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
           { transform: `translate(0,0) scale(1) rotate(${rot}deg)`, opacity: 1 },
         ], { duration: dur, easing: 'cubic-bezier(.35,.6,.3,1)', fill: 'both' });
         el.querySelector('.cin').animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: .3 }, { transform: 'rotateY(0deg)' }], { duration: dur, easing: 'ease-in-out', fill: 'both' });
-        sfx('flip'); haptic('draw');
-        setTimeout(() => { if (!skipped) haptic('place'); }, dur * .95);
+        sfx('flip');
+        if (k === hands[i].length - 1) setTimeout(() => { if (!skipped) haptic('place'); }, dur * .95); // ein satter Stoß je Spieler, nicht je Karte
         if (!pr.has(x.k) && Number.isFinite(x.c.v)) { const val = x.c.v, s = sumEls[i]; setTimeout(() => { sums[i] += val; s.textContent = sums[i]; s.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' }); }, dur * .95); }
         await wait(step);
       }

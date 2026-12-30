@@ -1,20 +1,20 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=42';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=42';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=42';
-import { initLandscape } from './landscape.js?v=42';
-import { clawShow } from './clawshow.js?v=42';
-import { crownShow } from './crownshow.js?v=42';
-import { haptic, hapticSeq, buzz } from './haptic.js?v=42';
-import { isle, isleTurn } from './isle.js?v=42';
-import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=42';
-import { holoCards, holoReady } from './holo.js?v=42';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=42';
-import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=42';
-import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=42';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=43';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=43';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=43';
+import { initLandscape } from './landscape.js?v=43';
+import { clawShow } from './clawshow.js?v=43';
+import { crownShow } from './crownshow.js?v=43';
+import { haptic, hapticSeq, hapticPat, buzz } from './haptic.js?v=43';
+import { isle, isleTurn } from './isle.js?v=43';
+import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=43';
+import { holoCards, holoReady } from './holo.js?v=43';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=43';
+import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=43';
+import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=43';
 // Neues Lionstar-Logo: Goldrelief-Karte aus dem App-Icon (im Girly-Modus roségold)
-const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=42`;
+const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=43`;
 const logoImg = (c = '') => `<img class="lslogo ${c}" src="${logoSrc()}" alt="" draggable="false" decoding="async">`;
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=42';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=43';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -33,12 +33,12 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=42';
-import { MATCH_URL, OWNER } from './config.js?v=42';
-import { legalHTML } from './legal.js?v=42';
-import { gi } from './icons.js?v=42';
-import { BUILD } from './net.js?v=42';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=42';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=43';
+import { MATCH_URL, OWNER } from './config.js?v=43';
+import { legalHTML } from './legal.js?v=43';
+import { gi } from './icons.js?v=43';
+import { BUILD } from './net.js?v=43';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=43';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -157,8 +157,9 @@ async function applyPreset(name) {
     const { hello, ...fields } = pre; Object.assign(p, fields, { preset: h }); saveProf(p); toast(T(hello)); return true;
   } catch { return false; }
 }
-const hap = Object.assign(k => haptic(k), { seq: hapticSeq }); // für Krallen-Wertung und Krönung
+const hap = Object.assign(k => haptic(k), { seq: hapticSeq, pat: hapticPat }); // für Krallen-Wertung und Krönung
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+document.addEventListener('touchstart', () => {}, { passive: true }); // iOS zeigt :active (Druck-Rückmeldung) sonst erst verspätet oder gar nicht
 const $fx = document.getElementById('fx');
 
 // ---------- Effekte ----------
@@ -306,12 +307,11 @@ function home(prefillCode = '') {
         <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar, Begleiter und Spruch')}">${avOf(prof)}<em>✏️</em></button><div class="pcol"><input id="nm" maxlength="16" placeholder="${T('Dein Name')}" value="${esc(name)}" autocomplete="nickname" aria-label="${T('Dein Name')}"><div class="muted pstat">${pstat(prof)}</div></div></div>
         ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
       </div>
-      ${dailyHTML()}
-      ${weeklyHTML()}
+      <div class="dw">${dailyHTML()}${weeklyHTML()}</div>
     </div>
     <div class="hright">
       ${prefillCode ? `<div class="panel invite"><div class="muted">${T('Einladung in Raum {c}', { c: '<b>' + esc(prefillCode) + '</b>' })}</div><button id="joinpre" class="go">${T('Beitreten')}</button></div>` : ''}
-      ${saved && saved.state && saved.hostKey ? (saved.local ? `<div class="panel cont"><div class="ctop"><b>🤖 ${T('Dein Spiel gegen Bots')}</b>${saved.info ? `<span class="muted">${T(saved.info.mode === 'easy' ? 'Runde {r} von {n}' : 'Nacht {r} von {n}', { r: saved.info.round, n: saved.info.rounds })}</span>` : ''}</div>${saved.info ? `<div class="ctot">${saved.info.totals.map(([n, t, me]) => `<span class="${me ? 'me' : ''}">${esc(me ? T('du') : n)} <b>${t}</b></span>`).join('')}</div>` : ''}<div class="row"><button id="resume" class="go">▶ ${T('Weiterspielen')}</button><button id="dropsave" class="sec small">${T('Neu anfangen')}</button></div></div>`
+      ${saved && saved.state && saved.hostKey ? (saved.local ? `<div class="panel cont"><div class="ctop"><b>🤖 ${T('Dein Spiel gegen Bots')}</b>${saved.info ? `<span class="muted">${T(saved.info.mode === 'easy' ? 'Runde {r} von {n}' : 'Nacht {r} von {n}', { r: saved.info.round, n: saved.info.rounds })}</span>` : ''}</div>${saved.info ? `<div class="ctot">${saved.info.totals.map(([n, t, me]) => `<span class="${me ? 'me' : ''}">${esc(me ? T('du') : n)} <b>${t}</b></span>`).join('')}</div>` : ''}<div class="row"><button id="resume" class="go">${T('Weiterspielen')}</button><button id="dropsave" class="sec small">${T('Neu anfangen')}</button></div></div>`
         : `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>`) : ''}
       ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<button id="rejoin" class="sec small">↩ ${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button>` : ''}
       <div class="play">
@@ -1471,7 +1471,7 @@ function render() {
         ${drawn}
       </div>
       <div class="log">${v.log.slice(-1).map(l => `<div>${esc(Array.isArray(l) ? T(l[0], l[1]) : l)}</div>`).join('')}</div>
-      <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${timerHTML}${prompt}</div>${(() => { const t = tipsOn() && !W ? tipFor(v, getProf().games || 0, seenSum(v)) : ''; return t ? `<div class="ftip">💡 ${Array.isArray(t) ? T(t[0], t[1]) : T(t)}</div>` : ''; })()}</div>
+      <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${timerHTML}${prompt}</div>${(() => { const t = tipsOn() && !W ? tipFor(v, getProf().games || 0, seenSum(v)) : ''; return t ? `<div class="ftip">💡 <span>${Array.isArray(t) ? T(t[0], t[1]) : T(t)}</span><button class="tipx" data-tipsoff aria-label="${T('Spieltipps ausschalten')}">✕</button></div>` : ''; })()}</div>
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm">${plate(v.profs?.[v.me], me.name, { me: !W, extra: (v.caller === v.me ? `<span class="badge">🦁 ${T('Brüll')}</span>` : '') + prTag(v.me), pts: ptsOf(me) })}</div>
@@ -1857,7 +1857,6 @@ function showRound() {
     openModal(`<h2>${T(easy ? 'Runde {r} – Wertung' : 'Nacht {r} – Wertung', { r: v.round })}</h2>
       <div class="muted">${easy ? T('Die kleinste Summe bekommt eine Sternschnuppe.') : T('Jede Person bekommt ihre Kartensumme.') + (rr.caller !== null ? ' ' + T('Wer gebrüllt hat: kleinste Summe (auch gleichauf) = 0, sonst +7.') : '') + (rr.finalBy === 'sky' ? ' ' + T('Der Sternenhimmel war dunkel.') : '')}</div>
       <div class="scs">${order.map(i => cards[i]).join('')}</div>
-      ${recapHTML(v)}
       <div class="muted">${T('Es beginnt: {n}', { n: esc(v.players[rr.nextStart].name) })}</div>
       ${actions}`, 'round');
     suspense();
@@ -1980,6 +1979,8 @@ function showPlus(back) {
 let pxPrice = null;
 const hapticOn = () => localStorage.getItem('ls-haptic') !== '0';
 const tipsOn = () => localStorage.getItem('ls-tips') !== '0';
+// Florestan (Build 3): Tipps nur am Anfang und mit einem Tipp direkt abschaltbar, für ein aufgeräumtes Spielfeld
+$app.addEventListener('click', e => { if (!e.target.closest?.('[data-tipsoff]')) return; e.stopPropagation(); localStorage.setItem('ls-tips', '0'); haptic('tap'); toast(T('Spieltipps aus. In den Einstellungen kannst du sie wieder einschalten.'), 3200); if (view) render(view); });
 const hapticBtn = () => `<button class="sec ${hapticOn() ? 'on' : ''}" data-hap aria-pressed="${hapticOn()}">📳 ${T('Vibration')}: ${hapticOn() ? T('an') : T('aus')}</button>`;
 const tipsBtn = () => `<button class="sec ${tipsOn() ? 'on' : ''}" data-tips aria-pressed="${tipsOn()}">💡 ${T('Tipps')}: ${tipsOn() ? T('an') : T('aus')}</button>`;
 function showSettings(after) {

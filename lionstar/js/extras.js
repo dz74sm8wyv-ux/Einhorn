@@ -1,7 +1,7 @@
 // Spielgefühl: ruhige Klänge und Musik, Intro, Abzeichen, Tagesaufgabe, Tipps für die ersten Partien, QR-Code
-import { T } from './i18n.js?v=42';
-import qrcode from './vendor/qrcode.js?v=42';
-import * as S from './sound.js?v=42';
+import { T } from './i18n.js?v=43';
+import qrcode from './vendor/qrcode.js?v=43';
+import * as S from './sound.js?v=43';
 
 const ls = (k, d) => { try { const x = JSON.parse(localStorage.getItem(k) || 'null'); return x ?? d; } catch { return d; } };
 const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -126,7 +126,7 @@ export function track(prof, ev, n = 1) {
 // ======================= Tipps in den ersten 3 Partien =======================
 const AB_TIP = { glance: 'Check: Tippe eine deiner verdeckten Karten an, um sie dir anzusehen.', prowl: 'Sneak: Tippe eine verdeckte Karte eines Mitspielers an, um sie heimlich anzusehen.', pounce: 'Switch: Wähle eine eigene Karte und eine fremde, sie werden blind getauscht.' };
 export function tipFor(v, games, known) {
-  if (games >= 5 || !v) return '';
+  if (games >= 3 || !v || (v.round || 1) > 2) return ''; // nur in den ersten drei Spielen und dort in den ersten zwei Nächten/Runden
   const my = v.turn === v.me;
   if (my && v.phase === 'turn' && v.mode !== 'easy' && v.finalBy === null && known?.all && known.sum <= 6) return ['Deine Summe ist niedrig ({s}). Jetzt brüllen?', { s: known.sum }];
   if (v.phase === 'start') return 'Tippe zwei deiner Karten an und merk sie dir gut. Du siehst sie danach nicht mehr.';
@@ -259,18 +259,14 @@ export function rankOf(p) {
 }
 
 // ======================= „Was ist neu?“ (einmal pro Update) =======================
-export const NEWS = { id: 24, items: [
-  ['👓', 'Neu in den Einstellungen: „Ich habe meine Brille nicht dabei“ zeigt die Zahlen auf den Karten extra groß.'],
-  ['☀️', 'Hell oder Dunkel wechselst du jetzt direkt oben auf der Startseite.'],
-  ['🃏', 'Fünf neue Kartendecks in 3D: Schwarzgold, Sternenkristall, Marmor und Smaragd, Neon-Nacht und Savanne. Aussuchen kannst du sie in den Einstellungen.'],
-  ['🎭', 'Wertung: Das ausgeschnittene Feld fällt jetzt wie ein Vorhang in Falten zu Boden.'],
-  ['✨', 'Neue Startseite und neues Logo, und die App nutzt das ganze Display bis an den Rand.'],
-  ['🦁', 'Neuer Look: Nachtblau und Gold, dunkel als Standard. Wer es pink mag, tippt oben auf „Girly-Modus“.'],
-  ['🐾', 'Neue Wertung: Drei Krallen schneiden das Feld aus, es fällt zu Boden, und eure Karten fliegen nacheinander auf die Stapel.'],
-  ['👑', 'Am Ende wird der Sieger gekrönt, und ihr könnt ein Siegerbild teilen.'],
-  ['🌍', 'Lionstar spricht jetzt auch Französisch, Spanisch und Türkisch.'],
-  ['👆', 'Tauschen mit einem Tipp, Brüllen per Wischen, Pause im Spiel gegen Bots, und an jedem Gegner steht, was er zuletzt getan hat.'],
-  ['🔮', 'Die Brüll-Vorschau ist jetzt aus. In den Hausregeln kannst du sie wieder einschalten.'],
+export const NEWS = { id: 25, items: [
+  ['🎨', 'Zwei neue Themen zum Ausprobieren: Obsidian und Neon-City, jeweils hell und dunkel. Umschalten kannst du in den Einstellungen.'],
+  ['🏝️', 'Auf iPhones mit Dynamic Island wachsen Hinweise wie „Du bist dran!“ jetzt direkt aus der Insel.'],
+  ['📳', 'Vibration überarbeitet: kurze, feste Impulse statt langem Brummen, die Wertung ist viel ruhiger.'],
+  ['🎭', 'Wertung: Das ausgeschnittene Feld löst sich jetzt und fällt ganz aus dem Bild.'],
+  ['💡', 'Spieltipps erscheinen nur noch am Anfang und lassen sich mit einem Tipp auf ✕ ausschalten.'],
+  ['🧹', 'Aufgeräumt: ruhigere Startseite, kein Rückblick mehr in der Wertung, schärfere obere Leiste.'],
+  ['🛡️', 'Online sicherer: Zuschauer sieht der Gastgeber jetzt und kann sie entfernen, Entfernte kommen nicht wieder herein.'],
 ] };
 export function newsDue() {
   if (navigator.webdriver) return false; // automatische Tests nicht unterbrechen

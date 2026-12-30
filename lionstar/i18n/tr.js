@@ -1,6 +1,16 @@
 // Lionstar – Türkçe. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  // Build 3
+  'Spieltipps ausschalten': 'Oyun ipuçlarını kapat',
+  'Spieltipps aus. In den Einstellungen kannst du sie wieder einschalten.': 'Oyun ipuçları kapalı. Ayarlardan tekrar açabilirsin.',
+  'Zwei neue Themen zum Ausprobieren: Obsidian und Neon-City, jeweils hell und dunkel. Umschalten kannst du in den Einstellungen.': 'Denemek için iki yeni tema: Obsidyen ve Neon City, ikisi de açık ve koyu. Ayarlardan değiştirebilirsin.',
+  'Auf iPhones mit Dynamic Island wachsen Hinweise wie „Du bist dran!“ jetzt direkt aus der Insel.': 'Dynamic Island’lı iPhone’larda „Sıra sende!“ gibi bildirimler artık doğrudan adadan çıkıyor.',
+  'Vibration überarbeitet: kurze, feste Impulse statt langem Brummen, die Wertung ist viel ruhiger.': 'Titreşim yenilendi: uzun vızıltı yerine kısa ve sağlam vuruşlar, puanlama çok daha sakin.',
+  'Wertung: Das ausgeschnittene Feld löst sich jetzt und fällt ganz aus dem Bild.': 'Puanlama: kesilen alan artık kopuyor ve ekrandan tamamen düşüyor.',
+  'Spieltipps erscheinen nur noch am Anfang und lassen sich mit einem Tipp auf ✕ ausschalten.': 'Oyun ipuçları artık sadece başta görünüyor ve ✕’e bir dokunuşla kapatılabiliyor.',
+  'Aufgeräumt: ruhigere Startseite, kein Rückblick mehr in der Wertung, schärfere obere Leiste.': 'Toparlandı: daha sakin ana ekran, puanlamada özet yok, daha net üst çubuk.',
+  'Online sicherer: Zuschauer sieht der Gastgeber jetzt und kann sie entfernen, Entfernte kommen nicht wieder herein.': 'Online daha güvenli: oyun sahibi artık izleyicileri görüyor ve çıkarabiliyor, çıkarılanlar tekrar giremiyor.',
   'Zuschauer': 'İzleyiciler',
   'Entfernen': 'Çıkar',
   'Zuschauer entfernt': 'İzleyici çıkarıldı',

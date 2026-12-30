@@ -1,6 +1,16 @@
 // Lionstar – Français. Schlüssel sind die deutschen Quelltexte; {x} sind Platzhalter.
 const strings = {
   // Build 2 (Kritik-Punkte)
+  // Build 3
+  'Spieltipps ausschalten': 'Désactiver les astuces',
+  'Spieltipps aus. In den Einstellungen kannst du sie wieder einschalten.': 'Astuces désactivées. Tu peux les réactiver dans les réglages.',
+  'Zwei neue Themen zum Ausprobieren: Obsidian und Neon-City, jeweils hell und dunkel. Umschalten kannst du in den Einstellungen.': 'Deux nouveaux thèmes à essayer : Obsidienne et Neon City, chacun en clair et en sombre. Change-les dans les réglages.',
+  'Auf iPhones mit Dynamic Island wachsen Hinweise wie „Du bist dran!“ jetzt direkt aus der Insel.': 'Sur les iPhone avec Dynamic Island, les indications comme « À toi ! » sortent maintenant directement de l’île.',
+  'Vibration überarbeitet: kurze, feste Impulse statt langem Brummen, die Wertung ist viel ruhiger.': 'Vibrations retravaillées : des impulsions courtes et franches au lieu d’un long bourdonnement, le décompte est bien plus calme.',
+  'Wertung: Das ausgeschnittene Feld löst sich jetzt und fällt ganz aus dem Bild.': 'Décompte : le morceau découpé se détache maintenant et tombe hors de l’écran.',
+  'Spieltipps erscheinen nur noch am Anfang und lassen sich mit einem Tipp auf ✕ ausschalten.': 'Les astuces n’apparaissent plus qu’au début et se désactivent d’un appui sur ✕.',
+  'Aufgeräumt: ruhigere Startseite, kein Rückblick mehr in der Wertung, schärfere obere Leiste.': 'Plus épuré : écran d’accueil plus calme, plus de récapitulatif dans le décompte, barre du haut plus nette.',
+  'Online sicherer: Zuschauer sieht der Gastgeber jetzt und kann sie entfernen, Entfernte kommen nicht wieder herein.': 'En ligne plus sûr : l’hôte voit maintenant les spectateurs et peut les retirer, et les personnes retirées ne peuvent plus revenir.',
   'Zuschauer': 'Spectateurs',
   'Entfernen': 'Retirer',
   'Zuschauer entfernt': 'Spectateur retiré',

@@ -26,7 +26,7 @@ function iosSwitch() { // Safari auf dem iPhone (ab iOS 18): ein unsichtbarer Sc
 const PAT = {
   // Brüllen: kurzes, leises Anschwellen (0,4 s statt 0,9 s Brummen), dann ein voller Schlag mit kleinem Nachhall
   roar: { events: [{ time: 0, duration: 400, intensity: .55, sharpness: .2 }, { time: 400, intensity: 1, sharpness: .75 }, { time: 520, intensity: .55, sharpness: .45 }],
-    parameterCurves: [{ parameter: 'INTENSITY', controlPoints: [{ time: 0, value: .1 }, { time: 380, value: 1 }, { time: 400, value: 1 }] }] },
+    parameterCurves: [{ parameter: 'INTENSITY', controlPoints: [{ time: 0, value: .1 }, { time: 380, value: 1 }, { time: 700, value: 1 }] }] },
   // Krallenschlag: drei harte, knackige Spitzen und ein ganz kurzes Reißen
   claw: { events: [{ time: 0, intensity: 1, sharpness: 1 }, { time: 85, intensity: 1, sharpness: .95 }, { time: 170, intensity: 1, sharpness: .9 }, { time: 195, duration: 80, intensity: .45, sharpness: .85 }] },
   // Du bist dran: fester Stoß, kurz darauf ein leichter
@@ -55,6 +55,13 @@ export function haptic(kind = 'tap') {
   }
   try { if (navigator.vibrate) { navigator.vibrate(kind === 'turn' ? [25, 90, 12] : MS[kind] ?? 10); return; } } catch {}
   iosSwitch();
+}
+// Eigenes Muster (Core Haptics) mit Ersatzfolge für Geräte ohne playPattern. Gibt eine Abbruch-Funktion zurück.
+export function hapticPat(pattern, fallback = []) {
+  if (off()) return () => {};
+  const h = P();
+  if (h?.playPattern) { last = performance.now(); let stop = false; h.playPattern(pattern).catch(() => { if (!stop) hapticSeq(fallback); }); return () => { stop = true; h.stopPattern?.().catch?.(() => {}); }; }
+  return hapticSeq(fallback);
 }
 // Abfolge: [[art, nach ms], …], z. B. [['heavy', 0], ['tap', 80], ['tap', 160]]. Gibt eine Abbruch-Funktion zurück.
 export function hapticSeq(list) {

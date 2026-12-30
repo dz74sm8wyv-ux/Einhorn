@@ -2,7 +2,7 @@
 // (Build 3, Florestans Wunsch „Dynamic Island besser nutzen“). Ohne Insel (ältere iPhones, Android, Mac, Browser) gibt isle()
 // false zurück und der Aufrufer zeigt das gewohnte Banner.
 //
-// Maße der Insel (iPhone 14 Pro bis 17 Pro, Hochformat): 126 × 37 pt, waagerecht mittig, Oberkante ≈ Sicherheitsabstand oben − 48 pt
+// Maße der Insel (iPhone 14 Pro bis 17 Pro, Hochformat; neuere Modelle teils schmaler): 126 × 37 pt, waagerecht mittig, Oberkante ≈ Sicherheitsabstand oben − 48 pt
 // (59 → 11 pt, 62 → 14 pt). Das schwarze Feld liegt zuerst genau deckungsgleich auf der echten Insel und federt dann auf.
 let probe = null, el = null, hideT = 0, turnOn = false;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,7 +38,7 @@ export function isle(text, kind = '') {
   e.querySelector('.il-ic').textContent = ic; e.querySelector('.il-tx').textContent = tx;
   e.className = 'open ' + kind + (turnOn ? ' turn' : '') + (reduced.matches ? ' still' : '');
   clearTimeout(hideT);
-  hideT = setTimeout(() => { e.className = (turnOn ? 'compact turn' : '') + (reduced.matches ? ' still' : ''); }, Math.min(4200, 1700 + tx.length * 28));
+  hideT = setTimeout(() => { e.className = (turnOn ? 'compact turn' : '') + (reduced.matches ? ' still' : ''); }, Math.min(3200, 1500 + tx.length * 24));
   return true;
 }
 // Während du dran bist: kompakte Insel mit Löwe links und goldenem Punkt rechts (wie eine laufende Live-Aktivität)
