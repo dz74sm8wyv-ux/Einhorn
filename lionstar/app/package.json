@@ -5,7 +5,7 @@
   "description": "Store-App-Hülle (Capacitor) für Lionstar. Die Web-App aus ../ wird nach www/ kopiert.",
   "scripts": {
     "web": "node copy-web.mjs",
-    "ios": "node copy-web.mjs && npx cap sync ios && npx cap open ios",
+    "ios": "node copy-web.mjs && npx cap sync ios && node ios-fix.mjs && npx cap open ios",
     "android": "node copy-web.mjs && npx cap sync android && npx cap open android",
     "icons": "npx capacitor-assets generate --iconBackgroundColor '#1d1648' --splashBackgroundColor '#1d1648'"
   },

@@ -1698,3 +1698,26 @@ body:has(> #app > .table), body:has(> #app > .home.h2) { padding-top: 0; padding
 .wlist { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: .9rem; }
 .wlist .wch { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(232,184,74,.45); }
 .wlist .wch .x { padding: 2px 8px; min-height: 0; font-size: .8rem; }
+
+/* ---------- Insel (Dynamic Island, js/isle.js): Hinweise wachsen aus der echten Insel heraus ---------- */
+#isle { --sp: linear(0, .009, .035 2.1%, .141 4.4%, .723 12.9%, .938 16.7%, 1.017 20.5%, 1.043 24.4%, 1.035 28.5%, 1.007 37.5%, .998 46.3%, 1);
+  position: fixed; z-index: 200; left: 50%; top: var(--it, 11px); width: 126px; height: 37px; border-radius: 19px; transform: translateX(-50%);
+  background: #000; color: #fff; display: flex; align-items: center; gap: 10px; padding: 0 14px; box-sizing: border-box; overflow: hidden;
+  opacity: 0; pointer-events: none; font: 600 14px/1.25 -apple-system, 'SF Pro Text', system-ui, sans-serif; letter-spacing: -.01em;
+  transition: width .55s var(--sp), height .55s var(--sp), border-radius .55s var(--sp), opacity .2s ease .35s; }
+#isle .il-ic { font-size: 18px; flex: none; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .45s var(--sp); }
+#isle .il-tx { flex: 1; min-width: 0; opacity: 0; filter: blur(4px); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: opacity .2s, filter .3s; }
+#isle .il-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #e8c068; box-shadow: 0 0 8px #e8c068; opacity: 0; transition: opacity .2s; }
+#isle.compact, #isle.open { opacity: 1; transition: width .55s var(--sp), height .55s var(--sp), border-radius .55s var(--sp), opacity .08s; }
+#isle.compact { width: 200px; justify-content: space-between; }
+#isle.compact .il-ic { opacity: 1; transform: none; font-size: 16px; }
+#isle.compact .il-tx { flex: 0; }
+#isle.compact.turn .il-dot { opacity: 1; animation: ildot 1.6s ease-in-out infinite; }
+#isle.open { width: min(360px, calc(100vw - 20px)); height: 66px; border-radius: 33px; padding: 0 20px 0 16px; }
+#isle.open .il-ic { opacity: 1; transform: none; transition-delay: .12s; font-size: 22px; }
+#isle.open .il-tx { opacity: 1; filter: none; transition-delay: .15s; }
+#isle.open.soft .il-tx { color: rgba(255,255,255,.86); font-weight: 500; }
+#isle.open.gold .il-tx { color: #f3d98f; }
+#isle.open.turn .il-dot { opacity: 1; }
+#isle.still, #isle.still * { transition-duration: .01s !important; animation: none !important; }
+@keyframes ildot { 50% { opacity: .35; box-shadow: 0 0 2px #e8c068; } }

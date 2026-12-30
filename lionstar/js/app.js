@@ -5,6 +5,7 @@ import { initLandscape } from './landscape.js?v=42';
 import { clawShow } from './clawshow.js?v=42';
 import { crownShow } from './crownshow.js?v=42';
 import { haptic, hapticSeq, buzz } from './haptic.js?v=42';
+import { isle, isleTurn } from './isle.js?v=42';
 import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=42';
 import { holoCards, holoReady } from './holo.js?v=42';
 import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=42';
@@ -170,6 +171,7 @@ function celebrate(v) {
   sfx('win');
 }
 function fxBanner(text, kind = '') {
+  if (kind !== 'big' && isle(text, kind)) return; // iPhone mit Dynamic Island: Hinweis wächst aus der Insel (auch bei „Weniger Bewegung“, dann ohne Federn)
   if (reduced.matches) return;
   const b = document.createElement('div');
   b.className = 'banner ' + kind; b.textContent = text;
@@ -1480,13 +1482,14 @@ function render() {
     <div class="actions">${buttons}</div>
   </div>`;
   renderStatus();
+  isleTurn(!W && myTurn && v.phase === 'turn');
   fitTable(); clearTimeout(fitT); fitT = setTimeout(fitTable, 450); // zweite Messung, falls Schrift oder Bilder nachladen und sich die Höhe ändert
 
   // ---- Ereignis-Effekte ----
   if (pv && !newRound) {
     if (v.phase === 'turn' && myTurn && (pv.turn !== v.turn || pv.phase !== 'turn')) {
       const busy = v.fx && v.fx.n !== lastFx ? (({ prowl: 2600, pounce: 2700, wunschruf: 2700, magic: 2000, exchange: 1700, twin: 1800, call: 3000 })[v.fx.kind] || 0) : 0;
-      setTimeout(() => { fxBanner(T(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨')); sfx('turn'); haptic('turn'); }, busy); flashTitle();
+      setTimeout(() => { fxBanner(T(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'), 'gold'); sfx('turn'); haptic('turn'); }, busy); flashTitle();
     }
     if (!W && v.phase === 'pending' && v.pending.need[v.me] && !v.pending.done[v.me] && pv.phase !== 'pending') { haptic('turn'); flashTitle(); }
   }
@@ -1618,16 +1621,22 @@ $app.addEventListener('click', e => {
 $app.addEventListener('pointerdown', e => {
   const sl = e.target.closest('[data-slide]'); if (!sl || e.button > 0) return;
   const knob = sl.querySelector('.knob'), max = sl.clientWidth - knob.offsetWidth - 8;
-  const x0 = e.clientX; let x = 0, id = e.pointerId;
+  const x0 = e.clientX; let x = 0, id = e.pointerId; const hist = [];
   sl.setPointerCapture?.(id); sl.classList.add('active'); e.preventDefault(); renderHeld = true;
-  const move = ev => { if (ev.pointerId !== id) return; x = Math.max(0, Math.min(max, ev.clientX - x0));
+  // Apple-Design: 1:1 mit dem Finger, am rechten Rand weich gebremst (Gummiband) statt hartem Anschlag
+  const band = o => o * 60 * .55 / (60 + .55 * o);
+  const move = ev => { if (ev.pointerId !== id) return; const raw = Math.max(0, ev.clientX - x0); x = raw > max ? max + band(raw - max) : raw;
+    hist.push([ev.timeStamp, raw]); if (hist.length > 6) hist.shift();
     knob.style.transform = `translateX(${x}px) rotate(${x / max * 360}deg)`; sl.style.setProperty('--p', (x / max).toFixed(3));
     if (Math.random() < .5) { const r = knob.getBoundingClientRect(); fairy(r.left + r.width / 2, r.top + r.height / 2, true); } };
   const up = ev => { if (ev.pointerId !== id) return;
     sl.removeEventListener('pointermove', move); sl.removeEventListener('pointerup', up); sl.removeEventListener('pointercancel', up);
     sl.classList.remove('active'); releaseRender();
     // Der Wisch IST die Bestätigung (Kritik 9): kein zweites Fenster. Nur Tippen erklärt, wie es geht.
-    if (x >= max * .88) { knob.style.transform = `translateX(${max}px)`; haptic('heavy'); glitter(knob, 18); setTimeout(() => { if (view && view.turn === view.me && view.caller === null) send({ type: 'call' }); }, 250); setTimeout(() => { knob.style.transform = ''; sl.style.setProperty('--p', 0); }, 600); }
+    // Schwung zählt mit (Apple: Endpunkt aus der Geschwindigkeit hochrechnen): ein kräftiger Schubs nach rechts reicht.
+    const [t1, x1] = hist[0] || [0, 0], [t2, x2] = hist[hist.length - 1] || [0, 0], vel = t2 > t1 ? (x2 - x1) / (t2 - t1) * 1000 : 0;
+    const proj = Math.min(x, max) + Math.max(0, vel) / 1000 * .99 / (1 - .99);
+    if (x >= max * .88 || (x > max * .35 && proj >= max)) { knob.style.transform = `translateX(${max}px)`; haptic('heavy'); glitter(knob, 18); setTimeout(() => { if (view && view.turn === view.me && view.caller === null) send({ type: 'call' }); }, 250); setTimeout(() => { knob.style.transform = ''; sl.style.setProperty('--p', 0); }, 600); }
     else if (x < 8) { knob.style.transform = ''; sl.style.setProperty('--p', 0); callConfirm(true); }
     else { knob.style.transition = 'transform .35s cubic-bezier(.2,1.5,.4,1)'; knob.style.transform = ''; sl.style.setProperty('--p', 0); setTimeout(() => knob.style.transition = '', 400); } };
   sl.addEventListener('pointermove', move); sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
@@ -1715,11 +1724,17 @@ window.addEventListener('pointercancel', endDrag);
 
 // ---------- Modals ----------
 function openModal(html, kind = 'x') {
-  modalKind = kind;
+  modalKind = kind; clearTimeout(closeModal.t); $modal.classList.remove('closing');
   $modal.innerHTML = `<div class="mbox">${html}</div>`;
   $modal.classList.remove('hidden');
 }
-function closeModal() { modalKind = null; $modal.classList.add('hidden'); $modal.innerHTML = ''; }
+// Apple-Design „gleicher Weg hinaus wie hinein“: das Fenster sinkt kurz zurück und wird durchsichtig, statt hart zu verschwinden
+function closeModal() {
+  modalKind = null;
+  if ($modal.classList.contains('hidden') || reduced.matches) { $modal.classList.add('hidden'); $modal.innerHTML = ''; return; }
+  $modal.classList.add('closing'); clearTimeout(closeModal.t);
+  closeModal.t = setTimeout(() => { $modal.classList.add('hidden'); $modal.classList.remove('closing'); $modal.innerHTML = ''; }, 170);
+}
 $modal.addEventListener('click', e => {
   if (e.target === $modal) closeModal();
   const b = e.target.closest('[data-m]');

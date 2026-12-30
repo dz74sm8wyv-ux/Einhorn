@@ -1,19 +1,20 @@
 // Vibration für Lionstar. In der App (iPhone/Android) über @capawesome/capacitor-haptics (MIT, mit Core-Haptics-Mustern), im Browser über die Vibration-API
 // (Android) bzw. den Schalter-Trick von iOS 18 in Safari. Abschaltbar in den Einstellungen (ls-haptic = '0').
 //
-// Stärken bewusst sparsam und hochwertig:
-//   tap    leicht   Karte antippen, greifen, Knopf
-//   draw   leicht   Karte ziehen
-//   place  mittel   Karte ablegen, tauschen, landet auf dem Stapel
-//   flip   leicht   Karte aufdecken / anschauen
-//   turn   doppelt  du bist am Zug
-//   heavy  stark    Brüllen, Kralle sticht durch
+// Build 3, Florestans Wunsch „stark aber dezent“: klar spürbare, kurze Impulse (Core Haptics: kurze „transient“-Ereignisse),
+// kein langes Brummen. Jede Art ist ein einzelner knackiger Stoß, nur Brüllen, Kralle und Krönung sind kurze Folgen.
+//   tap    knackig  Karte antippen, greifen, Knopf (RIGID: hart und kurz, spürbar ohne zu poltern)
+//   draw   mittel   Karte ziehen
+//   place  satt     Karte ablegen, tauschen, landet auf dem Stapel
+//   flip   mittel   Karte aufdecken / anschauen
+//   turn   doppelt  du bist am Zug (fest, dann leicht nachfedernd)
+//   heavy  stark    Brüllen, Kralle sticht durch (ein einzelner, voller Schlag)
 //   success / warning / error   Erfolg, Hinweis, Fehlschlag (Zwilling, Sieg, Krönung)
 const P = () => window.Capacitor?.Plugins?.Haptics;
 const off = () => { try { return localStorage.getItem('ls-haptic') === '0'; } catch { return false; } };
-const IMPACT = { tap: 'LIGHT', draw: 'LIGHT', flip: 'LIGHT', place: 'MEDIUM', swap: 'MEDIUM', heavy: 'HEAVY' };
+const IMPACT = { tap: 'RIGID', draw: 'MEDIUM', flip: 'MEDIUM', place: 'HEAVY', swap: 'HEAVY', heavy: 'HEAVY' };
 const NOTE = { success: 'SUCCESS', warning: 'WARNING', error: 'ERROR' };
-const MS = { tap: 8, draw: 10, flip: 12, place: 22, swap: 26, heavy: 45, success: [18, 70, 30], warning: [30, 60, 30], error: [40, 50, 40, 50, 40] };
+const MS = { tap: 12, draw: 15, flip: 15, place: 28, swap: 30, heavy: 45, success: [18, 70, 30], warning: [30, 60, 30], error: [40, 50, 40, 50, 40] };
 let sw = null;
 function iosSwitch() { // Safari auf dem iPhone (ab iOS 18): ein unsichtbarer Schalter vibriert beim Umschalten
   try {
@@ -23,15 +24,17 @@ function iosSwitch() { // Safari auf dem iPhone (ab iOS 18): ein unsichtbarer Sc
 }
 // Eigene Muster (Core Haptics auf dem iPhone, Vibrationseffekte auf Android). Ohne playPattern: Ersatzfolge aus einfachen Stößen.
 const PAT = {
-  // anschwellendes Brüllen: tiefes Grollen wird lauter, am Höhepunkt ein harter Stoß
-  roar: { events: [{ time: 0, duration: 900, intensity: 1, sharpness: .15 }, { time: 640, intensity: 1, sharpness: .7 }, { time: 760, intensity: .8, sharpness: .5 }],
-    parameterCurves: [{ parameter: 'INTENSITY', controlPoints: [{ time: 0, value: .15 }, { time: 600, value: 1 }, { time: 900, value: 0 }] }] },
-  // Krallenschlag: drei harte, knackige Spitzen und ein kurzes Reißen
-  claw: { events: [{ time: 0, intensity: 1, sharpness: 1 }, { time: 85, intensity: 1, sharpness: .95 }, { time: 170, intensity: 1, sharpness: .9 }, { time: 200, duration: 160, intensity: .65, sharpness: .85 }] },
+  // Brüllen: kurzes, leises Anschwellen (0,4 s statt 0,9 s Brummen), dann ein voller Schlag mit kleinem Nachhall
+  roar: { events: [{ time: 0, duration: 400, intensity: .55, sharpness: .2 }, { time: 400, intensity: 1, sharpness: .75 }, { time: 520, intensity: .55, sharpness: .45 }],
+    parameterCurves: [{ parameter: 'INTENSITY', controlPoints: [{ time: 0, value: .1 }, { time: 380, value: 1 }, { time: 400, value: 1 }] }] },
+  // Krallenschlag: drei harte, knackige Spitzen und ein ganz kurzes Reißen
+  claw: { events: [{ time: 0, intensity: 1, sharpness: 1 }, { time: 85, intensity: 1, sharpness: .95 }, { time: 170, intensity: 1, sharpness: .9 }, { time: 195, duration: 80, intensity: .45, sharpness: .85 }] },
+  // Du bist dran: fester Stoß, kurz darauf ein leichter
+  turn: { events: [{ time: 0, intensity: .9, sharpness: .7 }, { time: 95, intensity: .5, sharpness: .5 }] },
   // Krönung: drei steigende Schläge
   crown: { events: [{ time: 0, intensity: .45, sharpness: .4 }, { time: 140, intensity: .7, sharpness: .55 }, { time: 280, intensity: 1, sharpness: .75 }, { time: 300, duration: 220, intensity: .5, sharpness: .3 }] },
 };
-const PAT_FALLBACK = { roar: [['tap', 0], ['place', 220], ['heavy', 520], ['place', 700]], claw: [['heavy', 0], ['heavy', 85], ['heavy', 170]], crown: [['tap', 0], ['place', 140], ['heavy', 280]] };
+const PAT_FALLBACK = { turn: [['place', 0], ['tap', 95]], roar: [['tap', 0], ['place', 220], ['heavy', 520], ['place', 700]], claw: [['heavy', 0], ['heavy', 85], ['heavy', 170]], crown: [['tap', 0], ['place', 140], ['heavy', 280]] };
 let last = 0;
 export function haptic(kind = 'tap') {
   if (PAT[kind]) {
@@ -47,7 +50,6 @@ export function haptic(kind = 'tap') {
   const h = P();
   if (h) {
     if (NOTE[kind]) h.notification({ type: NOTE[kind] }).catch(() => {});
-    else if (kind === 'turn') { h.impact({ style: 'MEDIUM' }).catch(() => {}); setTimeout(() => h.impact({ style: 'LIGHT' }).catch(() => {}), 110); }
     else h.impact({ style: IMPACT[kind] || 'LIGHT' }).catch(() => {});
     return;
   }
