@@ -218,3 +218,41 @@ html.dk .hero2 .halo::before, html.dk .hero2 .halo::after { color: #fff3cf; }
 .h3 .hfoot { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 4px 0 !important; }
 .h3 .hfoot .linkbtn { font-size: .8rem; opacity: .8; }
 @media (max-width: 899px) { .h2 .dw { order: 5; } .h2 .panel.cont, .h2 #rejoin { order: 1; } }
+
+/* ===== Build 4: einheitlicher, erwachsener Auftakt und eine Startseite, die neue Spieler führt ===== */
+.intro .ilogo { font: 700 clamp(30px, 9vw, 56px) Cinzel, Georgia, serif !important; letter-spacing: .22em; text-transform: uppercase; padding-left: .22em;
+  background-image: linear-gradient(180deg, #fff1c4 0%, #e8b84a 55%, #a8782a 100%) !important; -webkit-background-clip: text; background-clip: text; color: transparent !important; text-shadow: none !important; }
+html.rose .intro .ilogo { background-image: linear-gradient(180deg, #ffe4f0, #ff9ecb 60%, #c45a9a) !important; }
+/* „Neu hier?“: groß und eindeutig, nur in den ersten Spielen */
+.h3 .howto { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; text-align: left; padding: 12px 14px !important; cursor: pointer; width: 100%; }
+.h3 .howto .hplay { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--a2, #e8b84a); color: #1a1430; font-size: 18px; box-shadow: 0 0 0 6px rgba(232,184,74,.18); }
+.h3 .howto b { display: block; font-size: 1rem; }
+.h3 .howto small { display: block; opacity: .8; font-size: .8rem; font-weight: 600; margin-top: 2px; }
+.h3 .howto .hgoal { grid-column: 1 / -1; font-size: .82rem; font-weight: 600; line-height: 1.35; padding-top: 8px; border-top: 1px solid var(--line, rgba(255,255,255,.12)); opacity: .9; }
+.h3 .howto:active { scale: .98; }
+@media (max-width: 899px) {
+  .h2 .howto { order: 2; } .h2 .play { order: 3; } .h2 .qstart { order: 3; } .h2 .learn { order: 4; } .h2 .prof2 { order: 5; } .h2 .dw { order: 6; } .h2 .hfoot { order: 7; }
+  .h3.newbie .hero2 .hlogo.emb { width: 92px; height: 96px; } .h3.newbie .hero2 .tilt { width: 84px; }
+}
+/* Hell: Logo-Schrift und Leitspruch kräftiger, damit sie auf dem hellen Grund lesbar bleiben */
+html:not(.dk):not(.rose) .h3 h1.ltitle.lt2 { background-image: linear-gradient(180deg, #c8952e 0%, #8a5e14 60%, #5c3d0a 100%) !important; }
+html:not(.dk):not(.rose) .h3 .claim { color: #6a4c1a !important; opacity: 1 !important; }
+.h3 .daily { gap: 10px; } .h3 .daily .dst { flex: none; margin-right: 2px; }
+/* Build 4: Startseite auf dem Handy quer – zwei Spalten statt einer schmalen Spalte mit viel Leerraum.
+   Links Logo und „Neu hier?“, rechts alles zum Spielen. */
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 600px) and (max-width: 1099px) {
+  .home.h2.h3 { max-width: none !important; width: 100%; display: grid !important; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr;
+    column-gap: 22px; row-gap: 10px; align-items: start !important; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) !important; }
+  .h3 .hleft, .h3 .hright { display: flex !important; flex-direction: column; gap: 10px; padding-top: 0 !important; min-width: 0; }
+  .h3 .hleft > *, .h3 .hright > * { order: 0 !important; margin: 0 !important; }
+  .h3 .hleft { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: max(10px, env(safe-area-inset-top)); }
+  .h3 .htop { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+  .h3 .hright { grid-column: 2; grid-row: 2; }
+  .h3 .hero2 { display: flex !important; flex-direction: column; align-items: center; gap: 2px; }
+  .h3 .hero2 .hlogo.emb { width: 80px; height: 84px; } .h3 .hero2 .tilt { width: 74px; }
+  .h3 h1.ltitle.lt2 { font-size: 1.7rem !important; }
+  .h3 .howto .hgoal { font-size: .8rem; }
+  .h3 .pbig.bot { min-height: 0 !important; padding: 12px 16px !important; }
+  .h3 .pbig.fr, .h3 .pbig.on { min-height: 0 !important; padding: 10px 14px !important; }
+  .h3 .hfoot { grid-column: 1 / -1; grid-row: 3; justify-self: center; }
+}

@@ -1,20 +1,20 @@
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=43';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=43';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=43';
-import { initLandscape } from './landscape.js?v=43';
-import { clawShow } from './clawshow.js?v=43';
-import { crownShow } from './crownshow.js?v=43';
-import { haptic, hapticSeq, hapticPat, buzz } from './haptic.js?v=43';
-import { isle, isleTurn } from './isle.js?v=43';
-import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=43';
-import { holoCards, holoReady } from './holo.js?v=43';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=43';
-import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=43';
-import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=43';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=44';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=44';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=44';
+import { initLandscape } from './landscape.js?v=44';
+import { clawShow } from './clawshow.js?v=44';
+import { crownShow } from './crownshow.js?v=44';
+import { haptic, hapticSeq, hapticPat, buzz } from './haptic.js?v=44';
+import { isle, isleTurn } from './isle.js?v=44';
+import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=44';
+import { holoCards, holoReady } from './holo.js?v=44';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=44';
+import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=44';
+import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=44';
 // Neues Lionstar-Logo: Goldrelief-Karte aus dem App-Icon (im Girly-Modus roségold)
-const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=43`;
+const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=44`;
 const logoImg = (c = '') => `<img class="lslogo ${c}" src="${logoSrc()}" alt="" draggable="false" decoding="async">`;
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=43';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=44';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -33,12 +33,13 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=43';
-import { MATCH_URL, OWNER } from './config.js?v=43';
-import { legalHTML } from './legal.js?v=43';
-import { gi } from './icons.js?v=43';
-import { BUILD } from './net.js?v=43';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, tutorial, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=43';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=44';
+import { MATCH_URL, OWNER } from './config.js?v=44';
+import { legalHTML } from './legal.js?v=44';
+import { gi } from './icons.js?v=44';
+import { BUILD } from './net.js?v=44';
+import { explain, explainDue } from './explain.js?v=44';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=44';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -299,15 +300,17 @@ function home(prefillCode = '') {
   const nb = earned(prof).length;
   const standalone = NATIVE || navigator.webdriver || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const firstHome = !homeShown; homeShown = true;
-  $app.innerHTML = `<div class="home h2 h3${firstHome ? ' enter' : ''}">${roseSparkles()}
-    <div class="htop"><button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button><button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip hmode" data-hl aria-label="${T(wantsDark() ? 'Hell' : 'Dunkel')}" title="${T(wantsDark() ? 'Hell' : 'Dunkel')}">${wantsDark() ? '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>' : '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z"/></svg>'}<span>${T(wantsDark() ? 'Hell' : 'Dunkel')}</span></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
+  const newbie = (prof.games || 0) < 3; // Build 4: neue Spieler bekommen eine geführte Startseite
+  $app.innerHTML = `<div class="home h2 h3${firstHome ? ' enter' : ''}${newbie ? ' newbie' : ''}">${roseSparkles()}
+    <div class="htop">${prof.games ? `<button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button>` : ''}<button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip hmode" data-hl aria-label="${T(wantsDark() ? 'Hell' : 'Dunkel')}" title="${T(wantsDark() ? 'Hell' : 'Dunkel')}">${wantsDark() ? '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>' : '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z"/></svg>'}<span>${T(wantsDark() ? 'Hell' : 'Dunkel')}</span></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
     <div class="hleft">
       <div class="hero hero2"><button class="hlogo emb" id="roar" aria-label="${T('Brüllen')}"><span class="halo"></span><span class="orbit"><i></i><i></i><i></i></span><span class="tilt">${logoImg('hl')}<span class="glint"></span></span><i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle lt2" data-t="Lionstar">Lionstar</h1><div class="claim cl2"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
+      ${newbie && !prefillCode ? `<button class="panel howto" id="howto"><span class="hplay" aria-hidden="true">▶</span><span><b>${T('Neu hier? So geht Lionstar')}</b><small>${T('In unter einer Minute erklärt')}</small></span><span class="chev" aria-hidden="true">›</span><span class="hgoal">${T('Jeder hat 4 verdeckte Karten. Merk dir, was du siehst, tausche hohe Karten gegen niedrige und brülle, wenn du glaubst, die kleinste Summe zu haben.')}</span></button>` : ''}
       <div class="panel prof2">
         <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar, Begleiter und Spruch')}">${avOf(prof)}<em>✏️</em></button><div class="pcol"><input id="nm" maxlength="16" placeholder="${T('Dein Name')}" value="${esc(name)}" autocomplete="nickname" aria-label="${T('Dein Name')}"><div class="muted pstat">${pstat(prof)}</div></div></div>
         ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
       </div>
-      <div class="dw">${dailyHTML()}${weeklyHTML()}</div>
+      ${prof.games ? `<div class="dw">${dailyHTML()}${weeklyHTML()}</div>` : ''}
     </div>
     <div class="hright">
       ${prefillCode ? `<div class="panel invite"><div class="muted">${T('Einladung in Raum {c}', { c: '<b>' + esc(prefillCode) + '</b>' })}</div><button id="joinpre" class="go">${T('Beitreten')}</button></div>` : ''}
@@ -320,7 +323,7 @@ function home(prefillCode = '') {
         <button class="pbig on" id="p-on"><span class="pi">${gi('on')}</span><b>${T('Online')}</b><small>${T('gegen Spieler aus aller Welt')}</small></button>
       </div>
       ${(() => { const q = lastBots(); return q && !(saved && saved.local) ? `<button class="sec qstart" id="qstart">${gi('bot')} <b>${T('Noch eine Partie')}</b> <small>${q.n} × ${q.lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[q.lv])} · ${md(q.mode).name}</small></button>` : ''; })()}
-      <div class="learn"><button class="sec" id="tut">${gi('learn')}${T('Lernen')}</button><button class="sec" id="prac">${gi('prac')}${T('Üben')}</button><button class="sec" id="rules">${gi('rules')}${T('Regeln')}</button></div>
+      <div class="learn"><button class="sec" id="tut">${gi('learn')}${T("So geht's")}</button><button class="sec" id="prac">${gi('prac')}${T('Üben')}</button><button class="sec" id="rules">${gi('rules')}${T('Regeln')}</button></div>
     </div>
     <footer class="hfoot">
       ${standalone ? '' : `<div class="muted">📲 ${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>`}
@@ -375,14 +378,15 @@ function home(prefillCode = '') {
   };
   const nameOr = async () => { const n = getName(); if (n) await applyPreset(n); return n; };
   document.getElementById('p-bot').onclick = async () => { const n = await nameOr(); if (n) firstOr(n); };
-  document.getElementById('weekly').onclick = async () => { const n = await nameOr(); if (n) startBots(n, { n: 2, lv: 'mix', mode: 'normal', nights: 3, house: {}, weekly: weekKey() }); };
+  if (document.getElementById('weekly')) document.getElementById('weekly').onclick = async () => { const n = await nameOr(); if (n) startBots(n, { n: 2, lv: 'mix', mode: 'normal', nights: 3, house: {}, weekly: weekKey() }); };
   document.getElementById('qstart')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startBots(n, lastBots()); });
   document.getElementById('p-fr').onclick = async () => { const n = await nameOr(); if (n) friendsDialog(n, prefillCode); };
   document.getElementById('p-on').onclick = async () => { const n = await nameOr(); if (n) onlineDialog(n); };
   document.getElementById('joinpre')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startClient(prefillCode, n); });
   document.getElementById('prac').onclick = () => practice(openModal, closeModal, cardHTML, (r, n) => { if (r) toast(T('{r} von {n} auf Anhieb richtig! 🦁', { r, n })); });
-  document.getElementById('tut').onclick = () => tutorial(openModal, closeModal, cardHTML, async ok => { if (!ok) return; const n = await nameOr(); if (n) { toast(T('Jetzt eine echte Partie gegen Junges, mit Tipps.')); startBots(n, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); } }); // Kritik 15: „Los geht’s!“ startet direkt
-  document.getElementById('bdg').onclick = () => showBadges();
+  document.getElementById('howto')?.addEventListener('click', () => document.getElementById('tut')?.click()); // „Neu hier?“ = derselbe Weg wie „So geht's“
+  document.getElementById('tut').onclick = () => showFilm(); // Erklärfilm, danach auf Wunsch gleich eine geführte Partie
+  document.getElementById('bdg')?.addEventListener('click', () => showBadges());
   document.getElementById('dropsave')?.addEventListener('click', () => { localStorage.removeItem('ls-host'); reHome(); });
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: saved.anon ? anonProf() : getProf(), anon: saved.anon }));
   document.getElementById('rejoin')?.addEventListener('click', () => { if (last.anon) return startClient(last.code, last.anon, true); const n = getName(); if (n) startClient(last.code, n); });
@@ -436,17 +440,20 @@ function liveLion(btn) {
 // ---------- Spielen: Bots / Freunde / Online ----------
 const LEVEL_NAME = { cub: 'Junges', lioness: 'Löwin', king: 'König' };
 const LEVEL_WHO = { cub: 'verspielt, macht Fehler', lioness: 'merkt sich ihre Karten', king: 'zählt Karten, brüllt im richtigen Moment' };
-// Erster Start (Kritik 10): neutral fragen; wer das Spielprinzip nicht kennt, bekommt die Kurz-Anleitung und dann eine geführte Partie gegen Junges
+// Erklärfilm: beim allerersten Öffnen von selbst (Start unten), sonst über #tut. „Jetzt ausprobieren“ startet eine Partie gegen Junges mit Tipps
+const firstGame = name => { localStorage.setItem('ls-known', '1'); localStorage.removeItem('ls-tips'); toast(T('Jetzt eine echte Partie gegen Junges, mit Tipps.')); startBots(name, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); };
+function showFilm() {
+  const typed = document.getElementById('nm')?.value.trim() || localStorage.getItem('ls-name') || '';
+  explain({ askName: !typed, onDone: async (why, nm) => {
+    const name = (nm || typed).slice(0, 16), f = document.getElementById('nm');
+    if (nm) { localStorage.setItem('ls-name', nm); if (f) f.value = nm; await applyPreset(nm); }
+    if (why === 'play') firstGame(name || T('Du'));
+  } });
+}
+// Erste Partie gegen Bots: Wer noch nie gespielt hat, startet direkt gegen Junges, statt Einstellungen wählen zu müssen
 function firstOr(name) {
   if (localStorage.getItem('ls-known') || (getProf().games || 0) > 0) return botDialog(name);
-  openModal(`<div class="callq"><div class="cu emb">${logoImg('cq')}</div><h2>${T('Kennst du solche Merkspiele schon?')}</h2>
-    <div class="muted">${T('Verdeckte Karten merken, tauschen, im richtigen Moment brüllen.')}</div></div>
-    <div class="row"><button class="sec" id="fq-no">${T('Nein, zeig es mir')}</button><button class="go" id="fq-yes">${T('Ja, los')}</button></div>`);
-  document.getElementById('fq-yes').onclick = () => { localStorage.setItem('ls-known', '1'); closeModal(); botDialog(name); };
-  document.getElementById('fq-no').onclick = () => {
-    localStorage.setItem('ls-known', '1'); localStorage.removeItem('ls-tips'); closeModal();
-    tutorial(openModal, closeModal, cardHTML, () => { toast(T('Jetzt eine echte Partie gegen Junges, mit Tipps.')); startBots(name, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); });
-  };
+  firstGame(name);
 }
 function botDialog(name) {
   let n = +(localStorage.getItem('ls-botn') || 1), lv = localStorage.getItem('ls-botlv') || 'lioness', mode = getMode(), nights = savedNights(), house = houseOf(savedHouse()), hOpen = false, adj = false;
@@ -484,7 +491,9 @@ function botDialog(name) {
   draw();
 }
 async function startBots(name, { n, lv, mode, nights, house, seed, weekly }) {
-  startHost({ name, prof: getProf(), opts: { mode, nights, house: houseOf(house), local: true, ...(weekly ? { weekly } : {}) }, seed });
+  // Build 4: In den ersten drei Partien gegen Bots hilft die Gedächtnisstütze (gesehene eigene Karten zeigen klein ihren Wert)
+  const hs = houseOf(house); if (!weekly && (getProf().games || 0) < 3) hs.memo = true;
+  startHost({ name, prof: getProf(), opts: { mode, nights, house: hs, local: true, ...(weekly ? { weekly } : {}) }, seed });
   await net.ready;
   const L = ['cub', 'lioness', 'king'];
   for (let i = 0; i < n; i++) net.addBot(lv === 'mix' ? L[(i + 1) % 3] : lv);
@@ -1458,7 +1467,7 @@ function render() {
   const roundLbl = T(easy ? 'Runde {a} von {b}' : 'Nacht {a} von {b}', { a: v.round, b: v.rounds });
   snapRects();
   $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}">
-    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span class="rlbl">${roundLbl}<small>${T('Ziel: kleinste Summe')}${(lobby?.watchers || []).length ? ` · <span class="wcount" title="${T('Zuschauer')}">👁 ${lobby.watchers.length}</span>` : ''}</small></span><span class="tr"><span id="st" class="statusline"></span><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
+    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span class="rlbl">${roundLbl}<small>${T('Ziel: kleinste Summe')}${(lobby?.watchers || []).length ? ` · <span class="wcount" title="${T('Zuschauer')}">👁 ${lobby.watchers.length}</span>` : ''}</small></span><span class="tr"><span id="st" class="statusline"></span><button class="sec helpq" data-act="cheat" aria-label="${T('Kurz erklärt')}">?</button><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
     <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${(() => { let i = 0; return EMOTE_GROUPS.map((g, gi) => gi === 4 && !isPlus() ? (i += g.length, '') : `<div class="emog${gi === 4 ? ' plus' : ''}">${g.map(e => `<button data-act="emote" data-e="${i++}" aria-label="${e}">${e}</button>`).join('')}</div>`).join(''); })()}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
@@ -1611,6 +1620,7 @@ $app.addEventListener('click', e => {
     case 'newGame': closeModal(); sel = []; lastSeqModal = -1; return net.newGame();
     case 'showRound': return showRound();
     case 'menu': return showMenu();
+    case 'cheat': return showCheat();
     case 'emo': emoOpen = !emoOpen; document.querySelector('.emobar')?.classList.toggle('hidden', !emoOpen); return;
     case 'emote': emoOpen = false; document.querySelector('.emobar')?.classList.add('hidden'); return net.send({ type: 'emote', e: +t.dataset.e });
     default: return send({ type: act });
@@ -1723,6 +1733,22 @@ window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 
 // ---------- Modals ----------
+// Build 4: Spickzettel im Spiel – die ganze Regel auf einen Blick, ohne das Spiel zu verlassen (Bots warten, solange er offen ist)
+function showCheat() {
+  const easy = view?.mode === 'easy', adv = view?.mode === 'adv';
+  const row = (ic, h, t) => `<div class="chr"><span class="chi" aria-hidden="true">${ic}</span><div><b>${T(h)}</b><span>${T(t)}</span></div></div>`;
+  openModal(`<h2>${T('Kurz erklärt')}</h2><div class="cheat">
+    ${easy ? row('🎯', 'Ziel', 'Am Ende der Runde gewinnt die kleinste Summe. Deine Karten liegen offen.')
+      + row('🔁', 'Dein Zug', 'Nimm die Ablage oder zieh vom Stapel. Tausche die Karte gegen eine eigene oder wirf sie ab.')
+    : row('🎯', 'Ziel', 'Jede Nacht zählt die Summe deiner Karten. Wenig ist gut, nach der letzten Nacht gewinnt der kleinste Gesamtstand.')
+      + row('🙈', 'Verdeckt', 'Deine Karten liegen verdeckt. Am Anfang siehst du zwei davon: merk sie dir.')
+      + row('🔁', 'Dein Zug', '1 Ziehen (Stapel oder Ablage), 2 gegen eine eigene Karte tauschen oder abwerfen, 3 bei Aktionskarten vom Stapel: Aktion nutzen.')
+      + `<div class="chr"><span class="chi" aria-hidden="true">✨</span><div><b>${T('Aktionskarten')}</b><span class="chact"><em>5/6 Check</em> ${T('eigene Karte ansehen')}</span><span class="chact"><em>8/9 Sneak</em> ${T('fremde Karte ansehen')}</span><span class="chact"><em>10/11 Switch</em> ${T('zwei Karten blind tauschen')}</span></div></div>`
+      + row('🦁', 'Gleiche Karten', 'Kennst du zwei gleiche Karten, leg sie zusammen ab. Liegst du falsch, bekommst du eine Karte dazu.')
+      + row('📣', 'Brüllen', 'Glaubst du, die kleinste Summe zu haben, wische „Brüll!“. Alle anderen haben noch einen Zug. Hast du am wenigsten, zählt deine Nacht 0, sonst +7.')
+      + (adv ? row('🌠', 'Sonderkarten', 'Im Profi-Modus erklärt sich jede Sonderkarte, sobald du sie ziehst.') : '')}
+  </div><div class="row"><button class="go" data-m="close">${T('Weiter spielen')}</button></div>`, 'cheat');
+}
 function openModal(html, kind = 'x') {
   modalKind = kind; clearTimeout(closeModal.t); $modal.classList.remove('closing');
   $modal.innerHTML = `<div class="mbox">${html}</div>`;
@@ -2122,3 +2148,4 @@ const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
 const preFp = (new URLSearchParams(location.hash.slice(1)).get('h') || '').toLowerCase();
 home(CODE_RE.test(pre) ? pre : '');
 intro(() => logoImg('il'));
+if (!CODE_RE.test(pre) && explainDue(getProf().games || 0)) showFilm();

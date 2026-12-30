@@ -6,7 +6,7 @@
 /* Startseite: Flächen durchsichtiger, damit die Landschaft zu sehen ist */
 html.savanne .h3 .panel, html.savanne .h3 .daily, html.savanne .h3 .weekly, html.savanne .h3 .pbig.fr, html.savanne .h3 .pbig.on, html.savanne .h3 .hchip, html.savanne .h3 .row button, html.savanne .h3 .h3s button { background-color: transparent !important; }
 html.savanne.dk .h3 .panel, html.savanne.dk .h3 .daily, html.savanne.dk .h3 .weekly, html.savanne.dk .h3 .pbig.fr, html.savanne.dk .h3 .pbig.on { background-image: linear-gradient(165deg, rgba(44,33,108,.50), rgba(18,12,52,.64)) !important; }
-html.savanne:not(.dk) .h3 .panel, html.savanne:not(.dk) .h3 .daily, html.savanne:not(.dk) .h3 .weekly, html.savanne:not(.dk) .h3 .pbig.fr, html.savanne:not(.dk) .h3 .pbig.on { background-image: linear-gradient(165deg, rgba(255,255,255,.60), rgba(255,255,255,.72)) !important; }
+html.savanne:not(.dk) .h3 .panel, html.savanne:not(.dk) .h3 .daily, html.savanne:not(.dk) .h3 .weekly, html.savanne:not(.dk) .h3 .pbig.fr, html.savanne:not(.dk) .h3 .pbig.on { background-image: linear-gradient(165deg, rgba(255,255,255,.68), rgba(255,255,255,.78)) !important; }
 html.savanne .h3 .panel::after, html.savanne .h3 .weekly::after { opacity: .35 !important; }
 html.savanne .h3 .pbig.bot { opacity: .93; }
 html.savanne.dk .h3 .pbig:not(.bot) small, html.savanne.dk .h3 .panel, html.savanne.dk .h3 .daily { text-shadow: 0 1px 3px rgba(8,4,30,.75); }
@@ -16,3 +16,5 @@ html.savanne .h3::before {display:none!important}
 
 /* Fußzeile direkt auf dem Gras: dunkle Schrift mit hellem Schein, damit sie im hellen Modus lesbar bleibt */
 html.savanne:not(.dk) .h3 .hfoot .linkbtn { color: #2c2370 !important; text-shadow: 0 0 6px #fff, 0 0 2px #fff, 0 0 12px #fff; }
+html.savanne:not(.dk) .h3 .pbig:not(.bot) small, html.savanne:not(.dk) .h3 .howto small { color: #3a3166 !important; opacity: 1; }
+html.savanne.rose:not(.dk) .h3 .pbig:not(.bot) small, html.savanne.rose:not(.dk) .h3 .howto small { color: #6b2349 !important; }

@@ -1746,3 +1746,15 @@ html.dk body:has(.home)::before { background: linear-gradient(rgba(16,12,38,.92)
 html.rose.dk body:has(.home)::before { background: linear-gradient(rgba(42,14,44,.92) 55%, rgba(42,14,44,0)); }
 html.rose:not(.dk) body:has(.home)::before { background: linear-gradient(rgba(255,228,240,.92) 55%, rgba(255,228,240,0)); }
 html.world.day body:has(.home)::before { background: linear-gradient(rgba(240,236,248,.9) 55%, rgba(240,236,248,0)); }
+/* Build 4: Spickzettel und ?-Knopf */
+.topbar .helpq { font-weight: 800; font-size: 1rem; width: 34px; padding: 4px 0; margin-right: 4px; }
+.cheat { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.cheat .chr { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+.cheat .chi { font-size: 20px; line-height: 1.2; text-align: center; }
+.cheat b { display: block; font-size: .95rem; margin-bottom: 1px; }
+.cheat span:not(.chi) { display: block; font-size: .88rem; line-height: 1.38; opacity: .92; }
+.cheat .chact em { font-style: normal; font-weight: 800; display: inline-block; min-width: 92px; }
+.ftip { display: flex; align-items: center; gap: 8px; text-align: left; }
+.ftip > span { flex: 1; min-width: 0; }
+.ftip .tipx { flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; font-size: .75rem; line-height: 1; background: rgba(0,0,0,.12) !important; color: inherit !important; box-shadow: none !important; text-shadow: none !important; }
+html.dk .ftip .tipx { background: rgba(255,255,255,.12) !important; }
