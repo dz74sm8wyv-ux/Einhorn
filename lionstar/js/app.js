@@ -1,3 +1,4 @@
+import './native.js?v=45';
 import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=45';
 import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=45';
 import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=45';
@@ -44,6 +45,7 @@ import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BA
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const CAP = window.Capacitor?.Plugins || {};
 const BASE_URL = NATIVE ? 'https://dz74sm8wyv-ux.github.io/Lionstar/' : location.origin + location.pathname;
 // Teilen: in der App über das native Teilen-Menü, im Browser über die Web-Share-API, sonst Link kopieren
@@ -164,7 +166,7 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // iOS zei
 const $fx = document.getElementById('fx');
 
 // ---------- Effekte ----------
-const clawOn = v => !isCalm() && !reduced.matches && (!window.TS_BROKERS || window.__claw) && !!v.roundResult;
+const clawOn = v => !isCalm() && (!window.TS_BROKERS || window.__claw) && !!v.roundResult; // Build 5: auch bei „Bewegung reduzieren“ im iPhone-System, sonst sahen manche die Wertung nie
 // Feier nach dem Spielende: Konfetti und die gewählte Sieg-Animation (Gewinner-Brüllen kommt aus der Krönung)
 function celebrate(v) {
   const ed = v.series?.eve?.done; fxConfetti(ed ? 160 : 110);
@@ -173,7 +175,6 @@ function celebrate(v) {
   sfx('win');
 }
 function fxBanner(text, kind = '') {
-  if (kind !== 'big' && isle(text, kind)) return; // iPhone mit Dynamic Island: Hinweis wächst aus der Insel (auch bei „Weniger Bewegung“, dann ohne Federn)
   if (reduced.matches) return;
   const b = document.createElement('div');
   b.className = 'banner ' + kind; b.textContent = text;
@@ -305,25 +306,24 @@ function home(prefillCode = '') {
     <div class="htop">${prof.games ? `<button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button>` : ''}<button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip hmode" data-hl aria-label="${T(wantsDark() ? 'Hell' : 'Dunkel')}" title="${T(wantsDark() ? 'Hell' : 'Dunkel')}">${wantsDark() ? '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>' : '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z"/></svg>'}<span>${T(wantsDark() ? 'Hell' : 'Dunkel')}</span></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
     <div class="hleft">
       <div class="hero hero2"><button class="hlogo emb" id="roar" aria-label="${T('Brüllen')}"><span class="halo"></span><span class="orbit"><i></i><i></i><i></i></span><span class="tilt">${logoImg('hl')}<span class="glint"></span></span><i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle lt2" data-t="Lionstar">Lionstar</h1><div class="claim cl2"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
-      ${newbie && !prefillCode ? `<button class="panel howto" id="howto"><span class="hplay" aria-hidden="true">▶</span><span><b>${T('Neu hier? So geht Lionstar')}</b><small>${T('In unter einer Minute erklärt')}</small></span><span class="chev" aria-hidden="true">›</span><span class="hgoal">${T('Jeder hat 4 verdeckte Karten. Merk dir, was du siehst, tausche hohe Karten gegen niedrige und brülle, wenn du glaubst, die kleinste Summe zu haben.')}</span></button>` : ''}
       <div class="panel prof2">
         <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar, Begleiter und Spruch')}">${avOf(prof)}<em>✏️</em></button><div class="pcol"><input id="nm" maxlength="16" placeholder="${T('Dein Name')}" value="${esc(name)}" autocomplete="nickname" aria-label="${T('Dein Name')}"><div class="muted pstat">${pstat(prof)}</div></div></div>
         ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
       </div>
-      ${prof.games ? `<div class="dw">${dailyHTML()}${weeklyHTML()}</div>` : ''}
+      ${prof.games ? `<div class="dw one">${dailyHTML()}</div>` : ''}
     </div>
     <div class="hright">
-      ${prefillCode ? `<div class="panel invite"><div class="muted">${T('Einladung in Raum {c}', { c: '<b>' + esc(prefillCode) + '</b>' })}</div><button id="joinpre" class="go">${T('Beitreten')}</button></div>` : ''}
+      ${prefillCode ? `<div class="panel invite"><div class="muted">${T('Einladung in Raum {c}', { c: '<b>' + esc(prefillCode) + '</b>' })}</div><button id="joinpre" class="go">${T('Beitreten')}</button>${!NATIVE && IOS ? `<a class="sec small inapp" href="lionstar://join?r=${esc(prefillCode)}${preFp ? '&amp;h=' + esc(preFp) : ''}">${T('Lionstar-App installiert? In der App öffnen')}</a>` : ''}</div>` : ''}
       ${saved && saved.state && saved.hostKey ? (saved.local ? `<div class="panel cont"><div class="ctop"><b>🤖 ${T('Dein Spiel gegen Bots')}</b>${saved.info ? `<span class="muted">${T(saved.info.mode === 'easy' ? 'Runde {r} von {n}' : 'Nacht {r} von {n}', { r: saved.info.round, n: saved.info.rounds })}</span>` : ''}</div>${saved.info ? `<div class="ctot">${saved.info.totals.map(([n, t, me]) => `<span class="${me ? 'me' : ''}">${esc(me ? T('du') : n)} <b>${t}</b></span>`).join('')}</div>` : ''}<div class="row"><button id="resume" class="go">${T('Weiterspielen')}</button><button id="dropsave" class="sec small">${T('Neu anfangen')}</button></div></div>`
         : `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>`) : ''}
       ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<button id="rejoin" class="sec small">↩ ${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button>` : ''}
       <div class="play">
-        <button class="pbig bot" id="p-bot"><span class="pi">${gi('bot')}</span><b>${T('Gegen Bots')}</b><small>${T('sofort, auch ohne Internet')}</small></button>
-        <button class="pbig fr" id="p-fr"><span class="pi">${gi('fr')}</span><b>${T('Mit Freunden')}</b><small>${T('Raum erstellen oder beitreten')}</small></button>
-        <button class="pbig on" id="p-on"><span class="pi">${gi('on')}</span><b>${T('Online')}</b><small>${T('gegen Spieler aus aller Welt')}</small></button>
+        <button class="pbig bot" id="p-bot"><span class="pi">${gi('bot')}</span><b>${T('Gegen Bots')}</b></button>
+        <button class="pbig fr" id="p-fr"><span class="pi">${gi('fr')}</span><b>${T('Mit Freunden')}</b></button>
+        <button class="pbig on" id="p-on"><span class="pi">${gi('on')}</span><b>${T('Online')}</b></button>
       </div>
       ${(() => { const q = lastBots(); return q && !(saved && saved.local) ? `<button class="sec qstart" id="qstart">${gi('bot')} <b>${T('Noch eine Partie')}</b> <small>${q.n} × ${q.lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[q.lv])} · ${md(q.mode).name}</small></button>` : ''; })()}
-      <div class="learn"><button class="sec" id="tut">${gi('learn')}${T("So geht's")}</button><button class="sec" id="prac">${gi('prac')}${T('Üben')}</button><button class="sec" id="rules">${gi('rules')}${T('Regeln')}</button></div>
+      <div class="learn"><button class="sec" id="tut">${gi('learn')}${T("So geht's")}</button><button class="sec" id="rules">${gi('rules')}${T('Regeln')}</button></div>
     </div>
     <footer class="hfoot">
       ${standalone ? '' : `<div class="muted">📲 ${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>`}
@@ -383,7 +383,7 @@ function home(prefillCode = '') {
   document.getElementById('p-fr').onclick = async () => { const n = await nameOr(); if (n) friendsDialog(n, prefillCode); };
   document.getElementById('p-on').onclick = async () => { const n = await nameOr(); if (n) onlineDialog(n); };
   document.getElementById('joinpre')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startClient(prefillCode, n); });
-  document.getElementById('prac').onclick = () => practice(openModal, closeModal, cardHTML, (r, n) => { if (r) toast(T('{r} von {n} auf Anhieb richtig! 🦁', { r, n })); });
+  document.getElementById('prac') && (document.getElementById('prac').onclick = () => practice(openModal, closeModal, cardHTML, (r, n) => { if (r) toast(T('{r} von {n} auf Anhieb richtig! 🦁', { r, n })); }));
   document.getElementById('howto')?.addEventListener('click', () => document.getElementById('tut')?.click()); // „Neu hier?“ = derselbe Weg wie „So geht's“
   document.getElementById('tut').onclick = () => showFilm(); // Erklärfilm, danach auf Wunsch gleich eine geführte Partie
   document.getElementById('bdg')?.addEventListener('click', () => showBadges());
@@ -1092,13 +1092,12 @@ function playFx2(f, v, pv) {
   } else if (f.kind === 'glance') {
     const c = $card(f.p, f.i);
     glitter(c, 12, '🌙'); liftCard(c, 1400, 'peeking'); if (mine) haptic('flip');
-    if (!mine) fxBanner('🌙 ' + T('{n} schaut sich eine eigene Karte an', { n: P.name }), 'soft');
   } else if (f.kind === 'prowl') {
     const c = $card(f.tp, f.ti);
     const br = rainbowBridge(seat || disc, c, 2600);
     floatAlong(br, '<span>🐾</span>', { start: 450, ms: 1300, cls: 'orb' });
     setTimeout(() => { liftCard(c, 1600, 'peeking'); glitter(c, 12); }, 1750);
-    if (!mine) fxBanner('🐾 ' + (f.tp === v.me ? T('{n} schaut sich deine Karte {i} an', { n: P.name, i: f.ti + 1 }) : T('{n} schaut bei {t}', { n: P.name, t: v.players[f.tp].name })), 'soft');
+    if (!mine && f.tp === v.me) fxBanner('🐾 ' + (f.tp === v.me ? T('{n} schaut sich deine Karte {i} an', { n: P.name, i: f.ti + 1 }) : T('{n} schaut bei {t}', { n: P.name, t: v.players[f.tp].name })), 'soft');
   } else if (f.kind === 'pounce' || (f.kind === 'wunschruf' && !f.miss)) {
     if (mine || f.tp === v.me) hapticSeq([['tap', 0], ['swap', 700]]);
     const a = $card(f.p, f.own), b = $card(f.tp, f.ti);
@@ -1321,7 +1320,7 @@ function render() {
       buttons = `${sel.length && !easy ? `<button class="sec undo2" data-act="undo"><i style="animation-delay:-${Math.min(2000, Math.round(performance.now() - swapAt))}ms"></i>↩ ${T('Rückgängig')}</button>` : ''}${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}${T(easy ? 'Mit Karte {i} tauschen' : 'Jetzt tauschen', { i: sel[0] + 1 })}</button>` : ''}
         ${fromDisc ? `<button class="sec" data-act="returnDiscard">↩ ${T('Zurücklegen')}</button>` : ''}
         ${!fromDisc ? `<button class="sec" data-act="discardDrawn">${T('Abwerfen')}${abk ? ` + ${AB[abk].icon} ${AB[abk].name}` : ''}</button>` : ''}
-        ${!easy && !sel.length && v.house?.twins !== false && me.cards.length >= 2 ? `<button class="sec twb" data-act="twin">🦁 ${T('Gleiche Karten ablegen')}<small>${T('Gleich = weg. Falsch = +1 Karte')}</small></button>` : ''}
+        ${!easy && !sel.length && v.house?.twins !== false && me.cards.length >= 2 && (getProf().games || 0) >= 3 ? `<button class="sec twb" data-act="twin">🦁 ${T('Gleiche Karten ablegen')}<small>${T('Gleich = weg. Falsch = +1 Karte')}</small></button>` : ''}
         ${easy && sel.length ? `<button class="sec" data-act="undo">↩ ${T('Rückgängig')}</button>` : ''}
         ${easy ? `<button class="sec" data-act="tip">💡 ${T('Tipp')}</button>` : ''}`;
     } else prompt = T(v.drawn.from === 'discard' ? '{n} hat die Ablage genommen …' : '{n} hat eine Karte gezogen …', { n: esc(turnName) });
@@ -1456,7 +1455,7 @@ function render() {
 
   // Zug-Anzeige
   const stepNo = { turn: 1, drawn: 2, ability: 3, pending: 3 }[v.phase] || 0;
-  const stepsHTML = stepNo ? `<div class="steps"><span class="who">${myTurn ? '✨ ' + T('Du') : who(v, v.turn)}</span>${(easy ? ['Ziehen', 'Tauschen / Abwerfen'] : ['Ziehen', 'Tauschen / Abwerfen', 'Aktion']).map(t => T(t)).map((t, i) => `<b class="${i + 1 === stepNo ? 'on' : i + 1 < stepNo ? 'done' : ''}">${i + 1 < stepNo ? '✓' : i + 1} ${t}</b>`).join('')}</div>` : '';
+  const stepsHTML = ''; // Build 5: weniger Schrift – die Anweisung darunter reicht
   // Advanced: Sternenhimmel; Einfach: Pfoten-Zähler
   const skyHTML = adv && live ? `<div class="sky" aria-label="${T('Sternenhimmel')}: ${v.sky}">${T('Sternenhimmel')} ${Array.from({ length: v.skyMax }, (_, i) => `<b class="${i < v.sky ? '' : 'off'}">★</b>`).join('')} <span>${T('noch {k}', { k: v.sky })}</span></div>` : '';
   const myTurnNo = Math.min(v.easyTurns, me.turns + (myTurn && live ? 1 : 0));
@@ -1467,7 +1466,7 @@ function render() {
   const roundLbl = T(easy ? 'Runde {a} von {b}' : 'Nacht {a} von {b}', { a: v.round, b: v.rounds });
   snapRects();
   $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}">
-    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span class="rlbl">${roundLbl}<small>${T('Ziel: kleinste Summe')}${(lobby?.watchers || []).length ? ` · <span class="wcount" title="${T('Zuschauer')}">👁 ${lobby.watchers.length}</span>` : ''}</small></span><span class="tr"><span id="st" class="statusline"></span><button class="sec helpq" data-act="cheat" aria-label="${T('Kurz erklärt')}">?</button><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
+    <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span class="rlbl">${roundLbl}<small>${(getProf().games || 0) < 3 ? T('Ziel: kleinste Summe') : ''}${(lobby?.watchers || []).length ? ` · <span class="wcount" title="${T('Zuschauer')}">👁 ${lobby.watchers.length}</span>` : ''}</small></span><span class="tr"><span id="st" class="statusline"></span><button class="sec helpq" data-act="cheat" aria-label="${T('Kurz erklärt')}">?</button><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
     <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${(() => { let i = 0; return EMOTE_GROUPS.map((g, gi) => gi === 4 && !isPlus() ? (i += g.length, '') : `<div class="emog${gi === 4 ? ' plus' : ''}">${g.map(e => `<button data-act="emote" data-e="${i++}" aria-label="${e}">${e}</button>`).join('')}</div>`).join(''); })()}</div>
     <section class="opps">${oppHTML}</section>
     <section class="center">
@@ -1491,7 +1490,7 @@ function render() {
     <div class="actions">${buttons}</div>
   </div>`;
   renderStatus();
-  isleTurn(!W && myTurn && v.phase === 'turn');
+  isleTurn(false); // Build 5: nichts mehr aus der Dynamic Island, „Du bist dran“ erscheint ruhig in der Mitte
   fitTable(); clearTimeout(fitT); fitT = setTimeout(fitTable, 450); // zweite Messung, falls Schrift oder Bilder nachladen und sich die Höhe ändert
 
   // ---- Ereignis-Effekte ----
@@ -1547,11 +1546,14 @@ function render() {
   else if (v.emote && v.emote.n !== lastEmote) { lastEmote = v.emote.n; showEmote(v.emote, v); }
   prev = v;
 
-  if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== v.gid + ':' + v.seq) {
-    lastSeqModal = v.gid + ':' + v.seq;
+  // Build 5: Schlüssel ist Partie + Nacht + Phase, nicht seq. Ein Emoji (z. B. ein Bot freut sich) erhöht seq; vorher fiel dadurch die
+  // Krallen-Wertung bei manchen Mitspielern aus oder kam doppelt.
+  const endKey = v.gid + ':' + v.round + ':' + v.phase, sameEnd = x => !!x && x.gid === v.gid && x.round === v.round && x.phase === v.phase;
+  if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== endKey) {
+    lastSeqModal = endKey;
     const claw = clawOn(v);
-    setTimeout(() => { if (!(view === v || (view && view.seq === v.seq))) return;
-      if (claw) { let shown = false; const go = force => { if (shown) return; shown = true; if (view && view.seq === v.seq && (force || v.gameResult)) showRound(); };
+    setTimeout(() => { if (!(view === v || sameEnd(view))) return;
+      if (claw) { let shown = false; const go = force => { if (shown) return; shown = true; if (sameEnd(view) && (force || v.gameResult)) showRound(); };
         // Nach der Krallen-Wertung keine Wertungsliste mehr (Wunsch des Spielers); nur am Spielende kommt das Ergebnis. Die Liste bleibt über „Wertung“ erreichbar.
         const avs = v.players.map((p, i) => avOf(v.profs?.[i]));
         const crown = () => v.gameResult && !W ? crownShow(v, { avatars: avs, sfx, haptic: hap, roar: () => roarNow(v.profs?.[v.gameResult.ranking.find(r => r.winner)?.i]?.px?.voice) }).then(() => celebrate(v)) : (v.gameResult ? celebrate(v) : null);
@@ -2144,8 +2146,18 @@ initLandscape(document.getElementById('land'));
 initAmbient(); applyTheme();
 if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const params = new URLSearchParams(location.search);
-const pre = (params.get('r') || '').toUpperCase().slice(0, 5);
-const preFp = (new URLSearchParams(location.hash.slice(1)).get('h') || '').toLowerCase();
+let pre = (params.get('r') || '').toUpperCase().slice(0, 5);
+let preFp = (new URLSearchParams(location.hash.slice(1)).get('h') || '').toLowerCase();
 home(CODE_RE.test(pre) ? pre : '');
+// Einladung per Link lionstar://join?r=CODE (QR-Code im Browser → „In der App öffnen“): App springt direkt in den Raum
+function openInvite(url) {
+  try {
+    const u = new URL(url), r = (u.searchParams.get('r') || '').toUpperCase().slice(0, 5);
+    if (!CODE_RE.test(r) || net) return;
+    pre = r; preFp = (u.searchParams.get('h') || new URLSearchParams(u.hash.slice(1)).get('h') || '').toLowerCase();
+    document.querySelector('.xp')?.remove(); closeModal(); home(r);
+  } catch {}
+}
+if (NATIVE) { const A = window.Capacitor?.Plugins?.App; A?.getLaunchUrl?.().then(x => x?.url && openInvite(x.url)).catch(() => {}); A?.addListener?.('appUrlOpen', e => openInvite(e?.url)); }
 intro(() => logoImg('il'));
 if (!CODE_RE.test(pre) && explainDue(getProf().games || 0)) showFilm();
