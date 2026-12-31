@@ -1,6 +1,6 @@
 // Einstieg zum Mitmachen: Kartenwerte und Aktionen gegen engine.js, und kein Satz ist zu lang. Läuft ohne Browser.
 import { readFileSync } from 'node:fs';
-globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { documentElement: {} }; document.addEventListener ??= () => {}; globalThis.addEventListener ??= () => {};
 const { BASE: B, ACT: A } = await import('../js/explain.js'), { abilityOf } = await import('../js/engine.js'), { DICTS } = await import('../js/i18n.js');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FEHLER', m); } }, sum = h => h.reduce((a, b) => a + b, 0);

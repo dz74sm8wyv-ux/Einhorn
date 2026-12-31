@@ -60,6 +60,7 @@ export function explain({ onDone = () => {}, askName = false } = {}) {
   }
   const pos = c => { for (const w of ['me', 'op']) { const i = hand[w].indexOf(c); if (i >= 0) return G[w](i, hand[w].length); } return c === held ? G.held : G.disc; };
   const lay = snap => {
+    $('.xpl.di').textContent = T(held ? 'Abwerfen' : 'Ablage'); // wie am echten Tisch
     for (const w of ['me', 'op']) hand[w].forEach(c => { const p = pos(c); c.pk ? put(c, G[w === 'me' ? 'pkMe' : 'pkOp'](p), 1.4, snap) : put(c, p, w === 'op' ? G.k : 1, snap); });
     disc.forEach((c, i) => put(c, [G.disc[0] + (i % 3 - 1) * 1.5, G.disc[1]], 1, snap)); if (held) put(held, G.held, G.big, snap); if (want) point();
   };
@@ -83,7 +84,7 @@ export function explain({ onDone = () => {}, askName = false } = {}) {
   const bar = x => { $('.xbar b').style.transform = `scaleX(${x})`; };
   const live = (go, ok) => v => { if (go === run && !done) ok(v); }; // ein abgebrochener Teil läuft nie weiter
   const wait = (ms, go) => new Promise(ok => setTimeout(live(go, ok), ms));
-  const next = go => new Promise(ok => { root.classList.add('bt'); $('.xnx').onclick = () => { haptic('tap'); root.classList.remove('bt'); $('.xnx').onclick = null; live(go, ok)(); }; });
+  const next = (go, t = 'Weiter') => new Promise(ok => { $('.xnx').textContent = T(t); root.classList.add('bt'); $('.xnx').onclick = () => { haptic('tap'); root.classList.remove('bt'); $('.xnx').onclick = null; live(go, ok)(); }; });
   const spot = t => t === 'pile' ? [base.el, G.pile] : t === 'disc' ? [$('.xsp'), G.disc] : [t.el, pos(t)];
   function point() { root.querySelectorAll('.xt').forEach(e => e.classList.remove('xt')); if (!want?.list) return $('.xha').classList.remove('on'); want.list.forEach(t => { spot(t)[0].classList.add('xt'); if (t === 'disc') disc.at(-1)?.el.classList.add('xt'); }); const [, p] = spot(want.list[0]); $('.xha').style.transform = `translate(${p[0].toFixed(1)}px,${(p[1] + G.cw * .28).toFixed(1)}px)`; $('.xha').classList.add('on'); }
   const tap = (list, go) => new Promise(ok => { want = { list, hit: t => { want = null; point(); haptic('tap'); live(go, ok)(t); } }; point(); });
@@ -115,7 +116,7 @@ export function explain({ onDone = () => {}, askName = false } = {}) {
     const a = await tap([...hand.me], go); val(a, B.peek[0]); flip([a], true); const b = await tap(hand.me.filter(c => c !== a), go); val(b, B.peek[1]); flip([b], true);
     say('Merk sie dir!'); await wait(1900, go); flip([a, b], false); chip(a, a.v); chip(b, b.v); await wait(500, go);
     piles(true); say('Du bist dran: Zieh eine Karte.'); bar(.45); await tap(['pile'], go); draw(B.draw); await wait(650, go);
-    say('Eine {n}, schön niedrig! Tausche sie gegen deine {m}.', { n: B.draw, m: B.peek[1] }); bar(.6); await tap([b], go);
+    say('Eine {n}, schön niedrig! Tausche sie gegen deine {m}.', { n: B.draw, m: B.peek[1] }); bar(.6); await tap([b], go); b.el.classList.add('on'); await next(go, 'Jetzt tauschen'); b.el.classList.remove('on');
     const c = held; held = null; hand.me[hand.me.indexOf(b)] = c; c.up = false; chip(c, c.v); toDisc(b); top(c); lay(); snd('place'); await wait(1300, go);
     say('Ein paar Züge später …'); bar(.72); const r = hand.me.filter(x => x !== a && x !== c); r.forEach((x, i) => { val(x, B.rest[i]); chip(x, x.v); }); snd('star'); await wait(1700, go);
     say('Nur noch {n}! Brülle, um die Runde zu beenden.', { n: total('me') }); bar(.85); await swipe(go);
