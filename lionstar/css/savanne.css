@@ -26,3 +26,5 @@ html.savanne.rose:not(.dk) .h3 .pbig:not(.bot) small, html.savanne.rose:not(.dk)
 
 /* Dunkler Verlauf oben, damit Schriftzug und Leitsatz im Abendrot klar lesbar bleiben */
 .savanne.dk:not(.savspiel) #scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(16,9,44,.62), rgba(16,9,44,.46) 26%, rgba(16,9,44,0) 46%); }
+.savanne.savnacht:not(.savspiel) #scene::after { background: linear-gradient(rgba(10,8,40,.16), rgba(10,8,40,.16) 26%, rgba(10,8,40,0) 46%); }
+html.savanne.dk .h3 .hfoot .linkbtn { color: #fff6dc !important; text-shadow: 0 1px 4px rgba(10,6,30,.95), 0 0 10px rgba(10,6,30,.8); }

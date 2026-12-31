@@ -312,7 +312,7 @@ function flaeche(){const w=innerWidth,h=Math.max(innerHeight,document.getElement
 // Standbild unter der Zeichenfläche: bleibt sichtbar, falls das Gerät die Grafik zurücknimmt
 const poster=document.createElement('canvas');poster.id='savp';
 const merken=()=>{poster.width=Math.round(cv.width/2);poster.height=Math.round(cv.height/2);poster.getContext('2d').drawImage(cv,0,0,poster.width,poster.height)};
-function richten(weich){const m=modus(),[w,h]=flaeche();if(m===m0&&w===cv.width&&h===cv.height)return false;scene.setze(w,h,m,weich&&m0>=0);m0=m;return true}
+function richten(weich){const m=modus(),[w,h]=flaeche();if(m===m0&&w===cv.width&&h===cv.height)return false;scene.setze(w,h,m,weich&&m0>=0);m0=m;root.classList.toggle('savnacht',m%3===2);return true}
 function frame(n){raf=0;if(!scene||!has('savanne')||document.hidden){last=0;return}
  const g=!!document.querySelector('#app .table'),steht=still()||starr;
  if(g!==spiel){spiel=g;root.classList.toggle('savspiel',g);if(!g){tempo=0;ft=0}}
