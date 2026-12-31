@@ -32,6 +32,10 @@ const strings = {
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "Plus que {n} ! Rugis pour finir la manche.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Vibration: Der Baustein fehlt in dieser App-Version.': 'Vibration : le module manque dans cette version de l\'app.',
+  'Dieses iPhone meldet keine Vibration.': 'Cet iPhone ne signale aucune vibration.',
+  'Vibration-Fehler: {e}': 'Erreur de vibration : {e}',
+  'Vibration ist an. Spürst du nichts? Einstellungen › Töne & Haptik › Systemhaptik einschalten.': 'La vibration est activée. Tu ne sens rien ? Réglages › Sons et vibrations › active les vibrations du système.',
   'Einfacher: Stapel und Ablage tippst du direkt an, die Extra-Knöpfe sind weg.': 'Plus simple : touche directement la pioche et la défausse, les boutons en plus ont disparu.',
   'Aufgeräumt: weniger Text auf der Startseite und am Tisch, Hinweise erscheinen ruhig in der Mitte.': 'Plus clair : moins de texte sur l\'accueil et à la table, les indications apparaissent calmement au centre.',
   'Neuer Einstieg: eine kurze Mitmach-Runde statt Film. Aktionskarten kannst du danach üben.': 'Nouveau départ : une courte partie guidée au lieu d\'un film. Tu peux ensuite t\'entraîner aux cartes action.',

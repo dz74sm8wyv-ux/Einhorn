@@ -32,6 +32,10 @@ const strings = {
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "Only {n}! Roar to end the round.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  "Vibration: Der Baustein fehlt in dieser App-Version.": "Vibration: this app version is missing the module.",
+  "Dieses iPhone meldet keine Vibration.": "This iPhone reports no vibration.",
+  "Vibration-Fehler: {e}": "Vibration error: {e}",
+  "Vibration ist an. Spürst du nichts? Einstellungen › Töne & Haptik › Systemhaptik einschalten.": "Vibration is on. Feel nothing? Settings › Sounds & Haptics › turn on System Haptics.",
   "Einfacher: Stapel und Ablage tippst du direkt an, die Extra-Knöpfe sind weg.": "Simpler: tap the pile and the discard directly, the extra buttons are gone.",
   "Aufgeräumt: weniger Text auf der Startseite und am Tisch, Hinweise erscheinen ruhig in der Mitte.": "Tidier: less text on the home screen and at the table, hints appear calmly in the middle.",
   "Neuer Einstieg: eine kurze Mitmach-Runde statt Film. Aktionskarten kannst du danach üben.": "New start: a short hands-on round instead of a film. You can practise the action cards afterwards.",

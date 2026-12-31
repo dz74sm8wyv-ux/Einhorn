@@ -258,3 +258,4 @@ html:not(.dk):not(.rose) .h3 .claim { color: #6a4c1a !important; opacity: 1 !imp
 }
 .home .invite .inapp { display: block; margin-top: 8px; text-align: center; text-decoration: none; }
 .home .dw.one { grid-template-columns: 1fr; display: block; }
+.home .learn { display: grid !important; grid-template-columns: 1fr 1fr !important; }

@@ -37,6 +37,19 @@ const PAT = {
 };
 const PAT_FALLBACK = { turn: [['place', 0], ['tap', 95]], roar: [['tap', 0], ['place', 220], ['heavy', 520], ['place', 700]], claw: [['heavy', 0], ['heavy', 85], ['heavy', 170]], crown: [['tap', 0], ['place', 140], ['heavy', 280]] };
 let last = 0;
+const noteErr = e => { try { window.__hapErr = String(e?.message || e); } catch {} }; // für hapticCheck(): Fehler nicht mehr still verschlucken
+// Prüfung beim Einschalten in den Einstellungen: sagt in der App, ob die Vibration ankommt (Build 5, Florestan spürte nichts)
+export async function hapticCheck() {
+  const h = P();
+  if (!window.Capacitor?.isNativePlatform?.()) return '';
+  if (!h) return 'Vibration: Der Baustein fehlt in dieser App-Version.';
+  try {
+    const a = await h.isAvailable?.();
+    if (a && a.available === false) return 'Dieses iPhone meldet keine Vibration.';
+    await h.impact({ style: 'HEAVY' });
+    return window.__hapErr ? 'Vibration-Fehler: {e}' : 'Vibration ist an. Spürst du nichts? Einstellungen › Töne & Haptik › Systemhaptik einschalten.';
+  } catch (e) { noteErr(e); return 'Vibration-Fehler: {e}'; }
+}
 export function haptic(kind = 'tap') {
   if (PAT[kind]) {
     if (off()) return;
@@ -50,8 +63,8 @@ export function haptic(kind = 'tap') {
   last = now;
   const h = P();
   if (h) {
-    if (NOTE[kind]) h.notification({ type: NOTE[kind] }).catch(() => {});
-    else h.impact({ style: IMPACT[kind] || 'LIGHT' }).catch(() => {});
+    if (NOTE[kind]) h.notification({ type: NOTE[kind] }).catch(noteErr);
+    else h.impact({ style: IMPACT[kind] || 'LIGHT' }).catch(noteErr);
     return;
   }
   try { if (navigator.vibrate) { navigator.vibrate(kind === 'turn' ? [25, 90, 12] : MS[kind] ?? 10); return; } } catch {}

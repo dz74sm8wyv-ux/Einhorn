@@ -32,6 +32,10 @@ const strings = {
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "Sadece {n}! Turu bitirmek için kükre.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Vibration: Der Baustein fehlt in dieser App-Version.': 'Titreşim: bu uygulama sürümünde modül eksik.',
+  'Dieses iPhone meldet keine Vibration.': 'Bu iPhone titreşim bildirmiyor.',
+  'Vibration-Fehler: {e}': 'Titreşim hatası: {e}',
+  'Vibration ist an. Spürst du nichts? Einstellungen › Töne & Haptik › Systemhaptik einschalten.': 'Titreşim açık. Bir şey hissetmiyor musun? Ayarlar › Sesler ve Dokunuş › Sistem Dokunuşları\'nı aç.',
   'Einfacher: Stapel und Ablage tippst du direkt an, die Extra-Knöpfe sind weg.': 'Daha kolay: desteye ve ıskartaya doğrudan dokun, ekstra düğmeler kalktı.',
   'Aufgeräumt: weniger Text auf der Startseite und am Tisch, Hinweise erscheinen ruhig in der Mitte.': 'Daha sade: ana ekranda ve masada daha az yazı, ipuçları sakin bir şekilde ortada çıkıyor.',
   'Neuer Einstieg: eine kurze Mitmach-Runde statt Film. Aktionskarten kannst du danach üben.': 'Yeni başlangıç: film yerine kısa, kendin oynadığın bir tur. Aksiyon kartlarını sonra deneyebilirsin.',

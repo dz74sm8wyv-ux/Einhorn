@@ -5,7 +5,7 @@ import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFina
 import { initLandscape } from './landscape.js?v=46';
 import { clawShow } from './clawshow.js?v=46';
 import { crownShow } from './crownshow.js?v=46';
-import { haptic, hapticSeq, hapticPat, buzz } from './haptic.js?v=46';
+import { haptic, hapticSeq, hapticPat, buzz, hapticCheck } from './haptic.js?v=46';
 import { isle, isleTurn } from './isle.js?v=46';
 import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=46';
 import { holoCards, holoReady } from './holo.js?v=46';
@@ -166,7 +166,7 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // iOS zei
 const $fx = document.getElementById('fx');
 
 // ---------- Effekte ----------
-const clawOn = v => !isCalm() && (!window.TS_BROKERS || window.__claw) && !!v.roundResult; // Build 5: auch bei „Bewegung reduzieren“ im iPhone-System, sonst sahen manche die Wertung nie
+const clawOn = v => localStorage.getItem('ls-calm') !== '1' && (!window.TS_BROKERS || window.__claw) && !!v.roundResult; // Build 5: auch bei „Bewegung reduzieren“ im iPhone-System, sonst sahen manche die Wertung nie
 // Feier nach dem Spielende: Konfetti und die gewählte Sieg-Animation (Gewinner-Brüllen kommt aus der Krönung)
 function celebrate(v) {
   const ed = v.series?.eve?.done; fxConfetti(ed ? 160 : 110);
@@ -2029,7 +2029,7 @@ function showSettings(after) {
   $modal.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { toggleBig(); again(); });
   $modal.querySelectorAll('[data-eco]').forEach(b => b.onclick = () => { toggleEco(); again(); });
   $modal.querySelectorAll('[data-calm]').forEach(b => b.onclick = () => { toggleCalm(); again(); });
-  $modal.querySelectorAll('[data-hap]').forEach(b => b.onclick = () => { localStorage.setItem('ls-haptic', hapticOn() ? '0' : '1'); if (hapticOn()) buzz(40); again(); });
+  $modal.querySelectorAll('[data-hap]').forEach(b => b.onclick = () => { localStorage.setItem('ls-haptic', hapticOn() ? '0' : '1'); if (hapticOn()) { buzz(40); hapticCheck().then(m => m && toast(T(m, { e: esc(window.__hapErr || '') }))); } again(); });
   $modal.querySelectorAll('[data-tips]').forEach(b => b.onclick = () => { localStorage.setItem('ls-tips', tipsOn() ? '0' : '1'); again(); });
   $modal.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => { cycleTheme(); again(); });
   $modal.querySelectorAll('[data-rose]').forEach(b => b.onclick = () => { switchRose(); again(); });
