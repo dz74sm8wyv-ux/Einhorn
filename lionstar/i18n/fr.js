@@ -30,6 +30,9 @@ const strings = {
   "Sieh dir zwei deiner Karten an.": "Regarde deux de tes cartes.",
   "Du bist dran: Zieh eine Karte.": "À toi : pioche une carte.",
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "Plus que {n} ! Rugis pour finir la manche.",
+  "Gemerkt": "C’est noté",
+  "Deine {m} liegt jetzt auf der Ablage.": "Ton {m} est maintenant dans la défausse.",
+  "Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.": "Si quelqu’un a moins, ton rugissement coûte {n} points de pénalité.",
   // Build 2 (Kritik-Punkte)
   // Build 3
   'Lionstar-App installiert? In der App öffnen': 'Tu as l\'app Lionstar ? Ouvrir dans l\'app',

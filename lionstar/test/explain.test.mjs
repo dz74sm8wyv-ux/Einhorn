@@ -2,8 +2,9 @@
 import { readFileSync } from 'node:fs';
 globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { documentElement: {} }; document.addEventListener ??= () => {}; globalThis.addEventListener ??= () => {};
-const { BASE: B, ACT: A } = await import('../js/explain.js'), { abilityOf } = await import('../js/engine.js'), { DICTS } = await import('../js/i18n.js');
+const { BASE: B, ACT: A } = await import('../js/explain.js'), { abilityOf, PENALTY } = await import('../js/engine.js'), { DICTS } = await import('../js/i18n.js');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FEHLER', m); } }, sum = h => h.reduce((a, b) => a + b, 0);
+ok(B.fine === PENALTY, 'Strafpunkte beim Brüllen');
 ok(sum(B.show[0]) < sum(B.show[1]), 'Beispiel: du hast die kleinste Summe');
 ok(B.draw < B.peek[1], 'Tausch lohnt sich'); ok(sum([B.peek[0], B.draw, ...B.rest]) < sum(B.op), 'Brüllen gewinnt');
 for (const x of A.a) ok(abilityOf(x.v, 'normal') === x.k && (abilityOf(x.v + 1, 'normal') === x.k), `Aktion ${x.n}`);

@@ -30,6 +30,9 @@ const strings = {
   "Sieh dir zwei deiner Karten an.": "Mira dos de tus cartas.",
   "Du bist dran: Zieh eine Karte.": "Te toca: roba una carta.",
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "¡Solo {n}! Ruge para terminar la ronda.",
+  "Gemerkt": "Memorizado",
+  "Deine {m} liegt jetzt auf der Ablage.": "Tu {m} está ahora en el descarte.",
+  "Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.": "Si alguien tiene menos, tu rugido cuesta {n} puntos de penalización.",
   // Build 2 (Kritik-Punkte)
   // Build 3
   'Lionstar-App installiert? In der App öffnen': '¿Tienes la app de Lionstar? Abrir en la app',
