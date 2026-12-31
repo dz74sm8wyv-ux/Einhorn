@@ -1315,7 +1315,7 @@ function render() {
       const fromDeck = v.drawn.from === 'deck', fromDisc = v.drawn.from === 'discard';
       const abk = fromDeck ? abilityOf(v.drawn.v, v.mode) : null;
       prompt = fromDisc ? T('Tippe die Karte an, gegen die du tauschst.')
-        : (abk ? `${AB[abk].icon} <b>${AB[abk].name}</b> = ${abT(abk).text}.<br>` + T('Tauschen: tippe deine Karte. {a}: tippe die Ablage.', { a: AB[abk].name }) : T('Tauschen: tippe deine Karte. Abwerfen: tippe die Ablage.'));
+        : (abk ? `${AB[abk].icon} <b>${AB[abk].name}</b> · ${T('Ablage')}: ${({ glance: T('eigene Karte ansehen'), prowl: T('fremde Karte ansehen'), pounce: T('blind mit Gegner tauschen') })[abk] || abT(abk).text}<br>` + T('Deine Karte: tauschen') : T('Tauschen: tippe deine Karte. Abwerfen: tippe die Ablage.'));
       if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
       pickOwn = () => true;
       buttons = `${sel.length ? `<button data-act="exchange">${T('Tauschen')}</button>` : ''}
