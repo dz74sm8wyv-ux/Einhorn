@@ -12,7 +12,7 @@ export const explainSeen = () => { try { localStorage.setItem(KEY, '1'); } catch
 export const explainDue = games => (!navigator.webdriver || !!window.__explain) && !games && !localStorage.getItem(KEY) && !localStorage.getItem('ls-known');
 
 // ---------- Kartenwerte ----------
-export const BASE = { show: [[2, 0, 1, 3], [9, 7, 11, 5]], peek: [3, 12], draw: 2, rest: [1, 0], op: [7, 4, 5, 6] }; // rest: die zwei anderen eigenen Karten „ein paar Züge später“
+export const BASE = { show: [[2, 0, 1, 3], [9, 7, 11, 5]], peek: [3, 12], draw: 2, rest: [1, 0], op: [7, 4, 5, 6], fine: 7 }; // rest: die zwei anderen eigenen Karten „ein paar Züge später“
 export const ACT = { me: [3, 2], find: 3, other: 7, op: [7, 9, 5, 4], leo: 0, pair: 1, // find: eigene Karte bei Check, leo: Leos Karte bei Sneak
   a: [{ k: 'glance', v: 5, n: 'Check' }, { k: 'prowl', v: 8, n: 'Sneak' }, { k: 'pounce', v: 10, n: 'Switch' }] };
 
@@ -21,8 +21,11 @@ const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.8 
 const face = v => `<div class="card face">${cardMarkup({ v })}</div>`;
 
 let open = null;
-// onDone('play', name) nach „Jetzt spielen“, sonst onDone('skip'). askName: Namensfeld am Ende zeigen (erster Start)
-export function explain({ onDone = () => {}, askName = false } = {}) {
+// Von außen sauber beenden (Einladung geöffnet, Spiel beginnt). Ohne laufenden Einstieg passiert nichts, onDone wird nicht gerufen
+export const closeExplain = () => { open?.close(); };
+// onDone('play', name) nach „Jetzt spielen“, sonst onDone('skip'). askName: Namensfeld am Ende zeigen (erster Start),
+// lobby: aus der Lobby gestartet, am Ende steht „Fertig“ und onDone('done')
+export function explain({ onDone = () => {}, askName = false, lobby = false } = {}) {
   open?.close();
   const root = document.createElement('div'); root.className = 'xp'; root.tabIndex = -1;
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', T('So geht Lionstar'));
@@ -33,7 +36,7 @@ export function explain({ onDone = () => {}, askName = false } = {}) {
       <div class="xrw"><i></i><i></i><i></i></div><div class="xha">${HAND}</div></div>
     <div class="xnav"><button class="go xnx">${T('Weiter')}</button></div>
     <div class="xend" hidden><h2></h2>${askName ? `<input class="xnm" maxlength="16" placeholder="${T('Dein Name')}" aria-label="${T('Dein Name')}" autocomplete="nickname">` : ''}
-      <button class="go xgo">${T('Jetzt spielen')}</button><button class="sec xac">${T('Aktionskarten üben')}</button></div></div>`;
+      <button class="go xgo">${T(lobby ? 'Fertig' : 'Jetzt spielen')}</button><button class="sec xac">${T('Aktionskarten üben')}</button></div></div>`;
   const $ = q => root.querySelector(q), st = $('.xst'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let cards = [], hand = null, disc = [], held = null, base = null, uid = 0, done = false, run = 0, want = null; // want = { list: [Ziel…], hit } solange etwas anzutippen ist
 
@@ -61,7 +64,7 @@ export function explain({ onDone = () => {}, askName = false } = {}) {
   const pos = c => { for (const w of ['me', 'op']) { const i = hand[w].indexOf(c); if (i >= 0) return G[w](i, hand[w].length); } return c === held ? G.held : G.disc; };
   const lay = snap => {
     $('.xpl.di').textContent = T(held ? 'Abwerfen' : 'Ablage'); // wie am echten Tisch
-    for (const w of ['me', 'op']) hand[w].forEach(c => { const p = pos(c); c.pk ? put(c, G[w === 'me' ? 'pkMe' : 'pkOp'](p), 1.4, snap) : put(c, p, w === 'op' ? G.k : 1, snap); });
+    for (const w of ['me', 'op']) hand[w].forEach(c => { const p = pos(c); c.sh != null ? put(c, [G.held[0] + (c.sh - .5) * G.big * G.cw * 1.12, G.held[1]], G.big, snap) : c.pk ? put(c, G[w === 'me' ? 'pkMe' : 'pkOp'](p), 1.4, snap) : put(c, p, w === 'op' ? G.k : 1, snap); });
     disc.forEach((c, i) => put(c, [G.disc[0] + (i % 3 - 1) * 1.5, G.disc[1]], 1, snap)); if (held) put(held, G.held, G.big, snap); if (want) point();
   };
   const top = c => { c.el.style.zIndex = 20 + ++uid; };
@@ -114,14 +117,15 @@ export function explain({ onDone = () => {}, askName = false } = {}) {
     deal([0, 0, 0, 0], B.op, 8); say('Im Spiel liegen alle Karten verdeckt.'); bar(.25); await wait(2300, go);
     say('Sieh dir zwei deiner Karten an.');
     const a = await tap([...hand.me], go); val(a, B.peek[0]); flip([a], true); const b = await tap(hand.me.filter(c => c !== a), go); val(b, B.peek[1]); flip([b], true);
-    say('Merk sie dir!'); await wait(1900, go); flip([a, b], false); chip(a, a.v); chip(b, b.v); await wait(500, go);
+    await wait(500, go); say('Merk sie dir!'); [a, b].sort((x, y) => hand.me.indexOf(x) - hand.me.indexOf(y)).forEach((c, i) => { c.sh = i; top(c); }); lay(); await next(go, 'Gemerkt'); a.sh = b.sh = null; flip([a, b], false); chip(a, a.v); chip(b, b.v); await wait(500, go);
     piles(true); say('Du bist dran: Zieh eine Karte.'); bar(.45); await tap(['pile'], go); draw(B.draw); await wait(650, go);
     say('Eine {n}, schön niedrig! Tausche sie gegen deine {m}.', { n: B.draw, m: B.peek[1] }); bar(.6); await tap([b], go); b.el.classList.add('on'); await next(go, 'Jetzt tauschen'); b.el.classList.remove('on');
-    const c = held; held = null; hand.me[hand.me.indexOf(b)] = c; c.up = false; chip(c, c.v); toDisc(b); top(c); lay(); snd('place'); await wait(1300, go);
+    const c = held; held = null; hand.me[hand.me.indexOf(b)] = c; c.up = false; chip(c, c.v); toDisc(b); top(c); lay(); snd('place'); say('Deine {m} liegt jetzt auf der Ablage.', { m: B.peek[1] }); await wait(2300, go);
     say('Ein paar Züge später …'); bar(.72); const r = hand.me.filter(x => x !== a && x !== c); r.forEach((x, i) => { val(x, B.rest[i]); chip(x, x.v); }); snd('star'); await wait(1700, go);
     say('Nur noch {n}! Brülle, um die Runde zu beenden.', { n: total('me') }); bar(.85); await swipe(go);
     sfx('roar'); haptic('roar'); root.classList.add('roar'); await wait(1500, go); piles(false); st.classList.remove('sl'); root.classList.remove('roar');
-    flip([...hand.me, ...hand.op], true); cards.forEach(x => chip(x)); await wait(700, go); lab('me', total('me'), 'best'); lab('op', total('op')); snd('win'); say('Kleinste Summe. Du gewinnst!'); bar(1); await next(go);
+    flip([...hand.me, ...hand.op], true); cards.forEach(x => chip(x)); await wait(700, go); lab('me', total('me'), 'best'); lab('op', total('op')); snd('win'); say('Kleinste Summe. Du gewinnst!'); bar(.94); await next(go);
+    say('Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.', { n: B.fine }); bar(1); await next(go);
     finish('Das war’s schon!', true);
   }
   // Teil 2: Aktionskarten zum Ausprobieren
@@ -156,9 +160,9 @@ export function explain({ onDone = () => {}, askName = false } = {}) {
     e.stopPropagation();
   };
   const app = document.getElementById('app');
-  function close() { run++; ro.disconnect(); document.removeEventListener('keydown', key, true); app?.removeAttribute('inert'); document.documentElement.classList.remove('xpon'); open = null; root.classList.add('out'); setTimeout(() => root.remove(), calm ? 0 : 320); }
+  function close() { done = true; run++; ro.disconnect(); document.removeEventListener('keydown', key, true); app?.removeAttribute('inert'); document.documentElement.classList.remove('xpon'); open = null; root.classList.add('out'); setTimeout(() => root.remove(), calm ? 0 : 320); }
   function fin(why) { if (done) return; done = true; const nm = $('.xnm')?.value.trim() || ''; explainSeen(); close(); onDone(why, nm); }
-  $('.xskip').onclick = () => fin('skip'); $('.xgo').onclick = () => fin('play'); $('.xac').onclick = () => { haptic('tap'); actions(); };
+  $('.xskip').onclick = () => fin('skip'); $('.xgo').onclick = () => fin(lobby ? 'done' : 'play'); $('.xac').onclick = () => { haptic('tap'); actions(); };
   document.addEventListener('keydown', key, true);
   app?.setAttribute('inert', ''); document.documentElement.classList.add('xpon'); // Startseite ausblenden, die Landschaft bleibt
   document.body.appendChild(root); if (calm) root.classList.add('calm');

@@ -30,6 +30,9 @@ const strings = {
   "Sieh dir zwei deiner Karten an.": "Kartlarından ikisine bak.",
   "Du bist dran: Zieh eine Karte.": "Sıra sende: bir kart çek.",
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "Sadece {n}! Turu bitirmek için kükre.",
+  "Gemerkt": "Aklımda",
+  "Deine {m} liegt jetzt auf der Ablage.": "{m} kartın artık ıskartada.",
+  "Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.": "Biri daha düşükse kükremen {n} ceza puanına mal olur.",
   // Build 2 (Kritik-Punkte)
   // Build 3
   'Vibration: Der Baustein fehlt in dieser App-Version.': 'Titreşim: bu uygulama sürümünde modül eksik.',

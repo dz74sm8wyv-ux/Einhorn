@@ -30,6 +30,9 @@ const strings = {
   "Sieh dir zwei deiner Karten an.": "Look at two of your cards.",
   "Du bist dran: Zieh eine Karte.": "Your turn: draw a card.",
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "Only {n}! Roar to end the round.",
+  "Gemerkt": "Got it",
+  "Deine {m} liegt jetzt auf der Ablage.": "Your {m} is now on the discard pile.",
+  "Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.": "If someone has less, your roar costs {n} penalty points.",
   // Build 2 (Kritik-Punkte)
   // Build 3
   "Vibration: Der Baustein fehlt in dieser App-Version.": "Vibration: this app version is missing the module.",
