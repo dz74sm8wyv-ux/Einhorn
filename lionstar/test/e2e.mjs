@@ -33,7 +33,7 @@ const st = p => p.evaluate(() => { const x = window.__ls?.(); if (!x || !x.view)
     has: Object.fromEntries(['[data-act="drawDeck"]', '[data-act="takeDiscard"]:not([disabled])', '[data-act="discardDrawn"]', '[data-act="exchange"]', '[data-act="skipAbility"]',
       '[data-act="pranke"]', '[data-act="constel"]', '[data-act="constelGo"]', '[data-slide]', '[data-act="nextRound"]', '[data-tp]', '[data-wv]', '[data-eclipse]',
       '[data-act2]'].map(q => [q, !!document.querySelector(q)])) }; });
-const click = async (p, q) => { await p.click(q, { timeout: 4000 }); };
+const click = async (p, q) => { try { await p.click(q, { timeout: 4000 }); } catch (e) { console.log('KLICK', p.nm, q, String(e.message).split('\n').slice(0, 6).join(' | ').slice(0, 400)); throw e; } };
 const swipeCall = async p => {
   const k = await (await p.$('[data-slide] .knob')).boundingBox(), sl = await (await p.$('[data-slide]')).boundingBox();
   await p.mouse.move(k.x + k.width / 2, k.y + k.height / 2); await p.mouse.down();
@@ -50,7 +50,7 @@ await h.fill('#nm', names[0]); await h.click('#p-fr');
 await h.click(`[data-fmode="${MODE}"]`); await h.click('#create');
 await h.waitForFunction(() => /^[A-Z0-9]{5}$/.test(document.querySelector('.code')?.textContent || ''), null, { timeout: 20000 });
 const code = await h.textContent('.code');
-if (MODE !== 'easy') await h.click(`[data-nights="${NIGHTS}"]`);
+if (MODE !== 'easy') { await h.click('details.lmore summary'); await h.click(`[data-nights="${NIGHTS}"]`); }
 for (const p of pages.slice(1)) { await p.goto(URL + '?r=' + code); await p.fill('#nm', p.nm); await p.click('#joinpre'); }
 const BOTS = (process.env.BOTS || '').split(',').filter(Boolean);
 for (const b of BOTS) await h.click(`[data-addbot="${b}"]`);
@@ -105,8 +105,8 @@ while (!done && steps < 6000) {
           if (!shots.has('constel')) { shots.add('constel'); await shot(p, '06-sternbild'); }
           await click(p, '[data-act="constelGo"]');
         } else if (S.has['[data-slide]'] && me.turns >= 3 && rnd() < (v.mode === 'normal' ? .12 : .07)) { bump('ui:call'); await (rnd() < .5 ? swipeCall(p) : tapCall(p)); }
-        else if (S.has['[data-act="takeDiscard"]:not([disabled])'] && rnd() < .3) { bump('ui:takeDiscard'); await click(p, 'button[data-act="takeDiscard"]'); }
-        else { bump('ui:drawDeck'); await click(p, 'button[data-act="drawDeck"]'); }
+        else if (S.has['[data-act="takeDiscard"]:not([disabled])'] && rnd() < .3) { bump('ui:takeDiscard'); await click(p, '[data-act="takeDiscard"]'); }
+        else { bump('ui:drawDeck'); await click(p, '[data-act="drawDeck"]'); }
         acted = true;
       } else if (v.phase === 'drawn' && my) {
         const vals = me.cards.map(c => c.up || c.mine ? c.v : undefined);

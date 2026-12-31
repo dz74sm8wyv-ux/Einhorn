@@ -274,7 +274,7 @@ table.score tr.win td { background: linear-gradient(90deg, rgba(255,240,168,.8),
 
 /* ---------- Zielauswahl für Spy/Swap (Karten der Mitspieler groß in der Mitte) ---------- */
 /* Sneak/Switch-Auswahl: Gegnerreihe und eigene Hand weichen (sonst überdeckt die Hand die Auswahl), die Auswahl nutzt die ganze Höhe */
-.table.aiming .piles, .table.aiming .log, .table.aiming .opps, .table.aiming .mine { display: none !important; }
+.table.aiming .piles, .table.aiming .log, .table.aiming .opps, .table.aiming.opp3 .mine, .table.aiming.opp4 .mine { display: none !important; } /* Build 5: bei 1–2 Gegnern bleiben die eigenen Karten beim Zielen sichtbar */
 .table.aiming .center { overflow-y: auto; }
 .table.aiming .center { grid-column: 1 / -1; }
 .aim { border-radius: 22px; padding: 8px 12px; display: grid; gap: 8px 16px; justify-items: center; align-content: center; animation: aimin .35s cubic-bezier(.3,1.5,.5,1); max-width: 100%; }
@@ -1779,8 +1779,11 @@ html.dk .ftip .tipx { background: rgba(255,255,255,.12) !important; }
 html.calm .pile.go .card.pick { animation: none; }
 .card[role="button"]:focus-visible { outline: 3px solid #7fc8ff; outline-offset: 3px; }
 /* Build 5 (Prüfer 9): die Knopfzeile behält ihre Höhe, damit die eigenen Karten nicht springen */
-.table .actions { min-height: 46px; align-items: center; }
-.table .actions:empty { display: flex; visibility: hidden; }
+@media (orientation: portrait) { .table .actions { min-height: 46px; align-items: center; } .table .actions:empty { display: flex; visibility: hidden; } }
 /* Build 5 (Prüfer 12): Brüll-Regler in Ruhe dunkel mit Goldrand, rot erst beim Anfassen */
 html:not(.rose) .table [data-slide]:not(.active) { background: rgba(18, 14, 42, .72) !important; box-shadow: inset 0 0 0 1.5px rgba(232, 184, 74, .7) !important; color: #f3ead2 !important; }
 html:not(.rose):not(.dk) .table [data-slide]:not(.active) { background: rgba(255, 251, 240, .92) !important; color: #241c4f !important; }
+html:not(.rose) .table [data-slide]:not(.active) .slt { color: #f3ead2; text-shadow: none; }
+html:not(.rose):not(.dk) .table [data-slide]:not(.active) .slt { color: #5a2a12; }
+/* Build 5 (Prüfer 4): beim Zielen bleibt die Erklärung nur einmal stehen (in der Anweisung) */
+.aim .aimt small { display: none; }

@@ -175,9 +175,9 @@ function celebrate(v) {
   sfx('win');
 }
 function fxBanner(text, kind = '') {
-  if (reduced.matches) return;
   const b = document.createElement('div');
   b.className = 'banner ' + kind; b.textContent = text;
+  if (kind === 'gold') { const m = document.querySelector('#app .mine'); if (m) b.style.top = Math.max(80, m.getBoundingClientRect().top - 30) + 'px'; } // im freien Streifen über den eigenen Karten statt über Stapel und Ablage
   $fx.appendChild(b); setTimeout(() => b.remove(), 2000);
 }
 function fxBurst() {
@@ -756,6 +756,7 @@ function renderLobby() {
 
 // ---------- Spieltisch ----------
 let swapT = 0, swapAt = 0;
+let endBusy = false, endBusyT = 0; // Build 5: „Nächste Nacht“/„Neues Spiel“ erst, wenn die Wertung beim Gastgeber durch ist (+3 s), sonst verpassten andere sie
 function send(action) { clearTimeout(swapT); sel = []; net.send(action); }
 
 // ---------- Alles passt auf einen Bildschirm ----------
@@ -1366,11 +1367,11 @@ function render() {
     } else prompt = `${pd.kind === 'brueller' ? '🦁' : '💫'} ` + T('Warte auf: {w} …', { w: waitFor });
   } else if (v.phase === 'roundOver') {
     prompt = T(easy ? 'Runde vorbei – alle Karten aufgedeckt.' : 'Nacht vorbei – alle Karten aufgedeckt.');
-    buttons = `<button class="sec" data-act="showRound">${T('Wertung')}</button>` + (v.isHost ? `<button data-act="nextRound">${T(easy ? 'Nächste Runde' : 'Nächste Nacht')}</button>` : '');
+    buttons = `<button class="sec" data-act="showRound">${T('Wertung')}</button>` + (v.isHost && !endBusy ? `<button data-act="nextRound">${T(easy ? 'Nächste Runde' : 'Nächste Nacht')}</button>` : '');
   } else if (v.phase === 'gameOver') {
     const ws = v.gameResult.ranking.filter(r => r.winner).map(r => r.name);
     prompt = '🏆 ' + T(ws.length > 1 ? 'Spielende – {w} gewinnen!' : 'Spielende – {w} gewinnt!', { w: esc(ws.join(' & ')) });
-    buttons = `<button class="sec" data-act="showRound">${T('Ergebnis')}</button>` + (v.isHost ? `<button data-act="newGame">${T('Neues Spiel')}</button>` : '');
+    buttons = `<button class="sec" data-act="showRound">${T('Ergebnis')}</button>` + (v.isHost && !endBusy ? `<button data-act="newGame">${T('Neues Spiel')}</button>` : '');
   }
   if (uiMode === 'pranke') pickOwn = () => true;
 
@@ -1497,7 +1498,7 @@ function render() {
   if (pv && !newRound) {
     if (v.phase === 'turn' && myTurn && (pv.turn !== v.turn || pv.phase !== 'turn')) {
       const busy = v.fx && v.fx.n !== lastFx ? (({ prowl: 2600, pounce: 2700, wunschruf: 2700, magic: 2000, exchange: 1700, twin: 1800, call: 3000 })[v.fx.kind] || 0) : 0;
-      setTimeout(() => { fxBanner(T(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'), 'gold'); sfx('turn'); haptic('turn'); }, busy); flashTitle();
+      setTimeout(() => { if (!view || view.turn !== view.me || view.phase !== 'turn') return; fxBanner(T(v.finalBy !== null ? 'Dein letzter Zug! ✨' : 'Du bist dran! ✨'), 'gold'); sfx('turn'); haptic('turn'); }, busy); // Build 5: nicht mehr verspätet mitten in einen Zug flashTitle();
     }
     if (!W && v.phase === 'pending' && v.pending.need[v.me] && !v.pending.done[v.me] && pv.phase !== 'pending') { haptic('turn'); flashTitle(); }
   }
@@ -1552,8 +1553,9 @@ function render() {
   if ((v.phase === 'roundOver' || v.phase === 'gameOver') && lastSeqModal !== endKey) {
     lastSeqModal = endKey;
     const claw = clawOn(v);
+    if (claw && !endBusy) { endBusy = true; clearTimeout(endBusyT); endBusyT = setTimeout(() => { endBusy = false; if (view) render(); }, 40000); setTimeout(() => { if (view === v) render(); }, 0); }
     setTimeout(() => { if (!(view === v || sameEnd(view))) return;
-      if (claw) { let shown = false; const go = force => { if (shown) return; shown = true; if (sameEnd(view) && (force || v.gameResult)) showRound(); };
+      if (claw) { let shown = false; clearTimeout(endBusyT); endBusy = true; const go = force => { if (shown) return; shown = true; endBusyT = setTimeout(() => { endBusy = false; if (view) render(); }, 3000); if (sameEnd(view) && (force || v.gameResult)) showRound(); };
         // Nach der Krallen-Wertung keine Wertungsliste mehr (Wunsch des Spielers); nur am Spielende kommt das Ergebnis. Die Liste bleibt über „Wertung“ erreichbar.
         const avs = v.players.map((p, i) => avOf(v.profs?.[i]));
         const crown = () => !sameEnd(view) ? null : v.gameResult && !W ? crownShow(v, { avatars: avs, sfx, haptic: hap, roar: () => roarNow(v.profs?.[v.gameResult.ranking.find(r => r.winner)?.i]?.px?.voice) }).then(() => celebrate(v)) : (v.gameResult ? celebrate(v) : null);
