@@ -1769,8 +1769,7 @@ html.dk .ftip .tipx { background: rgba(255,255,255,.12) !important; }
 .banner.big { font-size: clamp(1.5rem, 7vw, 2.4rem); }
 
 /* Build 5: ein Weg pro Aktion – Stapel und Ablage sind selbst die Knöpfe. Deutlich getrennt, und was man antippen kann, leuchtet ruhig. */
-.piles { gap: clamp(18px, 7vw, 44px); }
-.pile > span { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; font-weight: 800; letter-spacing: .02em; }
+@media (orientation: portrait) { .piles { gap: clamp(18px, 7vw, 44px); } .pile > span { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; font-weight: 800; letter-spacing: .02em; } }
 .pile.go > span { background: var(--gold, #e2ad3f); color: #2a1a05; }
 .pile.go .card.pick { outline: 2px solid rgba(255, 214, 120, .95); outline-offset: 3px; animation: pilego 1.8s ease-in-out infinite; cursor: pointer; }
 .pile.go .card.empty.pick { border: 2px dashed rgba(255, 214, 120, .9); }
