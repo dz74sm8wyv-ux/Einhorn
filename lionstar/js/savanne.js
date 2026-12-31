@@ -288,7 +288,7 @@ async function build(gl){
   // Böe von einem Bildschirmpunkt aus (0 bis 1), z. B. beim Tippen ins Gras oder beim Brüllen
   boe(x,y,t){const asp=W/H,hor=asp>1?.47:.45,foc=asp>1?1.7:1.75,z=Math.min(30,Math.max(1.5,.75*foc/Math.max(.02,hor-1+y)));gust=[(x-.5)*2*asp*z/foc+cam,z,t]}}}
 
-let raf=0,last=0,uhr=20,stufe=0,fc=0,ft=0,lahm=0,spiel=false,alt=-1;
+let raf=0,last=0,uhr=20,stufe=0,fc=0,ft=0,lahm=0,muede=0,spiel=false,alt=-1;
 const flaeche=()=>[innerWidth,Math.max(innerHeight,cv.parentElement?.clientHeight||0)];
 function size(){if(!scene)return;const [w,h]=flaeche(),d=Math.min(devicePixelRatio||1,spiel?1:CAPS[stufe]);scene.size(Math.round(w*d),Math.round(h*d))}
 function frame(n){raf=0;if(!scene||!has('savanne')||document.hidden){last=0;return}
@@ -301,7 +301,9 @@ function frame(n){raf=0;if(!scene||!has('savanne')||document.hidden){last=0;retu
  uhr+=last?Math.min(.05,(n-last)/1000):0;last=n;scene.draw(uhr);
  fc++;if(!ft){ft=n;fc=0}else if(n-ft>1500){const f=fc*1000/(n-ft);window.__savFps=Math.round(f);fc=0;ft=n;
   // zu langsam: erst die Auflösung, dann die Halme verringern
-  if(f<(spiel?24:46)){if(++lahm>1){lahm=0;if(!spiel&&stufe<CAPS.length-1){stufe++;size()}else scene.weniger()}}else lahm=0}}
+  if(f<(spiel?24:46)){if(++lahm>1){lahm=0;if(!spiel&&stufe<CAPS.length-1){stufe++;size()}else if(++muede<3)scene.weniger();else aufgeben()}}else lahm=0}}
+// Bleibt es trotz kleinster Stufe zu langsam (ältere Geräte), übernimmt für diese Sitzung die bisherige Landschaft
+function aufgeben(){if(window.__savKeep)return;failed=true;window.__savFallback=1;pruefen();window.lsLandKick?.()}
 const kick=()=>{if(!raf&&scene)raf=requestAnimationFrame(frame)};
 function pruefen(){
  const an=wanted()&&!failed;

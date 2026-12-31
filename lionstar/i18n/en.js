@@ -62,6 +62,7 @@ const strings = {
   "In den ersten Partien stehen bekannte Zahlen unter den Karten. Später zählt dein Gedächtnis.": "In your first games, known numbers show below the cards. Later it’s all memory.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  "Neuer Hintergrund: eine lebendige Savanne mit Gras im Wind, Bergen und Tieren, morgens, abends und im Girly-Modus in eigenen Farben.": "New background: a living savanna with grass in the wind, mountains and animals, in its own colours in the morning, the evening and in Girly mode.",
   "Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht's“.": "New: a short film explains Lionstar the first time you open it. Later you'll find it under “How to play”.",
   "Im Spiel oben das ? antippen: Ziel, Zug, Aktionskarten und Brüllen auf einen Blick.": "Tap the ? at the top during a game: goal, turn, action cards and roaring at a glance.",
   "Neue Startseite für Neue: erst erklären, dann direkt losspielen. Quer auf dem Handy jetzt in zwei Spalten.": "New home screen for newcomers: explanation first, then straight into a game. Landscape on phones now uses two columns.",

@@ -3,10 +3,10 @@
 // Aufbau: SC = Kapitel, jedes mit Schritten [ms, was]. Beim Springen werden alle Schritte davor sofort ausgeführt, so stimmt der Tisch immer.
 // Roter Faden: eine einzige Partie, jeder Zug senkt sichtbar die eigene Summe (27 → 17 → 10 → 3), bis Brüllen sinnvoll ist.
 // test/explain.test.mjs prüft Karten, Aktionen und Punkte gegen engine.js und ob jeder Satz lange genug zu lesen ist.
-import { T } from './i18n.js?v=44';
-import { lionCrest, cardMarkup, deckImg } from './cards.js?v=44';
-import { sfx } from './extras.js?v=44';
-import { haptic } from './haptic.js?v=44';
+import { T } from './i18n.js?v=45';
+import { lionCrest, cardMarkup, deckImg } from './cards.js?v=45';
+import { sfx } from './extras.js?v=45';
+import { haptic } from './haptic.js?v=45';
 
 const KEY = 'ls-explain';
 export const explainSeen = () => { try { localStorage.setItem(KEY, '1'); } catch {} };
