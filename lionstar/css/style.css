@@ -1778,3 +1778,9 @@ html.dk .ftip .tipx { background: rgba(255,255,255,.12) !important; }
 @media (prefers-reduced-motion: reduce) { .pile.go .card.pick { animation: none; } }
 html.calm .pile.go .card.pick { animation: none; }
 .card[role="button"]:focus-visible { outline: 3px solid #7fc8ff; outline-offset: 3px; }
+/* Build 5 (Prüfer 9): die Knopfzeile behält ihre Höhe, damit die eigenen Karten nicht springen */
+.table .actions { min-height: 46px; align-items: center; }
+.table .actions:empty { display: flex; visibility: hidden; }
+/* Build 5 (Prüfer 12): Brüll-Regler in Ruhe dunkel mit Goldrand, rot erst beim Anfassen */
+html:not(.rose) .table [data-slide]:not(.active) { background: rgba(18, 14, 42, .72) !important; box-shadow: inset 0 0 0 1.5px rgba(232, 184, 74, .7) !important; color: #f3ead2 !important; }
+html:not(.rose):not(.dk) .table [data-slide]:not(.active) { background: rgba(255, 251, 240, .92) !important; color: #241c4f !important; }

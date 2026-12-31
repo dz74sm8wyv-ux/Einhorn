@@ -110,3 +110,5 @@ html.rose .h2 .learn button svg.gi { color: #d6317f; }
 /* Feine Linie (23.12.): Knöpfe flach und edel statt Kapsel mit Glanz; Flächen mit Haarlinie */
 html:not(.rose) .actions button, html:not(.rose) .mbox .row button { border-radius: 12px; }
 html:not(.rose) .glass, html:not(.rose) .opp, html:not(.rose) .panel { border-radius: 16px; }
+/* Build 5 (Prüfer 6): im Dunkel-Modus überdeckte die .sec-Regel oben den Ring der gewählten Auswahl */
+html:not(.rose).dk button.sec.on, html:not(.rose).dk button.lvl.on, html:not(.rose).dk .seg button.on, html:not(.rose).dk .row.nights button.on, html:not(.rose).dk .avgrid button.on { box-shadow: 0 0 0 3px #e8b84a, 0 4px 14px rgba(150,100,20,.3); background: rgba(232,184,74,.22); }

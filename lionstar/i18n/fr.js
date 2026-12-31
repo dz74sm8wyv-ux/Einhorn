@@ -35,6 +35,7 @@ const strings = {
   "Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.": "Si quelqu’un a moins, ton rugissement coûte {n} points de pénalité.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Tauschen': 'Échanger',
   'Vibration: Der Baustein fehlt in dieser App-Version.': 'Vibration : le module manque dans cette version de l\'app.',
   'Dieses iPhone meldet keine Vibration.': 'Cet iPhone ne signale aucune vibration.',
   'Vibration-Fehler: {e}': 'Erreur de vibration : {e}',

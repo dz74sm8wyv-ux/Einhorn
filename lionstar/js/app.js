@@ -39,7 +39,7 @@ import { MATCH_URL, OWNER } from './config.js?v=46';
 import { legalHTML } from './legal.js?v=46';
 import { gi } from './icons.js?v=46';
 import { BUILD } from './net.js?v=46';
-import { explain, explainDue } from './explain.js?v=46';
+import { explain, explainDue, closeExplain } from './explain.js?v=46';
 import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=46';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
@@ -278,7 +278,7 @@ function modeCards(cur, attr = 'data-mode') {
 const getMode = () => { const m = localStorage.getItem('ls-mode'); return MODE[m] ? m : 'normal'; };
 const rankHTML = p => { const r = rankOf(p); return `<span class="rank" title="${r.next ? T('Noch {n} Punkte bis {r}', { n: r.next.at - r.pts, r: T(r.next.n) }) : ''}"><em class="ric">${r.ic}</em> <b>${T(r.n)}</b>${r.next ? `<i style="--p:${(r.prog * 100).toFixed(0)}%"></i>` : ''}</span>`; };
 const noun = s => getLang() === 'de' ? s : T(s).toLowerCase(); // nur Deutsch schreibt Hauptwörter mitten im Satz groß
-const pstat = p => `${rankHTML(p)} <span class="pst">${gi('trophy')} ${p.wins} ${noun(p.wins === 1 ? 'Sieg' : 'Siege')}</span> <span class="pst">${p.games} ${noun(p.games === 1 ? 'Spiel' : 'Spiele')}</span>${petOf(p)}`;
+const pstat = p => !p.games ? petOf(p) : `${rankHTML(p)} <span class="pst">${gi('trophy')} ${p.wins} ${noun(p.wins === 1 ? 'Sieg' : 'Siege')}</span> <span class="pst">${p.games} ${noun(p.games === 1 ? 'Spiel' : 'Spiele')}</span>${petOf(p)}`;
 // Bildschirm bleibt während einer Partie an (App: @capacitor-community/keep-awake, MIT; Browser: Screen Wake Lock)
 let awakeOn = false, wakeLock = null;
 function setAwake(on) {
@@ -304,7 +304,7 @@ function home(prefillCode = '') {
   const firstHome = !homeShown; homeShown = true;
   const newbie = (prof.games || 0) < 3; // Build 4: neue Spieler bekommen eine geführte Startseite
   $app.innerHTML = `<div class="home h2 h3${firstHome ? ' enter' : ''}${newbie ? ' newbie' : ''}">${roseSparkles()}
-    <div class="htop">${prof.games ? `<button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button>` : ''}<button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip hmode" data-hl aria-label="${T(wantsDark() ? 'Hell' : 'Dunkel')}" title="${T(wantsDark() ? 'Hell' : 'Dunkel')}">${wantsDark() ? '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>' : '<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z"/></svg>'}<span>${T(wantsDark() ? 'Hell' : 'Dunkel')}</span></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
+    <div class="htop">${prof.games ? `<button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button>` : ''}<button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
     <div class="hleft">
       <div class="hero hero2"><button class="hlogo emb" id="roar" aria-label="${T('Brüllen')}"><span class="halo"></span><span class="orbit"><i></i><i></i><i></i></span><span class="tilt">${logoImg('hl')}<span class="glint"></span></span><i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle lt2" data-t="Lionstar">Lionstar</h1><div class="claim cl2"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
       <div class="panel prof2">
@@ -378,7 +378,7 @@ function home(prefillCode = '') {
     document.querySelector('.pmotto')?.remove(); if (p.motto) document.querySelector('.prof2 .row')?.insertAdjacentHTML('afterend', `<div class="pmotto">${mottoOf(p)}</div>`);
   };
   const nameOr = async () => { const n = getName(); if (n) await applyPreset(n); return n; };
-  document.getElementById('p-bot').onclick = async () => { const n = await nameOr(); if (n) firstOr(n); };
+  document.getElementById('p-bot').onclick = async () => { const n = document.getElementById('nm').value.trim() ? await nameOr() : T('Du'); if (n) firstOr(n); }; // Build 5: Bots ohne Namen (Name erst für Freunde/Online)
   if (document.getElementById('weekly')) document.getElementById('weekly').onclick = async () => { const n = await nameOr(); if (n) startBots(n, { n: 2, lv: 'mix', mode: 'normal', nights: 3, house: {}, weekly: weekKey() }); };
   document.getElementById('qstart')?.addEventListener('click', async () => { const n = await nameOr(); if (n) startBots(n, lastBots()); });
   document.getElementById('p-fr').onclick = async () => { const n = await nameOr(); if (n) friendsDialog(n, prefillCode); };
@@ -442,7 +442,7 @@ function liveLion(btn) {
 const LEVEL_NAME = { cub: 'Junges', lioness: 'Löwin', king: 'König' };
 const LEVEL_WHO = { cub: 'verspielt, macht Fehler', lioness: 'merkt sich ihre Karten', king: 'zählt Karten, brüllt im richtigen Moment' };
 // Erklärfilm: beim allerersten Öffnen von selbst (Start unten), sonst über #tut. „Jetzt ausprobieren“ startet eine Partie gegen Junges mit Tipps
-const firstGame = name => { localStorage.setItem('ls-known', '1'); localStorage.removeItem('ls-tips'); toast(T('Jetzt eine echte Partie gegen Junges, mit Tipps.')); startBots(name, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); };
+const firstGame = name => { localStorage.setItem('ls-known', '1'); localStorage.removeItem('ls-tips'); startBots(name, { n: 1, lv: 'cub', mode: 'normal', nights: 3, house: houseOf(savedHouse()) }); };
 function showFilm() {
   const typed = document.getElementById('nm')?.value.trim() || localStorage.getItem('ls-name') || '';
   explain({ askName: !typed, onDone: async (why, nm) => {
@@ -619,7 +619,7 @@ function trackEv(ev, n = 1) {
 const handlers = {
   onStatus: s => { status = s; renderStatus(); },
   onLobby: l => { if (!net) return; lobby = l; if (!l.started) renderLobby(); },
-  onView: v => { if (!net) return; view = v; viewN++; noteRecent(v); render(); },
+  onView: v => { if (!net) return; if (!view) closeExplain(); view = v; viewN++; noteRecent(v); render(); },
   onReveal: r => { if (r.cardId && r.v !== undefined) { seenIds.set(r.cardId, r.v); saveSeen(); } revealQueue.push(r); if (holoOn()) holoReady(cardKey(r)); clearTimeout(revealTimer); revealTimer = setTimeout(showReveals, 80); },
   onError: e => toast(T(e)),
   onFatal: e => { toast(T(e), 4000); localStorage.removeItem('ls-last'); home(); },
@@ -704,6 +704,7 @@ function bindHouseSets(root, cur, set) {
 }
 let lobbyHouseOpen = false;
 const nightsRow = cur => `<div class="row nights"><span class="muted">${T('Länge:')}</span>${[3, 5, 8].map(k => `<button class="sec ${cur === k ? 'on' : ''}" data-nights="${k}">${k === 3 ? '⚡ ' : ''}${T('{n} Nächte', { n: k })}</button>`).join('')}</div>`;
+let lobbyMoreOpen = false;
 function renderLobby() {
   if (view) return;
   const code = lobby?.code || net?.code || '…';
@@ -717,18 +718,18 @@ function renderLobby() {
       ${inviteNames.length && isHost ? `<div class="invhint">💌 ${T('Schick den Link an: {n}', { n: inviteNames.map(esc).join(', ') })}</div>` : ''}
       <button id="share" class="sec">${T('Einladungslink teilen')}</button>
       ${net?.local ? '' : `<details class="qrbox"><summary>📱 ${T('QR-Code zum Einscannen')}</summary>${qrSVG(link)}</details>`}</div>
-    <div class="panel"><div class="muted">${T('Spielart')}</div>
+    ${isHost ? `<button id="start" class="go" ${players.length < 2 ? 'disabled' : ''}>${T('Spiel starten')}</button>` : `<div class="muted" style="text-align:center">${T('Warte, bis der Gastgeber startet …')}</div><button class="sec" id="lobtut">${T("So geht's")}</button>`}
+    <div class="panel"><div class="muted">${T('Spieler ({n}/5)', { n: players.length })}</div>
+      <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? `<span class="host">${T('Gastgeber')}</span>` : '' })}
+      ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
+    ${isHost && players.length < 5 ? `<div class="row addbot"><span class="muted">🤖 ${T('Bot dazu:')}</span>${Object.keys(LEVEL_NAME).map(k => `<button class="sec small" data-addbot="${k}">${T(LEVEL_NAME[k])}</button>`).join('')}</div>` : ''}
+    <details class="panel lmore"${lobbyMoreOpen || !isHost ? ' open' : ''}><summary class="muted">${T('Spielart')}: <b>${md(opts.mode).name}</b>${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: +opts.nights || 0 }) : ''}</summary>
       ${isHost ? `<div class="modes small">${modeCards(opts.mode, 'data-lmode')}</div>
         ${opts.mode !== 'easy' ? nightsRow(opts.nights) : `<div class="muted">${T('3 Runden, je 6 Züge')}</div>`}
         ${houseRules(opts.mode, opts.house, true)}
         <div class="row nights tm"><span class="muted">🏆 ${T('Spieleabend:')}</span>${[0, 3, 5].map(k => `<button class="sec ${(opts.evening || 0) === k ? 'on' : ''}" data-eve="${k}">${k ? T('{n} Spiele', { n: k }) : T('aus')}</button>`).join('')}</div>
         ${net?.local ? '' : `<div class="row nights tm"><span class="muted">⏱ ${T('Zugzeit:')}</span>${[0, 30, 60].map(k => `<button class="sec ${(opts.timer || 0) === k ? 'on' : ''}" data-timer="${k}">${k ? T('{n} s', { n: k }) : T('aus')}</button>`).join('')}</div>`}`
-      : `<div class="lmode"><b>${md(opts.mode).name}</b> · ${md(opts.mode).who}${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: +opts.nights || 0 }) : ' · ' + T('3 Runden')}${opts.timer ? ' · ⏱ ' + T('{n} s', { n: +opts.timer || 0 }) : ''}${opts.evening ? ' · 🏆 ' + T('Spieleabend: {n} Spiele', { n: +opts.evening || 0 }) : ''}</div>${houseRules(opts.mode, opts.house, false)}`}</div>
-    <div class="panel"><div class="muted">${T('Spieler ({n}/5)', { n: players.length })}</div>
-      <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? `<span class="host">${T('Gastgeber')}</span>` : '' })}
-      ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
-    ${isHost && players.length < 5 ? `<div class="row addbot"><span class="muted">🤖 ${T('Bot dazu:')}</span>${Object.keys(LEVEL_NAME).map(k => `<button class="sec small" data-addbot="${k}">${T(LEVEL_NAME[k])}</button>`).join('')}</div>` : ''}
-    ${isHost ? `<button id="start" class="go" ${players.length < 2 ? 'disabled' : ''}>${T('Spiel starten')}</button>` : `<div class="muted" style="text-align:center">${T('Warte, bis der Gastgeber startet …')}</div>`}
+      : `<div class="lmode"><b>${md(opts.mode).name}</b> · ${md(opts.mode).who}${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: +opts.nights || 0 }) : ' · ' + T('3 Runden')}${opts.timer ? ' · ⏱ ' + T('{n} s', { n: +opts.timer || 0 }) : ''}${opts.evening ? ' · 🏆 ' + T('Spieleabend: {n} Spiele', { n: +opts.evening || 0 }) : ''}</div>${houseRules(opts.mode, opts.house, false)}`}</details>
     <div class="statusline" id="st"></div>
     <button class="sec" id="back">${T(isHost ? 'Raum schließen' : 'Raum verlassen')}</button>
   </div>`;
@@ -746,6 +747,8 @@ function renderLobby() {
   $app.querySelectorAll('[data-eve]').forEach(b => b.onclick = () => net.setOpts({ ...opts, evening: +b.dataset.eve }));
   $app.querySelectorAll('[data-timer]').forEach(b => b.onclick = () => { localStorage.setItem('ls-timer', b.dataset.timer); net.setOpts({ ...opts, timer: +b.dataset.timer }); });
   document.getElementById('start')?.addEventListener('click', () => net.start());
+  document.getElementById('lobtut')?.addEventListener('click', () => explain({ lobby: true }));
+  const lmore = $app.querySelector('details.lmore'); if (lmore) lmore.ontoggle = () => { lobbyMoreOpen = lmore.open; };
   document.getElementById('back').onclick = leave;
   $app.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => net.kick(b.dataset.kick));
   $app.querySelectorAll('[data-addbot]').forEach(b => b.onclick = () => net.addBot(b.dataset.addbot));
@@ -1071,10 +1074,7 @@ function playFx2(f, v, pv) {
     if (mine) haptic('place');
     const from = old('drawn') || (mine ? document.querySelector('.piles') : seat);
     fly(from, disc, faceImg(pubTop), 750, { arc: .6 });
-    if (v.phase === 'ability' && v.turn === f.p && !mine) {
-      spotUntil = performance.now() + 650 + 2000;
-      setTimeout(() => spotlight(disc, pubTop, v.ability, `${P.name}: ${abT(v.ability).text}`), 650);
-    }
+    // Build 5: keine Großansage mehr für Aktionen der Mitspieler (stand im Weg); die Zeile über dem Hinweis sagt, was passiert
   } else if (f.kind === 'magic') {
     // Zauberkarte vom Stapel: für alle groß zeigen
     spotUntil = performance.now() + 2000;
@@ -1317,10 +1317,10 @@ function render() {
         : (abk ? `${AB[abk].icon} <b>${AB[abk].name}</b>: ` + T('Auf die Ablage = {t}. Oder behalten: tippe eine deiner Karten an.', { t: abT(abk).text }) : T('Tippe eine deiner Karten zum Tauschen an. Oder tippe auf die Ablage, um die Karte abzuwerfen.'));
       if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
       pickOwn = () => true;
-      buttons = `${sel.length && !easy ? `<button class="sec undo2" data-act="undo"><i style="animation-delay:-${Math.min(2000, Math.round(performance.now() - swapAt))}ms"></i>↩ ${T('Rückgängig')}</button>` : ''}${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}${T(easy ? 'Mit Karte {i} tauschen' : 'Jetzt tauschen', { i: sel[0] + 1 })}</button>` : ''}
+      buttons = `${sel.length ? `<button data-act="exchange">${T('Tauschen')}</button>` : ''}
         ${fromDisc ? `<button class="sec" data-act="returnDiscard">↩ ${T('Zurücklegen')}</button>` : ''}
         ${!easy && !sel.length && v.house?.twins !== false && me.cards.length >= 2 && (getProf().games || 0) >= 3 ? `<button class="sec twb" data-act="twin">🦁 ${T('Gleiche Karten ablegen')}<small>${T('Gleich = weg. Falsch = +1 Karte')}</small></button>` : ''}
-        ${easy && sel.length ? `<button class="sec" data-act="undo">↩ ${T('Rückgängig')}</button>` : ''}
+
         ${easy ? `<button class="sec" data-act="tip">💡 ${T('Tipp')}</button>` : ''}`;
     } else prompt = T(v.drawn.from === 'discard' ? '{n} hat die Ablage genommen …' : '{n} hat eine Karte gezogen …', { n: esc(turnName) });
   } else if (v.phase === 'ability') {
@@ -1556,12 +1556,13 @@ function render() {
       if (claw) { let shown = false; const go = force => { if (shown) return; shown = true; if (sameEnd(view) && (force || v.gameResult)) showRound(); };
         // Nach der Krallen-Wertung keine Wertungsliste mehr (Wunsch des Spielers); nur am Spielende kommt das Ergebnis. Die Liste bleibt über „Wertung“ erreichbar.
         const avs = v.players.map((p, i) => avOf(v.profs?.[i]));
-        const crown = () => v.gameResult && !W ? crownShow(v, { avatars: avs, sfx, haptic: hap, roar: () => roarNow(v.profs?.[v.gameResult.ranking.find(r => r.winner)?.i]?.px?.voice) }).then(() => celebrate(v)) : (v.gameResult ? celebrate(v) : null);
+        const crown = () => !sameEnd(view) ? null : v.gameResult && !W ? crownShow(v, { avatars: avs, sfx, haptic: hap, roar: () => roarNow(v.profs?.[v.gameResult.ranking.find(r => r.winner)?.i]?.px?.voice) }).then(() => celebrate(v)) : (v.gameResult ? celebrate(v) : null);
         try { clawShow(v, { names: v.players.map(p => p.name), avatars: avs, sfx, haptic: hap, easy: v.mode === 'easy' }).then(crown).then(() => go(false), () => go(true)); } catch { go(true); }
         setTimeout(() => go(true), v.gameResult ? 34000 : 24000); } // Sicherheitsnetz, falls die Animation hängt
       else showRound(); }, reveal && !reduced.matches ? (claw ? 1600 : 3000) : 0);
   }
   if (v.phase !== 'roundOver' && v.phase !== 'gameOver' && modalKind === 'round') closeModal();
+  if (v.phase !== 'roundOver' && v.phase !== 'gameOver') document.querySelectorAll('body > .claw, body > .crowning, .cpiece').forEach(x => x.remove()); // Build 5: Gastgeber ging weiter, alte Wertung lag über der neuen Nacht
 }
 
 $app.addEventListener('click', e => {
@@ -1591,9 +1592,8 @@ $app.addEventListener('click', e => {
     if (uiMode === 'twin') { sel = sel.includes(i) ? sel.filter(x => x !== i) : [...sel, i]; return render(); }
     if (v.phase === 'ability' && v.ability === 'wunschruf' && wishVal !== null) { const val = wishVal; wishVal = null; return send({ type: 'wishcall', val, own: i }); }
     if (uiMode === 'constel') { sel = sel.includes(i) ? sel.filter(x => x !== i) : sel.length < 2 ? [...sel, i] : [sel[1], i]; return render(); }
-    if (v.phase === 'drawn') { // Kritik 8: ein Tipp tauscht nach 2 Sekunden, bis dahin „Rückgängig“
+    if (v.phase === 'drawn') { // Build 5: Karte antippen wählt sie, nochmal tippen hebt die Wahl auf, „Tauschen“ bestätigt
       clearTimeout(swapT); sel = sel[0] === i ? [] : [i];
-      if (sel.length && v.mode !== 'easy') { swapAt = performance.now(); const gid = v.gid, turn = v.turn; swapT = setTimeout(() => { if (view && view.gid === gid && view.turn === turn && view.phase === 'drawn' && sel[0] === i) send({ type: 'exchange', i }); }, 2000); }
       return render(); }
     return;
   }
@@ -1649,7 +1649,7 @@ $app.addEventListener('pointerdown', e => {
     const [t1, x1] = hist[0] || [0, 0], [t2, x2] = hist[hist.length - 1] || [0, 0], vel = t2 > t1 ? (x2 - x1) / (t2 - t1) * 1000 : 0;
     const proj = Math.min(x, max) + Math.max(0, vel) / 1000 * .99 / (1 - .99);
     if (x >= max * .88 || (x > max * .35 && proj >= max)) { knob.style.transform = `translateX(${max}px)`; haptic('heavy'); glitter(knob, 18); setTimeout(() => { if (view && view.turn === view.me && view.caller === null) send({ type: 'call' }); }, 250); setTimeout(() => { knob.style.transform = ''; sl.style.setProperty('--p', 0); }, 600); }
-    else if (x < 8) { knob.style.transform = ''; sl.style.setProperty('--p', 0); callConfirm(true); }
+    else if (x < 8) { knob.style.transform = ''; sl.style.setProperty('--p', 0); setTimeout(() => callConfirm(true), 380); }
     else { knob.style.transition = 'transform .35s cubic-bezier(.2,1.5,.4,1)'; knob.style.transform = ''; sl.style.setProperty('--p', 0); setTimeout(() => knob.style.transition = '', 400); } };
   sl.addEventListener('pointermove', move); sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
 });
@@ -2156,7 +2156,7 @@ function openInvite(url) {
     const u = new URL(url), r = (u.searchParams.get('r') || '').toUpperCase().slice(0, 5);
     if (!CODE_RE.test(r) || net) return;
     pre = r; preFp = (u.searchParams.get('h') || new URLSearchParams(u.hash.slice(1)).get('h') || '').toLowerCase();
-    document.querySelector('.xp')?.remove(); closeModal(); home(r);
+    closeExplain(); closeModal(); home(r);
   } catch {}
 }
 if (NATIVE) { const A = window.Capacitor?.Plugins?.App; A?.getLaunchUrl?.().then(x => x?.url && openInvite(x.url)).catch(() => {}); A?.addListener?.('appUrlOpen', e => openInvite(e?.url)); }
