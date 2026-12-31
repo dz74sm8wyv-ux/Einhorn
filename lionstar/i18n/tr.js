@@ -32,6 +32,7 @@ const strings = {
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "Sadece {n}! Turu bitirmek için kükre.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Lionstar-App installiert? In der App öffnen': 'Lionstar uygulaması var mı? Uygulamada aç',
   'Neuer Hintergrund: eine lebendige Savanne mit Gras im Wind, Bergen und Tieren, morgens, abends und im Girly-Modus in eigenen Farben.': 'Yeni arka plan: rüzgârda sallanan otlar, dağlar ve hayvanlarla canlı bir savan; sabah, akşam ve Girly modunda kendi renkleriyle.',
   'Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht\'s“.': 'Yeni: kısa bir film Lionstar’ı ilk açılışta anlatıyor. Sonra „Nasıl oynanır“ altında bulursun.',
   'Im Spiel oben das ? antippen: Ziel, Zug, Aktionskarten und Brüllen auf einen Blick.': 'Oyunda üstteki ?’e dokun: amaç, tur, aksiyon kartları ve kükreme bir bakışta.',

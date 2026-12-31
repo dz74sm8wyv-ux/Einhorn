@@ -1,3 +1,4 @@
+import './native.js?v=45';
 // Vibration für Lionstar. In der App (iPhone/Android) über @capawesome/capacitor-haptics (MIT, mit Core-Haptics-Mustern), im Browser über die Vibration-API
 // (Android) bzw. den Schalter-Trick von iOS 18 in Safari. Abschaltbar in den Einstellungen (ls-haptic = '0').
 //

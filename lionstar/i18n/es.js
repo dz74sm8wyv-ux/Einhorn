@@ -32,6 +32,7 @@ const strings = {
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "¡Solo {n}! Ruge para terminar la ronda.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Lionstar-App installiert? In der App öffnen': '¿Tienes la app de Lionstar? Abrir en la app',
   'Neuer Hintergrund: eine lebendige Savanne mit Gras im Wind, Bergen und Tieren, morgens, abends und im Girly-Modus in eigenen Farben.': 'Nuevo fondo: una sabana viva con hierba al viento, montañas y animales, con colores propios por la mañana, por la tarde y en el modo Girly.',
   'Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht\'s“.': 'Nuevo: un vídeo corto explica Lionstar la primera vez que lo abres. Después lo encuentras en «Cómo se juega».',
   'Im Spiel oben das ? antippen: Ziel, Zug, Aktionskarten und Brüllen auf einen Blick.': 'Toca el ? arriba durante la partida: objetivo, turno, cartas de acción y rugido de un vistazo.',
