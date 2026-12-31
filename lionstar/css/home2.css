@@ -256,3 +256,5 @@ html:not(.dk):not(.rose) .h3 .claim { color: #6a4c1a !important; opacity: 1 !imp
   .h3 .pbig.fr, .h3 .pbig.on { min-height: 0 !important; padding: 10px 14px !important; }
   .h3 .hfoot { grid-column: 1 / -1; grid-row: 3; justify-self: center; }
 }
+.home .invite .inapp { display: block; margin-top: 8px; text-align: center; text-decoration: none; }
+.home .dw.one { grid-template-columns: 1fr; display: block; }

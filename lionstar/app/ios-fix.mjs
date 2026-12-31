@@ -4,6 +4,20 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 const F = 'ios/App/App/AppDelegate.swift', MARKE = '// Lionstar: Kanten-Unschärfe aus';
 if (!existsSync(F)) { console.log('ios-fix: ' + F + ' fehlt (noch kein iOS-Projekt) – übersprungen'); process.exit(0); }
+
+// Build 5: Einladungs-Links lionstar://join?r=CODE öffnen die App direkt im richtigen Raum (Info.plist: eigenes URL-Schema)
+const PL = 'ios/App/App/Info.plist';
+if (existsSync(PL)) {
+  let pl = readFileSync(PL, 'utf8');
+  if (pl.includes('<string>lionstar</string>')) console.log('ios-fix: URL-Schema lionstar schon eingetragen');
+  else {
+    const entry = '\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>de.goldenclawgames.lionstar</string>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>lionstar</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>\n';
+    if (pl.includes('<key>CFBundleURLTypes</key>')) pl = pl.replace(/(<key>CFBundleURLTypes<\/key>\s*<array>\s*)/, '$1<dict><key>CFBundleURLName</key><string>de.goldenclawgames.lionstar</string><key>CFBundleURLSchemes</key><array><string>lionstar</string></array></dict>\n');
+    else pl = pl.replace(/<dict>\n/, '<dict>\n' + entry);
+    writeFileSync(PL, pl); console.log('ios-fix: URL-Schema lionstar eingetragen');
+  }
+}
+
 let s = readFileSync(F, 'utf8');
 if (s.includes(MARKE)) { console.log('ios-fix: schon eingetragen'); process.exit(0); }
 const helper = `
