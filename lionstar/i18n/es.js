@@ -35,6 +35,9 @@ const strings = {
   "Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.": "Si alguien tiene menos, tu rugido cuesta {n} puntos de penalización.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Verstanden': 'Entendido',
+  'Tauschen: tippe deine Karte. {a}: tippe die Ablage.': 'Cambiar: toca tu carta. {a}: toca el descarte.',
+  'Tauschen: tippe deine Karte. Abwerfen: tippe die Ablage.': 'Cambiar: toca tu carta. Tirar: toca el descarte.',
   'Tauschen': 'Cambiar',
   'Vibration: Der Baustein fehlt in dieser App-Version.': 'Vibración: falta el módulo en esta versión de la app.',
   'Dieses iPhone meldet keine Vibration.': 'Este iPhone no informa de vibración.',

@@ -35,6 +35,9 @@ const strings = {
   "Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.": "Biri daha düşükse kükremen {n} ceza puanına mal olur.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Verstanden': 'Anladım',
+  'Tauschen: tippe deine Karte. {a}: tippe die Ablage.': 'Değiştir: kartına dokun. {a}: ıskartaya dokun.',
+  'Tauschen: tippe deine Karte. Abwerfen: tippe die Ablage.': 'Değiştir: kartına dokun. At: ıskartaya dokun.',
   'Tauschen': 'Değiştir',
   'Vibration: Der Baustein fehlt in dieser App-Version.': 'Titreşim: bu uygulama sürümünde modül eksik.',
   'Dieses iPhone meldet keine Vibration.': 'Bu iPhone titreşim bildirmiyor.',

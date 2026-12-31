@@ -1315,7 +1315,7 @@ function render() {
       const fromDeck = v.drawn.from === 'deck', fromDisc = v.drawn.from === 'discard';
       const abk = fromDeck ? abilityOf(v.drawn.v, v.mode) : null;
       prompt = fromDisc ? T('Tippe die Karte an, gegen die du tauschst.')
-        : (abk ? `${AB[abk].icon} <b>${AB[abk].name}</b>: ` + T('Auf die Ablage = {t}. Oder behalten: tippe eine deiner Karten an.', { t: abT(abk).text }) : T('Tippe eine deiner Karten zum Tauschen an. Oder tippe auf die Ablage, um die Karte abzuwerfen.'));
+        : (abk ? `${AB[abk].icon} <b>${AB[abk].name}</b> = ${abT(abk).text}.<br>` + T('Tauschen: tippe deine Karte. {a}: tippe die Ablage.', { a: AB[abk].name }) : T('Tauschen: tippe deine Karte. Abwerfen: tippe die Ablage.'));
       if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
       pickOwn = () => true;
       buttons = `${sel.length ? `<button data-act="exchange">${T('Tauschen')}</button>` : ''}
@@ -1656,7 +1656,7 @@ $app.addEventListener('pointerdown', e => {
   sl.addEventListener('pointermove', move); sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
 });
 
-$app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-slide]')) { e.preventDefault(); callConfirm(true); }
+$app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-slide]')) { e.preventDefault(); callConfirm(false); }
   else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.card[role="button"]')) { e.preventDefault(); e.target.click(); } });
 
 // ---------- Wischgesten / Ziehen & Ablegen ----------
@@ -1785,8 +1785,8 @@ function callConfirm(tapped = false) {
   openModal(`<div class="callq"><div class="cu emb">${logoImg('cq')}</div><h2>${T('Wirklich brüllen?')}</h2>${tapped ? `<div class="slhint">👉 ${T('Zum Brüllen den Löwen im Regler ganz nach rechts ziehen.')}</div>` : ''}
     ${v.house?.preview === false ? '' : `<div class="known">${mine.map(c => `<span class="kc ${seenIds.has(c.id) ? '' : 'q'}">${seenIds.has(c.id) ? vn(seenIds.get(c.id)) : '?'}</span>`).join('')}</div><div class="kt">${known}</div>`}<div>${T('Du glaubst, du hast die kleinste Summe. Dein Zug endet sofort und <b>alle anderen haben nur noch einen Zug</b>.')}</div>
     <div class="muted">${T('Hast du dann die kleinste Summe (auch gleichauf), bekommst du 0 Punkte. Sonst deine Summe +7.')}</div></div>
-    <div class="row"><button class="sec" data-m="close">${T('Abbrechen')}</button><button id="mok" class="danger">🦁 ${T('Ja, Brüll!')}</button></div>`);
-  document.getElementById('mok').onclick = () => { closeModal(); send({ type: 'call' }); };
+    ${tapped ? `<div class="row"><button data-m="close">${T('Verstanden')}</button></div>` : `<div class="row"><button class="sec" data-m="close">${T('Abbrechen')}</button><button id="mok" class="danger">🦁 ${T('Ja, Brüll!')}</button></div>`}`); // Build 5: nach Tippen nur Erklärung (Brüllen = Wischen), Tastatur/VoiceOver behalten den Knopf
+  document.getElementById('mok')?.addEventListener('click', () => { closeModal(); send({ type: 'call' }); });
 }
 function confirmModal(title, text, ok, fn) {
   openModal(`<h2>${title}</h2><div>${text}</div><div class="row"><button class="sec" data-m="close">${T('Abbrechen')}</button><button id="mok" class="danger">${ok}</button></div>`);
@@ -1861,7 +1861,6 @@ function showRound() {
       <ol class="podium">${list}</ol>
       ${eveningHTML(v)}
       ${awardsHTML(v, go)}
-      ${losers.length && !easy ? `<div class="loser">${T(losers.length > 1 ? '{n} haben mit {k} Punkten die meisten.' : '{n} hat mit {k} Punkten die meisten.', { n: losers.map(r => esc(r.name)).join(' & '), k: vn(losers[0].total) })}</div>` : ''}
       <details open><summary>${T(easy ? 'Alle Runden' : 'Alle Nächte')}</summary>${roundTable(v)}</details>
       ${seriesTable(v)}
       ${!v.isHost ? `<div class="muted">🔁 ${T('Revanche? Der Gastgeber kann sofort ein neues Spiel mit allen starten.')}</div>` : ''}

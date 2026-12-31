@@ -1789,3 +1789,7 @@ html:not(.rose):not(.dk) .table [data-slide]:not(.active) .slt { color: #5a2a12;
 /* Build 5: am Tisch kein Bot-Schild (Name und Bild reichen) */
 .table .botl { display: none; }
 .claw .cscore .ctot { display: block; font-size: .8em; opacity: .75; font-weight: 600; }
+/* Build 5: bei „Bewegung reduzieren“ bleiben Hinweise wie „Du bist dran!“ sichtbar (nur Effekte aus) */
+@media (prefers-reduced-motion: reduce) { #fx { display: block !important; } #fx > :not(.banner) { display: none !important; } }
+/* Build 5: keine Protokollzeile unter der Ablage, der Satz darunter reicht */
+.table .log { display: none !important; }
