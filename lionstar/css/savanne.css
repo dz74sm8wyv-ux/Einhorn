@@ -1,6 +1,11 @@
 /* Neue Savanne (js/savanne.js). Gilt nur, solange html.savanne gesetzt ist, sonst bleibt alles wie bisher. */
-#sav { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .9s; }
-.savanne #sav { opacity: 1; }
+#sav, #savp { position: absolute; left: 0; top: 0; display: block; opacity: 0; transition: opacity .9s; }
+.savanne #sav, .savanne #savp { opacity: 1; }
+/* Am Spieltisch: Bild steht still, leicht unscharf und zurückgenommen, damit nur Karten und Hinweise auffallen */
+.savanne.savspiel #sav { filter: blur(3px) saturate(.85); scale: 1.03; }
+.savanne.savspiel #scene::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.26); }
+.savanne.savspiel.dk #scene::after { background: rgba(16,12,46,.42); }
+.savanne.savspiel.dk.rose #scene::after { background: rgba(40,10,40,.42); }
 .savanne #land { visibility: hidden; }
 .savanne #amb > * { visibility: hidden; } /* gezeichnete Comic-Tiere und Himmel-Effekte passen nicht zum neuen Stil */
 /* Startseite: Flächen durchsichtiger, damit die Landschaft zu sehen ist */
@@ -18,3 +23,6 @@ html.savanne .h3::before {display:none!important}
 html.savanne:not(.dk) .h3 .hfoot .linkbtn { color: #2c2370 !important; text-shadow: 0 0 6px #fff, 0 0 2px #fff, 0 0 12px #fff; }
 html.savanne:not(.dk) .h3 .pbig:not(.bot) small, html.savanne:not(.dk) .h3 .howto small { color: #3a3166 !important; opacity: 1; }
 html.savanne.rose:not(.dk) .h3 .pbig:not(.bot) small, html.savanne.rose:not(.dk) .h3 .howto small { color: #6b2349 !important; }
+
+/* Dunkler Verlauf oben, damit Schriftzug und Leitsatz im Abendrot klar lesbar bleiben */
+.savanne.dk:not(.savspiel) #scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(16,9,44,.62), rgba(16,9,44,.46) 26%, rgba(16,9,44,0) 46%); }

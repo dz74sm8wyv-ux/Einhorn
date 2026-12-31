@@ -1,6 +1,9 @@
-// Neue Savanne (Thema A): Gras aus einzelnen Halmen, Berg, Löwenfelsen, ziehende Tiere. Reines WebGL 2, alles selbst geschrieben und gezeichnet.
-// Ohne WebGL 2 oder bei Verlust der Grafik übernimmt die bisherige Landschaft (landscape.js). Abschalten zum Vergleich: localStorage ls-land = 'alt'.
-// Hell = Morgen, Dunkel = Abend und im Wechsel Nacht, Girly-Modus = eigene Farben. „Akku sparen“ und „Weniger Bewegung“ zeigen ein stehendes Bild.
+// Neue Savanne (Thema A): Berg, Löwenfelsen, Bäume, Gras. Reines WebGL 2, alles selbst geschrieben und gezeichnet.
+// Leicht und ruhig: Himmel, Wolken und Landschaft werden je Farbe und Größe EINMAL in Bilder gerechnet. Danach bewegt sich pro Bild nur noch:
+// zwei Wolkenbilder schieben sich langsam übereinander, das vordere Gras wiegt sich, ein paar Vögel ziehen vorbei. Keine Rechenspitzen, keine Einzelbild-Tiere.
+// Am Spieltisch steht das Bild ganz still (und wird leicht weichgezeichnet, css/savanne.css): nichts lenkt ab, nichts kostet Rechenzeit.
+// Geht die Grafik verloren, bleibt das zuletzt gezeigte Standbild stehen. Nur ohne WebGL 2 läuft die bisherige Landschaft (landscape.js).
+// Hell = Morgen, Dunkel = Abend, zwischen 20 und 6 Uhr Nacht, Girly-Modus = eigene Farben. Vergleich mit früher: localStorage ls-land = 'alt'.
 const NOISE=`
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -11,23 +14,22 @@ const U=`uniform vec2 res;uniform float time,cam,hor,foc,night;uniform vec2 sun;
 `;
 // Wind: große, langsam wandernde Böen plus feines Zittern. Eine Funktion für Gras und Bäume, damit alles zusammen schwingt.
 const WIND=`
-float gustAt(vec2 w){float g=vn(w*vec2(.16,.10)+vec2(-time*.55,time*.08));g=smoothstep(.42,.9,g);
+float gustAt(vec2 w){float g=vn(w*vec2(.16,.10)+vec2(-time*.34,time*.05));g=smoothstep(.42,.9,g);
  float d=distance(w,gust.xy),r=(time-gust.z)*5.;return g+1.5*exp(-pow((d-r)*.9,2.))*exp(-(time-gust.z)*.7);}
 `;
 const FS_CLOUD=HEAD+NOISE+`uniform float T,cover,asp;uniform vec2 sun;in vec2 uv;out vec4 o;
 float dens(vec2 p){float b=(fbm(p+vec2(fbm(p*.7+T*.01)*.9,0.))-.5)*1.9+.5;return smoothstep(cover,cover+.42,b);}
 vec2 pl(vec2 q){return vec2((q.x-.5)*asp,1.)*(1./(q.y+.34))*vec2(4.6,4.2)+vec2(T*.03,T*.008)+3.;}
-void main(){vec2 p=pl(uv),s=pl(vec2(sun.x,max(sun.y,.02)));float d=dens(p);
+void main(){vec2 uw=vec2(uv.x*1.3-.15,uv.y);vec2 p=pl(uw),s=pl(vec2(sun.x,max(sun.y,.02)));float d=dens(p);
  vec2 l=normalize(s-p+1e-4);float a=0.;for(int i=1;i<5;i++)a+=dens(p+l*float(i)*.07);
  float lit=exp(-a*.42)*.8+.2*(1.-d);
- float r=0.;for(int i=1;i<9;i++){vec2 q=mix(uv,sun,float(i)/9.);r+=1.-dens(pl(q));}
- o=vec4(d*smoothstep(0.,.12,uv.y),lit,r/8.,1.);}`;
+ o=vec4(d*smoothstep(0.,.12,uv.y),lit,0.,1.);}`;
 const VS_FULL=HEAD+`in vec2 p;out vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,.9999,1);}`;
-const FS_SKY=HEAD+NOISE+U+`uniform sampler2D c0,c1,c2;uniform float mixC;in vec2 uv;out vec4 o;
+const FS_SKY=HEAD+NOISE+U+`uniform sampler2D c0,c2;uniform float part;in vec2 uv;out vec4 o;
 float ridge(float x,float s){float a=.5,r=0.;for(int i=0;i<6;i++){r+=a*(1.-abs(vn(vec2(x,s))*2.-1.));x=x*2.03+3.1;a*=.5;}return r;}
-void main(){float y=(uv.y-hor)/(1.-hor);vec2 q=vec2((uv.x-sun.x)*asp,uv.y-hor-sun.y*(1.-hor));float sd=length(q);
+void main(){vec2 uv=part>1.5?vec2(uv.x*1.3-.15,hor+uv.y*(1.-hor)):uv;float y=(uv.y-hor)/(1.-hor);vec2 q=vec2((uv.x-sun.x)*asp,uv.y-hor-sun.y*(1.-hor));float sd=length(q);
  vec3 c=mix(low,mid,smoothstep(0.,.42,y));c=mix(c,top,smoothstep(.3,1.05,y));
- vec4 cl=mix(texture(c0,vec2(uv.x,y)),texture(c1,vec2(uv.x,y)),mixC);
+ vec4 cl=part>1.5?texture(c0,vec2((uv.x+.15)/1.3,y)):vec4(0.);vec4 F=vec4(0.);
  {float e=(uv.x-mx)*asp/.19;cl.r*=1.-.8*exp(-e*e)*smoothstep(.62,.3,y);}
  // Sterne
  if(night>.01){vec2 g=vec2(uv.x*asp,uv.y)*46.;vec2 i=floor(g);float h=h2(i);vec2 f=fract(g)-.5-(vec2(h2(i+3.),h2(i+7.))-.5)*.7;
@@ -38,28 +40,48 @@ void main(){float y=(uv.y-hor)/(1.-hor);vec2 q=vec2((uv.x-sun.x)*asp,uv.y-hor-su
   // Wolken: Schatten, Licht und heller Rand gegen die Sonne
  vec3 sh=mix(mix(mid,top,.42)*.98,low,.16),lt=mix(sunC*1.02,vec3(1.),.22)*mix(1.,.42,night);
  vec3 cc=mix(sh,lt,cl.g);cc+=sunC*pow(cl.g,3.)*exp(-sd*3.4)*(1.-cl.r*.6)*.8;
- c=mix(c,cc,cl.r*.92*smoothstep(-.02,.2,y));c=mix(c,mix(vec3(1.,.97,.86),vec3(.95,.96,1.)*moon,night),mix(smoothstep(.066,.036,sd),disk,night)*(1.-cl.r*mix(.6,.72,night)));
- c+=sunC*pow(cl.b,2.)*exp(-sd*2.3)*.20*(1.-night*.6);
+ if(part>1.5){float A=cl.r*.92*smoothstep(-.02,.2,y);o=vec4(cc*A,A);return;}c=mix(c,mix(vec3(1.,.99,.93),vec3(.95,.96,1.)*moon,night),mix(smoothstep(.066,.036,sd),disk,night)*(1.-cl.r*mix(.6,.72,night)));
  if(rb>.01){float R=length(vec2((uv.x-mx)*asp,uv.y-hor+.10)),w=(R-.40)/.055;if(w>0.&&w<1.){vec3 bow=.55+.45*cos(6.283*(w*.8+vec3(.62,.28,.95)));c=mix(c,bow,rb*sin(w*3.1416)*.34*mix(1.,.6,night)*(1.-cl.r*.6));}}
  // Berge: ein großer Vulkan mit Schnee und zwei Ketten im Dunst
  float X=uv.x*asp,px=1.5/res.y;
  {vec2 q=vec2((uv.x-mx)*asp/.9+.5,(uv.y-hor)/.24);if(q.x>0.&&q.x<1.&&q.y>=0.&&q.y<1.){vec4 b=texture(c2,vec2(q.x,1.-q.y));if(b.a>.003){b.rgb/=b.a;
   vec3 r=mix(fog,mix(mid,top,.45)*.62,.74)*(.60+.72*b.r);
   vec3 sn=mix(mix(top,mid,.55)*1.02,mix(low,vec3(1.),.62),b.r)*mix(1.04,.80,night);r=mix(r,sn,b.g);
-  r=mix(r,fog,pow(1.-clamp(q.y/.62,0.,1.),1.6));c=mix(c,r,b.a);}}}
+  r=mix(r,fog,pow(1.-clamp(q.y/.62,0.,1.),1.6));F=mix(F,vec4(r,1.),b.a);}}}
  if(uv.y>=hor&&uv.y-hor<.07)for(int k=0;k<2;k++){float K=float(k),x=X*(1.7+K*1.3)+cam*(.004+K*.006)+K*20.,b=(.052-K*.022)*ridge(x*1.4,5.+K*4.)+.008-K*.004;
-  float m=smoothstep(px,-px,uv.y-hor-b);vec3 r=mix(fog,mix(mid*.45,gA,.25+K*.35),.34+K*.22);r=mix(r,fog,smoothstep(b,b*.08,uv.y-hor));c=mix(c,r,m);}
+  float m=smoothstep(px,-px,uv.y-hor-b);vec3 r=mix(fog,mix(mid*.45,gA,.25+K*.35),.34+K*.22);r=mix(r,fog,smoothstep(b,b*.08,uv.y-hor));F=mix(F,vec4(r,1.),m);}
  // Boden bis zum Horizont, gleiche Farben und gleiche Böen wie das Gras
  if(uv.y<hor){float z=1.5*foc/(hor-uv.y)*.5,x=(uv.x-.5)*asp*2.*z/foc+cam;float n=vn(vec2(x*.35,z*.22))*.62+vn(vec2(x*1.3,z*.8))*.38;
-  float g=smoothstep(.42,.9,vn(vec2(x,z)*vec2(.16,.10)+vec2(-time*.55,time*.08)));
-  vec3 r=mix(gA,gB,.30+.5*n+.22*g);r+=back*exp(-abs(uv.x-sun.x)*asp*2.6)*.22;c=mix(r,fog,1.-exp(-z*.017));}
- c+=(h2(gl_FragCoord.xy+fract(time))-.5)/160.;o=vec4(c,1);}`;
+  float g=smoothstep(.42,.9,vn(vec2(x,z)*vec2(.16,.10)+vec2(-time*.34,time*.05)));
+  vec3 r=mix(gA,gB,.30+.5*n+.22*g);r+=back*exp(-abs(uv.x-sun.x)*asp*2.6)*.22;F=vec4(mix(r,fog,1.-exp(-z*.017)),1.);}
+ if(part>.5){o=F;return;}c+=(h2(gl_FragCoord.xy)-.5)/160.;o=vec4(c,1);}`;
+// Zusammensetzen: vier fertige Bilder übereinander, dazu Lichtstrahlen, Bodennebel und Tiefe durch leicht versetzte Ebenen. Nur Bildzugriffe und Sinus, alles stufenlos.
+const FS_BILD=HEAD+`uniform sampler2D sky,ka,kb,vorn;uniform float hor,ph,al,asp,night,time,mx,bl;uniform vec2 sun,par;uniform vec3 sunC,fog;uniform vec4 loewe;in vec2 uv;out vec4 o;
+vec4 wolke(sampler2D k,float p,vec2 q){return texture(k,vec2((q.x-(p-.5)*.26+.15)/1.3,q.y))*(.5-.5*cos(6.28318*p));}
+void main(){vec2 qs=(uv-.5)*.985+.5+par*.35;vec3 c=texture(sky,qs).rgb;float y=(qs.y-hor)/(1.-hor);
+ if(y>0.){vec4 a=wolke(ka,ph,vec2(qs.x,y));c=c*(1.-a.a)+a.rgb;a=wolke(kb,fract(ph+.5),vec2(qs.x,y));c=c*(1.-a.a)+a.rgb;}
+ // Lichtstrahlen aus der Sonne, wandern sehr langsam
+ vec2 d=vec2((qs.x-sun.x)*asp,qs.y-hor-sun.y*(1.-hor));float r=length(d),w=atan(d.y,d.x);
+ float st=.5+.5*sin(w*9.+time*.05)*sin(w*14.-time*.037+1.3)+.30*sin(w*23.+time*.06)+.22*sin(w*5.-time*.023);st=smoothstep(.35,1.15,st)*smoothstep(.03,.16,r)*exp(-r*2.1);
+ vec3 licht=sunC*st*mix(.21,.085,night);
+ // Sternschnuppe
+ if(night>.5){float n=floor(time/11.),t=fract(time/11.)*11.;if(t<1.1){vec2 a=vec2(fract(n*.618)*.7*asp+.05,.93-fract(n*.37)*.16)+vec2(.34,-.13)*t*.8,b=vec2(uv.x*asp,uv.y)-a,e=normalize(vec2(-.34,.13));float l=dot(b,e),h=length(b-e*clamp(l,0.,.11));c+=vec3(.9,.95,1.)*smoothstep(.0028,0.,h)*(1.-clamp(l/.11,0.,1.))*sin(t/1.1*3.1416);}}
+ c+=licht;
+ // Vordergrund: Mähne und Baumkronen bewegen sich im Wind
+ vec2 qv=(uv-.5)*.97+.5+par;vec2 m=(uv-loewe.xy)/loewe.zw;float f=exp(-dot(m,m)*2.);
+ float k=smoothstep(hor+.13,hor+.24,uv.y)*smoothstep(.16,.3,abs(uv.x-mx)*max(1.,asp));
+ qv.x+=f*.0042/asp*(sin(uv.y*120.+time*2.1)+.6*sin(uv.y*71.-time*1.4))+k*.0022/asp*(sin(time*.9+uv.y*9.)+.5*sin(time*1.7+uv.x*asp*22.));
+ vec4 v=texture(vorn,qv);c=c*(1.-v.a)+v.rgb;c+=licht*.45*v.a;
+ // Bodennebel zieht in zwei Schichten über die Ebene
+ float h=uv.y-hor,b=smoothstep(-.12,-.035,h)*smoothstep(.075,.0,h);
+ if(b>0.){float n=texture(ka,vec2(abs(fract(uv.x*.16*asp+time*.0022)*2.-1.)*.9+.05,.45+h*2.4)).a*.6+texture(kb,vec2(abs(fract(uv.x*.11*asp-time*.0015+.4)*2.-1.)*.9+.05,.5+h*1.8)).a*.6;c=mix(c,fog*1.05,b*n*.55);}
+ o=vec4(c,1.)*al;}`;
 // Halme: je Instanz ein gebogener Streifen, Biegung wächst zur Spitze (quadratisch)
 const VS_GRASS=HEAD+NOISE+U+WIND+`in vec2 v;in vec4 a;in vec4 b;out vec3 col;
 void main(){float z=a.y,span=2.3*z*asp/foc+3.;float x=(fract(a.x-cam/span)-.5)*span;vec2 w=vec2(x+cam,z);
  float patchy=vn(w*vec2(.5,.33)+9.);float H=(.34+.5*b.x*b.x+.34*patchy)*mix(1.,1.35,smoothstep(3.,1.5,z));
- float g=gustAt(w),fl=sin(time*(2.2+b.y*1.8)+b.y*40.+x*1.3)*(.05+.10*g);
- float t=v.y,bend=(b.z-.5)*.5+.10+.62*g+fl;float wd=max(.011+.010*b.w,1.15*z/(foc*res.y))*(1.-t*.92);
+ float g=gustAt(w),fl=sin(time*(1.1+b.y*.8)+b.y*40.+x*1.3)*(.035+.07*g);
+ float t=v.y,bend=(b.z-.5)*.5+.10+.46*g+fl;float wd=max(.011+.010*b.w,1.15*z/(foc*res.y))*(1.-t*.92);
  vec3 P=vec3(x+H*bend*t*t+v.x*wd,H*(t-.32*bend*bend*t*t),z);
  float sx=P.x/z*foc/asp,sy=(P.y-1.5)/z*foc;
  gl_Position=vec4(sx,(hor*2.-1.)+sy,z/80.,1.);
@@ -82,7 +104,7 @@ const VS_PT=HEAD+U+`in vec4 a;out float al,rot;void main(){float z=1.6+a.y*9.;fl
  gl_Position=vec4(x/z*foc/asp,(hor*2.-1.)+(y-1.5)/z*foc,z/80.,1.);gl_PointSize=mix(mix(3.,15.,night),32.,bl)*res.y/844./z*mix(2.,2.6,a.w);
  al=mix(.35+.35*sin(time*1.3+a.w*30.),pow(max(0.,sin(time*(.7+a.w)+a.x*90.)),3.),night);rot=time*(1.+a.w*2.)+a.x*30.;}`;
 const FS_PT=HEAD+U+`in float al,rot;out vec4 o;void main(){vec2 q=(gl_PointCoord-.5)*2.;float d=length(q);float g=exp(-d*d*4.)-.02;vec3 c=mix(sunC,vec3(.95,1.,.45),night)*g*al;q=mat2(cos(rot),sin(rot),-sin(rot),cos(rot))*q;q.y*=1.6+1.2*abs(sin(rot*.7));float m=smoothstep(.62,.45,length(q));o=mix(vec4(c,0.),vec4(mix(vec3(1.,.62,.80),vec3(1.,.88,.94),q.x*.5+.5)*mix(1.,.75,night)*m,m),bl);}`;
-const VS_BIRD=HEAD+U+`in vec3 v;in vec4 a;void main(){float f=sin(time*(6.5+a.w*2.)+a.w*20.)*step(.25,fract(time*.09+a.w));
+const VS_BIRD=HEAD+U+`in vec3 v;in vec4 a;void main(){float e=fract(time*.07+a.w),f=mix(.12,sin(time*(5.+a.w*1.2)+a.w*20.),smoothstep(.0,.12,e)*smoothstep(.62,.45,e));
  float s=(.013+.006*a.z);float x=fract(a.x*.22+time*.012+.1)*1.5-.25,y=hor+(1.-hor)*(.405+.05*a.y+.012*sin(time*.3+a.x*3.));
  vec2 p=vec2((x+v.x*s/asp*(1.-.25*abs(f)*abs(v.x)))*2.-1.,(y+v.y*s+abs(v.x)*(.15+.75*f)*s*.7)*2.-1.);gl_Position=vec4(p,.99,1.);}`;
 const FS_BIRD=HEAD+U+`out vec4 o;void main(){o=vec4(mix(top*.28,fog,.12),1.);}`;
@@ -110,7 +132,7 @@ async function trees(){const c=document.createElement('canvas');c.width=2048;c.h
    g.fillStyle=`rgb(${v},255,0)`;g.beginPath();g.ellipse(px,py,1.3+r()*1.6,.8+r()*.8,r()*3,0,7);g.fill()}
   g.restore()}
  return c}
-// ---------- Tiere: selbst gezeichnet, mit Gelenken; je 16 Bilder Schritt und 16 Bilder Stand ----------
+// ---------- Tiere: selbst gezeichnet, mit Gelenken ----------
 const AW=256,AH=192,GY=186;
 const ik=(ax,ay,bx,by,l1,l2,dir)=>{const dx=bx-ax,dy=by-ay,d=Math.min(Math.hypot(dx,dy),(l1+l2)*.999),a=Math.acos(Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d)))),b=Math.atan2(dy,dx)+a*dir;return[ax+Math.cos(b)*l1,ay+Math.sin(b)*l1]};
 const limb=(g,P,w)=>{for(let i=0;i<P.length-1;i++){const [a,b]=P[i],[c,d]=P[i+1],r=w[i],s=w[i+1],n=Math.atan2(d-b,c-a)+Math.PI/2,x=Math.cos(n),y=Math.sin(n);g.beginPath();g.moveTo(a+x*r,b+y*r);g.lineTo(c+x*s,d+y*s);g.arc(c,d,s,n,n+Math.PI,true);g.lineTo(a-x*r,b-y*r);g.arc(a,b,r,n+Math.PI,n+2*Math.PI,true);g.fill()}};
@@ -144,28 +166,10 @@ function katze(g,f,walk,o){ // o: mane, k = Größe der Beine/Kopf bei Jungtiere
  const gl=g.createLinearGradient(0,-20,0,8);gl.addColorStop(0,'rgba(150,150,150,.6)');gl.addColorStop(1,'rgba(150,150,150,0)');g.fillStyle=gl;blob(g,[[-6,-12],[3,-18],[13,-15],[20,-6],[32,-2],[24,4],[8,4]]);g.fill();
  g.fillStyle=gray(6);g.beginPath();g.ellipse(35.5,-.5,3,2.6,.4,0,7);g.fill();g.beginPath();g.ellipse(15,-7,2.4,1.5,.35,0,7);g.fill();g.strokeStyle=gray(8);g.lineWidth=1.1;g.beginPath();g.moveTo(35,3);g.quadraticCurveTo(31,11,20,12);g.stroke();
  g.restore()}
-function zebra(g,f,walk,o){const p=f/16,s=walk?21:0,bob=walk?Math.sin(p*4*Math.PI)*1.2:0,hip=[72,104+bob*.5],sh=[158,106-bob*.5],gr=o.graze,t=Math.sin(p*2*Math.PI);
- const leg=(b,ph,c,dx)=>{const H=b?hip:sh,[x,y,q]=walk?step(ph,s,12):[dx,0,0],F=[H[0]+x+(b?-4:2),GY-3+y],A=[F[0]-(b?6:1)-q*8,F[1]-(b?26:22)+q*4],K=ik(H[0],H[1],A[0],A[1],b?30:32,b?32:30,b?-1:1);g.fillStyle=gray(c);limb(g,[H,K,A,F],b?[15,7.5,4.2,3.6]:[11,6.4,4.2,3.6]);g.fillStyle=gray(8);g.beginPath();g.moveTo(F[0]-4,F[1]-3);g.lineTo(F[0]+4,F[1]-3);g.lineTo(F[0]+6,F[1]+3);g.lineTo(F[0]-4,F[1]+3);g.fill();
-  g.strokeStyle=gray(16);g.lineWidth=2;for(let i=1;i<7;i++){const u=i/7,X=K[0]+(A[0]-K[0])*u,Y=K[1]+(A[1]-K[1])*u;g.beginPath();g.moveTo(X-5+u,Y-1);g.lineTo(X+5-u,Y+1);g.stroke()}};
- leg(1,p+.5,60,9);leg(0,p+.75,60,-8);
- g.strokeStyle=gray(24);g.lineCap='round';g.lineWidth=3;g.beginPath();g.moveTo(54,92);g.quadraticCurveTo(42,104,44+t*4,128);g.stroke();g.lineWidth=6;g.beginPath();g.moveTo(44+t*3,124);g.lineTo(43+t*5,142);g.stroke();
- leg(1,p,120,-5);leg(0,p+.25,120,5);
- const N=gr?[[150,92],[172,82],[196,112],[214,146],[204,154],[184,134],[164,124],[150,118]]:[[148,88],[172,66],[194,38+bob],[208,42+bob],[200,70],[184,104],[166,122],[148,118]];
- const B=[[50,98],[58,84],[84,80],[116,86],[150,82],[176,86],[180,110],[164,130],[120,136],[84,130],[56,124]];
- const hx=gr?206:202,hy=gr?146+t:42+bob,ha=gr?1.15:.62;
- const body=()=>{blob(g,B);g.fill();blob(g,N);g.fill()};g.fillStyle=gray(150);body();
- g.save();const P=new Path2D();g.globalCompositeOperation='source-atop';g.strokeStyle=gray(14);
- for(let i=0;i<9;i++){const x=88+i*9.5;g.lineWidth=4.4-(i%2)*.6;g.beginPath();g.moveTo(x+2,76);g.quadraticCurveTo(x-6+i*.5,104,x+4,126);g.stroke()}
- for(let i=0;i<6;i++){g.lineWidth=4.6;g.beginPath();g.moveTo(80-i*2,78+i*6);g.quadraticCurveTo(64-i*2,92+i*8,46,96+i*9);g.stroke()}
- for(let i=0;i<9;i++){const u=i/8,a=gr?[156+u*50,80+u*62]:[158+u*38,82-u*44+bob*u],b=gr?[152+u*42,120+u*34]:[178+u*30,116-u*66+bob*u];g.lineWidth=4;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}
- const l=g.createLinearGradient(0,78,0,136);l.addColorStop(0,'rgba(255,255,255,.18)');l.addColorStop(.45,'rgba(0,0,0,.05)');l.addColorStop(1,'rgba(0,0,0,.72)');g.fillStyle=l;g.fillRect(40,60,142,80);g.restore();
- // Mähne, Kopf
- g.strokeStyle=gray(28);g.lineWidth=2.4;for(let i=0;i<22;i++){const u=i/21,x=gr?160+u*44:160+u*36,y=gr?83+u*50:80-u*46+bob*u;g.beginPath();g.moveTo(x,y);g.lineTo(x+(gr?6:-6),y-8);g.stroke()}
- g.save();g.translate(hx,hy);g.rotate(ha);g.fillStyle=gray(24);g.beginPath();g.ellipse(-7,-10,3.4,8.5,-.5,0,7);g.fill();g.fillStyle=gray(130);blob(g,[[-14,-6],[0,-10],[20,-6],[36,-5],[42,1],[38,8],[22,8],[4,12],[-12,10]]);g.fill();g.save();g.globalCompositeOperation='source-atop';g.strokeStyle=gray(18);g.lineWidth=2;for(let i=0;i<6;i++){g.beginPath();g.moveTo(-4+i*5,-10);g.lineTo(-6+i*5.5,4+i*.6);g.stroke()}g.fillStyle=gray(10);g.fillRect(31,-10,16,22);g.restore();g.beginPath();g.arc(7,-3,1.9,0,7);g.fillStyle=gray(4);g.fill();g.restore()}
-// Zeichnet ein Tier in den Atlas: unten Schritt, oben Stand; danach Lichtsaum an der Oberkante
+// Zeichnet das stehende Tier in den Atlas, danach Lichtsaum an der Oberkante
 const LX=500,PFOTEN=[[79,1],[62,1],[160,1],[174,1]].map(([x])=>LX+(x+4-128)/256*.5*768);
 async function atlas(fn,o){const c=document.createElement('canvas');c.width=AW*8;c.height=AH*4;const g=c.getContext('2d'),q=document.createElement('canvas');q.width=AW;q.height=AH;const h=q.getContext('2d');
- for(let i=0;i<32;i++){if(i%8===7)await pause();h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-over';h.clearRect(0,0,AW,AH);if(o.k)h.setTransform(1,0,0,1,0,0);fn(h,i%16,i<16,o);
+ for(const i of [16]){h.setTransform(1,0,0,1,0,0);h.globalCompositeOperation='source-over';h.clearRect(0,0,AW,AH);if(o.k)h.setTransform(1,0,0,1,0,0);fn(h,i%16,i<16,o);
   const x=i%8*AW,y=(i>>3)*AH;g.save();g.beginPath();g.rect(x,y,AW,AH);g.clip();g.drawImage(q,x,y);
   h.globalCompositeOperation='source-in';h.fillStyle='#fff';h.fillRect(0,0,AW,AH);h.globalCompositeOperation='destination-out';h.drawImage(g.canvas,x,y,AW,AH,-1.6,2.6,AW,AH);g.globalAlpha=.8;g.drawImage(q,x,y);g.restore()}
  return c}
@@ -195,7 +199,7 @@ function fels(){const c=document.createElement('canvas');c.width=768;c.height=38
  PFOTEN.forEach(x=>{const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba(0,0,0,.85)');q.addColorStop(1,'rgba(0,0,0,0)');g.save();g.translate(x,KANTE+7);g.scale(26,8);g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()});return c}
 const GF=16,GW=256,GH=384;
 function giraffes(){const c=document.createElement('canvas');c.width=GW*8;c.height=GH*2;const G=c.getContext('2d'),q=document.createElement('canvas');q.width=GW;q.height=GH;const g=q.getContext('2d');
- for(let f=0;f<GF;f++){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,GW,GH);const p=f/GF,t=Math.sin(p*2*Math.PI),bob=Math.sin(p*2*Math.PI+1)*.7,hip=[78,206+bob],sh=[134,196-bob];
+ for(let f=0;f<1;f++){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,GW,GH);const p=f/GF,t=Math.sin(p*2*Math.PI),bob=Math.sin(p*2*Math.PI+1)*.7,hip=[78,206+bob],sh=[134,196-bob];
   const leg=(b,ph,v)=>{const H=b?hip:sh,[x,y,l]=[ph,0,0],F=[H[0]+x+(b?-6:4),376+y],A=[F[0]-(b?4:0)-l*9,F[1]-(b?74:78)+l*7],K=ik(H[0],H[1],A[0],A[1],b?52:54,b?52:50,b?-1:1);g.fillStyle=gray(v);limb(g,[H,K,A,[F[0],F[1]-6]],b?[21,10,5.6,4]:[17,9,5.8,4]);g.fillStyle=gray(v*.3);g.beginPath();g.moveTo(F[0]-5,F[1]-9);g.lineTo(F[0]+4,F[1]-9);g.lineTo(F[0]+8,F[1]);g.lineTo(F[0]-5,F[1]);g.fill()};
   leg(1,13,58);leg(0,-10,58);
   g.strokeStyle=gray(40);g.lineCap='round';g.lineWidth=3.4;g.beginPath();g.moveTo(58,188);g.quadraticCurveTo(44,206,47+t*4,244);g.stroke();g.lineWidth=7;g.beginPath();g.moveTo(47+t*4,242);g.lineTo(46+t*6,264);g.stroke();
@@ -218,8 +222,9 @@ const root=document.documentElement,has=c=>root.classList.contains(c);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const still=()=>reduced.matches||has('eco')||has('calm');
 const wanted=()=>localStorage.getItem('ls-land')!=='alt'&&!has('world');
-const modus=()=>(has('dk')?has('night')?2:1:0)+(has('rose')?3:0);
-const CS=384,CAPS=[2,1.6,1.25,1];
+const nacht=()=>{const h=window.__savStunde??new Date().getHours();return h>=20||h<6};
+const modus=()=>(has('dk')?nacht()?2:1:0)+(has('rose')?3:0);
+const CS=8;
 let cv=null,scene=null,building=false,failed=false;
 
 // Bilder und Shader in kleinen Schritten vorbereiten, damit der Start der App nicht stockt
@@ -230,103 +235,120 @@ async function build(gl){
  const set=(p,o)=>{for(const k in o){const e=p.u[k];if(!e)continue;const v=o[k];e[1]===gl.FLOAT?gl.uniform1f(e[0],v):e[1]===gl.FLOAT_VEC2?gl.uniform2fv(e[0],v):e[1]===gl.FLOAT_VEC3?gl.uniform3fv(e[0],v):e[1]===gl.FLOAT_VEC4?gl.uniform4fv(e[0],v):gl.uniform1i(e[0],v)}};
  const buf=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b};
  const vao=list=>{const a=gl.createVertexArray();gl.bindVertexArray(a);for(const [b,i,n,st,off,div] of list){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,st*4,off*4);gl.vertexAttribDivisor(i,div)}return a};
- const P={cloud:prog(VS_FULL,FS_CLOUD,['p']),sky:prog(VS_FULL,FS_SKY,['p']),grass:prog(VS_GRASS,FS_COL,['v','a','b']),spr:prog(VS_SPR,FS_SPR,['v']),pt:prog(VS_PT,FS_PT,['a']),bird:prog(VS_BIRD,FS_BIRD,['v','a'])};
+ const P={cloud:prog(VS_FULL,FS_CLOUD,['p']),sky:prog(VS_FULL,FS_SKY,['p']),grass:prog(VS_GRASS,FS_COL,['v','a','b']),spr:prog(VS_SPR,FS_SPR,['v']),bild:prog(VS_FULL,FS_BILD,['p']),pt:prog(VS_PT,FS_PT,['a']),bird:prog(VS_BIRD,FS_BIRD,['v','a'])};
  const r=rnd(4711),N=15000,blade=[];for(let i=0;i<4;i++){const t=i/4;blade.push(-1,t,1,t)}blade.push(0,1);
  const zs=[];for(let i=0;i<N;i++){const u=(i+r())/N;zs.push(1/(1/1.25+(1/44-1/1.25)*Math.pow(u,.62)))}
- const inst=[];for(let j=0;j<N;j++){const i=j<9000?(j/3|0)*5+j%3:((j-9000)/2|0)*5+3+(j-9000)%2;/* die ersten 9000 Halme decken allein schon die ganze Fläche */inst.push(r(),zs[i],0,0,r(),r(),r(),r());}
- const bi=buf(inst),full=vao([[buf([-1,-1,3,-1,-1,3]),0,2,2,0,0]]),vg=vao([[buf(blade),0,2,2,0,0],[bi,1,4,8,0,1],[bi,2,4,8,4,1]]),quad=vao([[buf([0,0,1,0,0,1,1,1]),0,2,2,0,0]]);
+ // vordere Halme (näher als NAH) leben, die ferneren stehen fest im Bild
+ const NAH=11,inst=[];let live=0;for(const z of zs){if(z<NAH)live++;inst.push(r(),z,0,0,r(),r(),r(),r())}
+ const bi=buf(inst),full=vao([[buf([-1,-1,3,-1,-1,3]),0,2,2,0,0]]),halm=buf(blade),vgs=[0,live].map(o=>vao([[halm,0,2,2,0,0],[bi,1,4,8,o*8,1],[bi,2,4,8,o*8+4,1]])),quad=vao([[buf([0,0,1,0,0,1,1,1]),0,2,2,0,0]]);
+ const gras=(ab,n)=>{gl.bindVertexArray(vgs[ab?1:0]);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,9,n)};
  const vp=vao([[buf(Array.from({length:4*150},r)),0,4,4,0,0]]);
- const vb=vao([[buf([0,.10,0,-1,0,0,.05,-.17,0, 0,.10,0,1,0,0,-.05,-.17,0, -.12,.0,0,.12,0,0,0,-.5,0]),0,3,3,0,0],[buf([].concat(...Array.from({length:9},(_,i)=>[(i%2?1:-1)*((i+1)>>1)*.16+.6,-((i+1)>>1)*.22+r()*.1,r(),r()]))),1,4,4,0,1]]);
+ const vb=vao([[buf([0,.10,0,-1,0,0,.05,-.17,0, 0,.10,0,1,0,0,-.05,-.17,0, -.12,.0,0,.12,0,0,0,-.5,0]),0,3,3,0,0],[buf([].concat(...Array.from({length:5},(_,i)=>[(i%2?1:-1)*((i+1)>>1)*.16+.6,-((i+1)>>1)*.22+r()*.1,r(),r()]))),1,4,4,0,1]]);
  const tex=(src,mip)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!!src);src?gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src):gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,CS,CS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);if(mip)gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t};
- const quellen=[];for(const f of [()=>trees(),()=>giraffes(),()=>atlas(katze,{mane:1}),()=>atlas(katze,{}),()=>atlas(katze,{k:1.22}),()=>atlas(zebra,{}),()=>fels(),()=>berg()]){const c=await f();quellen.push(tex(c,1));c.width=c.height=0;await pause()}
- const [tTree,tGir,tL,tW,tC,tZ,tF,tB]=quellen,ct=[0,1].map(()=>{const t=tex(null),f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f,k:-9}});
- const STEP=1.5,fahrt=t=>40+.7*Math.sin(t*.11);
- let W=0,H=0,cam=40,goal=modus(),S={...MODE[goal]},gust=[0,0,-99],halme=N;
- function cloud(slot,k,asp){if(slot.k===k)return;slot.k=k;gl.bindFramebuffer(gl.FRAMEBUFFER,slot.f);gl.viewport(0,0,CS,CS);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(P.cloud.P);set(P.cloud,{T:k*STEP,cover:S.cover,asp,sun:S.sun});gl.bindVertexArray(full);gl.drawArrays(gl.TRIANGLES,0,3)}
- function draw(time){
-  const m=MODE[goal];for(const k in S)S[k]=Array.isArray(S[k])?L(S[k],m[k],.035):S[k]+(m[k]-S[k])*.035;
-  const asp=W/H,hor=asp>1?.47:.45,foc=asp>1?1.7:1.75,k=Math.floor(time/STEP);
-  const moving=Math.abs(S.cover-m.cover)>.0008||Math.abs(S.sun[1]-m.sun[1])>.002;if(moving)for(const s of ct)s.k=-9;
-  if(ct[1].k===k)ct.reverse();cloud(ct[0],k,asp);cloud(ct[1],k+1,asp);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
-  const G={res:[W,H],time,cam,hor,foc,asp,gust,mx:asp>1?.30:.27,...S};
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ct[0].t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ct[1].t);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,tB);
-  gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(P.sky.P);set(P.sky,{...G,c0:0,c1:1,c2:2,mixC:time/STEP-k});gl.bindVertexArray(full);gl.drawArrays(gl.TRIANGLES,0,3);
-  gl.useProgram(P.bird.P);set(P.bird,G);gl.bindVertexArray(vb);gl.drawArraysInstanced(gl.TRIANGLES,0,9,9);
-  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  gl.useProgram(P.spr.P);gl.bindVertexArray(quad);gl.activeTexture(gl.TEXTURE0);
+ const quellen=[];for(const f of [()=>trees(),()=>giraffes(),()=>atlas(katze,{mane:1}),()=>fels(),()=>berg()]){const c=await f();quellen.push(tex(c,1));c.width=c.height=0;await pause()}
+ const [tTree,tGir,tL,tF,tB]=quellen,cam=40;
+ // Zielbild; mit Glättung (4 Proben) über einen Zwischenspeicher
+ const ziel=(w,h)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
+  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f,w,h,weg(){gl.deleteFramebuffer(f);gl.deleteTexture(t)}}};
+ const tex2=(n,t)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t)};
+ let W=0,H=0,bild=null,alt=null,misch=1,S=MODE[0],gust=[0,0,-99];
+ const geo=()=>{const asp=W/H;return{res:[W,H],cam,hor:asp>1?.47:.45,foc:asp>1?1.7:1.75,asp,mx:asp>1?.30:.27}};
+ // Einmal rechnen: Himmel, zwei Wolkenbilder, Landschaft mit fernem Gras
+ function backen(S){
+  const {asp,hor,foc}=geo(),G={...geo(),time:26,gust:[0,0,-99],...S},voll=(z,p)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,z);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(p.P)};
+  const teil=(z,part)=>{gl.viewport(0,0,z.w,z.h);set(P.sky,{...G,part,c0:0,c2:2});gl.bindVertexArray(full);gl.drawArrays(gl.TRIANGLES,0,3)};
+  const sky=ziel(W,H);voll(sky.f,P.sky);tex2(0,tB);tex2(2,tB);teil(sky,0);
+  const roh=ziel(640,384),wolken=[20,310].map(T=>{voll(roh.f,P.cloud);gl.viewport(0,0,640,384);set(P.cloud,{T,cover:S.cover,asp,sun:S.sun});gl.bindVertexArray(full);gl.drawArrays(gl.TRIANGLES,0,3);
+   const w=ziel(640,384);voll(w.f,P.sky);tex2(0,roh.t);tex2(2,tB);teil(w,2);return w});roh.weg();
+  const vorn=ziel(W,H),ms=gl.createFramebuffer(),rc=gl.createRenderbuffer(),rd=gl.createRenderbuffer(),n=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));
+  gl.bindFramebuffer(gl.FRAMEBUFFER,ms);gl.bindRenderbuffer(gl.RENDERBUFFER,rc);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.RGBA8,W,H);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,rc);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,rd);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH_COMPONENT16,W,H);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rd);
+  voll(ms,P.sky);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);tex2(0,tB);tex2(2,tB);teil(vorn,1);
+  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(P.spr.P);gl.bindVertexArray(quad);gl.activeTexture(gl.TEXTURE0);
   const spr=(tx,o)=>{gl.bindTexture(gl.TEXTURE_2D,tx);set(P.spr,{...G,tx:0,...o});gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
-  // Alles, was steht oder läuft, von hinten nach vorn
-  // Fester Bildaufbau: Berg links, Löwenfelsen und großer Baum rechts, dazwischen freier Himmel. Die Kamera pendelt nur leicht.
-  const Q=[],hoch=asp<1,wide=z=>2*z*asp/foc,at=(u,z)=>(u-.5)*wide(z)-(cam-40);
+  // Alles, was steht, von hinten nach vorn
+  // Fester Bildaufbau: Berg links, Löwenfelsen und großer Baum rechts, dazwischen freier Himmel. Die Kamera steht.
+  const Q=[],hoch=asp<1,wide=z=>2*z*asp/foc,at=(u,z)=>(u-.5)*wide(z);
   const baum=(u,z,h,k,fl)=>{const w=h/.64,a=k/4+.004,b=(k+1)/4-.004;Q.push([z,tTree,{pos:[at(u,z),1,z,w],cell:fl?[b,0,a,1]:[a,0,b,1],sway:1,leaf:1}])};
   baum(hoch?1.13:.97,27,hoch?10.6:10.2,2,1);if(!hoch)baum(.0,27,9.4,0,0);
   // Ferne Akazien nur im Querformat und nur zwischen Berg und Felsen: nichts schneidet den Berg, Kronen berühren sich nicht
   {const z=46,n=1/wide(z);let u=.30+.24/asp+.02;for(let i=0;!hoch&&u<.62;i++){const h=[4.9,4.1,5.3,4.4][i%4];baum(u,z+i%3,h,[1,3,0,2][i%4],i%2);u+=h*1.75*n}}
   const FX=hoch?.80:.74,FZ=22,FB=hoch?6.4:7.6;
-  const cell=(i,flip)=>{const a=(i%8)/8,b=a+1/8,y=(i>>3)/4;return[flip?b:a,y+.002,flip?a:b,y+.248]};
-  // Schrittlänge = Weg: ein voller Schritt sind 42/DUTY Bildpunkte im Atlas
-  const geh=(tx,x,z,w,v,off,flip)=>{const cyc=42/DUTY/AW*w,f=Math.floor((((v*time/cyc+off)%1)+1)%1*16);Q.push([z,tx,{pos:[x,.75,z,w],cell:cell(f,flip)}])};
-  const steh=(tx,x,z,w,off,flip,y)=>Q.push([z,tx,{pos:[x,.75,z,w],cell:cell(16+Math.floor((time*.32+off)%1*16),flip),lift:y||0}]);
+  const loewe=[.125,.502,0,.748]; // stehender Löwe im Atlas, gespiegelt
   // Felsen: Unterkante im Gras, Pfoten 2 Bildpunkte tief auf der Kante
-  {const x=at(FX,FZ),lw=FB*.50,l=-.12;Q.push([FZ+.05,tF,{pos:[x,.5,FZ+.05,FB],cell:[1,0,0,1],lift:l}]);const kante=l+FB*.5*(1-(KANTE+3)/384);steh(tL,x-(LX/768-.5)*FB,FZ,lw,.2,true,kante-lw*.75*(192-GY-.6)/192)}
-  // Rudel und Zebraherde ziehen nacheinander durchs Bild, nie gleichzeitig
-  {const v=.95,w=.8,A=(wide(14)+15)/v,B=(wide(30)+16)/w,T=(time-12)%(A+B),d=cam-40;
-   if(T<A)[[tL,0,13.4,4.5],[tW,-4.9,14.3,3.9],[tC,-8,13.2,2.1],[tC,-10.2,13.9,1.9]].forEach(([tx,dx,z,b],i)=>geh(tx,dx+v*T-wide(14)/2-2.5-d,z,b,v,i*.37,false));
-   else[[0,29,4.3],[5,31,4.5],[9.6,29.5,4.2]].forEach(([dx,z,b],i)=>geh(tZ,dx-w*(T-A)+wide(30)/2+3-d,z,b,w,i*.29,true))}
-  // Giraffen stehen ruhig an freien Plätzen, Hals und Schwanz bewegen sich
-  (hoch?[[.12,37,3.7,0],[.36,39,2.5,1]]:[[.105,37,3.7,0],[.155,36,2.4,1],[.885,39,3.7,1]]).forEach(([u,z,w,fl],i)=>{const f=Math.floor((time*.17+i*.37)%1*GF),a=f%8/8+.001,b=a+.123;Q.push([z,tGir,{pos:[at(u,z),1.5,z,w],cell:[fl?b:a,(f>>3)/2+.002,fl?a:b,(f>>3)/2+.498]}])});
+  {const x=at(FX,FZ),lw=FB*.50,l=-.12;Q.push([FZ+.05,tF,{pos:[x,.5,FZ+.05,FB],cell:[1,0,0,1],lift:l}]);const kante=l+FB*.5*(1-(KANTE+3)/384);Q.push([FZ,tL,{pos:[x-(LX/768-.5)*FB,.75,FZ,lw],cell:loewe,lift:kante-lw*.75*(192-GY-.6)/192}])}
+  // Giraffen an freien Plätzen
+  (hoch?[[.12,37,3.7,0],[.36,39,2.5,1]]:[[.105,37,3.7,0],[.155,36,2.4,1],[.885,39,3.7,1]]).forEach(([u,z,w,fl])=>Q.push([z,tGir,{pos:[at(u,z),1.5,z,w],cell:[fl?.124:.001,.002,fl?.001:.124,.498]}]));
+  // Lage der Mähne im Bild, für das Wehen
+  const lx=at(FX,FZ)-(LX/768-.5)*FB-FB*.11,maehne=[.5+lx/wide(FZ),hor+(FB*.5+FB*.18-1.5)/FZ*foc*.5,FB*.075/wide(FZ),FB*.10/FZ*foc*.5];
   Q.sort((a,b)=>b[0]-a[0]);for(const [,tx,o] of Q)spr(tx,{cell:[0,0,1,1],sway:0,leaf:0,lift:0,...o});
-  gl.disable(gl.BLEND);gl.useProgram(P.grass.P);set(P.grass,G);gl.bindVertexArray(vg);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,9,halme);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.useProgram(P.pt.P);set(P.pt,G);gl.bindVertexArray(vp);gl.drawArrays(gl.POINTS,0,150);gl.depthMask(true)}
+  gl.disable(gl.BLEND);gl.useProgram(P.grass.P);set(P.grass,G);gras(live,N-live);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,vorn.f);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+  gl.deleteFramebuffer(ms);gl.deleteRenderbuffer(rc);gl.deleteRenderbuffer(rd);
+  return{sky,wolken,vorn,loewe:maehne,weg(){sky.weg();vorn.weg();wolken.forEach(w=>w.weg())}}}
+ const zeig=(b,G,al)=>{// Ebenen gegeneinander versetzt: sehr langsame Kamerafahrt
+  tex2(0,b.sky.t);tex2(1,b.wolken[0].t);tex2(2,b.wolken[1].t);tex2(3,b.vorn.t);set(P.bild,{...G,sky:0,ka:1,kb:2,vorn:3,ph:(G.time/80)%1,al,loewe:b.loewe});gl.bindVertexArray(full);gl.drawArrays(gl.TRIANGLES,0,3)};
+ function draw(time,dt){
+  if(!bild)return;misch=Math.min(1,misch+dt/1.4);const e=misch*misch*(3-2*misch);if(misch>=1&&alt){alt.b.weg();alt=null}
+  const F=alt?Object.fromEntries(Object.entries(S).map(([k,v])=>[k,Array.isArray(v)?L(alt.S[k],v,e):alt.S[k]+(v-alt.S[k])*e])):S,G={...geo(),time,gust,...F};{const u=.011*Math.sin(time*.045),v=.004*Math.sin(time*.031+1);G.par=[u,v];G.cam=cam+u*22*G.asp/G.foc}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(P.bild.P);
+  if(alt){zeig(alt.b,G,1);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}zeig(bild,G,alt?e:1);gl.disable(gl.BLEND);
+  gl.useProgram(P.bird.P);set(P.bird,G);gl.bindVertexArray(vb);gl.drawArraysInstanced(gl.TRIANGLES,0,9,5);
+  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(P.grass.P);set(P.grass,G);gras(0,live);
+  {gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.useProgram(P.pt.P);set(P.pt,G);gl.bindVertexArray(vp);gl.drawArrays(gl.POINTS,0,44);gl.depthMask(true)}}
 
- return{draw(t){cam=fahrt(t);draw(t)},
-  size(w,h){W=cv.width=w;H=cv.height=h},
-  mode(i,hart){goal=i;if(hart){S={...MODE[i]};ct.forEach(s=>s.k=-9)}},
-  weniger(){halme=9000},
+ return{draw,
+  // neue Größe oder Farbe: einmal rechnen; bei Farbwechsel weich überblenden
+  setze(w,h,m,weich){const neu=w!==W||h!==H;if(!neu&&S===MODE[m]&&bild)return;
+   if(alt){alt.b.weg();alt=null}if(neu){W=cv.width=w;H=cv.height=h}
+   const vor=bild,VS=S;S=MODE[m];bild=backen(S);if(vor&&weich&&!neu){alt={b:vor,S:VS};misch=0}else{vor?.weg();misch=1}},
   // Böe von einem Bildschirmpunkt aus (0 bis 1), z. B. beim Tippen ins Gras oder beim Brüllen
-  boe(x,y,t){const asp=W/H,hor=asp>1?.47:.45,foc=asp>1?1.7:1.75,z=Math.min(30,Math.max(1.5,.75*foc/Math.max(.02,hor-1+y)));gust=[(x-.5)*2*asp*z/foc+cam,z,t]}}}
+  boe(x,y,t){const {asp,hor,foc}=geo(),z=Math.min(30,Math.max(1.5,.75*foc/Math.max(.02,hor-1+y)));gust=[(x-.5)*2*asp*z/foc+cam,z,t]}}}
 
-let raf=0,last=0,uhr=20,stufe=0,fc=0,ft=0,lahm=0,muede=0,spiel=false,alt=-1;
-const flaeche=()=>[innerWidth,Math.max(innerHeight,cv.parentElement?.clientHeight||0)];
-function size(){if(!scene)return;const [w,h]=flaeche(),d=Math.min(devicePixelRatio||1,spiel?1:CAPS[stufe]);scene.size(Math.round(w*d),Math.round(h*d))}
+let raf=0,last=0,uhr=26,tempo=1,fc=0,ft=0,lahm=0,starr=false,spiel=false,m0=-1,gw=0,gh=0,versuche=0,tid=0,merkAb=0;
+// Höhe je Breite nur vergrößern: die eingeblendete Tastatur darf das Bild nicht neu rechnen oder verschieben
+function flaeche(){const w=innerWidth,h=Math.max(innerHeight,document.getElementById('scene')?.clientHeight||0);if(w!==gw){gw=w;gh=h}else gh=Math.max(gh,h);cv.style.width=gw+'px';cv.style.height=gh+'px';poster.style.cssText=`width:${gw}px;height:${gh}px`;const d=Math.min(devicePixelRatio||1,2);return[Math.round(gw*d),Math.round(gh*d)]}
+// Standbild unter der Zeichenfläche: bleibt sichtbar, falls das Gerät die Grafik zurücknimmt
+const poster=document.createElement('canvas');poster.id='savp';
+const merken=()=>{poster.width=Math.round(cv.width/2);poster.height=Math.round(cv.height/2);poster.getContext('2d').drawImage(cv,0,0,poster.width,poster.height)};
+function richten(weich){const m=modus(),[w,h]=flaeche();if(m===m0&&w===cv.width&&h===cv.height)return false;scene.setze(w,h,m,weich&&m0>=0);m0=m;return true}
 function frame(n){raf=0;if(!scene||!has('savanne')||document.hidden){last=0;return}
- const g=!!document.querySelector('#app .table');if(g!==spiel){spiel=g;size();ft=0}
- const m=modus();if(m!==alt){scene.mode(m,alt<0||still());alt=m}
- if(still()){last=0;scene.draw(26);return} // stehendes Bild, neu nur bei Größe oder Farbwechsel
+ const g=!!document.querySelector('#app .table'),steht=still()||starr;
+ if(g!==spiel){spiel=g;root.classList.toggle('savspiel',g);if(!g){tempo=0;ft=0}}
+ // Am Tisch und bei „Akku sparen“ oder „Weniger Bewegung“: ein Bild, dann Ruhe
+ if(g||steht){last=0;const neu=richten(false);scene.draw(steht&&!g?26:uhr,9);if(neu)merken();return}
+ if(richten(true)){merkAb=n+1600;ft=0}
+ const dt=last?Math.min(.05,(n-last)/1000):1/60;last=n;tempo=Math.min(1,tempo+dt/1.5);uhr+=dt*tempo;scene.draw(uhr,dt);if(merkAb&&n>merkAb){merkAb=0;merken()}
  raf=requestAnimationFrame(frame);
- // Im Spiel reichen 30 Bilder/s und einfache Auflösung: der Tisch liegt darüber, das schont Akku und Karten-Animationen
- if(last&&n-last<(spiel?1000/30:1000/60)-2)return;
- uhr+=last?Math.min(.05,(n-last)/1000):0;last=n;scene.draw(uhr);
- fc++;if(!ft){ft=n;fc=0}else if(n-ft>1500){const f=fc*1000/(n-ft);window.__savFps=Math.round(f);fc=0;ft=n;
-  // zu langsam: erst die Auflösung, dann die Halme verringern
-  if(f<(spiel?24:46)){if(++lahm>1){lahm=0;if(!spiel&&stufe<CAPS.length-1){stufe++;size()}else if(++muede<3)scene.weniger();else aufgeben()}}else lahm=0}}
-// Bleibt es trotz kleinster Stufe zu langsam (ältere Geräte), übernimmt für diese Sitzung die bisherige Landschaft
-function aufgeben(){if(window.__savKeep)return;failed=true;window.__savFallback=1;pruefen();window.lsLandKick?.()}
+ // Sehr altes Gerät: lieber ein ruhiges Standbild als Ruckeln
+ fc++;if(!ft){ft=n;fc=0}else if(n-ft>2000){const f=fc*1000/(n-ft);window.__savFps=Math.round(f);fc=0;ft=n;if(f<22&&!window.__savKeep){if(++lahm>1)starr=true}else lahm=0}}
 const kick=()=>{if(!raf&&scene)raf=requestAnimationFrame(frame)};
 function pruefen(){
  const an=wanted()&&!failed;
- if(an&&!scene)return void starten();
- if(an!==has('savanne')){root.classList.toggle('savanne',an);alt=-1;if(an)size()}
+ if(an&&!scene&&versuche<4)return void starten();
+ if(an!==has('savanne'))root.classList.toggle('savanne',an);
  kick()}
+// Die App tauscht beim Wechsel zwischen Startseite und Tisch nur Inhalte aus, deshalb hier mitlesen
+const blick=()=>{if(scene&&has('savanne')&&!!document.querySelector('#app .table')!==spiel)kick()};
 async function starten(){
- if(building)return;building=true;
+ if(building)return;building=true;versuche++;
  try{
-  if(!cv){cv=document.createElement('canvas');cv.id='sav';document.getElementById('land').after(cv);
-   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();scene=null;failed=true;pruefen()}); // bisherige Landschaft springt ein
-   cv.addEventListener('webglcontextrestored',()=>{failed=false;pruefen()})}
-  const gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'});if(!gl)throw Error('kein WebGL 2');
-  const s=await build(gl);if(gl.isContextLost())throw Error('Grafik verloren');scene=s;
- }catch(e){failed=true;scene=null;console.warn('Savanne:',e.message)}
+  if(!cv){const c=cv=document.createElement('canvas');cv.id='sav';const land=document.getElementById('land');if(!poster.isConnected)land.after(poster);poster.after(cv);
+   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();scene=null;c.style.opacity=0;setTimeout(()=>{if(cv===c&&!scene){c.remove();cv=null;building=false;pruefen()}},2500)}) // Standbild bleibt, danach neuer Versuch
+  }
+  const gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'default'});if(!gl)throw Error('kein WebGL 2');
+  const c=cv,s=await build(gl);if(gl.isContextLost()||cv!==c)throw Error('Grafik verloren');scene=s;m0=-1;richten(false);scene.draw(uhr,9);merken();
+ }catch(e){scene=null;if(!has('savanne'))failed=true;console.warn('Savanne:',e.message)}
  building=false;pruefen()}
 export function initSavanne(){
  if(!document.getElementById('land'))return;
  new MutationObserver(pruefen).observe(root,{attributes:true,attributeFilter:['class']});
- addEventListener('resize',()=>{size();kick()});document.addEventListener('visibilitychange',kick);reduced.addEventListener?.('change',kick);
+ new MutationObserver(blick).observe(document.getElementById('app'),{childList:true});
+ addEventListener('resize',()=>{clearTimeout(tid);tid=setTimeout(kick,180)});document.addEventListener('visibilitychange',()=>{if(!document.hidden){versuche=Math.min(versuche,1);pruefen()}});reduced.addEventListener?.('change',kick);
  // Tippen neben die Knöpfe: eine Böe läuft durchs Gras
- addEventListener('pointerdown',e=>{if(scene&&has('savanne')&&!spiel&&!still()&&!e.target.closest?.('button,input,a,label,#modal,.panel'))scene.boe(e.clientX/innerWidth,e.clientY/innerHeight,uhr)},{passive:true});
- window.lsSavRoar=()=>{if(scene&&has('savanne')&&!still())scene.boe(.7,.62,uhr)}; // Brüllen: Böe vom Löwenfelsen aus
- window.lsSavSnap=()=>{if(!scene||!has('savanne'))return null;scene.draw(still()?26:uhr);return cv};
- window.__sav=(t,m)=>{if(m!==undefined)scene.mode(m,true);scene.draw(t)}; // für Bilder in Tests
+ addEventListener('pointerdown',e=>{if(raf&&scene&&!e.target.closest?.('button,input,a,label,#modal,.panel'))scene.boe(e.clientX/innerWidth,e.clientY/innerHeight,uhr)},{passive:true});
+ window.lsSavRoar=()=>{if(raf&&scene)scene.boe(.7,.62,uhr)}; // Brüllen: Böe vom Löwenfelsen aus
+ window.__sav=(t,m,w,h)=>{raf&&cancelAnimationFrame(raf);raf=-1;scene.setze(w||cv.width,h||cv.height,m,false);scene.draw(t,9);return cv}; // für Bilder in Tests
+ window.lsSavSnap=()=>{if(!has('savanne'))return null;if(!scene)return poster.width>1?poster:null;scene.draw(uhr,9);return cv};
  pruefen()}
