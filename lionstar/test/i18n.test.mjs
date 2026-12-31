@@ -16,10 +16,8 @@ const grab = (src, re) => { for (const m of src.matchAll(re)) { const k = m[1].r
 grab(app, /\bT\('((?:[^'\\]|\\.)*)'/g);
 grab(ext, /\bT\('((?:[^'\\]|\\.)*)'/g);
 grab(exp, /\bT\('((?:[^'\\]|\\.)*)'/g);
-grab(exp, /\bcap\('((?:[^'\\]|\\.)*)'/g);
-grab(exp, /\bstep\(\d, '((?:[^'\\]|\\.)*)'/g);
 grab(exp, /\b(?:n|p): '((?:[^'\\]|\\.)*)'/g);
-grab(exp, /\bh: '((?:[^'\\]|\\.)*)'/g);
+grab(exp, /\b(?:say\(|finish\(|use\(\w+, )'((?:[^'\\]|\\.)*)'/g);
 grab(crw, /\bT\('((?:[^'\\]|\\.)*)'/g);
 grab(ext, /\b(?:name|how|t|h|p|glance|prowl|pounce): '((?:[^'\\]|\\.)*)'/g);
 grab(ext, /return (?:v\.mode === 'easy' \? )?'((?:[^'\\]|\\.)*)'/g);
