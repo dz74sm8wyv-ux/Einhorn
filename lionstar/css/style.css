@@ -1786,3 +1786,6 @@ html:not(.rose) .table [data-slide]:not(.active) .slt { color: #f3ead2; text-sha
 html:not(.rose):not(.dk) .table [data-slide]:not(.active) .slt { color: #5a2a12; }
 /* Build 5 (Prüfer 4): beim Zielen bleibt die Erklärung nur einmal stehen (in der Anweisung) */
 .aim .aimt small { display: none; }
+/* Build 5: am Tisch kein Bot-Schild (Name und Bild reichen) */
+.table .botl { display: none; }
+.claw .cscore .ctot { display: block; font-size: .8em; opacity: .75; font-weight: 600; }

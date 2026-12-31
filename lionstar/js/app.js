@@ -1436,7 +1436,7 @@ function render() {
     const dropOwn = myTurn && (v.phase === 'drawn' || v.phase === 'turn') ? ` data-drop="own" data-i="${i}"` : '';
     // Gedächtnisstütze (Hausregel): gesehene verdeckte Karte zeigt ihren Wert klein unter der Karte, nur für einen selbst
     const memo = v.house?.memo && !c.up && !c.mine && seenIds.has(c.id) ? `<em class="memo">👁 ${vn(seenIds.get(c.id))}</em>` : '';
-    const lbl = v.phase === 'start' && sel.includes(i) ? '👀' : c.up ? T('offen') : memo ? `${i + 1} ${memo}` : String(i + 1);
+    const lbl = v.phase === 'start' && sel.includes(i) ? '👀' : c.up ? T('offen') : memo || '&nbsp;'; // Build 5: keine Platznummern mehr (wurden für Kartenwerte gehalten)
     return cardHTML(c, { cls, delay: animDelay(v.me, i), attrs: (can ? `data-own="${i}"` : '') + dropOwn + ` data-p="${v.me}" data-c="${i}"`, label: lbl });
   }).join('');
 
@@ -1482,7 +1482,7 @@ function render() {
       <div class="log">${v.log.slice(-1).map(l => `<div>${esc(Array.isArray(l) ? T(l[0], l[1]) : l)}</div>`).join('')}</div>
       <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${timerHTML}${prompt}</div>${(() => { const t = tipsOn() && !W ? tipFor(v, getProf().games || 0, seenSum(v)) : ''; return t ? `<div class="ftip">💡 <span>${Array.isArray(t) ? T(t[0], t[1]) : T(t)}</span><button class="tipx" data-tipsoff aria-label="${T('Spieltipps ausschalten')}">✕</button></div>` : ''; })()}</div>
     </section>
-    <section data-p="${v.me}" class="mine glass ${myTurn && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
+    <section data-p="${v.me}" class="mine glass ${myTurn && !['start', 'turn', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm">${plate(v.profs?.[v.me], me.name, { me: !W, extra: (v.caller === v.me ? `<span class="badge">🦁 ${T('Brüll')}</span>` : '') + prTag(v.me), pts: ptsOf(me) })}</div>
       ${!W && isPlus() && px().pet && PETS[v.profs?.[v.me]?.pet | 0] ? `<span class="tpet" aria-hidden="true">${petIcon(PETS[v.profs[v.me].pet | 0])}</span>` : ''}
       <div class="hand"${me.cards.length > 4 ? ` style="--card-w: calc(var(--mw) * var(--fit, 1) * ${(4 / me.cards.length).toFixed(3)})"` : ''}>${myCards}</div>
@@ -2079,19 +2079,8 @@ function showMenu() {
     ${(lobby?.watchers || []).length ? `<div class="wlist"><b>👁 ${T('Zuschauer')}</b>${lobby.watchers.map(w => `<span class="wch">${esc(w.name)}${isHost ? `<button class="x" data-unwatch="${esc(w.token)}" aria-label="${T('Entfernen')}" title="${T('Entfernen')}">✕</button>` : ''}</span>`).join('')}</div>` : ''}
     ${net?.local && view?.phase !== 'gameOver' ? `<button class="sec" id="m-pz">⏸ ${T('Pause, später weiterspielen')}</button>` : ''}
     <button class="${net?.local ? 'sec' : 'danger'}" id="m-lv">${T(net?.local ? 'Spiel beenden' : isHost ? 'Raum schließen' : 'Spiel verlassen')}</button>
-    <details class="msets"><summary>⚙️ ${T('Einstellungen')}</summary><div class="msin">
-    <div class="langs">${Object.entries(LANGS).map(([k, n]) => `<button class="sec small ${getLang() === k ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div>
-    ${bigBtn()}
-    ${ecoBtn()}
-    ${calmBtn()}
-    ${themeBtn()}
-    ${roseBtn()}
-    ${worldPicker()}
-    ${deckPicker()}
-    ${audioBtns()}
-    <div class="row two"><button class="sec small" data-report>🐞 ${T('Fehler melden')}</button><button class="sec small" data-info>ℹ️ ${T('Info und Impressum')}</button></div>
-    </div></details>`);
-  const md2 = $modal.querySelector('details.msets'); if (md2) { md2.open = menuSetsOpen; md2.ontoggle = () => { menuSetsOpen = md2.open; }; }
+    <button class="sec" id="m-set">⚙️ ${T('Einstellungen')}</button>`); // Build 5: eine Einstellungsseite für Startseite und Spiel
+  document.getElementById('m-set').onclick = () => showSettings(() => render());
   $modal.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); closeModal(); render(); });
   $modal.querySelectorAll('[data-info]').forEach(b => b.onclick = () => showInfo());
   $modal.querySelectorAll('[data-report]').forEach(b => b.onclick = showReport);

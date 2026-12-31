@@ -370,13 +370,15 @@ export function clawShow(v, { names = [], avatars = [], sfx = () => {}, haptic =
     const scEls = [...root.querySelectorAll('.cscore')];
     rows.forEach((r, i) => {
       sumEls[i].textContent = r.sum; if (r.sum === best) root.querySelector(`.ccol[data-i="${i}"]`).classList.add('cwin');
-      const roar = rr.caller === i ? (r.winner ? '🦁 ✓ ' : '🦁 +7 ') : '';
-      scEls[i].innerHTML = easy ? (r.winner ? '+1 🌠' : '') : `${roar}<b>${+r.score >= 0 ? "+" : "−"}${Math.abs(+r.score || 0)}</b> → ${+r.total || 0}`;
+      // Build 5: lesbar statt „+7 +31 → 31“: wer falsch gebrüllt hat, sieht „24 + 7 = 31“, wer richtig gebrüllt hat „✓ 0“, sonst die Punkte dieser Nacht
+      const sc = +r.score || 0, sm = +r.sum || 0;
+      const line = rr.caller === i ? (r.winner ? `🦁 ✓ <b>${sc}</b>` : `🦁 ${sm} + ${Math.max(0, sc - sm)} = <b>${sc}</b>`) : `<b>${sc >= 0 ? '+' : '−'}${Math.abs(sc)}</b>`;
+      scEls[i].innerHTML = easy ? (r.winner ? '+1 🌠' : '') : `${line}<small class="ctot">Σ ${+r.total || 0}</small>`;
     });
     root.classList.add('scored'); sfx('tick');
     const callerRow = rr.caller != null ? rows[rr.caller] : null;
     if (callerRow) haptic(callerRow.winner ? 'success' : 'warning');
-    await wait(big ? 2200 : 1900); if (skipped) return;
+    await wait(big ? 3400 : 3000); if (skipped) return; // Build 5: länger stehen lassen, damit man die Zahlen lesen kann
     end();
   })().catch(() => end());
   return finished;
