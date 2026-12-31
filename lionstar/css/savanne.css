@@ -1,13 +1,13 @@
 /* Neue Savanne (js/savanne.js). Gilt nur, solange html.savanne gesetzt ist, sonst bleibt alles wie bisher. */
 #sav, #savp { position: absolute; left: 0; top: 0; display: block; opacity: 0; transition: opacity .9s; }
 .savanne #sav, .savanne #savp { opacity: 1; }
-/* Am Spieltisch: Bild steht still, leicht unscharf und zurückgenommen, damit nur Karten und Hinweise auffallen */
-.savanne.savspiel #sav { filter: blur(3px) saturate(.85); scale: 1.03; }
+/* Am Spieltisch: Bild steht still, stark unscharf und zurückgenommen (Tiere sind nicht mehr als Figuren zu erkennen), damit nur Karten und Hinweise auffallen */
+.savanne.savspiel #sav { filter: blur(10px) saturate(.85); scale: 1.07; }
 .savanne.savspiel #scene::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.26); }
 .savanne.savspiel.dk #scene::after { background: rgba(16,12,46,.42); }
 .savanne.savspiel.dk.rose #scene::after { background: rgba(40,10,40,.42); }
 .savanne #land { visibility: hidden; }
-.savanne #amb > * { visibility: hidden; } /* gezeichnete Comic-Tiere und Himmel-Effekte passen nicht zum neuen Stil */
+.savanne #amb { display: none; } /* gezeichnete Comic-Tiere passen nicht zum neuen Stil; ganz aus, damit dort auch keine unsichtbaren Animationen weiterlaufen */
 /* Startseite: Flächen durchsichtiger, damit die Landschaft zu sehen ist */
 html.savanne .h3 .panel, html.savanne .h3 .daily, html.savanne .h3 .weekly, html.savanne .h3 .pbig.fr, html.savanne .h3 .pbig.on, html.savanne .h3 .hchip, html.savanne .h3 .row button, html.savanne .h3 .h3s button { background-color: transparent !important; }
 html.savanne.dk .h3 .panel, html.savanne.dk .h3 .daily, html.savanne.dk .h3 .weekly, html.savanne.dk .h3 .pbig.fr, html.savanne.dk .h3 .pbig.on { background-image: linear-gradient(165deg, rgba(44,33,108,.50), rgba(18,12,52,.64)) !important; }
