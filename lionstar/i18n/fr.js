@@ -478,7 +478,7 @@ const strings = {
   'Nimm die Ablage, wenn sie niedrig ist, sonst zieh vom Stapel. Am Ende zählt die kleinste Summe.': 'Prends la défausse si elle est basse, sinon pioche. À la fin, la somme la plus basse gagne.',
   'Tausche die Karte gegen deine höchste, oder wirf sie ab, wenn sie hoch ist.': 'Échange la carte contre ta plus haute, ou défausse-la si elle est haute.',
   'Schau zu, was die anderen ablegen. Hohe Karten auf der Ablage verraten, was sie loswerden wollten.': 'Observe ce que les autres défaussent. Les cartes hautes trahissent ce dont ils voulaient se débarrasser.',
-  'Ziehe vom Stapel oder nimm die Ablage. Glaubst du, du hast die kleinste Summe? Dann brülle!': 'Pioche ou prends la défausse. Tu penses avoir la somme la plus basse ? Alors rugis !',
+  'Glaubst du, du hast die kleinste Summe? Dann wisch über den roten Balken unten und brülle!': 'Tu penses avoir la somme la plus basse ? Glisse la barre rouge en bas et rugis !',
   'Niedrige Karte? Tausche sie gegen eine hohe. 5/6, 8/9 und 10/11 lieber abwerfen und die Aktion nutzen.': 'Carte basse ? Échange-la contre une haute. Défausse plutôt les 5/6, 8/9 et 10/11 et utilise l’action.',
   'Löwin': 'Lionne',
   'verspielt, macht Fehler': 'joueur, fait des erreurs',

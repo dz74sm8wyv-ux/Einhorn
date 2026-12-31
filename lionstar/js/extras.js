@@ -131,7 +131,7 @@ export function tipFor(v, games, known) {
   if (my && v.phase === 'turn' && v.mode !== 'easy' && v.finalBy === null && known?.all && known.sum <= 6) return ['Deine Summe ist niedrig ({s}). Jetzt brüllen?', { s: known.sum }];
   if (v.phase === 'start') return ''; // steht schon in der Anweisung darüber
   if (!my) return v.phase === 'pending' ? '' : 'Schau zu, was die anderen ablegen. Hohe Karten auf der Ablage verraten, was sie loswerden wollten.';
-  if (v.phase === 'turn') return v.mode === 'easy' ? 'Nimm die Ablage, wenn sie niedrig ist, sonst zieh vom Stapel. Am Ende zählt die kleinste Summe.' : 'Ziehe vom Stapel oder nimm die Ablage. Glaubst du, du hast die kleinste Summe? Dann brülle!';
+  if (v.phase === 'turn') return v.mode === 'easy' ? 'Nimm die Ablage, wenn sie niedrig ist, sonst zieh vom Stapel. Am Ende zählt die kleinste Summe.' : 'Glaubst du, du hast die kleinste Summe? Dann wisch über den roten Balken unten und brülle!';
   if (v.phase === 'drawn') return v.mode === 'easy' ? 'Tausche die Karte gegen deine höchste, oder wirf sie ab, wenn sie hoch ist.' : 'Niedrige Karte? Tausche sie gegen eine hohe. 5/6, 8/9 und 10/11 lieber abwerfen und die Aktion nutzen.';
   if (v.phase === 'ability') return AB_TIP[v.ability] || '';
   return '';

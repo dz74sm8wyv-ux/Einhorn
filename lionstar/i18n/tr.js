@@ -478,7 +478,7 @@ const strings = {
   'Nimm die Ablage, wenn sie niedrig ist, sonst zieh vom Stapel. Am Ende zählt die kleinste Summe.': 'Iskarta düşükse onu al, değilse desteden çek. Sonunda en düşük toplam kazanır.',
   'Tausche die Karte gegen deine höchste, oder wirf sie ab, wenn sie hoch ist.': 'Kartı en yüksek kartınla değiştir veya yüksekse at.',
   'Schau zu, was die anderen ablegen. Hohe Karten auf der Ablage verraten, was sie loswerden wollten.': 'Diğerlerinin ne attığına dikkat et. Iskartadaki yüksek kartlar neyden kurtulmak istediklerini gösterir.',
-  'Ziehe vom Stapel oder nimm die Ablage. Glaubst du, du hast die kleinste Summe? Dann brülle!': 'Desteden çek veya ıskartayı al. En düşük toplam sende mi sence? O zaman kükre!',
+  'Glaubst du, du hast die kleinste Summe? Dann wisch über den roten Balken unten und brülle!': 'En düşük toplam sende mi sence? Alttaki kırmızı çubuğu kaydır ve kükre!',
   'Niedrige Karte? Tausche sie gegen eine hohe. 5/6, 8/9 und 10/11 lieber abwerfen und die Aktion nutzen.': 'Düşük kart mı? Yüksek bir kartla değiştir. 5/6, 8/9 ve 10/11 kartlarını ise at ve aksiyonu kullan.',
   'Löwin': 'Dişi Aslan',
   'verspielt, macht Fehler': 'oyunbaz, hata yapar',

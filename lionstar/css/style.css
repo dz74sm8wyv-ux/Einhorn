@@ -1150,6 +1150,9 @@ button.pulse { animation: bpulse 1.2s ease-in-out 2; }
   .table.opp2, .table.opp4 { --ow: min(10vw, 6.4dvh, 70px); }
   .table.opp3 { --ow: min(6.6vw, 5.4dvh, 60px); }
   .opp .hand { gap: 3px; }
+  /* Karten der Mitspieler nie breiter als ihre Spalte (sonst ragen sie z. B. bei der Wertung über den Rand) */
+  .table.opp2 .opp, .table.opp3 .opp, .table.opp4 .opp { container-type: inline-size; }
+  .table.opp2 .opp .hand .card, .table.opp3 .opp .hand .card, .table.opp4 .opp .hand .card { width: min(var(--card-w), calc((100cqw - 3px * (var(--n, 4) - 1)) / var(--n, 4))); }
 }
 
 /* Wichtige Knöpfe in Fenstern bleiben immer sichtbar */

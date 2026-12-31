@@ -478,7 +478,7 @@ const strings = {
   'Nimm die Ablage, wenn sie niedrig ist, sonst zieh vom Stapel. Am Ende zählt die kleinste Summe.': 'Toma el descarte si es bajo; si no, roba del mazo. Al final gana la suma más baja.',
   'Tausche die Karte gegen deine höchste, oder wirf sie ab, wenn sie hoch ist.': 'Cambia la carta por la más alta que tengas, o descártala si es alta.',
   'Schau zu, was die anderen ablegen. Hohe Karten auf der Ablage verraten, was sie loswerden wollten.': 'Fíjate en lo que descartan los demás. Las cartas altas del descarte revelan de qué querían librarse.',
-  'Ziehe vom Stapel oder nimm die Ablage. Glaubst du, du hast die kleinste Summe? Dann brülle!': 'Roba del mazo o toma el descarte. ¿Crees que tienes la suma más baja? ¡Pues ruge!',
+  'Glaubst du, du hast die kleinste Summe? Dann wisch über den roten Balken unten und brülle!': '¿Crees que tienes la suma más baja? ¡Desliza la barra roja de abajo y ruge!',
   'Niedrige Karte? Tausche sie gegen eine hohe. 5/6, 8/9 und 10/11 lieber abwerfen und die Aktion nutzen.': '¿Carta baja? Cámbiala por una alta. Mejor descarta los 5/6, 8/9 y 10/11 y usa la acción.',
   'Löwin': 'Leona',
   'verspielt, macht Fehler': 'juguetón, comete errores',

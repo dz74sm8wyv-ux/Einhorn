@@ -800,7 +800,7 @@ function fitTable() {
   }
   // Hochkant auf dem Handy: Ist noch Platz, werden die Karten größer, damit der ganze Bildschirm genutzt wird
   if (!best[2] && best[0] >= cap && innerWidth < 700 && innerHeight > innerWidth) {
-    const wide = () => [...t.querySelectorAll('.hand, .opps, .piles')].some(h => h.scrollWidth > h.clientWidth + 1 || h.getBoundingClientRect().right > t.getBoundingClientRect().right + 1 || h.getBoundingClientRect().left < t.getBoundingClientRect().left - 1);
+    const wide = () => [...t.querySelectorAll('.hand, .opps, .opp, .piles')].some(h => h.scrollWidth > h.clientWidth + 1 || h.getBoundingClientRect().right > t.getBoundingClientRect().right + 1 || h.getBoundingClientRect().left < t.getBoundingClientRect().left - 1);
     let lo = best[0], hi = 1.3;
     apply([hi, best[1]]);
     if (overflows(t) || wide()) { for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; apply([m, best[1]]); if (overflows(t) || wide()) hi = m; else lo = m; } lo = Math.max(best[0], lo - .015); }
@@ -1427,7 +1427,7 @@ function render() {
     const cards = p.cards.map((c, ci) => cardHTML(c, { cls: (pr.has(ci) ? 'pair ' : '') + animCls(c, pi, ci), delay: animDelay(pi, ci), attrs: ` data-p="${pi}" data-c="${ci}"` })).join('');
     return `<div data-p="${pi}" class="opp ${v.turn === pi && !['start', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}${p.away ? ' away' : ''}">
       <div class="nm">${plate(v.profs?.[pi], p.name, { dot: !!v.online?.[pi], extra: (v.caller === pi ? '<span class="badge">🦁</span>' : '') + prTag(pi) + startTag(pi) + pendTag(pi) + awayTag(pi), pts: ptsOf(p) })}${lastActTag(pi)}</div>
-      <div class="hand"${p.cards.length > 4 ? ` style="--card-w: calc(var(--ow) * var(--fit, 1) * ${(4 / p.cards.length).toFixed(3)})"` : ''}>${cards}</div></div>`;
+      <div class="hand" style="--n: ${Math.max(4, p.cards.length)}${p.cards.length > 4 ? `; --card-w: calc(var(--ow) * var(--fit, 1) * ${(4 / p.cards.length).toFixed(3)})` : ''}">${cards}</div></div>`;
   }).join('');
 
   const myPairs = pairsOf(me);

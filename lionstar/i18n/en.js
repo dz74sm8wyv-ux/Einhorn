@@ -482,7 +482,7 @@ const strings = {
   "Nimm die Ablage, wenn sie niedrig ist, sonst zieh vom Stapel. Am Ende zählt die kleinste Summe.": "Take the discard if it is low, otherwise draw from the pile. The lowest sum wins.",
   "Tausche die Karte gegen deine höchste, oder wirf sie ab, wenn sie hoch ist.": "Swap the card for your highest one, or discard it if it is high.",
   "Schau zu, was die anderen ablegen. Hohe Karten auf der Ablage verraten, was sie loswerden wollten.": "Watch what the others discard. High cards on the pile show what they wanted to get rid of.",
-  "Ziehe vom Stapel oder nimm die Ablage. Glaubst du, du hast die kleinste Summe? Dann brülle!": "Draw from the pile or take the discard. Think you have the lowest sum? Then roar!",
+  "Glaubst du, du hast die kleinste Summe? Dann wisch über den roten Balken unten und brülle!": "Think you have the lowest sum? Then swipe the red bar below and roar!",
   "Niedrige Karte? Tausche sie gegen eine hohe. 5/6, 8/9 und 10/11 lieber abwerfen und die Aktion nutzen.": "Low card? Swap it for a high one. Better discard 5/6, 8/9 and 10/11 and use the action.",
   "Junges": "Cub",
   "Löwin": "Lioness",
