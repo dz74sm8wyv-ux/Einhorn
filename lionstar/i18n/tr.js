@@ -62,6 +62,10 @@ const strings = {
   "In den ersten Partien stehen bekannte Zahlen unter den Karten. Später zählt dein Gedächtnis.": "İlk oyunlarında bildiğin sayılar kartların altında görünür. Sonra hafızana güvenirsin.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Tippe auf den Stapel oder auf die Ablage.': 'Desteye ya da ıskartaya dokun.',
+  'Tippe die Karte an, gegen die du tauschst.': 'Değiştirmek istediğin karta dokun.',
+  'Auf die Ablage = {t}. Oder behalten: tippe eine deiner Karten an.': 'Iskartaya = {t}. Ya da sakla: kartlarından birine dokun.',
+  'Tippe eine deiner Karten zum Tauschen an. Oder tippe auf die Ablage, um die Karte abzuwerfen.': 'Değiştirmek için kartlarından birine dokun. Ya da kartı atmak için ıskartaya dokun.',
   'Lionstar-App installiert? In der App öffnen': 'Lionstar uygulaması var mı? Uygulamada aç',
   'Neuer Hintergrund: eine lebendige Savanne mit Gras im Wind, Bergen und Tieren, morgens, abends und im Girly-Modus in eigenen Farben.': 'Yeni arka plan: rüzgârda sallanan otlar, dağlar ve hayvanlarla canlı bir savan; sabah, akşam ve Girly modunda kendi renkleriyle.',
   'Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht\'s“.': 'Yeni: kısa bir film Lionstar’ı ilk açılışta anlatıyor. Sonra „Nasıl oynanır“ altında bulursun.',

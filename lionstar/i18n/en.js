@@ -62,6 +62,10 @@ const strings = {
   "In den ersten Partien stehen bekannte Zahlen unter den Karten. Später zählt dein Gedächtnis.": "In your first games, known numbers show below the cards. Later it’s all memory.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  "Tippe auf den Stapel oder auf die Ablage.": "Tap the pile or the discard.",
+  "Tippe die Karte an, gegen die du tauschst.": "Tap the card you want to swap.",
+  "Auf die Ablage = {t}. Oder behalten: tippe eine deiner Karten an.": "Onto the discard = {t}. Or keep it: tap one of your cards.",
+  "Tippe eine deiner Karten zum Tauschen an. Oder tippe auf die Ablage, um die Karte abzuwerfen.": "Tap one of your cards to swap. Or tap the discard to throw the card away.",
   "Lionstar-App installiert? In der App öffnen": "Have the Lionstar app? Open in the app",
   "Neuer Hintergrund: eine lebendige Savanne mit Gras im Wind, Bergen und Tieren, morgens, abends und im Girly-Modus in eigenen Farben.": "New background: a living savanna with grass in the wind, mountains and animals, in its own colours in the morning, the evening and in Girly mode.",
   "Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht's“.": "New: a short film explains Lionstar the first time you open it. Later you'll find it under “How to play”.",

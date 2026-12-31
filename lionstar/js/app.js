@@ -264,6 +264,7 @@ function cardHTML(c, { cls = '', attrs = '', label = '', delay = 0 } = {}) {
   if (isFace(c)) { const sk = `${c.id || 'x'}:${c.v}:${c.m || ''}:${c.k ?? ''}`; if (!seenFace.has(sk)) { seenFace.add(sk); if (seenFace.size > 400) seenFace.clear(); cls += ' shine'; } }
   if (!isFace(c)) inner = `<div class="card back ${cls}" ${attrs} role="img" aria-label="${T('Verdeckte Karte')}">${cardMarkup(null)}</div>`;
   else inner = `<div class="card face ${c.up ? 'up-mark' : ''} ${c.mine ? 'mine-only' : ''} ${cls}" ${attrs} role="img" aria-label="${esc(c.m ? cardName(c) : T('Karte {v}', { v: vn(c.v) }))}">${cardMarkup(c)}</div>`;
+  if (/data-(act|own|tp)=/.test(attrs)) inner = inner.replace('role="img"', 'role="button" tabindex="0"'); // antippbare Karten sind auch mit Tastatur/VoiceOver bedienbar
   return label ? `<div class="slot">${inner}<span>${label}</span></div>` : inner;
 }
 const lionSVG = (mood = 'happy', s = 1.6) => `<svg viewBox="0 0 200 200" aria-hidden="true">${lionHead(100, 104, s, mood)}</svg>`;
@@ -1291,11 +1292,10 @@ function render() {
       pickOwn = () => true;
       buttons = `<button class="sec" data-act="constelOff">${T('Abbrechen')}</button>${sel.length === 2 ? `<button data-act="constelGo">⭐ ${T('Sternbild legen')}</button>` : ''}`;
     } else if (myTurn) {
-      prompt = (v.finalBy !== null ? T('Dein letzter Zug!') + ' ' : '') + T('Ziehe eine Karte vom Stapel oder nimm die Ablage.');
+      prompt = (v.finalBy !== null ? T('Dein letzter Zug!') + ' ' : '') + T('Tippe auf den Stapel oder auf die Ablage.');
       if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
       const topMagic = v.discardTop?.m !== undefined;
-      buttons = `<button data-act="drawDeck">${T('Stapel ziehen')}</button>
-        <button class="sec" data-act="takeDiscard" ${!v.discardTop || topMagic ? 'disabled' : ''}>${T('Ablage nehmen')}</button>
+      buttons = `
         ${adv && me.cards.length >= 2 ? `<button class="sec" data-act="constel">⭐ ${T('Sternbild')}</button>` : ''}
         ${easy ? `<button class="sec" data-act="tip">💡 ${T('Tipp')}</button>` : ''}
         ${!easy && v.caller === null && v.finalBy === null ? `<div class="slide" data-slide="call" role="button" tabindex="0" aria-label="${T('Zum Brüllen nach rechts wischen')}"><span class="slt">${T('Wischen für Brüll! ›››')}</span><span class="knob crest">${lionCrest('kn')}</span></div>` : ''}`;
@@ -1313,13 +1313,12 @@ function render() {
     } else if (myTurn) {
       const fromDeck = v.drawn.from === 'deck', fromDisc = v.drawn.from === 'discard';
       const abk = fromDeck ? abilityOf(v.drawn.v, v.mode) : null;
-      prompt = fromDisc ? T('Tippe die Karte an, gegen die du tauschst (oder zieh die Karte darauf).')
-        : (abk ? `${AB[abk].icon} <b>${AB[abk].name}</b>! ` + T('Abwerfen = {t}. Oder behalten: tippe eine deiner Karten an.', { t: abT(abk).text }) : T('Tippe eine deiner Karten zum Tauschen an – oder wirf die Karte ab.'));
+      prompt = fromDisc ? T('Tippe die Karte an, gegen die du tauschst.')
+        : (abk ? `${AB[abk].icon} <b>${AB[abk].name}</b>: ` + T('Auf die Ablage = {t}. Oder behalten: tippe eine deiner Karten an.', { t: abT(abk).text }) : T('Tippe eine deiner Karten zum Tauschen an. Oder tippe auf die Ablage, um die Karte abzuwerfen.'));
       if (tip) prompt += `<div class="tipline">💡 ${tip.text}</div>`;
       pickOwn = () => true;
       buttons = `${sel.length && !easy ? `<button class="sec undo2" data-act="undo"><i style="animation-delay:-${Math.min(2000, Math.round(performance.now() - swapAt))}ms"></i>↩ ${T('Rückgängig')}</button>` : ''}${sel.length ? `<button data-act="exchange">${easy ? '✓ ' : ''}${T(easy ? 'Mit Karte {i} tauschen' : 'Jetzt tauschen', { i: sel[0] + 1 })}</button>` : ''}
         ${fromDisc ? `<button class="sec" data-act="returnDiscard">↩ ${T('Zurücklegen')}</button>` : ''}
-        ${!fromDisc ? `<button class="sec" data-act="discardDrawn">${T('Abwerfen')}${abk ? ` + ${AB[abk].icon} ${AB[abk].name}` : ''}</button>` : ''}
         ${!easy && !sel.length && v.house?.twins !== false && me.cards.length >= 2 && (getProf().games || 0) >= 3 ? `<button class="sec twb" data-act="twin">🦁 ${T('Gleiche Karten ablegen')}<small>${T('Gleich = weg. Falsch = +1 Karte')}</small></button>` : ''}
         ${easy && sel.length ? `<button class="sec" data-act="undo">↩ ${T('Rückgängig')}</button>` : ''}
         ${easy ? `<button class="sec" data-act="tip">💡 ${T('Tipp')}</button>` : ''}`;
@@ -1444,7 +1443,8 @@ function render() {
   const deckCard = (v.deckCount || v.discardCount > 1) ? cardHTML({}, { cls: canTurn ? 'pick' : '', attrs: canTurn ? 'data-act="drawDeck" data-drag="deck"' : '' }) : cardHTML(null);
   const topTakable = v.discardTop && v.discardTop.m === undefined;
   const dropDisc = myTurn && v.phase === 'drawn' && v.drawn?.from !== 'discard' ? 'data-drop="discard"' : '';
-  const discCard = v.discardTop ? cardHTML({ ...v.discardTop, up: false }, { cls: (canTurn && topTakable ? 'pick ' : '') + discAnim, attrs: canTurn && topTakable ? `data-act="takeDiscard" data-drag="discard"` : dropDisc }) : cardHTML(null, { attrs: dropDisc });
+  const dropAct = dropDisc && !sel.length ? ' data-act="discardDrawn"' : ''; // Build 5: Ablage antippen = abwerfen (statt eigenem Knopf)
+  const discCard = v.discardTop ? cardHTML({ ...v.discardTop, up: false }, { cls: (canTurn && topTakable ? 'pick ' : '') + (dropAct ? 'pick drop ' : '') + discAnim, attrs: canTurn && topTakable ? `data-act="takeDiscard" data-drag="discard"` : dropDisc + dropAct }) : cardHTML(null, { cls: dropAct ? 'pick drop' : '', attrs: dropDisc + dropAct });
   const drawnAb = myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' && v.drawn.v !== undefined ? abilityOf(v.drawn.v, v.mode) : null;
   const drawn = v.drawn ? `<div class="drawnbox${drawnAb ? ' useable' : ''}">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, m: v.drawn.m, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: (myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '') })}<span>${drawnAb ? `${AB[drawnAb].icon} ${AB[drawnAb].name}` : myTurn ? T('Gezogen') : esc(turnName)}</span></div>`
     : `<div class="drawnbox ghost" aria-hidden="true">${cardHTML(null)}<span>&nbsp;</span></div>`; // Platz bleibt reserviert, damit Stapel und Ablage nicht springen
@@ -1474,8 +1474,8 @@ function render() {
       ${aimHTML}
       ${finalHTML}${pawsHTML}
       <div class="piles">
-        <div class="pile deck">${deckCard}<span>${T('Stapel')}</span></div>
-        <div class="pile disc">${discCard}<span>${T('Ablage')}</span></div>
+        <div class="pile deck${canTurn ? ' go' : ''}">${deckCard}<span>${T('Stapel')}</span></div>
+        <div class="pile disc${(canTurn && topTakable) || dropAct ? ' go' : ''}">${discCard}<span>${T(dropAct ? 'Abwerfen' : 'Ablage')}</span></div>
         ${drawn}
       </div>
       <div class="log">${v.log.slice(-1).map(l => `<div>${esc(Array.isArray(l) ? T(l[0], l[1]) : l)}</div>`).join('')}</div>
@@ -1654,7 +1654,8 @@ $app.addEventListener('pointerdown', e => {
   sl.addEventListener('pointermove', move); sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
 });
 
-$app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-slide]')) { e.preventDefault(); callConfirm(true); } });
+$app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-slide]')) { e.preventDefault(); callConfirm(true); }
+  else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.card[role="button"]')) { e.preventDefault(); e.target.click(); } });
 
 // ---------- Wischgesten / Ziehen & Ablegen ----------
 const drag = { el: null, kind: null, i: null, x0: 0, y0: 0, ghost: null, active: false, suppress: false };

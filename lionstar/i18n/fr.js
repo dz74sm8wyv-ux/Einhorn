@@ -62,6 +62,10 @@ const strings = {
   "In den ersten Partien stehen bekannte Zahlen unter den Karten. Später zählt dein Gedächtnis.": "Dans tes premières parties, les chiffres connus s’affichent en bas. Ensuite, tout est dans la mémoire.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Tippe auf den Stapel oder auf die Ablage.': 'Touche la pioche ou la défausse.',
+  'Tippe die Karte an, gegen die du tauschst.': 'Touche la carte que tu veux échanger.',
+  'Auf die Ablage = {t}. Oder behalten: tippe eine deiner Karten an.': 'Sur la défausse = {t}. Ou garde-la : touche une de tes cartes.',
+  'Tippe eine deiner Karten zum Tauschen an. Oder tippe auf die Ablage, um die Karte abzuwerfen.': 'Touche une de tes cartes pour échanger. Ou touche la défausse pour jeter la carte.',
   'Lionstar-App installiert? In der App öffnen': 'Tu as l\'app Lionstar ? Ouvrir dans l\'app',
   'Neuer Hintergrund: eine lebendige Savanne mit Gras im Wind, Bergen und Tieren, morgens, abends und im Girly-Modus in eigenen Farben.': 'Nouveau décor : une savane vivante avec de l\'herbe au vent, des montagnes et des animaux, avec ses propres couleurs le matin, le soir et en mode Girly.',
   'Neu: ein kurzer Film erklärt Lionstar beim ersten Start. Später findest du ihn unter „So geht\'s“.': 'Nouveau : un court film explique Lionstar au premier lancement. Ensuite, tu le retrouves sous « Comment jouer ».',
