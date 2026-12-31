@@ -20,6 +20,6 @@ const play = async () => {
 };
 await play(); const s1 = await st(), d1 = (Date.now() - t0) / 1000; if (SHOTS) await p.screenshot({ path: `${SHOTS}/${String(i++).padStart(2, '0')}.png` });
 await p.click('.xac'); await play(); const s2 = await st(); if (SHOTS) await p.screenshot({ path: `${SHOTS}/${String(i++).padStart(2, '0')}.png` });
-await p.fill('.xnm', 'Mia'); await p.click('.xgo'); await p.waitForSelector('.table', { timeout: 9000 });
+await p.click('.xgo'); await p.waitForSelector('.table', { timeout: 9000 });
 const sum = h => h.reduce((a, b) => a + b, 0), good = sum(s1.me) < sum(s1.op) && s2.me.length === 3 && s2.me.includes(0) && !err.length;
 console.log(`${UILANG} ${W}x${H}: Teil 1 ${d1.toFixed(0)} s, ${said.length} Sätze, Hand ${s1.me} / ${s2.me}, ${good ? 'ok' : 'FEHLER ' + err}`); await b.close(); process.exit(good ? 0 : 1);

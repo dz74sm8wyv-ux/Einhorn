@@ -23,9 +23,9 @@ const face = v => `<div class="card face">${cardMarkup({ v })}</div>`;
 let open = null;
 // Von außen sauber beenden (Einladung geöffnet, Spiel beginnt). Ohne laufenden Einstieg passiert nichts, onDone wird nicht gerufen
 export const closeExplain = () => { open?.close(); };
-// onDone('play', name) nach „Jetzt spielen“, sonst onDone('skip'). askName: Namensfeld am Ende zeigen (erster Start),
+// onDone('play') nach „Jetzt spielen“, sonst onDone('skip'). Nach dem Namen wird hier nicht gefragt.
 // lobby: aus der Lobby gestartet, am Ende steht „Fertig“ und onDone('done')
-export function explain({ onDone = () => {}, askName = false, lobby = false } = {}) {
+export function explain({ onDone = () => {}, lobby = false } = {}) {
   open?.close();
   const root = document.createElement('div'); root.className = 'xp'; root.tabIndex = -1;
   root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', T('So geht Lionstar'));
@@ -35,7 +35,7 @@ export function explain({ onDone = () => {}, askName = false, lobby = false } = 
       <div class="xey">${EYE}${T('Nur du siehst sie')}</div><div class="slide xsl"><span class="slt">${T('Wischen für Brüll! ›››')}</span><span class="knob crest">${lionCrest('xk')}</span></div>
       <div class="xrw"><i></i><i></i><i></i></div><div class="xha">${HAND}</div></div>
     <div class="xnav"><button class="go xnx">${T('Weiter')}</button></div>
-    <div class="xend" hidden><h2></h2>${askName ? `<input class="xnm" maxlength="16" placeholder="${T('Dein Name')}" aria-label="${T('Dein Name')}" autocomplete="nickname">` : ''}
+    <div class="xend" hidden><h2></h2>
       <button class="go xgo">${T(lobby ? 'Fertig' : 'Jetzt spielen')}</button><button class="sec xac">${T('Aktionskarten üben')}</button></div></div>`;
   const $ = q => root.querySelector(q), st = $('.xst'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let cards = [], hand = null, disc = [], held = null, base = null, uid = 0, done = false, run = 0, want = null; // want = { list: [Ziel…], hit } solange etwas anzutippen ist
@@ -119,7 +119,7 @@ export function explain({ onDone = () => {}, askName = false, lobby = false } = 
     const a = await tap([...hand.me], go); val(a, B.peek[0]); flip([a], true); const b = await tap(hand.me.filter(c => c !== a), go); val(b, B.peek[1]); flip([b], true);
     await wait(500, go); say('Merk sie dir!'); [a, b].sort((x, y) => hand.me.indexOf(x) - hand.me.indexOf(y)).forEach((c, i) => { c.sh = i; top(c); }); lay(); await next(go, 'Gemerkt'); a.sh = b.sh = null; flip([a, b], false); chip(a, a.v); chip(b, b.v); await wait(500, go);
     piles(true); say('Du bist dran: Zieh eine Karte.'); bar(.45); await tap(['pile'], go); draw(B.draw); await wait(650, go);
-    say('Eine {n}, schön niedrig! Tausche sie gegen deine {m}.', { n: B.draw, m: B.peek[1] }); bar(.6); await tap([b], go); b.el.classList.add('on'); await next(go, 'Jetzt tauschen'); b.el.classList.remove('on');
+    say('Eine {n}, schön niedrig! Tausche sie gegen deine {m}.', { n: B.draw, m: B.peek[1] }); bar(.6); await tap([b], go); b.el.classList.add('on'); await next(go, 'Tauschen'); b.el.classList.remove('on');
     const c = held; held = null; hand.me[hand.me.indexOf(b)] = c; c.up = false; chip(c, c.v); toDisc(b); top(c); lay(); snd('place'); say('Deine {m} liegt jetzt auf der Ablage.', { m: B.peek[1] }); await wait(2300, go);
     say('Ein paar Züge später …'); bar(.72); const r = hand.me.filter(x => x !== a && x !== c); r.forEach((x, i) => { val(x, B.rest[i]); chip(x, x.v); }); snd('star'); await wait(1700, go);
     say('Nur noch {n}! Brülle, um die Runde zu beenden.', { n: total('me') }); bar(.85); await swipe(go);
@@ -151,17 +151,16 @@ export function explain({ onDone = () => {}, askName = false, lobby = false } = 
     x.el.animate([{ transform: X }, { transform: mid(1) }, { transform: x.el.style.transform }], o); y.el.animate([{ transform: Y }, { transform: mid(-1) }, { transform: y.el.style.transform }], o);
   }
   function begin() { want = null; $('.xlb.me').classList.remove('hot'); $('.xlb.op').classList.remove('hot'); point(); name(); root.classList.remove('fin', 'bt', 'roar'); st.classList.remove('sl'); $('.xey').classList.remove('on'); $('.xend').hidden = true; $('.xskip').textContent = T('Überspringen'); return ++run; }
-  function finish(t, more) { explainSeen(); run++; name(); root.classList.add('fin'); $('.xend').hidden = false; $('.xend h2').textContent = T(t); $('.xskip').textContent = T('Schließen'); $('.xac').hidden = !more; if (!askName) $('.xgo').focus({ preventScroll: true }); }
+  function finish(t, more) { explainSeen(); run++; name(); root.classList.add('fin'); $('.xend').hidden = false; $('.xend h2').textContent = T(t); $('.xskip').textContent = T('Schließen'); $('.xac').hidden = !more; $('.xgo').focus({ preventScroll: true }); }
 
   const ro = new ResizeObserver(() => { measure(); if (hand) lay(true); });
   const key = e => { // Tastatur: Enter/Leertaste trifft das leuchtende Ziel
-    if (e.target.matches?.('input')) { if (e.key === 'Enter') $('.xgo').click(); return; }
     if (e.key === 'Escape') fin('skip'); else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest?.('button')) { e.preventDefault(); if (want) want.hit(want.list?.[0]); else if (root.classList.contains('bt')) $('.xnx').click(); } else return;
     e.stopPropagation();
   };
   const app = document.getElementById('app');
   function close() { done = true; run++; ro.disconnect(); document.removeEventListener('keydown', key, true); app?.removeAttribute('inert'); document.documentElement.classList.remove('xpon'); open = null; root.classList.add('out'); setTimeout(() => root.remove(), calm ? 0 : 320); }
-  function fin(why) { if (done) return; done = true; const nm = $('.xnm')?.value.trim() || ''; explainSeen(); close(); onDone(why, nm); }
+  function fin(why) { if (done) return; done = true; explainSeen(); close(); onDone(why, ''); }
   $('.xskip').onclick = () => fin('skip'); $('.xgo').onclick = () => fin(lobby ? 'done' : 'play'); $('.xac').onclick = () => { haptic('tap'); actions(); };
   document.addEventListener('keydown', key, true);
   app?.setAttribute('inert', ''); document.documentElement.classList.add('xpon'); // Startseite ausblenden, die Landschaft bleibt
