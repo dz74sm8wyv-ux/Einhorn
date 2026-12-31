@@ -32,6 +32,10 @@ const strings = {
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "Only {n}! Roar to end the round.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  "Einfacher: Stapel und Ablage tippst du direkt an, die Extra-Knöpfe sind weg.": "Simpler: tap the pile and the discard directly, the extra buttons are gone.",
+  "Aufgeräumt: weniger Text auf der Startseite und am Tisch, Hinweise erscheinen ruhig in der Mitte.": "Tidier: less text on the home screen and at the table, hints appear calmly in the middle.",
+  "Neuer Einstieg: eine kurze Mitmach-Runde statt Film. Aktionskarten kannst du danach üben.": "New start: a short hands-on round instead of a film. You can practise the action cards afterwards.",
+  "In der App vibriert es jetzt wirklich, und Einladungen per QR-Code öffnen die App.": "The app now really vibrates, and QR invitations open the app.",
   "Tippe auf den Stapel oder auf die Ablage.": "Tap the pile or the discard.",
   "Tippe die Karte an, gegen die du tauschst.": "Tap the card you want to swap.",
   "Auf die Ablage = {t}. Oder behalten: tippe eine deiner Karten an.": "Onto the discard = {t}. Or keep it: tap one of your cards.",

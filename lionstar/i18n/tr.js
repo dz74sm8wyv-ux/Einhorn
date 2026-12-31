@@ -32,6 +32,10 @@ const strings = {
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "Sadece {n}! Turu bitirmek için kükre.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Einfacher: Stapel und Ablage tippst du direkt an, die Extra-Knöpfe sind weg.': 'Daha kolay: desteye ve ıskartaya doğrudan dokun, ekstra düğmeler kalktı.',
+  'Aufgeräumt: weniger Text auf der Startseite und am Tisch, Hinweise erscheinen ruhig in der Mitte.': 'Daha sade: ana ekranda ve masada daha az yazı, ipuçları sakin bir şekilde ortada çıkıyor.',
+  'Neuer Einstieg: eine kurze Mitmach-Runde statt Film. Aktionskarten kannst du danach üben.': 'Yeni başlangıç: film yerine kısa, kendin oynadığın bir tur. Aksiyon kartlarını sonra deneyebilirsin.',
+  'In der App vibriert es jetzt wirklich, und Einladungen per QR-Code öffnen die App.': 'Uygulama artık gerçekten titriyor ve QR davetleri uygulamayı açıyor.',
   'Tippe auf den Stapel oder auf die Ablage.': 'Desteye ya da ıskartaya dokun.',
   'Tippe die Karte an, gegen die du tauschst.': 'Değiştirmek istediğin karta dokun.',
   'Auf die Ablage = {t}. Oder behalten: tippe eine deiner Karten an.': 'Iskartaya = {t}. Ya da sakla: kartlarından birine dokun.',

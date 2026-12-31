@@ -32,6 +32,10 @@ const strings = {
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "¡Solo {n}! Ruge para terminar la ronda.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Einfacher: Stapel und Ablage tippst du direkt an, die Extra-Knöpfe sind weg.': 'Más fácil: toca directamente el mazo y el descarte, los botones extra ya no están.',
+  'Aufgeräumt: weniger Text auf der Startseite und am Tisch, Hinweise erscheinen ruhig in der Mitte.': 'Más ordenado: menos texto en el inicio y en la mesa, los avisos aparecen tranquilos en el centro.',
+  'Neuer Einstieg: eine kurze Mitmach-Runde statt Film. Aktionskarten kannst du danach üben.': 'Nuevo comienzo: una ronda corta para jugar tú en lugar de un vídeo. Después puedes practicar las cartas de acción.',
+  'In der App vibriert es jetzt wirklich, und Einladungen per QR-Code öffnen die App.': 'La app ahora vibra de verdad y las invitaciones por código QR abren la app.',
   'Tippe auf den Stapel oder auf die Ablage.': 'Toca el mazo o el descarte.',
   'Tippe die Karte an, gegen die du tauschst.': 'Toca la carta que quieres cambiar.',
   'Auf die Ablage = {t}. Oder behalten: tippe eine deiner Karten an.': 'Al descarte = {t}. O quédatela: toca una de tus cartas.',

@@ -32,6 +32,10 @@ const strings = {
   "Nur noch {n}! Brülle, um die Runde zu beenden.": "Plus que {n} ! Rugis pour finir la manche.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Einfacher: Stapel und Ablage tippst du direkt an, die Extra-Knöpfe sind weg.': 'Plus simple : touche directement la pioche et la défausse, les boutons en plus ont disparu.',
+  'Aufgeräumt: weniger Text auf der Startseite und am Tisch, Hinweise erscheinen ruhig in der Mitte.': 'Plus clair : moins de texte sur l\'accueil et à la table, les indications apparaissent calmement au centre.',
+  'Neuer Einstieg: eine kurze Mitmach-Runde statt Film. Aktionskarten kannst du danach üben.': 'Nouveau départ : une courte partie guidée au lieu d\'un film. Tu peux ensuite t\'entraîner aux cartes action.',
+  'In der App vibriert es jetzt wirklich, und Einladungen per QR-Code öffnen die App.': 'L\'app vibre enfin vraiment, et les invitations par QR code ouvrent l\'app.',
   'Tippe auf den Stapel oder auf die Ablage.': 'Touche la pioche ou la défausse.',
   'Tippe die Karte an, gegen die du tauschst.': 'Touche la carte que tu veux échanger.',
   'Auf die Ablage = {t}. Oder behalten: tippe eine deiner Karten an.': 'Sur la défausse = {t}. Ou garde-la : touche une de tes cartes.',

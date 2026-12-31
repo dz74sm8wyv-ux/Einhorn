@@ -2,10 +2,10 @@
 // Man spielt selbst: ein Schritt, ein kurzer Satz, ein leuchtendes Ziel. Teil 1 ist die Grundregel (etwa 30 Sekunden), Teil 2 übt
 // freiwillig die Aktionskarten. Echte Karten des gewählten Decks, alle Sprachen und Looks, ohne Internet.
 // test/explain.test.mjs prüft die Kartenwerte gegen engine.js und dass kein Satz zu lang ist, test/explain.e2e.mjs spielt beide Teile durch.
-import { T } from './i18n.js?v=45';
-import { lionCrest, cardMarkup, deckImg } from './cards.js?v=45';
-import { sfx } from './extras.js?v=45';
-import { haptic } from './haptic.js?v=45';
+import { T } from './i18n.js?v=46';
+import { lionCrest, cardMarkup, deckImg } from './cards.js?v=46';
+import { sfx } from './extras.js?v=46';
+import { haptic } from './haptic.js?v=46';
 
 const KEY = 'ls-explain';
 export const explainSeen = () => { try { localStorage.setItem(KEY, '1'); } catch {} };
