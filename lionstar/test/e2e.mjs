@@ -41,7 +41,8 @@ const swipeCall = async p => {
   await p.mouse.up(); await p.waitForTimeout(500); // Wischen = Brüllen, ohne zweites Fenster
 };
 // Tippen auf den Regler erklärt das Wischen; im Fenster geht Brüllen auch per Knopf (Barrierefreiheit)
-const tapCall = async p => { await click(p, '[data-slide] .slt'); await p.waitForSelector('#mok', { timeout: 4000 }); await click(p, '#mok'); };
+// Build 5: Tippen auf den Regler erklärt nur (Verstanden); Brüllen per Tastatur/VoiceOver bestätigt mit Knopf
+const tapCall = async p => { await click(p, '[data-slide] .slt'); await p.waitForSelector('.modal [data-m="close"]', { timeout: 4000 }); if (await p.$('#mok')) throw new Error('Tippen zeigt Brüll-Knopf'); await click(p, '.modal [data-m="close"]'); await p.focus('[data-slide]'); await p.keyboard.press('Enter'); await p.waitForSelector('#mok', { timeout: 4000 }); await click(p, '#mok'); };
 const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${MODE}-${name}.png` }); };
 
 // ---------- Lobby ----------
