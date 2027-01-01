@@ -1,8 +1,8 @@
 // Rosé: zuschaltbarer Look (Pink, Roségold, schillernde Kanten) für hell und dunkel.
 // Rein optisch und nur auf diesem Gerät. Farben stehen in css/rose.css, hier Schalter, Wappen und Landschaft.
-import { setSkin } from './cards.js?v=46';
-import { setLandLook } from './landscape.js?v=46';
-import { isWorld } from './world.js?v=46';
+import { setSkin } from './cards.js?v=47';
+import { setLandLook } from './landscape.js?v=47';
+import { isWorld } from './world.js?v=47';
 
 export const ROSE_DECK = 'crystal'; // passt zum Look, solange kein Deck ausgesucht wurde
 // Name im Spiel: „Girly-Modus“ (übersetzt über T('Girly-Modus') in app.js)

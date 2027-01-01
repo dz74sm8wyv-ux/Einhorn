@@ -47,7 +47,6 @@ const strings = {
   "Jede Runde gibt Punkte. Wer am Schluss die wenigsten hat, gewinnt.": "Cada ronda da puntos. Al final gana quien tenga menos.",
   // Build 2 (Kritik-Punkte)
   // Build 3
-  'Deine Karte': 'Tu carta',
   'blind mit Gegner tauschen': 'cambiar a ciegas con un rival',
   'Deine Karte: tauschen': 'Tu carta: cambiar',
   'Verstanden': 'Entendido',

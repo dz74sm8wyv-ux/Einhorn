@@ -47,7 +47,6 @@ const strings = {
   "Jede Runde gibt Punkte. Wer am Schluss die wenigsten hat, gewinnt.": "Her tur puan getirir. Sonunda en az puanı olan kazanır.",
   // Build 2 (Kritik-Punkte)
   // Build 3
-  'Deine Karte': 'Kartın',
   'blind mit Gegner tauschen': 'rakiple körlemesine değiş',
   'Deine Karte: tauschen': 'Kartın: değiştir',
   'Verstanden': 'Anladım',

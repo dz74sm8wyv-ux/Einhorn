@@ -47,7 +47,6 @@ const strings = {
   "Jede Runde gibt Punkte. Wer am Schluss die wenigsten hat, gewinnt.": "Every round gives points. Whoever has the fewest at the end wins.",
   // Build 2 (Kritik-Punkte)
   // Build 3
-  "Deine Karte": "Your card",
   "blind mit Gegner tauschen": "swap blind with an opponent",
   "Deine Karte: tauschen": "Your card: swap",
   "Verstanden": "Got it",
