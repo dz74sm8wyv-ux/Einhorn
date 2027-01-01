@@ -1,21 +1,21 @@
-import './native.js?v=47';
-import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=47';
-import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=47';
-import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=47';
-import { initLandscape } from './landscape.js?v=47';
-import { clawShow } from './clawshow.js?v=47';
-import { crownShow } from './crownshow.js?v=47';
-import { haptic, hapticSeq, hapticPat, buzz, hapticCheck } from './haptic.js?v=47';
-import { isle, isleTurn } from './isle.js?v=47';
-import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=47';
-import { holoCards, holoReady } from './holo.js?v=47';
-import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=47';
-import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=47';
-import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=47';
+import './native.js?v=48';
+import { Host, Client, CODE_RE, AVATARS, PETS } from './net.js?v=48';
+import { abilityOf, EMOTES, EMOTE_GROUPS, EASY_TURNS, AWARDS } from './engine.js?v=48';
+import { initAmbient, fireworks, roarAll, cheer, sympathy, luckyStars, prideFinale, moonPhase } from './ambient.js?v=48';
+import { initLandscape } from './landscape.js?v=48';
+import { clawShow } from './clawshow.js?v=48';
+import { crownShow } from './crownshow.js?v=48';
+import { haptic, hapticSeq, hapticPat, buzz, hapticCheck } from './haptic.js?v=48';
+import { isle, isleTurn } from './isle.js?v=48';
+import { DECKS, cardKey, cardMarkup, cardName, deckImg, getDeck, isDeck, lionHead, lionCrest, setDeck } from './cards.js?v=48';
+import { holoCards, holoReady } from './holo.js?v=48';
+import { FREE_ALL, isPlus, setPlus, px, setPx, pubPx, OPTS, PERKS, applyPlus, bindHolo, noteRivals, rivals, noteCup, cups, houseSets, saveHouseSet, dropHouseSet } from './plus.js?v=48';
+import { WORLDS, WORLD_DECK, getWorld, isWorld, setWorld, applyWorld, worldThumb, worldPulse, worldRoar } from './world.js?v=48';
+import { ROSE_DECK, isRose, toggleRose, applyRose, roseSparkles } from './rose.js?v=48';
 // Neues Lionstar-Logo: Goldrelief-Karte aus dem App-Icon (im Girly-Modus roségold)
-const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=47`;
+const logoSrc = () => `img/logo-${isRose() ? 'rose' : 'gold'}.webp?v=48`;
 const logoImg = (c = '') => `<img class="lslogo ${c}" src="${logoSrc()}" alt="" draggable="false" decoding="async">`;
-import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=47';
+import { canBuy, buyPlus, restorePlus, plusPrice, syncPurchase } from './store.js?v=48';
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 // Design: automatisch nach Gerät (Standard), oder fest hell/dunkel. Dunkel = Nachtlandschaft, dunkle Fenster, dunkle Kartenrückseiten
 const THEMES = ['auto', 'light', 'dark'];
@@ -34,13 +34,13 @@ function applyTheme() {
 }
 applyTheme();
 darkMQ.addEventListener?.('change', () => { applyTheme(); if (typeof render === 'function' && view) render(); });
-import { T, getLang, setLang, LANGS } from './i18n.js?v=47';
-import { MATCH_URL, OWNER } from './config.js?v=47';
-import { legalHTML } from './legal.js?v=47';
-import { gi } from './icons.js?v=47';
-import { BUILD } from './net.js?v=47';
-import { explain, explainDue, closeExplain } from './explain.js?v=47';
-import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=47';
+import { T, getLang, setLang, LANGS } from './i18n.js?v=48';
+import { MATCH_URL, OWNER } from './config.js?v=48';
+import { legalHTML } from './legal.js?v=48';
+import { gi } from './icons.js?v=48';
+import { BUILD } from './net.js?v=48';
+import { explain, explainDue, closeExplain } from './explain.js?v=48';
+import { sfx, soundOn, musicWanted, setSound, setMusic, intro, track, earned, BADGES, daily, tipFor, qrSVG, practice, roarNow, stats, rankOf, NEWS, newsDue, newsSeen, heartbeat, setMusicPack } from './extras.js?v=48';
 
 // Lionstar – Oberfläche. Drei Modi: Einfach, Normal, Advanced.
 // In der Store-App (Capacitor) gibt es keine eigene Web-Adresse: Einladungen zeigen dann auf die öffentliche Seite
@@ -141,7 +141,7 @@ const mottoOf = pr => pr?.motto ? `<span class="motto">„${esc(pr.motto)}“</s
 const petBadge = pr => { const p = PETS[pr?.pet | 0]; return p ? `<span class="pbadge" title="${esc(pr.petName || '')}">${petIcon(p)}</span>` : ''; };
 const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate${dot === false ? ' offl' : ''}">
   <span class="pav${pr?.px?.frame && pr.px.frame !== 'none' ? ' fr-' + pr.px.frame : ''}">${avOf(pr)}${petBadge(pr)}${dot !== undefined ? `<i class="pdot ${dot ? 'on' : ''}"></i>` : ''}</span>
-  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me && name !== T('Du') ? `<em>${T('du')}</em>` : ''}${pr?.bot ? `<span class="botl">🤖 ${T(LEVEL_NAME[pr.bot] || 'Bot')}</span>` : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${dot !== undefined && !pr?.bot ? `<span class="onl ${dot ? 'on' : 'off'}">${dot ? T('online') : T('offline')}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}${T('mit {n}', { n: esc(pr.petName) })}` : ''}</span>` : ''}</span>
+  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me && name !== T('Du') ? `<em>${T('du')}</em>` : ''}${pr?.bot ? `<span class="botl">🐾 ${T(LEVEL_NAME[pr.bot] || 'Bot')}</span>` : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${dot !== undefined && !pr?.bot ? `<span class="onl ${dot ? 'on' : 'off'}">${dot ? T('online') : T('offline')}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}${T('mit {n}', { n: esc(pr.petName) })}` : ''}</span>` : ''}</span>
   ${pts !== undefined ? `<span class="ppts">${pts}</span>` : ''}</span>`;
 const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}${petOf(v.profs?.[pi])}`;
 // Voreinstellungen für bestimmte Mitspieler (Namen nur als Prüfsumme gespeichert); jeder kann sie danach ändern
@@ -175,6 +175,7 @@ function celebrate(v) {
   sfx('win');
 }
 function fxBanner(text, kind = '') {
+  if (!tipsOn() && view && kind !== 'gold' && kind !== 'big') return; // Build 5: Hinweise aus = keine Ansagen, was die anderen tun (nur „Du bist dran“ und Spielende bleiben)
   const b = document.createElement('div');
   b.className = 'banner ' + kind; b.textContent = text;
   if (kind === 'gold') { const m = document.querySelector('#app .mine'); if (m) b.style.top = Math.max(80, m.getBoundingClientRect().top - 30) + 'px'; } // im freien Streifen über den eigenen Karten statt über Stapel und Ablage
@@ -303,29 +304,37 @@ function home(prefillCode = '') {
   const standalone = NATIVE || navigator.webdriver || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const firstHome = !homeShown; homeShown = true;
   const newbie = (prof.games || 0) < 3; // Build 4: neue Spieler bekommen eine geführte Startseite
+  const profHTML = `      <div class="panel prof2">
+        <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar, Begleiter und Spruch')}">${avOf(prof)}<em>✏️</em></button><div class="pcol"><input id="nm" maxlength="16" placeholder="${T('Dein Name')}" value="${esc(name)}" autocomplete="nickname" aria-label="${T('Dein Name')}"><div class="muted pstat">${pstat(prof)}</div></div></div>
+        ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
+      </div>
+`;
   $app.innerHTML = `<div class="home h2 h3${firstHome ? ' enter' : ''}${newbie ? ' newbie' : ''}">${roseSparkles()}
     <div class="htop">${prof.games ? `<button class="hchip" id="bdg" aria-label="${T('Abzeichen')}">${gi('trophy')} <b>${nb}/${BADGES.length}</b></button>` : ''}<button class="hchip rosechip ${isRose() ? 'on' : ''}" data-rose aria-pressed="${isRose()}">${gi('rose')} <b>${T('Girly-Modus')}</b></button><button class="hchip" id="hset" aria-label="${T('Einstellungen')}">${gi('cog')} <span>${T('Einstellungen')}</span></button></div>
     <div class="hleft">
       <div class="hero hero2"><button class="hlogo emb" id="roar" aria-label="${T('Brüllen')}"><span class="halo"></span><span class="orbit"><i></i><i></i><i></i></span><span class="tilt">${logoImg('hl')}<span class="glint"></span></span><i class="rw"></i><i class="rw"></i><i class="rw"></i></button><h1 class="ltitle lt2" data-t="Lionstar">Lionstar</h1><div class="claim cl2"><span>${T('Tief spielen.')}</span><i>✦</i><span>${T('Laut brüllen.')}</span></div></div>
-      <div class="panel prof2">
-        <div class="row prof"><button class="sec avbtn" id="av" aria-label="${T('Avatar, Begleiter und Spruch')}">${avOf(prof)}<em>✏️</em></button><div class="pcol"><input id="nm" maxlength="16" placeholder="${T('Dein Name')}" value="${esc(name)}" autocomplete="nickname" aria-label="${T('Dein Name')}"><div class="muted pstat">${pstat(prof)}</div></div></div>
-        ${prof.motto ? `<div class="pmotto">${mottoOf(prof)}</div>` : ''}
-      </div>
-      ${prof.games ? `<div class="dw one">${dailyHTML()}</div>` : ''}
     </div>
     <div class="hright">
+      ${prefillCode ? profHTML : ''}
       ${prefillCode ? `<div class="panel invite"><div class="muted">${T('Einladung in Raum {c}', { c: '<b>' + esc(prefillCode) + '</b>' })}</div><button id="joinpre" class="go">${T('Beitreten')}</button>${!NATIVE && IOS ? `<a class="sec small inapp" href="lionstar://join?r=${esc(prefillCode)}${preFp ? '&amp;h=' + esc(preFp) : ''}">${T('Lionstar-App installiert? In der App öffnen')}</a>` : ''}</div>` : ''}
-      ${saved && saved.state && saved.hostKey ? (saved.local ? `<div class="panel cont"><div class="ctop"><b>🤖 ${T('Dein Spiel gegen Bots')}</b>${saved.info ? `<span class="muted">${T(saved.info.mode === 'easy' ? 'Runde {r} von {n}' : 'Nacht {r} von {n}', { r: saved.info.round, n: saved.info.rounds })}</span>` : ''}</div>${saved.info ? `<div class="ctot">${saved.info.totals.map(([n, t, me]) => `<span class="${me ? 'me' : ''}">${esc(me ? T('du') : n)} <b>${t}</b></span>`).join('')}</div>` : ''}<div class="row"><button id="resume" class="go">${T('Weiterspielen')}</button><button id="dropsave" class="sec small">${T('Neu anfangen')}</button></div></div>`
+      ${saved && saved.state && saved.hostKey ? (saved.local ? `<div class="panel cont"><div class="ctop"><b>🐾 ${T('Dein Spiel gegen Bots')}</b>${saved.info ? `<span class="muted">${T(saved.info.mode === 'easy' ? 'Runde {r} von {n}' : 'Nacht {r} von {n}', { r: saved.info.round, n: saved.info.rounds })}</span>` : ''}</div>${saved.info ? `<div class="ctot">${saved.info.totals.map(([n, t, me]) => `<span class="${me ? 'me' : ''}">${esc(me ? T('du') : n)} <b>${t}</b></span>`).join('')}</div>` : ''}<div class="row"><button id="resume" class="go">${T('Weiterspielen')}</button><button id="dropsave" class="sec small">${T('Neu anfangen')}</button></div></div>`
         : `<div class="panel"><div class="muted">${T('Du warst Gastgeber von Raum {c}.', { c: '<b>' + esc(saved.code) + '</b>' })}</div><button id="resume" class="sec">${T('Spiel als Gastgeber fortsetzen')}</button></div>`) : ''}
       ${last && !prefillCode && (!saved || saved.code !== last.code) ? `<button id="rejoin" class="sec small">↩ ${T('Wieder Raum {c} beitreten', { c: esc(last.code) })}</button>` : ''}
-      <div class="play">
-        <button class="pbig bot" id="p-bot"><span class="pi">${gi('bot')}</span><b>${T('Gegen Bots')}</b></button>
-        <button class="pbig fr" id="p-fr"><span class="pi">${gi('fr')}</span><b>${T('Mit Freunden')}</b></button>
-        <button class="pbig on" id="p-on"><span class="pi">${gi('on')}</span><b>${T('Online')}</b></button>
-      </div>
-      ${(() => { const q = lastBots(); return q && !(saved && saved.local) ? `<button class="sec qstart" id="qstart">${gi('bot')} <b>${T('Noch eine Partie')}</b> <small>${q.n} × ${q.lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[q.lv])} · ${md(q.mode).name}</small></button>` : ''; })()}
+      <button class="pbig main" id="p-play"><b>${T('Spielen')}</b></button>
       <div class="learn"><button class="sec" id="tut">${gi('learn')}${T("So geht's")}</button><button class="sec" id="rules">${gi('rules')}${T('Regeln')}</button></div>
     </div>
+    <div class="playsheet hidden" id="psheet" role="dialog" aria-modal="true" aria-label="${T('Wie möchtest du spielen?')}"><div class="psin">
+      <h2>${T('Wie möchtest du spielen?')}</h2>
+${prefillCode ? '' : profHTML}
+      <div class="play">
+        <button class="pbig bot" id="p-bot"><span class="pi">${gi('bot')}</span><b>${T('Gegen Bots')}</b><small>${T('Sofort los, allein')}</small></button>
+        <button class="pbig fr" id="p-fr"><span class="pi">${gi('fr')}</span><b>${T('Mit Freunden')}</b><small>${T('Per Code oder QR einladen')}</small></button>
+        <button class="pbig on" id="p-on"><span class="pi">${gi('on')}</span><b>${T('Online')}</b><small>${T('Gegen andere aus dem Netz')}</small></button>
+      </div>
+      ${(() => { const q = lastBots(); return q && !(saved && saved.local) ? `<button class="sec qstart" id="qstart">${gi('bot')} <b>${T('Noch eine Partie')}</b> <small>${q.n} × ${q.lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[q.lv])} · ${md(q.mode).name}</small></button>` : ''; })()}
+      ${prof.games ? `<div class="dw one">${dailyHTML()}</div>` : ''}
+      <button class="linkbtn" id="psback">${T('Zurück')}</button>
+    </div></div>
     <footer class="hfoot">
       ${standalone ? '' : `<div class="muted">📲 ${T('Tipp: Über „Teilen → Zum Home-Bildschirm“ (iPhone) bzw. „App installieren“ (Android) wird Lionstar zur App.')}</div>`}
       <button class="linkbtn" data-info>${T('Info, Datenschutz und Impressum')}</button>
@@ -346,10 +355,10 @@ function home(prefillCode = '') {
   bindAudio($app, () => reHome());
   const getName = () => {
     const n = document.getElementById('nm').value.trim();
-    if (!n) { const f = document.getElementById('nm'); f.focus(); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); f.placeholder = T('Bitte gib deinen Namen ein.'); return null; }
+    if (!n) { const ps = document.getElementById('psheet'); if (ps?.classList.contains('hidden')) { ps.classList.remove('hidden'); ps.classList.add('open'); } const f = document.getElementById('nm'); f.focus(); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); f.placeholder = T('Bitte gib deinen Namen ein.'); return null; }
     localStorage.setItem('ls-name', n); return n;
   };
-  const reHome = () => { const n = document.getElementById('nm')?.value; home(prefillCode); if (n !== undefined) document.getElementById('nm').value = n; };
+  const reHome = () => { const n = document.getElementById('nm')?.value; playSheetOpen = !document.getElementById('psheet')?.classList.contains('hidden'); home(prefillCode); if (n !== undefined) document.getElementById('nm').value = n; };
   const editProf = () => {
     const p = getProf();
     openModal(`<h2>${T('Dein Profil')}</h2>
@@ -392,7 +401,15 @@ function home(prefillCode = '') {
   document.getElementById('resume')?.addEventListener('click', () => startHost({ resume: saved, prof: saved.anon ? anonProf() : getProf(), anon: saved.anon }));
   document.getElementById('rejoin')?.addEventListener('click', () => { if (last.anon) return startClient(last.code, last.anon, true); const n = getName(); if (n) startClient(last.code, n); });
   document.getElementById('rules').onclick = () => showRules();
+  // Build 5: ruhige Startseite, „Spielen“ öffnet die Auswahl mit drei gleich großen Wegen
+  const sheet = document.getElementById('psheet');
+  const openSheet = () => { sheet.classList.remove('hidden'); requestAnimationFrame(() => sheet.classList.add('open')); sheet.querySelector('.pbig')?.focus({ preventScroll: true }); };
+  document.getElementById('p-play').onclick = openSheet;
+  document.getElementById('psback').onclick = () => { sheet.classList.remove('open'); sheet.classList.add('hidden'); };
+  sheet.addEventListener('click', e => { if (e.target === sheet) document.getElementById('psback').click(); });
+  if (playSheetOpen) { playSheetOpen = false; sheet.classList.remove('hidden'); sheet.classList.add('open'); }
 }
+let playSheetOpen = false;
 
 // Auszeichnungen am Spielende (aus dem Spiel gezählt, siehe engine AWARDS)
 function awardsHTML(v, go) {
@@ -461,14 +478,14 @@ function botDialog(name) {
   const draw = () => {
     const sumLine = `${T(n === 1 ? '{n} Bot' : '{n} Bots', { n })} · ${lv === 'mix' ? T('Gemischt') : T(LEVEL_NAME[lv])} · ${md(mode).name}${mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: nights }) : ''}`;
     if (!adj) {
-      openModal(`<h2>🤖 ${T('Gegen Bots')}</h2><div class="bsum">${sumLine}</div>
+      openModal(`<h2>🐾 ${T('Gegen Bots')}</h2><div class="bsum">${sumLine}</div>
         <div class="row"><button class="sec" id="badj">⚙️ ${T('Anpassen')}</button><button id="bgo" class="go">▶ ${T('Los geht’s!')}</button></div>
         <div class="row"><button class="sec small" data-m="close">${T('Zurück')}</button></div>`);
       document.getElementById('badj').onclick = () => { adj = true; draw(); };
       document.getElementById('bgo').onclick = go;
       return;
     }
-    openModal(`<h2>🤖 ${T('Gegen Bots')}</h2>
+    openModal(`<h2>🐾 ${T('Gegen Bots')}</h2>
       <h3>${T('Wie viele Bots?')}</h3><div class="row seg">${[1, 2, 3, 4].map(k => `<button class="sec ${k === n ? 'on' : ''}" data-bn="${k}">${k}</button>`).join('')}</div>
       <h3>${T('Wie stark?')}</h3><div class="lvls">${[...Object.keys(LEVEL_NAME), 'mix'].map(k => `<button class="sec lvl ${k === lv ? 'on' : ''}" data-lv="${k}"><b>${k === 'mix' ? '🎲 ' + T('Gemischt') : { cub: '🐾 ', lioness: '🦁 ', king: '👑 ' }[k] + T(LEVEL_NAME[k])}</b><small>${k === 'mix' ? T('Junges, Löwin und König') : T(LEVEL_WHO[k])}</small></button>`).join('')}</div>
       <h3>${T('Spielart')}</h3><div class="modes small">${modeCards(mode, 'data-bmode')}</div>
@@ -545,7 +562,7 @@ function onlineDialog(name) {
   if (!MATCH_URL) {
     openModal(`<h2>🌍 ${T('Online')}</h2><p>${T('Bald kannst du hier mit einem Tipp gegen Spieler aus aller Welt antreten. Der Server dafür wird gerade eingerichtet.')}</p>
       <p class="muted">${T('Bis dahin: Spiel gegen Bots oder lade Freunde mit einem Code ein.')}</p>
-      <div class="row"><button class="sec" data-m="close">${T('Zurück')}</button><button id="obot" class="go">🤖 ${T('Gegen Bots')}</button></div>`);
+      <div class="row"><button class="sec" data-m="close">${T('Zurück')}</button><button id="obot" class="go">🐾 ${T('Gegen Bots')}</button></div>`);
     document.getElementById('obot').onclick = () => botDialog(name);
     return;
   }
@@ -573,7 +590,7 @@ function quickMatch(realName, mode, size) {
     const sec = Math.round((Date.now() - t0) / 1000);
     openModal(`<h2>🔎 ${T('Suche Mitspieler …')}</h2><div class="mwait"><div class="mlion">${lionSVG('wink', 1.3)}</div><b>${have} / ${need}</b><small>${T('{s} Sekunden', { s: sec })}</small></div>
       ${sec >= 20 ? `<p class="muted">${T('Gerade sind wenige online. Möchtest du so lange gegen Bots spielen?')}</p>` : ''}
-      <div class="row"><button class="sec" id="mcancel">${T('Abbrechen')}</button>${sec >= 20 ? `<button id="mbots" class="go">🤖 ${T('Mit Bots spielen')}</button>` : ''}</div>`, 'match');
+      <div class="row"><button class="sec" id="mcancel">${T('Abbrechen')}</button>${sec >= 20 ? `<button id="mbots" class="go">🐾 ${T('Mit Bots spielen')}</button>` : ''}</div>`, 'match');
     document.getElementById('mcancel').onclick = () => { stop(); closeModal(); };
     document.getElementById('mbots')?.addEventListener('click', () => { stop(); closeModal(); localStorage.setItem('ls-botn', size - 1); botDialog(realName); });
   };
@@ -722,7 +739,7 @@ function renderLobby() {
     <div class="panel"><div class="muted">${T('Spieler ({n}/5)', { n: players.length })}</div>
       <ul class="plist">${players.map(p => `<li>${plate(p.prof, p.name, { dot: !!p.online, extra: p.token === 'host' ? `<span class="host">${T('Gastgeber')}</span>` : '' })}
       ${isHost && p.token !== 'host' ? `<button class="x" data-kick="${esc(p.token)}">✕</button>` : ''}</li>`).join('')}</ul></div>
-    ${isHost && players.length < 5 ? `<div class="row addbot"><span class="muted">🤖 ${T('Bot dazu:')}</span>${Object.keys(LEVEL_NAME).map(k => `<button class="sec small" data-addbot="${k}">${T(LEVEL_NAME[k])}</button>`).join('')}</div>` : ''}
+    ${isHost && players.length < 5 ? `<div class="row addbot"><span class="muted">🐾 ${T('Bot dazu:')}</span>${Object.keys(LEVEL_NAME).map(k => `<button class="sec small" data-addbot="${k}">${T(LEVEL_NAME[k])}</button>`).join('')}</div>` : ''}
     <details class="panel lmore"${lobbyMoreOpen || !isHost ? ' open' : ''}><summary class="muted">${T('Spielart')}: <b>${md(opts.mode).name}</b>${opts.mode !== 'easy' ? ' · ' + T('{n} Nächte', { n: +opts.nights || 0 }) : ''}</summary>
       ${isHost ? `<div class="modes small">${modeCards(opts.mode, 'data-lmode')}</div>
         ${opts.mode !== 'easy' ? nightsRow(opts.nights) : `<div class="muted">${T('3 Runden, je 6 Züge')}</div>`}
@@ -1302,6 +1319,7 @@ function render() {
         ${!easy && v.caller === null && v.finalBy === null ? `<div class="slide" data-slide="call" role="button" tabindex="0" aria-label="${T('Zum Brüllen nach rechts wischen')}"><span class="slt">${T('Wischen für Brüll! ›››')}</span><span class="knob crest">${lionCrest('kn')}</span></div>` : ''}`;
     } else {
       prompt = T('{n} ist am Zug …', { n: esc(turnName) });
+      if (v.caller === v.me && v.finalBy !== null && (getProf().games || 0) < 3) prompt = '🦁 ' + T('Du hast gebrüllt. Alle anderen haben noch einen Zug.') + '<br>' + prompt; // Build 5: Anleitung zeigt das nicht, hier kurz erklärt
       if (uiMode === 'pranke') { prompt = '🐾 ' + T('Paw: Tippe die eigene Karte an, die du gegen die {v} tauschst.', { v: vn(v.discardTop.v) }); pickOwn = () => true; buttons = `<button class="sec" data-act="prankeOff">${T('Abbrechen')}</button>`; }
       else if (canPranke(v)) buttons = `<button data-act="pranke">🐾 ${T('Paw: die {v} schnappen', { v: vn(v.discardTop.v) })}</button>`;
     }
@@ -1466,7 +1484,8 @@ function render() {
   const easySum = easy && live ? `<div class="esum">${T('Deine Summe:')} <b>${me.cards.reduce((s, c) => s + (c.v ?? 0), 0)}</b> <small>👀 ${T('nur du siehst deine Karten')}</small></div>` : '';
   const roundLbl = T(easy ? 'Runde {a} von {b}' : 'Nacht {a} von {b}', { a: v.round, b: v.rounds });
   snapRects();
-  $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}">
+  const quiet = !tipsOn() && !W; // Build 5: Hinweise aus = nur noch Karten, kein Satz am Tisch
+  $app.innerHTML = `<div class="table opp${opps.length} mode-${v.mode}${aiming ? ' aiming' : ''}${quiet && !timerHTML ? ' notips' : ''}">
     <header class="topbar glass"><button class="sec" data-act="menu" aria-label="${T('Menü')}">☰</button><span class="rlbl">${roundLbl}<small>${(getProf().games || 0) < 3 ? T('Ziel: kleinste Summe') : ''}${(lobby?.watchers || []).length ? ` · <span class="wcount" title="${T('Zuschauer')}">👁 ${lobby.watchers.length}</span>` : ''}</small></span><span class="tr"><span id="st" class="statusline"></span><button class="sec helpq" data-act="cheat" aria-label="${T('Kurz erklärt')}">?</button><button class="sec emo" data-act="emo" aria-label="${T('Reaktion senden')}">😀</button></span></header>
     <div class="emobar glass ${emoOpen ? '' : 'hidden'}">${(() => { let i = 0; return EMOTE_GROUPS.map((g, gi) => gi === 4 && !isPlus() ? (i += g.length, '') : `<div class="emog${gi === 4 ? ' plus' : ''}">${g.map(e => `<button data-act="emote" data-e="${i++}" aria-label="${e}">${e}</button>`).join('')}</div>`).join(''); })()}</div>
     <section class="opps">${oppHTML}</section>
@@ -1480,7 +1499,7 @@ function render() {
         <div class="pile disc${(canTurn && topTakable) || dropAct ? ' go' : ''}">${discCard}<span>${T('Ablage')}</span></div>
       </div>
       <div class="log">${v.log.slice(-1).map(l => `<div>${esc(Array.isArray(l) ? T(l[0], l[1]) : l)}</div>`).join('')}</div>
-      <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${timerHTML}${prompt}</div>${(() => { const t = tipsOn() && !W ? tipFor(v, getProf().games || 0, seenSum(v)) : ''; return t ? `<div class="ftip">💡 <span>${Array.isArray(t) ? T(t[0], t[1]) : T(t)}</span><button class="tipx" data-tipsoff aria-label="${T('Spieltipps ausschalten')}">✕</button></div>` : ''; })()}</div>
+      <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${timerHTML}${quiet ? '' : prompt}${!quiet && !W && myTurn && (getProf().games || 0) >= 3 && localStorage.getItem('ls-tips') === null ? ` <button class="tipsoff" data-tipsoff aria-label="${T('Hinweise ausblenden')}">${T('Hinweise aus')} ✕</button>` : ''}</div>${(() => { const t = tipsOn() && !W ? tipFor(v, getProf().games || 0, seenSum(v)) : ''; return t ? `<div class="ftip">💡 <span>${Array.isArray(t) ? T(t[0], t[1]) : T(t)}</span><button class="tipx" data-tipsoff aria-label="${T('Spieltipps ausschalten')}">✕</button></div>` : ''; })()}</div>
     </section>
     <section data-p="${v.me}" class="mine glass ${myTurn && !['start', 'turn', 'roundOver', 'gameOver'].includes(v.phase) ? 'isturn' : ''}" ${myTurn && v.phase === 'turn' ? 'data-drop="mine"' : ''}>
       <div class="nm">${plate(v.profs?.[v.me], me.name, { me: !W, extra: (v.caller === v.me ? `<span class="badge">🦁 ${T('Brüll')}</span>` : '') + prTag(v.me), pts: ptsOf(me) })}</div>

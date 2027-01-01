@@ -1802,3 +1802,7 @@ html.dk .table .center .piles { background: rgba(10,8,22,.42); border-color: rgb
 }
 /* vor dem Ziehen bleibt die Mitte frei (Platz für die gezogene Karte), so springt nichts */
 @media (orientation: portrait) { .table .opps { border-bottom: 1px solid rgba(255,255,255,.14); padding-bottom: 6px; } }
+/* Build 5: Hinweise aus = kein Satz am Tisch, nur Karten. Für Geübte ein kleiner Knopf zum Ausblenden */
+.table.notips .prompt { display: none !important; }
+.prompt .tipsoff { display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; min-height: 0; background: rgba(0,0,0,.18); color: inherit; border: 1px solid rgba(255,255,255,.25); box-shadow: none; vertical-align: middle; }
+.table.notips .actions small { display: none; }

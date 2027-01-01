@@ -40,6 +40,14 @@ const strings = {
   "Karten mit farbigem Band können etwas.": "Les cartes à bandeau coloré ont un pouvoir.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Du hast gebrüllt. Alle anderen haben noch einen Zug.': 'Tu as rugi. Les autres jouent encore une fois.',
+  'Hinweise aus': 'Masquer les aides',
+  'Hinweise ausblenden': 'Masquer les aides',
+  'Spielen': 'Jouer',
+  'Wie möchtest du spielen?': 'Comment veux-tu jouer ?',
+  'Sofort los, allein': 'Tout de suite, seul',
+  'Per Code oder QR einladen': 'Inviter par code ou QR',
+  'Gegen andere aus dem Netz': 'Contre d’autres joueurs en ligne',
   'blind mit Gegner tauschen': 'échanger à l’aveugle',
   'Deine Karte: tauschen': 'Ta carte : échanger',
   'Verstanden': 'Compris',

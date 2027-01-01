@@ -2,10 +2,10 @@
 // Jeder Schritt ist ein kurzer Satz und wartet auf einen Tipp: entweder „Weiter“ oder die leuchtende Karte. Der Pfeil geht einen Schritt zurück.
 // Eine durchgehende Runde in vier Kapiteln. Echte Karten des gewählten Decks, alle Sprachen und Looks, ohne Internet.
 // test/explain.test.mjs prüft die Kartenwerte gegen engine.js und dass kein Satz zu lang ist, test/explain.e2e.mjs spielt alles durch.
-import { T } from './i18n.js?v=47';
-import { lionCrest, cardMarkup, deckImg } from './cards.js?v=47';
-import { sfx } from './extras.js?v=47';
-import { haptic } from './haptic.js?v=47';
+import { T } from './i18n.js?v=48';
+import { lionCrest, cardMarkup, deckImg } from './cards.js?v=48';
+import { sfx } from './extras.js?v=48';
+import { haptic } from './haptic.js?v=48';
 
 const KEY = 'ls-explain';
 export const explainSeen = () => { try { localStorage.setItem(KEY, '1'); } catch {} };

@@ -47,7 +47,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: `${SHOTS
 
 // ---------- Lobby ----------
 await h.goto(URL);
-await h.fill('#nm', names[0]); await h.click('#p-fr');
+await h.evaluate(() => document.getElementById('p-play')?.click()); await h.fill('#nm', names[0]); await h.click('#p-fr');
 await h.click(`[data-fmode="${MODE}"]`); await h.click('#create');
 await h.waitForFunction(() => /^[A-Z0-9]{5}$/.test(document.querySelector('.code')?.textContent || ''), null, { timeout: 20000 });
 const code = await h.textContent('.code');

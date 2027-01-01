@@ -40,6 +40,14 @@ const strings = {
   "Karten mit farbigem Band können etwas.": "Las cartas con banda de color tienen un poder.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Du hast gebrüllt. Alle anderen haben noch einen Zug.': 'Has rugido. Los demás tienen un turno más.',
+  'Hinweise aus': 'Ocultar ayudas',
+  'Hinweise ausblenden': 'Ocultar ayudas',
+  'Spielen': 'Jugar',
+  'Wie möchtest du spielen?': '¿Cómo quieres jugar?',
+  'Sofort los, allein': 'Empieza ya, tú solo',
+  'Per Code oder QR einladen': 'Invita con código o QR',
+  'Gegen andere aus dem Netz': 'Contra otros en línea',
   'blind mit Gegner tauschen': 'cambiar a ciegas con un rival',
   'Deine Karte: tauschen': 'Tu carta: cambiar',
   'Verstanden': 'Entendido',

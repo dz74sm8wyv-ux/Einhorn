@@ -40,6 +40,14 @@ const strings = {
   "Karten mit farbigem Band können etwas.": "Cards with a coloured band can do something.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  "Du hast gebrüllt. Alle anderen haben noch einen Zug.": "You roared. Everyone else gets one more turn.",
+  "Hinweise aus": "Hints off",
+  "Hinweise ausblenden": "Hide hints",
+  "Spielen": "Play",
+  "Wie möchtest du spielen?": "How do you want to play?",
+  "Sofort los, allein": "Start right away, on your own",
+  "Per Code oder QR einladen": "Invite by code or QR",
+  "Gegen andere aus dem Netz": "Against players online",
   "blind mit Gegner tauschen": "swap blind with an opponent",
   "Deine Karte: tauschen": "Your card: swap",
   "Verstanden": "Got it",

@@ -40,6 +40,14 @@ const strings = {
   "Karten mit farbigem Band können etwas.": "Renkli şeritli kartların özel gücü var.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Du hast gebrüllt. Alle anderen haben noch einen Zug.': 'Kükredin. Diğerlerinin bir hamlesi daha var.',
+  'Hinweise aus': 'İpuçlarını kapat',
+  'Hinweise ausblenden': 'İpuçlarını gizle',
+  'Spielen': 'Oyna',
+  'Wie möchtest du spielen?': 'Nasıl oynamak istersin?',
+  'Sofort los, allein': 'Hemen başla, tek başına',
+  'Per Code oder QR einladen': 'Kod veya QR ile davet et',
+  'Gegen andere aus dem Netz': 'İnternetteki diğerlerine karşı',
   'blind mit Gegner tauschen': 'rakiple körlemesine değiş',
   'Deine Karte: tauschen': 'Kartın: değiştir',
   'Verstanden': 'Anladım',

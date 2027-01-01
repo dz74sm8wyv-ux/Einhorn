@@ -259,3 +259,30 @@ html:not(.dk):not(.rose) .h3 .claim { color: #6a4c1a !important; opacity: 1 !imp
 .home .invite .inapp { display: block; margin-top: 8px; text-align: center; text-decoration: none; }
 .home .dw.one { grid-template-columns: 1fr; display: block; }
 .home .learn { display: grid !important; grid-template-columns: 1fr 1fr !important; }
+
+/* Build 5: ruhige Startseite mit einem großen „Spielen“, die Auswahl öffnet sich darüber */
+.home .pbig.main { order: 3; width: 100%; min-height: 72px; align-items: center; justify-content: center; text-align: center; border-radius: 999px !important;
+  background: linear-gradient(180deg, #edc771, #d8a748) !important; color: #1b1530 !important; box-shadow: 0 10px 26px rgba(120,80,10,.35), inset 0 1px 0 rgba(255,255,255,.6) !important; }
+.home .pbig.main b { font-family: Cinzel, Georgia, serif; font-weight: 700; letter-spacing: .08em; font-size: 1.55rem; }
+html.rose .home .pbig.main { background: linear-gradient(180deg, #f7b6d2, #e486b0) !important; color: #3d0d2a !important; }
+.playsheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(8,6,18,.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  padding: 0 10px calc(10px + env(safe-area-inset-bottom)); opacity: 0; transition: opacity .2s ease; }
+.playsheet.open { opacity: 1; }
+.playsheet.hidden { display: none; }
+.playsheet .psin { width: 100%; max-width: 460px; max-height: calc(100dvh - 20px - env(safe-area-inset-top)); overflow: auto; display: flex; flex-direction: column; gap: 12px;
+  padding: 18px 16px 12px; border-radius: 28px; background: var(--panel, #fffaf0); color: var(--ink); box-shadow: 0 -10px 40px rgba(0,0,0,.35);
+  transform: translateY(24px); transition: transform .28s cubic-bezier(.2,.9,.3,1); }
+.playsheet.open .psin { transform: none; }
+html.dk .playsheet .psin { background: #181230; border: 1px solid rgba(233,196,106,.25); }
+html.rose .playsheet .psin { background: #fff3f8; }
+.playsheet h2 { margin: 0; text-align: center; font-size: 1.25rem; }
+.playsheet .panel { margin: 0; }
+.playsheet .play { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.home .playsheet .pbig, .home .playsheet .pbig.bot { grid-column: auto; min-height: 76px !important; display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left; }
+.home .playsheet .pbig .pi { grid-row: 1 / 3; font-size: 2rem; display: flex; justify-content: center; }
+.home .playsheet .pbig b { font-size: 1.15rem !important; font-family: inherit; letter-spacing: 0; align-self: end; }
+.home .playsheet .pbig small { align-self: start; }
+.playsheet .linkbtn { align-self: center; }
+@media (prefers-reduced-motion: reduce) { .playsheet, .playsheet .psin { transition: none; } }
+.home .playsheet h2 { order: 0 !important; } .home .playsheet .play { order: 1 !important; } .home .playsheet .qstart { order: 2 !important; }
+.home .playsheet .prof2 { order: 3 !important; } .home .playsheet .dw { order: 4 !important; } .home .playsheet #psback { order: 5 !important; }
