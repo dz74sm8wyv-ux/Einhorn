@@ -1,6 +1,6 @@
 // Anleitung zum Durchklicken: beim allerersten Öffnen und über „So geht's“ (Florestan, 1.1.2027: von null an erklären, nichts läuft von allein).
 // Jeder Schritt ist ein kurzer Satz und wartet auf einen Tipp: entweder „Weiter“ oder die leuchtende Karte. Der Pfeil geht einen Schritt zurück.
-// Eine durchgehende Runde in fünf Kapiteln. Echte Karten des gewählten Decks, alle Sprachen und Looks, ohne Internet.
+// Eine durchgehende Runde in vier Kapiteln. Echte Karten des gewählten Decks, alle Sprachen und Looks, ohne Internet.
 // test/explain.test.mjs prüft die Kartenwerte gegen engine.js und dass kein Satz zu lang ist, test/explain.e2e.mjs spielt alles durch.
 import { T } from './i18n.js?v=47';
 import { lionCrest, cardMarkup, deckImg } from './cards.js?v=47';
@@ -15,7 +15,7 @@ export const explainDue = games => (!navigator.webdriver || !!window.__explain) 
 // show: offenes Beispiel (du, Leo), peek: deine zwei angesehenen, good/bad/gift: gezogen, zu hoch, von der Ablage, old: dagegen getauscht, find: eigene Karte bei Check, leo: Leos Karte bei Sneak
 export const PLAY = { show: [[2, 0, 1, 3], [9, 7, 11, 5]], peek: [3, 12], good: 2, bad: 7, gift: 1, old: 6, find: 9, leo: 0, op: [7, 4, 5, 6], fine: 7,
   acts: [{ k: 'glance', v: 5, n: 'Check' }, { k: 'prowl', v: 8, n: 'Sneak' }, { k: 'pounce', v: 10, n: 'Switch' }] };
-export const CH = [{ n: 'Der Tisch', s: 4 }, { n: 'Das Ziel', s: 3 }, { n: 'Dein Zug', s: 13 }, { n: 'Aktionskarten', s: 11 }, { n: 'Brüllen', s: 6 }]; // s = Schritte, für die Leiste oben
+export const CH = [{ n: 'Das Ziel', s: 4 }, { n: 'Dein Zug', s: 11 }, { n: 'Aktionskarten', s: 10 }, { n: 'Brüllen', s: 4 }]; // s = Schritte, für die Leiste oben
 
 const HAND = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 25V9.5a3.6 3.6 0 0 1 7.2 0V21l9.6 2.2c2.9.7 4.8 3.4 4.4 6.3l-1.2 8.1A7.5 7.5 0 0 1 31.600 44H24a8 8 0 0 1-6.300-3.100L9.600 30.300c-1.200-1.600-.9-3.800.6-5 1.500-1.200 3.700-1.100 5 .3L19 29Z" fill="#fff" stroke="#241c4f" stroke-width="2.200" stroke-linejoin="round"/></svg>';
 const face = v => `<div class="card face">${cardMarkup({ v })}</div>`;
@@ -33,12 +33,12 @@ export function explain({ onDone = () => {}, lobby = false } = {}) {
     <div class="xcap"><h2></h2><p aria-live="polite"></p></div>
     <div class="xst"><div class="xlb op"><b>Leo</b><span></span></div><div class="xlb me"><b>${T('Du')}</b><span></span></div><div class="xsp"></div><div class="xpl">${T('Stapel')}</div><div class="xpl di">${T('Ablage')}</div><div class="xpl hd"></div>
       <div class="slide xsl"><span class="slt">${T('Wischen für Brüll! ›››')}</span><span class="knob crest">${lionCrest('xk')}</span></div>
-      <div class="xrw"><i></i><i></i><i></i></div><div class="xha">${HAND}</div></div>
+      <div class="xrw"><i></i><i></i><i></i></div><svg class="xar" aria-hidden="true"><path class="l"/><path class="t"/></svg><div class="xha">${HAND}</div></div>
     <div class="xnav"><button class="go xnx">${T('Weiter')}</button></div>
     <div class="xend" hidden><h2></h2>
       <button class="go xgo">${T(lobby ? 'Fertig' : 'Jetzt spielen')}</button></div></div>`;
   const $ = q => root.querySelector(q), st = $('.xst'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let cards = [], hand = null, disc = [], ex = [], held = null, base = null, uid = 0, done = false, run = 0, want = null, chap = 0, step = 0, until = 0, log = []; // log: was bei jedem Schritt getippt wurde, damit „Zurück“ den Stand davor wieder aufbauen kann. want = { list: [Ziel…], hit } solange etwas anzutippen ist
+  let cards = [], hand = null, disc = [], ex = [], held = null, base = null, uid = 0, done = false, run = 0, want = null, from = null, chap = 0, step = 0, until = 0, log = []; // log: was bei jedem Schritt getippt wurde, damit „Zurück“ den Stand davor wieder aufbauen kann. want = { list: [Ziel…], hit } solange etwas anzutippen ist
 
   // ---------- Karten: {el, v, up, pk}. Die Lage ergibt sich allein aus Hand, Ablage und gezogener Karte ----------
   const G = { cw: 60, k: .74, pile: [0, 0], disc: [0, 0], held: [0, 0] };
@@ -71,6 +71,7 @@ export function explain({ onDone = () => {}, lobby = false } = {}) {
   const chip = (c, t = '') => { c.el.querySelector('em').textContent = t; };
   const toDisc = c => { c.up = true; chip(c); top(c); disc.push(c); while (disc.length > 3) kill(disc.shift()); };
   const lab = (w, t = '', k = '') => { const s = $(`.xlb.${w} span`); s.textContent = t; s.className = k; };
+  const sum = w => lab(w, hand[w].map(c => c.v).join(' + ') + ' = ' + total(w), w === 'me' ? 'best' : ''); // rechnet die Summe sichtbar vor
   const total = w => hand[w].reduce((n, c) => n + c.v, 0);
   const piles = on => st.classList.toggle('np', !on); // Stapel und Ablage erst zeigen, wenn man sie braucht
   const fast = () => step < until; // beim Zurückgehen werden die Schritte davor ohne Bewegung und Ton nachgestellt
@@ -100,7 +101,15 @@ export function explain({ onDone = () => {}, lobby = false } = {}) {
   });
   const next = (go, t = 'Weiter') => stop(go, ok => { const b = $('.xnx'); b.textContent = T(t); root.classList.add('bt'); b.onclick = () => { root.classList.remove('bt'); b.onclick = null; ok(0); }; });
   const spot = t => t === 'pile' ? [base.el, G.pile] : t === 'disc' ? [$('.xsp'), G.disc] : [t.el, pos(t)];
-  function point() { root.querySelectorAll('.xt').forEach(e => e.classList.remove('xt')); if (!want?.list) return $('.xha').classList.remove('on'); want.list.forEach(t => { spot(t)[0].classList.add('xt'); if (t === 'disc') disc.at(-1)?.el.classList.add('xt'); }); const [, p] = spot(want.list[0]); $('.xha').style.transform = `translate(${p[0].toFixed(1)}px,${(p[1] + G.cw * .28).toFixed(1)}px)`; $('.xha').classList.add('on'); }
+  // Pfeil von der gezogenen (oder gewählten) Karte zum Ziel: zeigt ohne Worte, was wohin geht
+  function arrow() {
+    const s = from || held, t = want?.list?.[0], on = !!(s && t && t !== 'pile'); $('.xar').classList.toggle('on', on); if (!on) return;
+    const A = s === held ? G.held : pos(s), B = spot(t)[1], dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, h = (k, c) => k * Math.min(G.cw * .5 / (Math.abs(ux) || 1e-6), G.cw * .75 / (Math.abs(uy) || 1e-6)) + c;
+    const a = s === held ? h(.45, 0) : h(.5, 0), b = L - h(hand.op.includes(t) ? .85 : .55, 0), x1 = A[0] + ux * a, y1 = A[1] + uy * a, x2 = A[0] + ux * b, y2 = A[1] + uy * b, p = (k, q) => `${(x2 - ux * k - uy * q).toFixed(1)} ${(y2 - uy * k + ux * q).toFixed(1)}`;
+    $('.xar .l').setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)}L${p(8, 0)}`); $('.xar .t').setAttribute('d', `M${p(0, 0)}L${p(17, 11)}L${p(17, -11)}Z`);
+  }
+  function point() {
+    arrow(); root.querySelectorAll('.xt').forEach(e => e.classList.remove('xt')); if (!want?.list) return $('.xha').classList.remove('on'); want.list.forEach(t => { spot(t)[0].classList.add('xt'); if (t === 'disc') disc.at(-1)?.el.classList.add('xt'); }); const [, p] = spot(want.list[0]); $('.xha').style.transform = `translate(${p[0].toFixed(1)}px,${(p[1] + G.cw * .28).toFixed(1)}px)`; $('.xha').classList.add('on'); }
   const tap = async (list, go) => list[await stop(go, ok => { want = { list, hit: t => { want = null; point(); ok(list.indexOf(t)); } }; point(); })];
   const pick = async (list, go) => { const c = await tap(list, go); c.el.classList.add('on'); await next(go, 'Tauschen'); swap(c); return c; };
   st.addEventListener('click', e => {
@@ -121,47 +130,40 @@ export function explain({ onDone = () => {}, lobby = false } = {}) {
 
   async function play() {
     const go = begin(), P = PLAY, [ck, sn, sw] = P.acts;
-    // 1 Der Tisch: was liegt wo
-    chapter(0); piles(true); deal(...P.show, 8);
-    say('Hier unten liegen deine vier Karten.'); who('me'); await next(go);
-    say('Oben sitzt dein Gegner Leo.'); who('op'); await next(go);
-    say('Links liegt der Stapel. Hier ziehst du neue Karten.'); who('pile'); await next(go);
-    say('Rechts liegt die Ablage. Hier landen Karten, die keiner will.'); who('disc'); await next(go);
-    // 2 Das Ziel
-    chapter(1); piles(false); who('me'); say('Jede Karte zählt so viel wie ihre Zahl.'); flip(hand.me, true); await next(go);
-    who(); say('Wer die kleinste Summe hat, gewinnt.'); flip(hand.op, true); await wait(500, go); lab('me', total('me'), 'best'); lab('op', total('op')); await next(go);
-    deal([0, 0, 0, 0], P.op, 8); say('Aber: Im Spiel liegen alle Karten verdeckt.'); await next(go);
-    // 3 Dein Zug
-    chapter(2); say('Am Anfang darfst du zwei deiner Karten ansehen. Tippe sie an.');
+    // 1 Das Ziel
+    chapter(0); piles(false); deal(...P.show, 8);
+    say('Das sind deine Karten.'); who('me'); await next(go);
+    say('Das ist Leo, dein Gegner.'); who('op'); await next(go);
+    say('Die kleinste Summe gewinnt.'); who(); flip([...hand.me, ...hand.op], true); await wait(500, go); sum('me'); sum('op'); await next(go);
+    deal([0, 0, 0, 0], P.op, 8); say('Im Spiel sind alle Karten verdeckt.'); await next(go);
+    // 2 Dein Zug: Stapel und Ablage werden erklärt, wenn man sie zum ersten Mal braucht
+    chapter(1); say('Schau dir zwei deiner Karten an.');
     const a = await tap([...hand.me], go); val(a, P.peek[0]); flip([a], true); const b = await tap(hand.me.filter(c => c !== a), go); val(b, P.peek[1]); flip([b], true);
-    await wait(500, go); say('Merk sie dir! Gleich sind sie wieder verdeckt.'); big([a, b], true); await next(go, 'Gemerkt'); big([a, b], false);
-    piles(true); say('Du bist dran. Tippe auf den Stapel.'); await tap(['pile'], go); draw(P.good); await wait(400, go);
-    say('Eine {n} ist viel besser als deine {m}. Tippe die {m} an.', { n: P.good, m: P.peek[1] }); await pick([b], go);
-    say('Die {m} bist du los. Sie liegt auf der Ablage.', { m: P.peek[1] }); await next(go);
-    say('Nächster Zug: Tippe wieder auf den Stapel.'); await tap(['pile'], go); draw(P.bad); await wait(400, go);
-    say('Eine {n} ist zu hoch. Tippe auf die Ablage, dann ist sie weg.', { n: P.bad }); await tap(['disc'], go); toss(); await wait(600, go);
+    await wait(500, go); say('Merk sie dir!'); big([a, b], true); await next(go, 'Gemerkt'); big([a, b], false);
+    piles(true); say('Das ist der Stapel. Zieh eine Karte!'); who('pile'); await tap(['pile'], go); who(); draw(P.good); await wait(400, go);
+    say('Eine {n}! Tausche sie gegen deine {m}.', { n: P.good, m: P.peek[1] }); await pick([b], go); await wait(700, go);
+    say('Zieh noch eine Karte.'); await tap(['pile'], go); draw(P.bad); await wait(400, go);
+    say('Eine {n} ist zu hoch. Wirf sie auf die Ablage!', { n: P.bad }); await tap(['disc'], go); toss(); await wait(700, go);
     const g = mk(P.gift); g.up = true; put(g, G.op(1, 4), G.k, true); toDisc(g); lay(); snd('place');
-    say('Leo hat eine {n} abgeworfen. Tippe darauf und nimm sie dir!', { n: P.gift }); await tap(['disc'], go); held = disc.pop(); top(held); lay(); snd('draw');
+    say('Leo wirft eine {n} ab. Schnapp sie dir!', { n: P.gift }); await tap(['disc'], go); held = disc.pop(); top(held); lay(); snd('draw');
     const un = hand.me.filter(c => c !== a && !c.el.querySelector('em').textContent); un.forEach(c => val(c, P.old));
-    say('Tausche sie gegen eine Karte, die du nicht kennst.'); const o = await pick(un, go), u = un.find(c => c !== o); say('Das war eine {n}. Gut getauscht!', { n: P.old }); await next(go);
-    // 4 Aktionskarten
-    chapter(3); piles(false); ex = P.acts.map(x => { const c = mk(x.v); c.up = true; top(c); return c; }); lay(); snd('draw');
+    say('Tausche sie gegen eine unbekannte Karte.'); const o = await pick(un, go), u = un.find(c => c !== o); await wait(900, go);
+    // 3 Aktionskarten: der Name steht auf der Karte, Zahlen muss sich niemand merken
+    chapter(2); piles(false); ex = P.acts.map(x => { const c = mk(x.v); c.up = true; top(c); return c; }); lay(); snd('draw');
     say('Diese Karten können etwas, wenn du sie abwirfst.'); await next(go); ex.forEach(kill); ex = []; piles(true);
-    const use = async (x, t) => { chapter(3, x); draw(x.v); say(t); await tap(['disc'], go); toss(); await wait(400, go); };
-    await use(ck, '5 und 6 sind Check. Wirf sie auf die Ablage.'); say('Jetzt darfst du eine eigene Karte ansehen.');
-    await tap([u], go); val(u, P.find); piles(false); say('Eine {n}. Nur du siehst sie, merk sie dir!', { n: P.find }); big([u], true); await next(go, 'Gemerkt'); big([u], false); piles(true); await wait(400, go);
-    await use(sn, '8 und 9 sind Sneak. Wirf sie auf die Ablage.'); say('Jetzt darfst du eine Karte von Leo ansehen.');
+    const use = async x => { chapter(2, x); draw(x.v); say('Wirf die {n} ab.', { n: x.v }); await tap(['disc'], go); toss(); await wait(400, go); };
+    await use(ck); say('Schau dir eine eigene Karte an.');
+    await tap([u], go); val(u, P.find); piles(false); say('Eine {n}! Merk sie dir.', { n: P.find }); big([u], true); await next(go, 'Gemerkt'); big([u], false); piles(true); await wait(400, go);
+    await use(sn); say('Schau dir eine Karte von Leo an.');
     const z = await tap([...hand.op], go); val(z, P.leo); piles(false); say('Leo hat eine {n}! Merk sie dir.', { n: P.leo }); big([z], true); await next(go, 'Gemerkt'); big([z], false); piles(true); await wait(400, go);
-    await use(sw, '10 und 11 sind Switch. Wirf sie auf die Ablage.'); say('Jetzt tauschst du mit Leo. Gib deine {n} her.', { n: P.find }); await tap([u], go);
-    u.el.classList.add('on'); say('Und nimm dir dafür Leos {n}.', { n: P.leo }); await tap([z], go); u.el.classList.remove('on'); swapFly(u, z); snd('draw'); say('Die {n} gehört jetzt dir!', { n: P.leo }); await next(go);
-    // 5 Brüllen
-    chapter(4); piles(false); say('Zähl nach: {n}', { n: hand.me.map(c => c.v).join(' + ') + ' = ' + total('me') }); await next(go);
-    piles(true); say('Das ist wenig! Brülle, um die Runde zu beenden.'); await swipe(go);
+    await use(sw); say('Gib Leo deine {n}.', { n: P.find }); await tap([u], go);
+    u.el.classList.add('on'); from = u; say('Und nimm dir seine {n}.', { n: P.leo }); await tap([z], go); from = null; u.el.classList.remove('on'); swapFly(u, z); snd('draw'); await wait(1200, go);
+    // 4 Brüllen
+    chapter(3); piles(false); say('Deine Summe ist jetzt sehr klein.'); sum('me'); await next(go);
+    piles(true); say('Brülle! Das beendet die Runde.'); await swipe(go);
     if (!fast()) { sfx('roar'); haptic('roar'); root.classList.add('roar'); } await wait(1300, go); piles(false); st.classList.remove('sl'); root.classList.remove('roar');
-    say('Leo ist noch einmal dran. Dann wird aufgedeckt.'); await next(go);
-    flip([...hand.me, ...hand.op], true); cards.forEach(x => chip(x)); lab('me', total('me'), 'best'); lab('op', total('op')); snd('win'); say('{n} gegen {m}: Du gewinnst die Runde!', { n: total('me'), m: total('op') }); await next(go);
-    say('Vorsicht: Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.', { n: P.fine }); await next(go);
-    say('Jede Runde gibt Punkte. Wer am Schluss die wenigsten hat, gewinnt.'); await next(go);
+    flip([...hand.me, ...hand.op], true); cards.forEach(x => chip(x)); sum('op'); snd('win'); say('{n} gegen {m}. Du gewinnst!', { n: total('me'), m: total('op') }); await next(go);
+    say('Hat Leo weniger: {n} Strafpunkte für dich!', { n: P.fine }); await next(go);
     explainSeen(); root.classList.add('fin'); $('.xend').hidden = false; $('.xend h2').textContent = T('Jetzt bist du dran!'); $('.xskip').style.visibility = 'hidden'; $('.xgo').focus({ preventScroll: true });
   }
   const back = () => { if (!step) return; haptic('tap'); until = step - 1; if (until) root.classList.add('ff'); play(); };
@@ -171,7 +173,7 @@ export function explain({ onDone = () => {}, lobby = false } = {}) {
     const mid = s => tf([(p[0] + q[0]) / 2 + s * G.cw * .9, (p[1] + q[1]) / 2], 1.2), o = { duration: 1200, easing: 'cubic-bezier(.5,.05,.3,1)' };
     x.el.animate([{ transform: X }, { transform: mid(1) }, { transform: x.el.style.transform }], o); y.el.animate([{ transform: Y }, { transform: mid(-1) }, { transform: y.el.style.transform }], o);
   }
-  function begin() { want = null; step = 0; point(); root.classList.remove('fin', 'bt', 'roar'); st.classList.remove('sl'); $('.xend').hidden = true; $('.xskip').style.visibility = ''; return ++run; }
+  function begin() { want = null; from = null; step = 0; point(); root.classList.remove('fin', 'bt', 'roar'); st.classList.remove('sl'); $('.xend').hidden = true; $('.xskip').style.visibility = ''; return ++run; }
 
   const ro = new ResizeObserver(() => { measure(); if (hand) lay(true); });
   const key = e => { // Tastatur: Enter/Leertaste trifft das leuchtende Ziel

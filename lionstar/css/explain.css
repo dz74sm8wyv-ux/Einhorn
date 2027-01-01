@@ -18,9 +18,9 @@ html.xpon #app, html.xpon #amb { visibility: hidden; }
 .xbar { flex: 1; display: flex; gap: 4px; } .xbar i { height: 5px; border-radius: 5px; background: var(--xl); overflow: hidden; } .xbar b { display: block; height: 100%; border-radius: 5px; background: var(--xg); transform: scaleX(0); transform-origin: 0 0; transition: transform .4s; }
 html body.lionstar .xp .xtop .xbk { flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0 -8px 0 -12px; padding: 10px; background: none !important; border: 0; box-shadow: none !important; clip-path: none !important; filter: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--xs) !important; } .xbk::before, .xbk::after { display: none !important; } .xbk svg { display: block; width: 24px; height: 24px; }
 .xp .xskip { width: auto; min-height: 44px; padding: 0 4px; font-size: .92rem; font-weight: 700; flex: none; color: var(--xs) !important; -webkit-text-fill-color: var(--xs); text-decoration: none; }
-.xcap { text-align: center; min-height: 8rem; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.xcap { text-align: center; min-height: 7.9rem; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 body.lionstar .xp h2 { font: 700 1.5rem/1.2 var(--xh); color: var(--xa); margin: 0; text-wrap: balance; } .xp h2:empty { display: none; } html.world body.lionstar .xp h2 { font-size: 1.2rem; }
-.xp p { font-size: 1.5rem; line-height: 1.25; font-weight: 800; margin: 0; color: var(--xi); text-wrap: balance; }
+.xp p { font-size: 1.7rem; line-height: 1.22; font-weight: 800; margin: 0; color: var(--xi); text-wrap: balance; }
 .xcap p.in { animation: xin .35s ease-out; }
 .xst { position: relative; min-height: 0; min-width: 0; touch-action: manipulation; }
 .xc { position: absolute; left: calc(var(--card-w) / -2); top: calc(var(--card-w) * -.75); width: var(--card-w); aspect-ratio: 2 / 3; transition: transform .55s cubic-bezier(.3,.75,.25,1); perspective: 700px; z-index: 5; }
@@ -30,7 +30,7 @@ body.lionstar .xp h2 { font: 700 1.5rem/1.2 var(--xh); color: var(--xa); margin:
 /* leuchtendes Ziel: das Einzige, was gerade antippbar ist */
 .xc::before { content: ''; position: absolute; inset: -4px; border-radius: calc(var(--card-w) * .085 + 4px); box-shadow: 0 0 0 3px var(--xa), 0 0 22px 4px var(--xa); opacity: 0; transition: opacity .2s; }
 .xc.xt { cursor: pointer; } .xc.xt::before { opacity: 1; animation: xglow 1.3s ease-in-out infinite; } .xc.on::before { opacity: 1; }
-.xc em { position: absolute; left: 50%; bottom: -27px; translate: -50% 0; min-width: 30px; text-align: center; font: 900 1.12rem/1.3 Nunito, sans-serif; color: var(--xi); } .xc em:empty { display: none; } .xc.up em { opacity: 0; }
+.xc em { position: absolute; left: 50%; bottom: -30px; translate: -50% 0; min-width: 30px; text-align: center; font: 900 1.4rem/1.2 Nunito, sans-serif; color: var(--xi); } .xc em:empty { display: none; } .xc.up em { opacity: 0; }
 .xc.lo em { bottom: 8px; padding: 0 9px; border-radius: 99px; background: var(--xa); color: var(--xc); font-size: 1.35rem; }
 .xst.np :is(.xbase, .xpl, .xsp, .dd) { opacity: 0; }
 .xlb, .xpl { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 800; font-size: .95rem; color: var(--xs); display: flex; gap: 8px; align-items: center; pointer-events: none; } .xpl { font-size: .82rem; }
@@ -52,7 +52,7 @@ body.lionstar .xp h2 { font: 700 1.5rem/1.2 var(--xh); color: var(--xa); margin:
 @keyframes xno { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 @keyframes xring { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(3.4); } }
 @keyframes xshake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
-@media (max-height: 700px) and (orientation: portrait) { .xcap { min-height: 6.9rem; } .xp p { font-size: 1.28rem; } .xnav button { min-height: 48px; } .xin { gap: 4px; } }
+@media (max-height: 700px) and (orientation: portrait) { .xcap { min-height: 5.6rem; } .xp p { font-size: 1.4rem; } .xnav button { min-height: 48px; } .xin { gap: 4px; } }
 @media (orientation: landscape) and (max-height: 560px) {
   .xin { max-width: 980px; grid-template: auto 1fr auto / minmax(210px, 32%) 1fr; column-gap: 18px; } .xtop { grid-column: 1 / 3; } .xcap { grid-area: 2 / 1; text-align: left; min-height: 0; } .xst { grid-area: 2 / 2 / 4 / 3; } .xnav { grid-area: 3 / 1; } .xnav button { min-height: 46px; } .xend { grid-row: 2 / 4; gap: 9px; } .xp p { font-size: 1.3rem; } .xend button { min-height: 46px; } .xp .xsl { width: 250px; }
 }
@@ -61,3 +61,6 @@ body.lionstar .xp h2 { font: 700 1.5rem/1.2 var(--xh); color: var(--xa); margin:
 .xlb.hot b { font-size: 1.25rem; color: var(--xa); }
 .xpl.hot { font-size: 1.15rem; color: var(--xa); }
 .xp.ff * { transition: none !important; animation: none !important; }
+.xar { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 865; opacity: 0; pointer-events: none; transition: opacity .25s; color: var(--xa); } .xar.on { opacity: 1; }
+.xar path { stroke: var(--xc); stroke-width: 2; fill: var(--xa); paint-order: stroke; filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); } .xar .l { stroke: var(--xa); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1 13; fill: none; animation: xrun .7s linear infinite; }
+@keyframes xrun { to { stroke-dashoffset: -14; } }
