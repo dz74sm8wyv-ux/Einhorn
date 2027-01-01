@@ -16,7 +16,7 @@ html.xpon #app, html.xpon #amb { visibility: hidden; }
 .xp button { margin: 0; }
 .xtop { display: flex; align-items: center; gap: 14px; }
 .xbar { flex: 1; display: flex; gap: 4px; } .xbar i { height: 5px; border-radius: 5px; background: var(--xl); overflow: hidden; } .xbar b { display: block; height: 100%; border-radius: 5px; background: var(--xg); transform: scaleX(0); transform-origin: 0 0; transition: transform .4s; }
-.xp .xbk { flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0 -8px 0 -12px; padding: 10px; background: none !important; border: 0; box-shadow: none; color: var(--xs); } .xbk::before, .xbk::after { display: none !important; } .xbk svg { display: block; width: 24px; height: 24px; }
+html body.lionstar .xp .xtop .xbk { flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0 -8px 0 -12px; padding: 10px; background: none !important; border: 0; box-shadow: none !important; clip-path: none !important; filter: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--xs) !important; } .xbk::before, .xbk::after { display: none !important; } .xbk svg { display: block; width: 24px; height: 24px; }
 .xp .xskip { width: auto; min-height: 44px; padding: 0 4px; font-size: .92rem; font-weight: 700; flex: none; color: var(--xs) !important; -webkit-text-fill-color: var(--xs); text-decoration: none; }
 .xcap { text-align: center; min-height: 8rem; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 body.lionstar .xp h2 { font: 700 1.5rem/1.2 var(--xh); color: var(--xa); margin: 0; text-wrap: balance; } .xp h2:empty { display: none; } html.world body.lionstar .xp h2 { font-size: 1.2rem; }
