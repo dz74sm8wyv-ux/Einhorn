@@ -47,6 +47,13 @@ const strings = {
   "Jede Runde gibt Punkte. Wer am Schluss die wenigsten hat, gewinnt.": "Chaque manche donne des points. À la fin, le moins gagne.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Hinweise aus': 'Masquer les aides',
+  'Hinweise ausblenden': 'Masquer les aides',
+  'Spielen': 'Jouer',
+  'Wie möchtest du spielen?': 'Comment veux-tu jouer ?',
+  'Sofort los, allein': 'Tout de suite, seul',
+  'Per Code oder QR einladen': 'Inviter par code ou QR',
+  'Gegen andere aus dem Netz': 'Contre d’autres joueurs en ligne',
   'blind mit Gegner tauschen': 'échanger à l’aveugle',
   'Deine Karte: tauschen': 'Ta carte : échanger',
   'Verstanden': 'Compris',

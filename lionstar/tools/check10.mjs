@@ -36,7 +36,7 @@ const page = async (opts = {}, init = {}) => {
   const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); return p;
 };
 const botGame = async (p, bots, mode) => {
-  await p.goto(URL); await p.fill('#nm', 'Prüfer'); await p.click('#p-bot');
+  await p.goto(URL); await p.evaluate(() => document.getElementById('p-play')?.click()); await p.fill('#nm', 'Prüfer'); await p.click('#p-bot');
   await p.click('#badj'); await p.click(`[data-bn="${bots}"]`); await p.click(`[data-bmode="${mode}"]`); await p.click('#bgo'); await p.waitForTimeout(1500);
   if (mode !== 'easy') { await p.click('[data-own="0"]'); await p.click('[data-own="1"]'); }
   // warten, bis man selbst ziehen darf; zwischendurch gemeinsame Wahl (Komet, Brüller) mitmachen

@@ -9,7 +9,7 @@ for (const [w, h] of SIZES) {
   await c.addInitScript(() => { window.TS_BROKERS = ['ws://127.0.0.1:9001']; sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-known', '1'); localStorage.setItem('ls-lang', 'de'); localStorage.setItem('ls-name', 'Nova'); localStorage.setItem('ls-botn', '3'); localStorage.setItem('ls-mode', 'normal'); localStorage.setItem('ls-sound', '0'); });
   const p = await c.newPage();
   await p.goto('http://127.0.0.1:8080/lionstar/index.html'); await p.waitForTimeout(1200);
-  await p.click('#p-bot'); await p.waitForTimeout(500); await p.click('#bgo'); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.getElementById('p-play')?.click()); await p.click('#p-bot'); await p.waitForTimeout(500); await p.click('#bgo'); await p.waitForTimeout(2500);
   await p.click('[data-own="0"]').catch(() => {}); await p.click('[data-own="2"]').catch(() => {}); await p.waitForTimeout(800);
   // warten, bis ich dran bin: dann schickt der Gastgeber nichts Neues und die Testansicht bleibt stehen
   for (let i = 0; i < 80; i++) { if (await p.evaluate(() => { const v = window.__ls().view; return v.turn === v.me && v.phase === 'turn'; })) break; await p.waitForTimeout(400); }

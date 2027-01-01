@@ -10,7 +10,7 @@ const mk = async n => {
   const p = await ctx.newPage(); p.on('pageerror', e => errors.push(n + ' ' + e.message)); return p;
 };
 const h = await mk('host'), w = await mk('watch');
-await h.goto(URL); await h.fill('#nm', 'Anna'); await h.click('#p-fr'); await h.click('[data-fmode="normal"]'); await h.click('#create');
+await h.goto(URL); await h.evaluate(() => document.getElementById('p-play')?.click()); await h.fill('#nm', 'Anna'); await h.click('#p-fr'); await h.click('[data-fmode="normal"]'); await h.click('#create');
 await h.waitForFunction(() => /^[A-Z0-9]{5}$/.test(document.querySelector('.code')?.textContent || ''), null, { timeout: 20000 });
 const code = await h.textContent('.code');
 await h.click('[data-addbot="king"]'); await h.click('[data-addbot="cub"]');

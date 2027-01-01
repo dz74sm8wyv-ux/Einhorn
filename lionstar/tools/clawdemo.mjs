@@ -9,7 +9,7 @@ const vp = DEV === 'mac' ? { viewport: { width: 1440, height: 900 }, deviceScale
 const c = await b.newContext({ ...vp, recordVideo: { dir: OUT, size: vp.viewport }, locale: 'de-DE' });
 await c.addInitScript(([rose, theme, world, big]) => { if (world) localStorage.setItem('ls-world', world); if (big) localStorage.setItem('ls-big', '1'); if (rose) localStorage.setItem('ls-rose', '1'); if (theme) localStorage.setItem('ls-theme', theme); window.TS_BROKERS = ['ws://127.0.0.1:9001']; window.__noLane = 0; sessionStorage.setItem('ls-intro', '1'); localStorage.setItem('ls-known', '1'); localStorage.setItem('ls-lang', 'de'); localStorage.setItem('ls-name', 'Nova'); localStorage.setItem('ls-botn', '3'); localStorage.setItem('ls-mode', 'normal'); localStorage.setItem('ls-sound', '0'); }, [process.env.ROSE || '', process.env.THEME || '', process.env.WORLD, process.env.BIG || '']);
 const T0 = Date.now(); const p = await c.newPage(); await p.goto('http://127.0.0.1:8080/lionstar/index.html'); await p.waitForTimeout(1500);
-await p.click('#p-bot'); await p.waitForTimeout(600); await p.click('#bgo'); await p.waitForTimeout(2500);
+await p.evaluate(() => document.getElementById('p-play')?.click()); await p.click('#p-bot'); await p.waitForTimeout(600); await p.click('#bgo'); await p.waitForTimeout(2500);
 await p.click('[data-own="0"]').catch(() => {}); await p.click('[data-own="2"]').catch(() => {}); await p.waitForTimeout(9000);
 const t0 = Date.now(); console.log('START', (Date.now() - T0) / 1000);
 await p.evaluate(async kind => {

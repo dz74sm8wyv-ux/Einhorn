@@ -24,7 +24,7 @@ for (const d of DEVICES) for (const lang of (process.env.LANGS || 'de,en').split
   const p = await c.newPage();
   const shot = async n => { await wait(900); await p.screenshot({ path: `${OUT}/${d.name}-${lang}-${theme}-${n}.png` }); };
   await p.goto(URL); await wait(2500); await shot('1-start');
-  await p.click('#p-bot'); await shot('2-bots');
+  await p.evaluate(() => document.getElementById('p-play')?.click()); await p.click('#p-bot'); await shot('2-bots');
   await p.click('#bgo'); await wait(2500);
   await p.click('[data-own="0"]'); await p.click('[data-own="2"]'); await wait(1500); await shot('3-tisch');
   // eigener Zug: vom Stapel ziehen, sobald man dran ist
