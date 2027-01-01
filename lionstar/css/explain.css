@@ -14,10 +14,11 @@ html.xpon #app, html.xpon #amb { visibility: hidden; }
 .xp.out { opacity: 0; pointer-events: none; }
 .xin { position: absolute; inset: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); max-width: 540px; margin: 0 auto; display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; }
 .xp button { margin: 0; }
-.xtop { display: flex; align-items: center; gap: 16px; }
-.xbar { flex: 1; height: 5px; border-radius: 5px; background: var(--xl); overflow: hidden; } .xbar b { display: block; height: 100%; border-radius: 5px; background: var(--xg); transform: scaleX(0); transform-origin: 0 0; transition: transform .6s; }
+.xtop { display: flex; align-items: center; gap: 14px; }
+.xbar { flex: 1; display: flex; gap: 4px; } .xbar i { height: 5px; border-radius: 5px; background: var(--xl); overflow: hidden; } .xbar b { display: block; height: 100%; border-radius: 5px; background: var(--xg); transform: scaleX(0); transform-origin: 0 0; transition: transform .4s; }
+.xp .xbk { flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0 -8px 0 -12px; padding: 10px; background: none !important; border: 0; box-shadow: none; color: var(--xs); } .xbk::before, .xbk::after { display: none !important; } .xbk svg { display: block; width: 24px; height: 24px; }
 .xp .xskip { width: auto; min-height: 44px; padding: 0 4px; font-size: .92rem; font-weight: 700; flex: none; color: var(--xs) !important; -webkit-text-fill-color: var(--xs); text-decoration: none; }
-.xcap { text-align: center; min-height: 7rem; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.xcap { text-align: center; min-height: 8rem; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 body.lionstar .xp h2 { font: 700 1.5rem/1.2 var(--xh); color: var(--xa); margin: 0; text-wrap: balance; } .xp h2:empty { display: none; } html.world body.lionstar .xp h2 { font-size: 1.2rem; }
 .xp p { font-size: 1.5rem; line-height: 1.25; font-weight: 800; margin: 0; color: var(--xi); text-wrap: balance; }
 .xcap p.in { animation: xin .35s ease-out; }
@@ -35,7 +36,6 @@ body.lionstar .xp h2 { font: 700 1.5rem/1.2 var(--xh); color: var(--xa); margin:
 .xlb, .xpl { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 800; font-size: .95rem; color: var(--xs); display: flex; gap: 8px; align-items: center; pointer-events: none; } .xpl { font-size: .82rem; }
 .xlb span:empty { display: none; } .xlb span { font-size: 1.4rem; line-height: 1; font-weight: 900; color: var(--xi); animation: xpop .4s ease-out; } .xlb .best { color: var(--ok); }
 .xsp { position: absolute; left: 0; top: 0; width: var(--card-w); aspect-ratio: 2 / 3; border: 1.5px dashed var(--xl); border-radius: calc(var(--card-w) * .085); }
-.xey { position: absolute; left: 0; top: 0; z-index: 860; display: flex; align-items: center; gap: 6px; white-space: nowrap; padding: 4px 12px 4px 9px; border-radius: 99px; font-weight: 900; font-size: .92rem; color: var(--xc); background: var(--xa); opacity: 0; transition: opacity .3s; pointer-events: none; } .xey.on { opacity: 1; } .xey svg { width: 19px; height: 19px; }
 .xha { position: absolute; left: -10px; top: 0; width: 46px; height: 46px; z-index: 870; opacity: 0; pointer-events: none; transition: opacity .2s; } .xha.on { opacity: 1; } .xha svg { width: 100%; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); animation: xtap 1.3s ease-in-out infinite; } .xha.no svg { animation: xno .4s; }
 .xp .xsl { position: absolute; left: 0; top: 0; width: min(320px, 84vw); max-width: none; opacity: 0; visibility: hidden; z-index: 900; pointer-events: none; transition: opacity .25s, visibility .25s; } .xst.sl .xsl { opacity: 1; visibility: visible; pointer-events: auto; } .xsl .slt { white-space: nowrap; }
 .xst.sl .xbase, .xst.sl .xpl, .xst.sl .xsp { opacity: .15; } .xst.sl .xc.up { opacity: .15; } .xst .xc, .xst .xpl { transition-property: transform, opacity; }
@@ -52,10 +52,12 @@ body.lionstar .xp h2 { font: 700 1.5rem/1.2 var(--xh); color: var(--xa); margin:
 @keyframes xno { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 @keyframes xring { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(3.4); } }
 @keyframes xshake { 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
-@media (max-height: 700px) and (orientation: portrait) { .xcap { min-height: 5.4rem; } .xp p { font-size: 1.28rem; } .xnav button { min-height: 48px; } .xin { gap: 4px; } }
+@media (max-height: 700px) and (orientation: portrait) { .xcap { min-height: 6.9rem; } .xp p { font-size: 1.28rem; } .xnav button { min-height: 48px; } .xin { gap: 4px; } }
 @media (orientation: landscape) and (max-height: 560px) {
   .xin { max-width: 980px; grid-template: auto 1fr auto / minmax(210px, 32%) 1fr; column-gap: 18px; } .xtop { grid-column: 1 / 3; } .xcap { grid-area: 2 / 1; text-align: left; min-height: 0; } .xst { grid-area: 2 / 2 / 4 / 3; } .xnav { grid-area: 3 / 1; } .xnav button { min-height: 46px; } .xend { grid-row: 2 / 4; gap: 9px; } .xp p { font-size: 1.3rem; } .xend button { min-height: 46px; } .xp .xsl { width: 250px; }
 }
 .xp.fin .xbar { visibility: hidden; }
 .xc.dim { opacity: .3; }
 .xlb.hot b { font-size: 1.25rem; color: var(--xa); }
+.xpl.hot { font-size: 1.15rem; color: var(--xa); }
+.xp.ff * { transition: none !important; animation: none !important; }
