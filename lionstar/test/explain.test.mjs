@@ -2,9 +2,8 @@
 import { readFileSync } from 'node:fs';
 globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 globalThis.document ??= { documentElement: {} }; document.addEventListener ??= () => {}; globalThis.addEventListener ??= () => {};
-const { PLAY: P } = await import('../js/explain.js'), { abilityOf, PENALTY } = await import('../js/engine.js'), { DICTS } = await import('../js/i18n.js');
+const { PLAY: P } = await import('../js/explain.js'), { abilityOf } = await import('../js/engine.js'), { DICTS } = await import('../js/i18n.js');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FEHLER', m); } }, sum = h => h.reduce((a, b) => a + b, 0);
-ok(P.fine === PENALTY, 'Strafpunkte beim Brüllen');
 ok(sum(P.show[0]) < sum(P.show[1]), 'Beispiel: du hast die kleinste Summe');
 ok(P.good < P.peek[1] && P.gift < P.old && P.leo < P.find, 'jeder Tausch lohnt sich');
 for (const v of [P.good, P.bad, P.gift]) ok(!abilityOf(v, 'normal'), `${v} ist keine Aktionskarte`);

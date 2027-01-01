@@ -64,3 +64,5 @@ body.lionstar .xp h2 { font: 700 1.5rem/1.2 var(--xh); color: var(--xa); margin:
 .xar { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 865; opacity: 0; pointer-events: none; transition: opacity .25s; color: var(--xa); } .xar.on { opacity: 1; }
 .xar path { stroke: var(--xc); stroke-width: 2; fill: var(--xa); paint-order: stroke; filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); } .xar .l { stroke: var(--xa); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1 13; fill: none; animation: xrun .7s linear infinite; }
 @keyframes xrun { to { stroke-dashoffset: -14; } }
+.xc.gd .xf > .card, .xc.bd .xf > .card { box-shadow: 0 0 0 3px var(--rc), 0 0 18px var(--rc); } .xc.gd { --rc: #2fbf7c; } .xc.bd { --rc: #e5484d; }
+.xc:is(.gd, .bd).up::after { content: '✓'; position: absolute; left: calc(50% - 14px); top: -14px; width: 28px; height: 28px; border-radius: 50%; background: var(--rc); color: #fff; font: 900 17px/28px Nunito, sans-serif; text-align: center; z-index: 2; box-shadow: 0 2px 6px rgba(0,0,0,.4); animation: xpop .4s ease-out; } .xc.bd.up::after { content: '✕'; }
