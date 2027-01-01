@@ -35,6 +35,7 @@ const strings = {
   "Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.": "Biri daha düşükse kükremen {n} ceza puanına mal olur.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Deine Karte': 'Kartın',
   'blind mit Gegner tauschen': 'rakiple körlemesine değiş',
   'Deine Karte: tauschen': 'Kartın: değiştir',
   'Verstanden': 'Anladım',

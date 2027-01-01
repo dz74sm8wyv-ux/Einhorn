@@ -35,6 +35,7 @@ const strings = {
   "Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.": "If someone has less, your roar costs {n} penalty points.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  "Deine Karte": "Your card",
   "blind mit Gegner tauschen": "swap blind with an opponent",
   "Deine Karte: tauschen": "Your card: swap",
   "Verstanden": "Got it",

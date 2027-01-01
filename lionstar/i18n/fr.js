@@ -35,6 +35,7 @@ const strings = {
   "Hat jemand weniger, kostet dein Brüllen {n} Strafpunkte.": "Si quelqu’un a moins, ton rugissement coûte {n} points de pénalité.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Deine Karte': 'Ta carte',
   'blind mit Gegner tauschen': 'échanger à l’aveugle',
   'Deine Karte: tauschen': 'Ta carte : échanger',
   'Verstanden': 'Compris',

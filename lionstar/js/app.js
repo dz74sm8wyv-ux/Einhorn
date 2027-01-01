@@ -141,7 +141,7 @@ const mottoOf = pr => pr?.motto ? `<span class="motto">„${esc(pr.motto)}“</s
 const petBadge = pr => { const p = PETS[pr?.pet | 0]; return p ? `<span class="pbadge" title="${esc(pr.petName || '')}">${petIcon(p)}</span>` : ''; };
 const plate = (pr, name, { dot, extra = '', pts, me } = {}) => `<span class="plate${dot === false ? ' offl' : ''}">
   <span class="pav${pr?.px?.frame && pr.px.frame !== 'none' ? ' fr-' + pr.px.frame : ''}">${avOf(pr)}${petBadge(pr)}${dot !== undefined ? `<i class="pdot ${dot ? 'on' : ''}"></i>` : ''}</span>
-  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me ? `<em>${T('du')}</em>` : ''}${pr?.bot ? `<span class="botl">🤖 ${T(LEVEL_NAME[pr.bot] || 'Bot')}</span>` : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${dot !== undefined && !pr?.bot ? `<span class="onl ${dot ? 'on' : 'off'}">${dot ? T('online') : T('offline')}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}${T('mit {n}', { n: esc(pr.petName) })}` : ''}</span>` : ''}</span>
+  <span class="pinfo"><span class="pn"><b>${esc(name)}</b>${me && name !== T('Du') ? `<em>${T('du')}</em>` : ''}${pr?.bot ? `<span class="botl">🤖 ${T(LEVEL_NAME[pr.bot] || 'Bot')}</span>` : ''}${pr?.wins ? `<span class="wins">🏆${+pr.wins | 0}</span>` : ''}${dot !== undefined && !pr?.bot ? `<span class="onl ${dot ? 'on' : 'off'}">${dot ? T('online') : T('offline')}</span>` : ''}${extra}</span>${pr?.motto || pr?.petName ? `<span class="pm">${pr.motto ? esc(pr.motto) : ''}${pr.petName ? `${pr.motto ? ' · ' : ''}${T('mit {n}', { n: esc(pr.petName) })}` : ''}</span>` : ''}</span>
   ${pts !== undefined ? `<span class="ppts">${pts}</span>` : ''}</span>`;
 const who = (v, pi) => `<span class="av">${avOf(v.profs?.[pi])}</span>${esc(v.players[pi].name)}${winsBadge(v.profs?.[pi])}${petOf(v.profs?.[pi])}`;
 // Voreinstellungen für bestimmte Mitspieler (Namen nur als Prüfsumme gespeichert); jeder kann sie danach ändern
@@ -1447,7 +1447,7 @@ function render() {
   const dropAct = dropDisc && !sel.length ? ' data-act="discardDrawn"' : ''; // Build 5: Ablage antippen = abwerfen (statt eigenem Knopf)
   const discCard = v.discardTop ? cardHTML({ ...v.discardTop, up: false }, { cls: (canTurn && topTakable ? 'pick ' : '') + (dropAct ? 'pick drop ' : '') + discAnim, attrs: canTurn && topTakable ? `data-act="takeDiscard" data-drag="discard"` : dropDisc + dropAct }) : cardHTML(null, { cls: dropAct ? 'pick drop' : '', attrs: dropDisc + dropAct });
   const drawnAb = myTurn && v.phase === 'drawn' && v.drawn?.from === 'deck' && v.drawn.v !== undefined ? abilityOf(v.drawn.v, v.mode) : null;
-  const drawn = v.drawn ? `<div class="drawnbox${drawnAb ? ' useable' : ''}">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, m: v.drawn.m, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: (myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '') })}<span>${drawnAb ? `${AB[drawnAb].icon} ${AB[drawnAb].name}` : myTurn ? T('Gezogen') : esc(turnName)}</span></div>`
+  const drawn = v.drawn ? `<div class="drawnbox${drawnAb ? ' useable' : ''}">${cardHTML(v.drawn.v !== undefined ? { v: v.drawn.v, m: v.drawn.m, up: false } : {}, { cls: drawnAnim + (myTurn ? ' grab' : ''), attrs: (myTurn && v.phase === 'drawn' ? 'data-drag="drawn"' : '') })}<span>${drawnAb ? `${AB[drawnAb].icon} ${AB[drawnAb].name}` : myTurn ? T('Deine Karte') : esc(turnName)}</span></div>`
     : `<div class="drawnbox ghost" aria-hidden="true">${cardHTML(null)}<span>&nbsp;</span></div>`; // Platz bleibt reserviert, damit Stapel und Ablage nicht springen
 
   const aiming = !!aimHTML;
@@ -1476,8 +1476,8 @@ function render() {
       ${finalHTML}${pawsHTML}
       <div class="piles">
         <div class="pile deck${canTurn ? ' go' : ''}">${deckCard}<span>${T('Stapel')}</span></div>
-        <div class="pile disc${(canTurn && topTakable) || dropAct ? ' go' : ''}">${discCard}<span>${T(dropAct ? 'Abwerfen' : 'Ablage')}</span></div>
         ${drawn}
+        <div class="pile disc${(canTurn && topTakable) || dropAct ? ' go' : ''}">${discCard}<span>${T('Ablage')}</span></div>
       </div>
       <div class="log">${v.log.slice(-1).map(l => `<div>${esc(Array.isArray(l) ? T(l[0], l[1]) : l)}</div>`).join('')}</div>
       <div class="prompt glass ${promptNew ? 'new' : ''} ${myTurn && stepNo ? 'mineturn' : ''}">${stepsHTML}<div class="ptext">${timerHTML}${prompt}</div>${(() => { const t = tipsOn() && !W ? tipFor(v, getProf().games || 0, seenSum(v)) : ''; return t ? `<div class="ftip">💡 <span>${Array.isArray(t) ? T(t[0], t[1]) : T(t)}</span><button class="tipx" data-tipsoff aria-label="${T('Spieltipps ausschalten')}">✕</button></div>` : ''; })()}</div>

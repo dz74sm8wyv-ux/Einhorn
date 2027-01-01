@@ -1793,3 +1793,12 @@ html:not(.rose):not(.dk) .table [data-slide]:not(.active) .slt { color: #5a2a12;
 @media (prefers-reduced-motion: reduce) { #fx { display: block !important; } #fx > :not(.banner) { display: none !important; } }
 /* Build 5: keine Protokollzeile unter der Ablage, der Satz darunter reicht */
 .table .log { display: none !important; }
+/* Build 5b: klar gegliederter Tisch. Mitte als eigene Fläche, Stapel links, gezogene Karte in der Mitte (angehoben), Ablage rechts */ (nur hochkant, quer ist die Höhe zu knapp)
+@media (orientation: portrait) {
+.table .center .piles { position: relative; padding: 10px clamp(12px, 4vw, 22px) 8px; border-radius: 22px; background: rgba(255,255,255,.34); border: 1px solid rgba(255,255,255,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 6px 18px rgba(20,10,50,.12); }
+html.dk .table .center .piles { background: rgba(10,8,22,.42); border-color: rgba(233,196,106,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 8px 24px rgba(0,0,0,.28); }
+.table .piles > .drawnbox:not(.ghost) { transform: translateY(-6px) scale(1.08); z-index: 2; }
+.table .piles > .drawnbox:not(.ghost) .card { box-shadow: 0 14px 26px rgba(0,0,0,.38), 0 0 0 2px var(--accent, #e8b84a); }
+}
+/* vor dem Ziehen bleibt die Mitte frei (Platz für die gezogene Karte), so springt nichts */
+@media (orientation: portrait) { .table .opps { border-bottom: 1px solid rgba(255,255,255,.14); padding-bottom: 6px; } }
