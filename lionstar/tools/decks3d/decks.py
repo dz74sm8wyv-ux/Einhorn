@@ -126,6 +126,7 @@ def flametex(a,b,c,y0,h,seed=2):
 def magband(v,plaque,edge,font,size,space=1.1,es=.6):return band(MAG[v],mat('wm',MC,.1,.25,coat=1,emit=MC,es=es),plaque,edge,font,size=size,space=space)
 # ================= 1 SCHWARZGOLD =================
 def gold(v):
+    if v=='back':return goldback()
     reset();env([((-.7,.75,.8),.42,.7,'#fff3e0',9,20),((.95,.1,.55),.18,1.0,'#ffc890',6,0),((0,-1,.5),.9,.16,'#ff9a50',3,0),((.3,.9,.1),.5,.2,'#b9a0ff',5,0),((-.25,.1,1),.10,.5,'#fff3e0',1.2,25)],'#3a2c20','#120a08')
     N=mat('N','#ffe6b0',.35,.28,coat=1,emit='#ffd68a',es=.45,foil=.7)
     lack=mat('lack','#07060c',0,.16,coat=1,foil=.25);G=mat('G','#f7b548',1,.24,foil=1);Gb=mat('Gb','#ffc35c',1,.36,foil=1);G2=mat('G2','#c9741c',1,.32,foil=.9);eng=mat('eng','#6b4312',1,.38,foil=.8)
@@ -133,7 +134,7 @@ def gold(v):
     ring(rr(.957,1.457,.128),rr(.944,1.444,.118),0,.05,G);ring(rr(.918,1.418,.10),rr(.913,1.413,.097),0,.03,G2,.003)
     # Guilloche: feines graviertes Goldgeflecht im Lack
     k=None
-    for i in range(0 if v=='back' else 26):
+    for i in range(26):
         a=i*math.pi/13;P=[];
         for j in range(90):
             t=j/89;q=t*1.62;b=a+.55*math.sin(t*5.2)*(1 if i%2 else -1);x,y=q*math.cos(b),q*math.sin(b)+.0
@@ -151,7 +152,6 @@ def gold(v):
     for sx,sy in((1,1),(-1,-1)):star3(.76*sx,1.25*sy,.0,.12,.035,.06,G)
     area((-3,3.4,4.5),1.6,240,'#fff0da');area((3.5,-1,2),1.6,70,'#ff9a50')
     blk=mat('blk','#0b0911',0,.25,coat=.8,foil=.2);kind=ACT.get(v);fg=[]
-    if v=='back':return goldback(G,G2,lack)
     if v==0:fg=[bust(Gb,4.55,(0,.0,.30),(6,-8,0),.75,bumpk=.6,bright='#2e0e02')];fg+=[star3(0,1.12,.55,.2,.05,.1,G)]
     elif v==3:   # Krone
         fg=crown(G,G2,mat('rub','#d0103a',0,.05,coat=1,trans=.4,foil=1))
@@ -188,18 +188,71 @@ def crown(G,G2,gem):
         a=2*np.pi*(i+.5)/16;bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=.036,location=((r+.03)*np.cos(a),.09,(r+.05)*np.sin(a)));q=bpy.context.object;q.data.materials.append(gem);o.append(q)
     return grp(o,TR(0,-.38,.75,rx=24,ry=11,rz=-7,s=.96))
 
-def goldback(G,G2,blk):
-    fg=[]
+BACK=dict(bg=('#36dcc8','#0c9ea6','#0a5c90','#0b2c6c'),ray='#b8fff0',k=.14,p=('#ff6248','#ffcf58'),c='#0b2450',q=('#ff6248','#ffcf58'),med='#0a0810',rim=1)
+def enamel(C,ray,rays=24,k=.30):
+    H,W_=900,600;y,x=np.mgrid[1.5:-1.5:H*1j,-1:1:W_*1j];x=x*1.0;q=np.hypot(x,y);t=np.clip((q-.3)/1.35,0,1)+(fbm(H,W_,5,4,3)-.5)*.10;t=np.clip(t,0,1)*3
+    L=np.array([lin(c) for c in C]);i=np.clip(t.astype(int),0,2);f=(t-i)[...,None];f=f*f*(3-2*f);a=L[i]*(1-f)+L[i+1]*f
+    s=np.sin(np.arctan2(y,x)*rays);m=np.clip(s*q*9+.5,0,1)*np.clip(1.25-q*.62,0,1);return a*(1-k*m[...,None])+np.array(lin(ray))*k*m[...,None]
+def leaf(a,r0,r1,w,n=18):
+    L=[];R_=[];c,s=math.cos(a),math.sin(a)
+    for i in range(n+1):
+        t=i/n;k=w*math.sin(math.pi*t**.72);r=r0+(r1-r0)*t;L.append((r*c-k*s,r*s+k*c));R_.append((r*c+k*s,r*s-k*c))
+    return L+R_[::-1][1:-1]
+def goldback(P=BACK):
+    """Rückseite Schwarzgold (seit Build 5): goldener Löwe in einer Sonne aus Schmelzblättern auf Türkis, schwarzer Lackrand wie vorn"""
+    reset();env([((-.7,.75,.8),.42,.7,'#fff3e0',9,20),((.95,.1,.55),.18,1.0,'#ffd8a0',6,0),((0,-1,.5),.9,.2,'#ffb070',3,0),((.3,.9,.1),.5,.2,'#c9b8ff',5,0),((-.25,.1,1),.10,.5,'#fff3e0',1.2,25)],'#6a5a48','#2a1c14')
+    G=mat('G','#ffc458',1,.22,foil=1);G2=mat('G2','#e89a34',1,.3,foil=.9);Gb=mat('Gb','#ffc860',1,.34,foil=1)
+    Gs=mat('Gs','#ffd070',.8,.35,emit='#ffb030',es=.35,foil=1);en=lambda c,e=.16:mat('e'+c,c,.1,.16,coat=1,emit=c,es=e,foil=.8)
+    T=enamel(P['bg'],P['ray'],k=P.get('k',.3));e=mat('feld','#808080',0,.3,coat=1,tex=T,foil=.5) if not P.get('rim') else mat('feld','#808080',0,.35,coat=.35,tex=T,foil=.5)
+    n=e.node_tree;p=n.nodes['Principled BSDF'];tx=[q for q in n.nodes if q.type=='TEX_IMAGE'][0];n.links.new(tx.outputs[0],p.inputs['Emission Color']);p.inputs['Emission Strength'].default_value=.30 if P.get('rim') else .42
+    area((-3,3.4,4.5),1.6,200,'#fff0da');area((3.5,-1,2),1.6,60,'#ffc080')
+    lack=mat('lack','#07060c',0,.16,coat=1,foil=.25)
+    if P.get('rim'):base(lack);curve([rr(.945,1.445,.113)],-.03,.034,e,.002)
+    else:base(e)
+    # Guilloche: hauchfeines Goldgeflecht
+    if P.get('rim'):
+        # Wellenkränze und feine Bögen statt dunkler Mondsicheln
+        def arcs(f,r,m):
+            seg=[]
+            for j in range(721):
+                t=2*math.pi*j/720;q=f(t);x,y=q*math.cos(t),q*math.sin(t);ok=abs(x)<.9 and abs(y)<1.4 and math.hypot(.905-abs(x),1.405-abs(y))>.41 and not(q>1.1 and abs(x)<.30)
+                if ok:seg.append((x,y,.006))
+                if (not ok or j==720) and seg:
+                    if len(seg)>3:tube(seg,r,m,res=1)
+                    seg=[]
+        for h in(0,math.pi):arcs(lambda t:.95+.045*math.sin(24*t+h),.0034,G)
+        arcs(lambda t:.885,.0045,G);arcs(lambda t:1.015,.0045,G)
+        for h in(0,math.pi):arcs(lambda t:1.24+.05*math.sin(36*t+h),.0030,G)
+        arcs(lambda t:1.31,.0038,G)
+    ring(rr(.965,1.465,.125),rr(.945,1.445,.113),0,.05,G);ring(rr(.915,1.415,.095),rr(.908,1.408,.091),0,.03,G,.002)
+    # Strahlen: feine Goldlinien, wechselnd lang mit Perle am Ende
     for i in range(48):
-        a=2*math.pi*i/48;r0,r1=.46,(.80 if i%2 else 1.32);P=[(r0*math.cos(a),r0*math.sin(a)),(r1*math.cos(a),r1*math.sin(a))]
-        k=min(1,.82/max(abs(P[1][0]),1e-6),1.32/max(abs(P[1][1]),1e-6));P[1]=(P[1][0]*k,P[1][1]*k);tube([(*P[0],.01),(*P[1],.01)],.0035 if i%2 else .005,G2)
-    ring(circ(.515),circ(.495),.0,.07,G,.005);ring(circ(.455),circ(.446),.0,.05,G2,.003);ring(circ(.62),circ(.612),0,.03,G,.003)
-    Gs=mat('Gs','#ffc45a',.85,.4,emit='#ff9a20',es=.22,foil=1)
-    fg=[star3(0,0,.10,.42,.070,.11,Gs),star3(0,0,.08,.23,.045,.07,Gs,rot=45)]
+        a=2*math.pi*(i+.5)/48;r0=.60;c,s=math.cos(a),math.sin(a);r1=min((.88/abs(c)),(1.38/abs(s)),(1.02 if i%2 else 1.9))
+        tube([(r0*c,r0*s,.008),(r1*c,r1*s,.008)],.004 if i%2 else .0055,G)
+        if i%2 and r1>1.0:curve([circ(.014,16,r1*c,r1*s)],.0,.03,G,.005)
+    # Ecken: Viertelfächer aus Schmelz
+    ce=en(P['c']);qa,qb=(en(c) for c in P.get('q',P['p']));pa,pb=en(P['p'][0]),en(P['p'][1])
+    for sx in(1,-1):
+        for sy in(1,-1):
+            X,Y=.905*sx,1.405*sy;A=math.pi/2*{(1,1):2,(-1,1):3,(-1,-1):0,(1,-1):1}[(sx,sy)]
+            arc=lambda r,n=24:[(X+r*math.cos(A+math.pi/2*i/n),Y+r*math.sin(A+math.pi/2*i/n)) for i in range(n+1)]
+            curve([arc(.40)+[(X,Y)]],.006,.02,ce,.003)
+            for r,w in((.40,.009),(.30,.005),(.17,.006)):tube([(*q,.032) for q in arc(r)],w,G)
+            for j in range(5):
+                a=A+math.pi/2*(j+.5)/5;L=[(X+x,Y+y) for x,y in leaf(a,.17,.375,.030)];curve([L],.02,.03,qb if j%2==0 else qa,.005);tube([(*q,.036) for q in L],.0035,G,True,res=2)
+            ring(arc(.11)+[(X,Y)],[(X+(x-X)*.6+.02*-sx,Y+(y-Y)*.6+.02*-sy) for x,y in arc(.11)+[(X,Y)]],.01,.03,G,.003)
+    # Mähnensonne: drei Blattkränze
+    for n_,r0,r1,w,m,z,o in((24,.40,.80,.050,pa,.03,0),(24,.40,.70,.046,pb,.07,.5),(24,.38,.585,.040,G,.12,0)):
+        for i in range(n_):
+            L=leaf(2*math.pi*(i+o)/n_,r0,r1,w);curve([L],z,.035,m,.008)
+            if m is not G:tube([(*q,z+.036) for q in L],.0045,G,True,res=2)
+    curve([circ(.47)],.10,.08,en(P['med'],.15),.01);ring(circ(.485),circ(.455),.12,.09,G,.01);ring(circ(.43),circ(.424),.16,.03,G,.002)
+    for i in range(32):
+        a=2*math.pi*i/32;curve([circ(.010,12,.4425*math.cos(a),.4425*math.sin(a))],.17,.03,G,.004)
+    fg=[bust(Gb,(2.36 if P.get('rim') else 2.55),(-.02,.0,.34),(6,-8,0),.75,bumpk=.6,bright='#3a1606')]
     for s_ in(1,-1):
-        for dx in(-.17,0,.17):
-            P=gash((dx*s_-.06*s_,1.04*s_),(dx*s_+.06*s_,.66*s_),.019,.12,jit=0);fg.append(curve([P],.03,.05,G,.008))
-        for sx in(1,-1):fg.append(star3(.70*sx,1.20*s_,.02,.13,.035,.07,G))
+        fg+=[star3(0,1.14*s_,.03,.17,.045,.08,Gs),star3(0,1.14*s_,.02,.09,.03,.05,Gs,rot=45)]
+        for sx in(1,-1):fg+=[star3(.20*sx,1.24*s_,.02,.055,.016,.03,Gs),star3(.27*sx,1.06*s_,.02,.04,.012,.03,Gs)]
     return fg
 ART={}
 def actions(kind,L,L2,en,irs,pup,cA,cB,edge,star,z0=.0,cy=.12):
