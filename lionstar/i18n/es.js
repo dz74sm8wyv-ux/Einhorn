@@ -47,6 +47,7 @@ const strings = {
   "Jede Runde gibt Punkte. Wer am Schluss die wenigsten hat, gewinnt.": "Cada ronda da puntos. Al final gana quien tenga menos.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Du hast gebrüllt. Alle anderen haben noch einen Zug.': 'Has rugido. Los demás tienen un turno más.',
   'Hinweise aus': 'Ocultar ayudas',
   'Hinweise ausblenden': 'Ocultar ayudas',
   'Spielen': 'Jugar',

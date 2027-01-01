@@ -1319,6 +1319,7 @@ function render() {
         ${!easy && v.caller === null && v.finalBy === null ? `<div class="slide" data-slide="call" role="button" tabindex="0" aria-label="${T('Zum Brüllen nach rechts wischen')}"><span class="slt">${T('Wischen für Brüll! ›››')}</span><span class="knob crest">${lionCrest('kn')}</span></div>` : ''}`;
     } else {
       prompt = T('{n} ist am Zug …', { n: esc(turnName) });
+      if (v.caller === v.me && v.finalBy !== null && (getProf().games || 0) < 3) prompt = '🦁 ' + T('Du hast gebrüllt. Alle anderen haben noch einen Zug.') + '<br>' + prompt; // Build 5: Anleitung zeigt das nicht, hier kurz erklärt
       if (uiMode === 'pranke') { prompt = '🐾 ' + T('Paw: Tippe die eigene Karte an, die du gegen die {v} tauschst.', { v: vn(v.discardTop.v) }); pickOwn = () => true; buttons = `<button class="sec" data-act="prankeOff">${T('Abbrechen')}</button>`; }
       else if (canPranke(v)) buttons = `<button data-act="pranke">🐾 ${T('Paw: die {v} schnappen', { v: vn(v.discardTop.v) })}</button>`;
     }

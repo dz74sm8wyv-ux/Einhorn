@@ -47,6 +47,7 @@ const strings = {
   "Jede Runde gibt Punkte. Wer am Schluss die wenigsten hat, gewinnt.": "Her tur puan getirir. Sonunda en az puanı olan kazanır.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Du hast gebrüllt. Alle anderen haben noch einen Zug.': 'Kükredin. Diğerlerinin bir hamlesi daha var.',
   'Hinweise aus': 'İpuçlarını kapat',
   'Hinweise ausblenden': 'İpuçlarını gizle',
   'Spielen': 'Oyna',

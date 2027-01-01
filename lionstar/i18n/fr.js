@@ -47,6 +47,7 @@ const strings = {
   "Jede Runde gibt Punkte. Wer am Schluss die wenigsten hat, gewinnt.": "Chaque manche donne des points. À la fin, le moins gagne.",
   // Build 2 (Kritik-Punkte)
   // Build 3
+  'Du hast gebrüllt. Alle anderen haben noch einen Zug.': 'Tu as rugi. Les autres jouent encore une fois.',
   'Hinweise aus': 'Masquer les aides',
   'Hinweise ausblenden': 'Masquer les aides',
   'Spielen': 'Jouer',
