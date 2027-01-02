@@ -11,7 +11,7 @@ let steps={};
 if(SC=='table'||SC=='claw'){await p.evaluate(()=>window.__world.hold(1));await p.click('#p-bot');await run(700);await p.click('#bgo');await run(3500);await p.click('[data-own="0"]');await run(300);await p.click('[data-own="2"]');for(let i=0;i<150&&!(await p.$('[data-act="drawDeck"]'));i++)await run(300);await run(SC=='claw'?6500:1200);await p.evaluate(()=>window.__world.hold(0));for(let i=0;i<40&&!(await p.evaluate(()=>window.__world.ready()));i++){await run(200)}}
 if(SC=='home')steps={2.4:()=>p.click('#roar')};
 if(SC=='table')steps={.8:()=>p.click('[data-act="drawDeck"]'),3.0:()=>p.click('[data-own="1"]')};
-if(SC=='claw')await p.evaluate(async()=>{const {clawShow}=await import('/lionstar/js/clawshow.js?v=48');const {crownShow}=await import('/lionstar/js/crownshow.js?v=48');const {cardMarkup}=await import('/lionstar/js/cards.js?v=48');
+if(SC=='claw')await p.evaluate(async()=>{const {clawShow}=await import('/lionstar/js/clawshow.js?v=49');const {crownShow}=await import('/lionstar/js/crownshow.js?v=49');const {cardMarkup}=await import('/lionstar/js/cards.js?v=49');
  const v0=window.__ls().view,vals=[[3,0,5,2],[7,12,4,9],[1,6,6,8],[10,2,11,5]],v=structuredClone(v0);v.players.forEach((P,i)=>{P.cards=P.cards.map((x,k)=>x?{v:vals[i][k],up:true}:x)});
  document.querySelectorAll('.card[data-p][data-c]').forEach(el=>{const x=vals[+el.dataset.p]?.[+el.dataset.c];if(x===undefined)return;el.classList.remove('back');el.classList.add('face');el.innerHTML=cardMarkup({v:x})});
  {const a=document.getElementById('app'),cl=a.cloneNode(true);a.id='appLive';a.style.display='none';a.parentNode.insertBefore(cl,a)}const st=document.createElement('style');st.textContent='.banner,.flyer,#fx>*{display:none!important}';document.head.append(st);

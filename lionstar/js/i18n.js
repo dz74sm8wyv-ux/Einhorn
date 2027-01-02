@@ -1,10 +1,10 @@
 // Lionstar – Übersetzungen. Quelltexte sind Deutsch; jede weitere Sprache ist eine Datei in i18n/<code>.js,
 // die deutsche Texte (mit Platzhaltern wie {n}) auf die Übersetzung abbildet. Fehlt ein Eintrag, bleibt Deutsch.
 // Neue Sprache: Datei i18n/<code>.js anlegen, hier in DICTS und LANGS eintragen, in sw.js zur Offline-Liste; test/i18n.test.mjs prüft den Rest.
-import EN from '../i18n/en.js?v=48';
-import FR from '../i18n/fr.js?v=48';
-import ES from '../i18n/es.js?v=48';
-import TR from '../i18n/tr.js?v=48';
+import EN from '../i18n/en.js?v=49';
+import FR from '../i18n/fr.js?v=49';
+import ES from '../i18n/es.js?v=49';
+import TR from '../i18n/tr.js?v=49';
 
 export const DICTS = { en: EN, fr: FR, es: ES, tr: TR };
 export const LANGS = { de: 'Deutsch', en: 'English', fr: 'Français', es: 'Español', tr: 'Türkçe' };
