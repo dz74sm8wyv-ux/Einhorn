@@ -14,10 +14,33 @@ def nums(v,m,plaque,font,size=.58,z=.42,h=.05,px=.70,py=1.155,edge=None,space=.9
         o.append(text(t,x,y,z-.02,size,h,m,font,.006,space=space,rot=r,off=off))
         if v in(6,9):o.append(curve([rr(.085,.008,.007,4,x,y-(.209 if r==0 else -.209))],z-.02,.04,m,.004))
     return o
-def band(word,m,plaque,edge,font,z=.52,size=.185,y=-.72,w=.52,h=.112,space=1.2):
-    o=[curve([[(-w,y+h),(w,y+h),(w+.09,y),(w,y-h),(-w,y-h),(-w-.09,y)]],z-.07,.035,plaque,.006),
-       ring([(-w,y+h),(w,y+h),(w+.09,y),(w,y-h),(-w,y-h),(-w-.09,y)],[(-w+.005,y+h-.010),(w-.005,y+h-.010),(w+.077,y),(w-.005,y-h+.010),(-w+.005,y-h+.010),(-w-.077,y)],z-.045,.02,edge,.003)]
-    return o+[text(word.upper(),0,y,z-.02,size,.035,m,font,.003,space=space)]
+BCOL={'check':'#2a9dff','sneak':'#ffdc1a','switch':'#e07c10'}
+def band(word,m,plaque,edge,font,z=.50,size=.25,y=-.735,h=.135,space=1.16):
+    """Erkennungszeichen aller Karten mit Aktion: farbiges Band von Rand zu Rand mit dunkler Schrift, Rahmen in derselben Farbe, rundes Siegel oben rechts"""
+    k=word.lower();c=BCOL.get(k,'#b070ff');en=mat('band',c,.05,.22,coat=.7,emit=c,es=(.45 if 'exo' in font else .04) if k=='switch' else .34,foil=.8);dk=mat('bdk','#0a0812',0,.7,foil=.15)
+    o=[curve([[(-.945,y+h),(.945,y+h),(.945,y-h),(-.945,y-h)]],z-.07,.04,en,.004)]
+    for s_ in(1,-1):o+=[curve([[(-.945,y+s_*h+.011),(.945,y+s_*h+.011),(.945,y+s_*h-.011),(-.945,y+s_*h-.011)]],z-.035,.022,edge,.003),curve([[(-.945,y+s_*(h-.030)+.0035),(.945,y+s_*(h-.030)+.0035),(.945,y+s_*(h-.030)-.0035),(-.945,y+s_*(h-.030)-.0035)]],z-.032,.006,dk,.001)]
+    size=min(size,1.62/(len(word)*.80)) if len(word)>6 else size
+    o.append(text(word.upper(),0,y,z-.03,size,.035,dk,font,.002,space=space,off=.004))
+    for sx in(1,-1):o.append(star3(sx*.80,y,z-.03,.062,.017,.02,dk))
+    o.append(ring(rr(.944,1.444,.117),rr(.902,1.402,.084),z-.10,.045,en,.006))
+    return o+seal(k,en,dk,edge,z)
+def seal(k,en,dk,edge,z,x=.705,y=1.175,r=.172):
+    """Siegel: Auge (Check), Maske (Sneak), zwei Pfeile (Switch), Funkelstern (Zauberkarte)"""
+    o=[curve([circ(r,72,x,y)],z-.07,.05,en,.008),ring(circ(r+.016,72,x,y),circ(r-.006,72,x,y),z-.05,.05,edge,.005)];zz=z-.018;A=lambda P:[(x+a*r/.17,y+b*r/.17) for a,b in P]
+    lens=lambda w,h,cx=0,cy=0,n=24:[(cx-w+2*w*i/n,cy+h*math.sin(math.pi*i/n)) for i in range(n+1)]+[(cx+w-2*w*i/n,cy-h*math.sin(math.pi*i/n)) for i in range(1,n)]
+    if k=='check':o+=[curve([A(lens(.125,.082)),A(lens(.098,.056))],zz,.02,dk,.002),curve([A(circ(.040,32))],zz,.02,dk,.002)]
+    elif k=='sneak':
+        P=[(-.128,.045),(-.07,.066),(0,.040),(.07,.066),(.128,.045),(.118,-.02),(.075,-.062),(.030,-.045),(0,-.012),(-.030,-.045),(-.075,-.062),(-.118,-.02)]
+        Q=[];n=len(P)
+        for i in range(n):  # Kanten runden (Catmull-Rom)
+            a,b,c_,d=(np.array(P[(i+q)%n]) for q in(-1,0,1,2))
+            for t in np.linspace(0,1,8,endpoint=False):Q.append(tuple(.5*((2*b)+(c_-a)*t+(2*a-5*b+4*c_-d)*t*t+(3*b-a-3*c_+d)*t**3)))
+        o.append(curve([A(Q),A(lens(.031,.017,-.062,.006)),A(lens(.031,.017,.062,.006))],zz,.02,dk,.0015))
+    elif k=='switch':
+        for s_ in(1,-1):o.append(curve([A([(s_*a,s_*b) for a,b in((-.105,.022),(.040,.022),(.040,-.008),(.118,.044),(.040,.096),(.040,.066),(-.105,.066))])],zz,.02,dk,.002))
+    else:o+=[star3(x,y,zz,.125*r/.17,.032*r/.17,.02,dk)]
+    return o
 def slabcard(w,h,m,edge,face=None,t=.028,r=.055):
     o=[curve([rr(w,h,r,8)],0,t,m,.006),ring(rr(w-.022,h-.022,r-.012,8),rr(w-.032,h-.032,r-.02,8),t-.01,.014,edge,.003)]
     if face:o.append(star3(0,0,t,.2,.042,.04,face))
@@ -123,7 +146,7 @@ def corona(c0,c1,r0=.5,sz=1.0,seed=3):
     d=np.clip(q-r0,0,9);g=np.exp(-d/(.05+.16*f))*(q>r0-.03)*np.clip((sz*.98-q)/.2,0,1);return g[...,None]**4*np.array(lin(c1))*1.1+(g*(.4+f*.8))[...,None]*np.array(lin(c0))*1.6
 def flametex(a,b,c,y0,h,seed=2):
     H,W_=600,400;Y=(1-np.arange(H)/H)*3-1.5;t=np.clip((Y-y0)/h,0,1)[:,None]*np.ones((1,W_));t=np.clip(t+(fbm(H,W_,seed,4,4)-.5)*.45,0,1)[...,None];A,B,C=(np.array(lin(x)) for x in(c,b,a));return np.where(t<.45,A+(B-A)*t/.45,B+(C-B)*(t-.45)/.55)
-def magband(v,plaque,edge,font,size,space=1.1,es=.6):return band(MAG[v],mat('wm',MC,.1,.25,coat=1,emit=MC,es=es),plaque,edge,font,size=size,space=space)
+def magband(v,plaque,edge,font,size,space=1.1,es=.6):return band(MAG[v],None,plaque,edge,font)
 # ================= 1 SCHWARZGOLD =================
 def gold(v):
     if v=='back':return goldback()
@@ -171,7 +194,7 @@ def gold(v):
             a=grp(slabcard(.36,.54,blk,G,en),TR(.40,.14,.15,ry=16,rz=-12));fg=a+grp(eye(G,irismat('#fff2b0','#ffb300','#fff6cc',.35),blk,look=1),TR(-.24,.12,.42,s=.66))
         else:
             fg=grp(slabcard(.36,.54,blk,G,en),TR(-.24,.20,.12,rz=14,ry=10))+grp(slabcard(.36,.54,mat('iv','#f1dfc0',0,.35,coat=.6),G,en),TR(.24,.12,.24,rz=-14,ry=-10))+grp(arrows(G),TR(0,.18,-.10,s=.90))
-        fg+=band(kind,mat('w',c,.2,.2,coat=1,emit=c,es=.5),blk,G,'cinzel-latin-700.ttf')
+        fg+=band(kind,None,blk,G,'cinzel-latin-700.ttf')
     fg+=nums(v,N,blk,'cinzel-latin-700.ttf',edge=G,z=.55)
     return fg
 def crown(G,G2,gem):
@@ -323,7 +346,7 @@ def crystal(v):
         for j in range(24):a=j*math.pi/12;star3(.828*math.cos(a),.13+.828*math.sin(a),.02,.03,.012,.02,chr_)
         for a in(40,215):bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,radius=.042,location=(.87*math.cos(D2(a)),.13+.865*math.sin(D2(a)),.06));q=bpy.context.object;bpy.ops.object.shade_smooth();q.data.materials.append(en)
         fg=actions(kind,chr_,ch2,en,irismat(*IR[kind],.4),mat('pu','#05030f',0,.2,coat=1),mat('ca','#1a1450',.5,.15,coat=1,thin=350,foil=1),mat('cb','#e8e4ff',.6,.2,coat=1,thin=420,foil=1),chr_,en)
-        fg+=band(kind,mat('w',c,0,.3,emit=c,es=.55),blk,chr_,'outfit-latin-500.ttf',size=.17,space=1.3)
+        fg+=band(kind,None,blk,chr_,'outfit-latin-500.ttf')
     return fg+nums(v,num,blk,'outfit-latin-500.ttf',edge=chr_,z=.55,size=.55,space=1.06)
 # ================= 3 MARMOR & SMARAGD =================
 def marbletex(seed,c0='#f3f0ea',c1='#7d7f88',gold=True):
@@ -381,7 +404,7 @@ def marble(v):
     else:
         c=ACOL[kind];en=mat('en',c,.2,.12,coat=1,foil=1);ring(circ(.765,cy=.13),circ(.748,cy=.13),.0,.04,en,.004)
         fg=actions(kind,G,G2,en,irismat(*IR[kind],.25),mat('pu','#06120e',0,.2,coat=1),dk,mm,G,en,.05)
-        fg+=band(kind,mat('w',c,.2,.2,coat=1,emit=c,es=.5),dk,G,'bodoni-moda-latin-600.ttf',size=.19)
+        fg+=band(kind,None,dk,G,'bodoni-moda-latin-600.ttf')
     return fg+nums(v,mat('n','#0a2a1e',0,.2,coat=1),mm,'bodoni-moda-latin-600.ttf',edge=G,z=.55,size=.58,off=.002,space=1.02)
 def bolt(z,m,z0=.10,t=.12,rise=.11):
     """geschliffener Blitz: jede Kante läuft schräg auf einen Grat zu"""
@@ -440,7 +463,7 @@ def neon(v):
         c=ACOL[kind];en=mat('en',c,0,.4,emit=c,es=1.6,foil=.4)
         ring(circ(.88,cy=.13),circ(.862,cy=.13),.0,.05,dc,.006);tube([(.76*math.cos(a),.13+.76*math.sin(a),.09) for a in np.linspace(0,2*np.pi,100)[:-1]],.009,mat('tc',c,0,.5,emit=c,es=2.6,foil=.2),True)
         fg=actions(kind,chrm,dc,en,irismat(*IR[kind],.6),mat('pu','#030208',0,.2,coat=1),mat('ca','#15121f',.6,.2,coat=1,foil=.8),mat('cb','#d8d6ea',.8,.2,coat=1,foil=1),en,en)
-        fg+=band(kind,mat('w',c,0,.4,emit=c,es=1.2,foil=.2),bk,dc,'exo-2-latin-600.ttf',size=.19,space=1.2)
+        fg+=band(kind,None,bk,dc,'exo-2-latin-600.ttf')
     return fg+nums(v,W_,bk,'exo-2-latin-600.ttf',edge=mat('ne',A,0,.5,emit=A,es=2.2,foil=.2),z=.55,size=.60,space=1.04)
 # ================= 5 SAVANNEN-DIORAMA =================
 def skytex(cols,seed=1,stars=0,clouds=.25):
@@ -534,6 +557,6 @@ def savanna(v):
         c=ACOL[kind];disc(.80,.13,es=.55,rings=2);ridge(2,-.38,.22,P(0),-.20);f=ridge(5,-.60,.16,P(1),-.13);acacia(-.76,f(-.76),.55,P(2),-.10,4);acacia(.76,f(.76),.6,P(2),-.10,6);en=mat('en',c,.2,.15,coat=1,emit=c,es=.35,foil=1)
         ring(circ(.858,cy=.13),circ(.843,cy=.13),-.02,.04,G);ring(circ(.826,cy=.13),circ(.812,cy=.13),-.02,.03,en,.004)
         fg+=actions(kind,G,G,en,irismat(*IR[kind],.4),mat('pu','#0a0508',0,.2,coat=1),ink,mat('cb','#f3e4c8',0,.4,coat=.5),G,en,.05)
-        fg+=band(kind,mat('w',c,.1,.3,coat=1,emit=c,es=.6),ink,G,'marcellus-latin-400.ttf',size=.185);fg.append(grass(P(3),.30,-1.52,170,.52,v))
+        fg+=band(kind,None,ink,G,'marcellus-latin-400.ttf');fg.append(grass(P(3),.30,-1.52,170,.52,v))
     return fg+nums(v,num,ink,'marcellus-latin-400.ttf',edge=G,z=.55,size=.58,off=.006)
 DECKS=dict(gold=gold,crystal=crystal,marble=marble,neon=neon,savanna=savanna)
